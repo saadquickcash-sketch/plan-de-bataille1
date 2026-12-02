@@ -39,3 +39,15 @@ NOTES :
     dans TON navigateur (prive a ton appareil).
   - Le texte de la Sourate Yusuf et l'audio (Coran) se chargent depuis des sources
     en ligne fiables : connexion internet requise pour ces deux-la.
+
+v160 — Académie d'échecs « grand maître » + rappels automatiques
+- 979 problèmes de mat (en 3 à 7 coups) prouvés par Stockfish 17.1 : chess-puzzles.js.
+- 6 nouveaux niveaux (31 à 36) : combinaisons, mat en 4, 5, 6-7, sacrifices, coup calme.
+- « Problèmes classés » : série illimitée adaptée au niveau, classement Elo.
+- Rappels de révision : notify.js (bannière automatique, demande au premier toucher),
+  réglages dans Progrès. Serveur de rappels : voir NOTIFICATIONS-configuration.txt.
+
+v161 — Rappels 100 % automatiques, sans serveur
+- Chrome/Edge : demande d'autorisation ouverte dès l'entrée.
+- Appli installée : rappels envoyés par l'appareil lui-même (Periodic Background Sync), même fermée.
+- Pastille sur l'icône. Serveur de rappels devenu facultatif (iPhone uniquement).

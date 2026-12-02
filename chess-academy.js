@@ -79,11 +79,12 @@
   function stopSpeak() { try { if (window.brioStop) window.brioStop(); } catch (e) {} }
   try { window.__ACAD = { sanEnToFr: sanEnToFr, notationToSpeech: notationToSpeech, frMoveToSpeech: frMoveToSpeech,
     getFen: function () { try { return chess ? chess.fen() : ''; } catch (e) { return ''; } },
+    getRated: function () { return JSON.parse(JSON.stringify(rated)); }, lessonIds: function () { return allLessons.map(function (l) { return [l._lv.id, l.id]; }); }, levelIds: function () { return LEVELS.map(function (l) { return [l.id, l.lessons.length]; }); }, puzzleCount: function () { return PZ.length; },
     bestMateMove: function (fen, n) { try { var c = new Chess(); if (!c.load(fen)) return null; var ms = c.moves({ verbose: true });
       for (var i = 0; i < ms.length; i++) { c.move(ms[i]); var good = false; if (c.in_checkmate()) good = (n === 1); else if (n > 1) { var rp = c.moves({ verbose: true }); if (rp.length) { var all = true; for (var j = 0; j < rp.length; j++) { c.move(rp[j]); var ok = matesRec(c, n - 1); c.undo(); if (!ok) { all = false; break; } } good = all; } } c.undo(); if (good) return { from: ms[i].from, to: ms[i].to }; } return null; } catch (e) { return null; } } }; } catch (e) {}
 
   /* =====================================================================
-     LE PROGRAMME — 8 niveaux, du plateau aux premières tactiques.
+     LE PROGRAMME — du plateau aux combinaisons de grand maître (niveaux 31+ générés depuis chess-puzzles.js).
      Types de leçon :
        info      : explication + plateau illustratif, bouton « J'ai compris »
        click     : clique la bonne case (target)
@@ -1098,6 +1099,89 @@
   ];
 
   /* =====================================================================
+     PROBLÈMES TRÈS DURS — niveaux construits depuis chess-puzzles.js
+     Chaque problème : mat forcé prouvé par Stockfish 17.1, chaque coup blanc
+     est le SEUL coup gagnant (sauf le coup de mat final, où tout mat compte).
+  ===================================================================== */
+  var PZ = (window.BRIO_PUZZLES || []).slice().sort(function (a, b) { return a.r - b.r; });
+  function pzLesson(p, title) {
+    return { id: 'pz-' + p.id, type: 'line', puzzle: true, orient: 'w', fen: p.fen, pm: p.m, pr: p.r,
+      title: title,
+      intro: 'Difficulté estimée : <b>≈ ' + p.r + ' Elo</b>. Ne touche aucune pièce avant d\'avoir calculé toute la séquence : échecs, prises, menaces — et la meilleure défense adverse.',
+      task: 'Les Blancs jouent et <b>matent en ' + p.m + ' coups</b>.',
+      line: p.line, done: 'Mat en ' + p.m + ' trouvé !' };
+  }
+  function pzSpread(list, n, used) {
+    var L = list.filter(function (p) { return !used[p.id]; });
+    var out = [];
+    if (L.length <= n) { L.forEach(function (p) { used[p.id] = 1; out.push(p); }); return out; }
+    for (var i = 0; i < n; i++) { var p = L[Math.round(i * (L.length - 1) / (n - 1))]; if (!used[p.id]) { used[p.id] = 1; out.push(p); } }
+    return out;
+  }
+  (function buildPuzzleLevels() {
+    if (!PZ.length) return;
+    var used = {};
+    var m3 = PZ.filter(function (p) { return p.m === 3; });
+    var m3hard = m3.slice(Math.floor(m3.length * 0.4));                       /* la moitié la plus dure */
+    var defs = [
+      { id: 'l31', icon: '⚔️', title: 'Mat en 3 : combinaisons forcées', sub: 'Des positions défendues : trouve la séquence unique',
+        list: m3hard, n: 10, name: 'Mat en 3',
+        info: { t: 'Calculer une combinaison', i: 'Un grand joueur ne cherche pas « un bon coup » : il dresse la liste des <b>coups candidats</b> les plus forçants — <b>échecs</b>, puis <b>prises</b>, puis <b>menaces</b> — et calcule chacun jusqu\'au bout, en supposant toujours la <b>meilleure défense</b> adverse. Dans ces problèmes, un seul coup gagne à chaque étape : si ta suite laisse une seule échappatoire au Roi, elle est fausse. Calcule d\'abord, joue ensuite.' } },
+      { id: 'l32', icon: '🎯', title: 'Mat en 4 : niveau expert', sub: 'Quatre coups forcés à visualiser sans bouger les pièces',
+        list: PZ.filter(function (p) { return p.m === 4; }), n: 10, name: 'Mat en 4',
+        info: { t: 'Visualiser loin', i: 'Au-delà de trois coups, la difficulté n\'est plus de trouver l\'idée mais de <b>voir la position finale</b> sans erreur. Méthode : nomme chaque case où va la pièce, « déplace » mentalement l\'adversaire, puis <b>recompte les cases de fuite du Roi</b> à chaque étape. Si tu perds le fil, reviens à la position de départ et recommence calmement : la précision compte plus que la vitesse.' } },
+      { id: 'l33', icon: '🏅', title: 'Mat en 5 : niveau maître', sub: 'Les chasses au Roi et les attaques en cascade',
+        list: PZ.filter(function (p) { return p.m === 5; }), n: 10, name: 'Mat en 5',
+        info: { t: 'La chasse au Roi', i: 'Les mats longs sont souvent des <b>chasses au Roi</b> : chaque échec repousse le Roi vers un bord ou vers tes autres pièces. Repère où le Roi <b>finira</b> (souvent un coin ou une case entourée de ses propres pions), puis cherche quel enchaînement d\'échecs l\'y conduit sans jamais lui laisser respirer. Un échec qui permet une interposition gagnante pour l\'adversaire est un faux chemin.' } },
+      { id: 'l34', icon: '👑', title: 'Mat en 6 et 7 : grand maître', sub: 'Le sommet du calcul : des séquences de six et sept coups',
+        list: PZ.filter(function (p) { return p.m >= 6; }), n: 10, name: 'Grand maître',
+        info: { t: 'Le calcul de grand maître', i: 'À ce niveau, on ne calcule pas toutes les branches : on calcule la <b>ligne forcée</b> (les échecs ne laissent que 1 ou 2 réponses) et on <b>élague</b> le reste. Repère les coups « uniques » de l\'adversaire : chaque fois qu\'il n\'a qu\'une seule réponse, ta visualisation devient simple. Prends ton temps — un grand maître peut réfléchir dix minutes sur une telle position.' } },
+      { id: 'l35', icon: '💥', title: 'Sacrifices décisifs', sub: 'Donner du matériel pour mater : l\'art de l\'attaque',
+        list: PZ.filter(function (p) { return p.t && p.t.s >= 1; }).slice().reverse(), n: 10, name: 'Sacrifice',
+        info: { t: 'Oser sacrifier', i: 'Un <b>sacrifice</b> n\'est pas un pari : c\'est un calcul. On donne une pièce parce que la suite est <b>forcée</b> et mène au mat (ou à un gain supérieur). Avant tout sacrifice, vérifie trois choses : l\'adversaire est-il <b>obligé</b> d\'accepter ? Après la prise, ai-je une <b>suite d\'échecs</b> ? Le Roi a-t-il une case de fuite que j\'ai oubliée ?' } },
+      { id: 'l36', icon: '🧘', title: 'Le coup calme', sub: 'Le plus difficile : la clé ne donne même pas échec',
+        list: PZ.filter(function (p) { return p.t && p.t.q; }).slice().reverse(), n: 8, name: 'Coup calme',
+        info: { t: 'La force du coup calme', i: 'Les problèmes les plus durs commencent par un <b>coup calme</b> : pas d\'échec, pas de prise — juste une menace si forte que l\'adversaire ne peut plus la parer. Quand aucun échec ne fonctionne, demande-toi : <b>quelle case dois-je contrôler</b> pour que mon prochain échec soit mortel ? Le coup calme ferme la dernière porte avant le mat.' } }
+    ];
+    defs.forEach(function (d) {
+      var picks = pzSpread(d.list, d.n, used);
+      if (picks.length < 3) return;                                            /* niveau trop maigre : on ne l'affiche pas */
+      var lessons = [{ id: d.id + 'a', type: 'info', title: d.info.t, fen: picks[0].fen, intro: d.info.i }];
+      picks.forEach(function (p, k) { lessons.push(pzLesson(p, d.name + ' · ' + (k + 1) + '/' + picks.length)); });
+      LEVELS.push({ id: d.id, icon: d.icon, title: d.title, sub: d.sub, lessons: lessons });
+    });
+  })();
+
+  /* ---------- Problèmes classés (série infinie adaptée au niveau, façon lichess) ---------- */
+  var RATED = { id: 'rated', icon: '🎯', title: 'Problèmes classés', sub: '', lessons: [] };
+  var RK = 'brio_echecs_rated_v1';
+  var rated = (function () { try { return JSON.parse(localStorage.getItem(RK)) || null; } catch (e) { return null; } })()
+            || { r: 1500, n: 0, w: 0, streak: 0, best: 0, peak: 1500, hist: [] };
+  var ratedSeen = {};
+  function rSave() { try { localStorage.setItem(RK, JSON.stringify(rated)); } catch (e) {} }
+  function pickRated() {
+    var recent = {}; (rated.hist || []).slice(-60).forEach(function (id) { recent[id] = 1; });
+    for (var w = 150; w <= 1800; w += 150) {
+      var c = PZ.filter(function (p) { return !recent[p.id] && Math.abs(p.r - rated.r) <= w; });
+      if (c.length) return c[Math.floor(Math.random() * c.length)];
+    }
+    return PZ[Math.floor(Math.random() * PZ.length)];
+  }
+  function rUpdate(win, pr, pid) {
+    var E = 1 / (1 + Math.pow(10, (pr - rated.r) / 400));
+    var K = rated.n < 15 ? 40 : 24;
+    var d = Math.round(K * ((win ? 1 : 0) - E));
+    if (win && d < 1) d = 1; if (!win && d > -1) d = -1;
+    var before = rated.r;
+    rated.r = Math.max(600, rated.r + d); rated.n++;
+    if (win) { rated.w++; rated.streak++; rated.best = Math.max(rated.best || 0, rated.streak); } else rated.streak = 0;
+    rated.peak = Math.max(rated.peak || 1500, rated.r);
+    rated.hist = (rated.hist || []).concat([pid]).slice(-120);
+    rSave();
+    return { before: before, after: rated.r, d: rated.r - before };
+  }
+
+  /* =====================================================================
      PROGRESSION (localStorage) + petite API d'audience
   ===================================================================== */
   var LS = 'brio_echecs_academy_v1';
@@ -1125,11 +1209,12 @@
   var view = 'road';          // 'road' | 'lesson'
   var curLv = null, curIdx = 0, chess = null, sel = null, solved = false, usedHint = false, locked = false, matesLeft = 0, lastMove = null;
   var lineStep = 0, dragFrom = null;   // leçons « ligne » (ouvertures/pièges) + glisser-déposer
+  var pzMiss = 0, pzShown = false, hintSq = null, hintLevel = 0, hintFor = -1, linePlayedSan = {}, lastRatedRes = null;   // mode problème
 
   // le joueur joue les pièces de la couleur « orient » ; l'adversaire (= l'autre couleur) est automatique
   function orientOf(ls) { return (ls && ls.orient === 'b') ? 'b' : 'w'; }
   // glisser-déposer activé dès que le niveau grimpe (à partir du 11ᵉ niveau et pour tout contenu avancé)
-  function dragEnabled() { try { return LEVELS.indexOf(curLv) >= 10; } catch (e) { return false; } }
+  function dragEnabled() { try { return curLv === RATED || LEVELS.indexOf(curLv) >= 10; } catch (e) { return false; } }
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function sqName(f, r) { return 'abcdefgh'[f] + (r + 1); }
@@ -1142,11 +1227,12 @@
     var h = '';
     h += '<div class="ac-hero">'
        + '<div class="ac-hero-txt"><div class="ac-eyebrow">Académie Brio</div>'
-       + '<h2>Apprendre les échecs… depuis zéro</h2>'
-       + '<p>Un parcours pas à pas, interactif et ludique : tu joues directement sur l\'échiquier. Termine chaque leçon pour débloquer la suivante et grimper les niveaux.</p></div>'
+       + '<h2>De zéro… jusqu\'au grand maître</h2>'
+       + '<p>'+ LEVELS.length +' niveaux interactifs : tu joues directement sur l\'échiquier, des premiers pas jusqu\'aux mats en 7 coups. Termine chaque leçon pour débloquer la suivante — et entraîne-toi sans limite avec les problèmes classés.</p></div>'
        + '<div class="ac-hero-badge"><div class="ac-xp">'+ (prog.xp || 0) +'</div><div class="ac-xp-l">points d\'XP</div></div></div>';
     h += '<div class="ac-prog"><div class="ac-prog-top"><span><b>'+ done +'</b> / '+ total +' leçons terminées</span><span>'+ pct +'%</span></div>'
        + '<div class="ac-prog-bar"><div class="ac-prog-fill" style="width:'+ pct +'%"></div></div></div>';
+    h += ratedCardHTML();
 
     LEVELS.forEach(function (lv, i) {
       var unlocked = levelUnlocked(i), dc = levelDoneCount(lv), lc = levelComplete(lv);
@@ -1170,6 +1256,7 @@
       h += '</div>';
     });
     mount.innerHTML = h;
+    var rgo = document.getElementById('acRatedGo'); if (rgo) rgo.addEventListener('click', openRated);
     mount.querySelectorAll('.ac-chip:not(.locked)').forEach(function (b) {
       b.addEventListener('click', function () { openLesson(b.getAttribute('data-lv'), +b.getAttribute('data-idx')); });
     });
@@ -1186,6 +1273,7 @@
     var ls = curLv.lessons[curIdx];
     sel = null; solved = false; usedHint = false; locked = false; lastMove = null; matesLeft = mateInOf(ls);
     lineStep = 0; dragFrom = null;
+    pzMiss = 0; pzShown = false; hintSq = null; hintLevel = 0; hintFor = -1; linePlayedSan = {}; lastRatedRes = null;
     if (ls.type === 'quiz' || !ls.fen || ls.fen === 'start') {
       chess = new Chess(); if (ls.fen && ls.fen !== 'start') { try { chess.load(ls.fen); } catch (e) {} }
     } else {
@@ -1208,14 +1296,15 @@
        + '<div class="ac-fb" id="acadFb"></div></div>';
     // colonne texte
     h += '<div class="ac-txtcol">';
-    h += '<div class="ac-l-tag">Niveau '+ (LEVELS.indexOf(curLv) + 1) +' · '+ esc(curLv.title) +'</div>';
+    h += '<div class="ac-l-tag">'+ (curLv === RATED ? ('🎯 Problème classé · difficulté ≈ '+ ls.pr) : ('Niveau '+ (LEVELS.indexOf(curLv) + 1) +' · '+ esc(curLv.title))) +'</div>';
     h += '<h3 class="ac-l-title">'+ esc(ls.title) +'</h3>';
+    if (curLv === RATED) h += '<div class="ac-rated-now">Ton classement : <b id="acRatingNow">'+ rated.r +'</b>'+ (rated.n < 15 ? ' <i>(provisoire)</i>' : '') +' · série <b>'+ rated.streak +'</b> · '+ rated.w +'/'+ rated.n +' résolus</div>';
     h += '<div class="ac-voice"><button class="ac-vbtn" id="acSpeak" type="button">🔊 Écouter</button>'
        + '<button class="ac-vtog" id="acVmute" type="button" title="Lecture automatique à voix haute">'+ (voiceOn ? '🔈 Voix : ON' : '🔇 Voix : OFF') +'</button></div>';
     if (ls.intro) h += '<div class="ac-l-intro">'+ ls.intro +'</div>';
     if (ls.task) h += '<div class="ac-l-task"><span class="ac-l-task-ic">🎯</span><div>'+ ls.task +'</div></div>';
     if (ls.type === 'quiz') h += '<div class="ac-quiz" id="acadQuiz"></div>';
-    if (ls.type === 'line') h += '<div class="ac-line"><div class="ac-line-h">📋 La ligne, coup par coup'
+    if (ls.type === 'line') h += '<div class="ac-line"><div class="ac-line-h">'+ (ls.puzzle ? ('🧩 Ta solution — mat en '+ ls.pm) : '📋 La ligne, coup par coup')
        + ' <span class="ac-line-side">(tu joues les '+ (orientOf(ls) === 'b' ? 'Noirs ♚' : 'Blancs ♔') +')</span></div>'
        + '<ol class="ac-line-list" id="acLineMoves"></ol></div>';
     h += '<div class="ac-l-actions" id="acadActions"></div>';
@@ -1250,7 +1339,8 @@
     if (ls.type === 'info') {
       h += '<button class="ac-btn primary" id="acDone">J\'ai compris ✓</button>';
     } else if (ls.type !== 'quiz') {
-      if (ls.type === 'line') h += '<button class="ac-btn ghost" id="acHint">💡 Quel coup ?</button>';
+      if (ls.type === 'line' && ls.puzzle) h += '<button class="ac-btn ghost" id="acHint">💡 Indice</button><button class="ac-btn ghost" id="acSol">👁 Voir la solution</button>';
+      else if (ls.type === 'line') h += '<button class="ac-btn ghost" id="acHint">💡 Quel coup ?</button>';
       else if (ls.hint) h += '<button class="ac-btn ghost" id="acHint">💡 Indice</button>';
       h += '<button class="ac-btn ghost" id="acReset">↻ Recommencer</button>';
     }
@@ -1258,6 +1348,7 @@
     var d = document.getElementById('acDone'); if (d) d.addEventListener('click', function () { succeed(ls, "Leçon comprise — continue comme ça !"); });
     var hi = document.getElementById('acHint'); if (hi) hi.addEventListener('click', function () {
       usedHint = true;
+      if (ls.puzzle) { pzHintStep(ls); return; }
       if (ls.type === 'line') {
         var exp = lineExpected(ls);
         var t = exp ? ('Joue ' + sanEnToFr(exp.san) + (exp.note ? ' — ' + exp.note : '')) : 'La ligne est terminée.';
@@ -1266,10 +1357,12 @@
       var ht = ls.hint || "Observe bien les cases proposées."; feedback(ht, 'hint'); speakText(ht);
     });
     var rs = document.getElementById('acReset'); if (rs) rs.addEventListener('click', function () { startLesson(); });
+    var so = document.getElementById('acSol'); if (so) so.addEventListener('click', function () { pzShowSolution(ls); });
   }
 
   function navAfter() {
     var box = document.getElementById('acadActions'); if (!box) return;
+    if (curLv === RATED) { navAfterRated(); return; }
     var hasNext = !(LEVELS.indexOf(curLv) === LEVELS.length - 1 && curIdx === curLv.lessons.length - 1);
     box.innerHTML = '<button class="ac-btn ghost" id="acRoad">Parcours</button>'
       + (hasNext ? '<button class="ac-btn primary" id="acNext">Leçon suivante →</button>'
@@ -1280,6 +1373,7 @@
   }
   function goNext() {
     stopSpeak();
+    if (curLv === RATED) { openRated(); return; }
     if (curIdx < curLv.lessons.length - 1) { curIdx++; }
     else { var i = LEVELS.indexOf(curLv); if (i < LEVELS.length - 1) { curLv = LEVELS[i + 1]; curIdx = 0; } }
     startLesson();
@@ -1337,6 +1431,7 @@
         if (sq === sel) cls += ' sel';
         if (targets.indexOf(sq) >= 0) cls += ' tgt';
         if (ls.target === sq && !isDone(ls.id)) cls += ' goalsq';
+        if (hintSq && sq === hintSq) cls += ' hintsq';
         if (lastMove && (sq === lastMove.from || sq === lastMove.to)) cls += ' lastmv';
         if (sq === chkSq) cls += ' chk';
         html += '<button class="'+ cls +'" data-sq="'+ sq +'">';
@@ -1466,6 +1561,7 @@
   function lineExpected(ls) { return (lineStep < ls.line.length) ? ls.line[lineStep] : null; }
   function lineFinished(ls) { return lineStep >= ls.line.length; }
   function lineFinish(ls) {
+    if (ls.puzzle) { pzWin(ls); return; }
     if (chess.in_checkmate()) succeed(ls, ls.done || 'Échec et mat — ligne maîtrisée ! 🎯');
     else succeed(ls, ls.done || 'Ligne terminée — bien joué !');
   }
@@ -1476,16 +1572,118 @@
       var st = ls.line[i], played = i < lineStep;
       var you = ((i % 2 === 0 ? 'w' : 'b') === orientOf(ls));
       h += '<li class="' + (played ? 'done' : 'todo') + (you ? ' you' : ' opp') + '">'
-         + '<span class="ac-mv">' + (played ? sanEnToFr(st.san) : '…') + '</span>'
+         + '<span class="ac-mv">' + (played ? sanEnToFr(linePlayedSan[i] || st.san) : '…') + '</span>'
          + (played && st.note ? '<span class="ac-nt">' + st.note + '</span>' : '')
          + '</li>';
     }
     box.innerHTML = h;
   }
+  /* =====================================================================
+     MODE PROBLÈME : essais sans révéler la solution, indice progressif,
+     solution à la demande, problèmes classés (Elo).
+  ===================================================================== */
+  var NOMP = { p: 'un pion', n: 'le Cavalier', b: 'le Fou', r: 'la Tour', q: 'la Dame', k: 'le Roi' };
+  function pzFail(ls) {
+    if (!ls.rated || ratedSeen[ls.id]) return;
+    ratedSeen[ls.id] = 1;
+    lastRatedRes = rUpdate(false, ls.pr, ls.id.replace(/^rz-/, ''));
+    var el = document.getElementById('acRatingNow'); if (el) el.textContent = rated.r;
+  }
+  function pzMissMsg(ls) {
+    if (ls.rated && lastRatedRes && pzMiss === 1)
+      return '❌ Ce n\'est pas le bon coup. Classement : ' + lastRatedRes.before + ' → <b>' + lastRatedRes.after + '</b> (' + lastRatedRes.d + '). Tu peux continuer à chercher ou voir la solution.';
+    var tips = ['Quels sont tous les échecs possibles ?', 'Regarde les cases de fuite du Roi adverse.', 'Une prise peut-elle ouvrir une ligne vers le Roi ?', 'Quelle est la meilleure défense après ton coup ?', 'Et si tu commençais par un sacrifice ?'];
+    return '❌ Ce n\'est pas le bon coup (essai ' + pzMiss + '). ' + tips[(pzMiss - 1) % tips.length] + ' Réfléchis encore…';
+  }
+  function pzWin(ls) {
+    var msg = ls.done || 'Problème résolu !';
+    if (ls.rated) {
+      if (!ratedSeen[ls.id]) {
+        ratedSeen[ls.id] = 1;
+        var r = rUpdate(true, ls.pr, ls.id.replace(/^rz-/, ''));
+        msg += ' Classement : ' + r.before + ' → ' + r.after + ' (+' + r.d + ') · série ' + rated.streak + (rated.streak >= 3 ? ' 🔥' : '');
+      } else msg += ' (déjà compté comme raté — mais bravo de l\'avoir trouvé !)';
+      var el = document.getElementById('acRatingNow'); if (el) el.textContent = rated.r;
+    } else {
+      msg += pzMiss === 0 && !usedHint ? ' Du premier coup, sans indice ! 🔥' : (' Trouvé après ' + (pzMiss + 1) + ' essai' + (pzMiss ? 's' : '') + '.');
+    }
+    succeed(ls, msg);
+  }
+  function pzHintStep(ls) {
+    var exp = lineExpected(ls); if (!exp || locked || solved) return;
+    if (hintFor !== lineStep) { hintFor = lineStep; hintLevel = 0; }
+    hintLevel++; pzFail(ls);
+    var c2 = new Chess(); if (!c2.load(chess.fen())) return;
+    var m = c2.move(exp.san, { sloppy: true }); if (!m) return;
+    hintSq = m.from; drawBoard();
+    var t = hintLevel === 1 ? ('Indice : joue avec ' + NOMP[m.piece] + ' (case en surbrillance). À toi de trouver où.')
+                            : ('Coup à jouer : ' + sanEnToFr(exp.san) + '.');
+    feedback('💡 ' + t + (ls.rated && hintLevel === 1 ? ' <i>(indice utilisé : problème compté comme raté)</i>' : ''), 'hint'); speakText(t);
+  }
+  function pzShowSolution(ls) {
+    if (locked || solved) return;
+    pzShown = true; hintSq = null; pzFail(ls); locked = true;
+    (function step() {
+      if (lineFinished(ls)) {
+        locked = false; renderLineMoves(ls);
+        feedback('👁 Voici la solution complète. Rejoue-la toi-même pour bien la retenir.', 'hint');
+        var box = document.getElementById('acadActions');
+        if (box) {
+          box.innerHTML = '<button class="ac-btn primary" id="acRetry">↻ Rejouer le problème</button>'
+            + (ls.rated ? '<button class="ac-btn ghost" id="acNextR">Problème suivant →</button>' : '')
+            + '<button class="ac-btn ghost" id="acRoadS">Parcours</button>';
+          var a = document.getElementById('acRetry'); if (a) a.addEventListener('click', function () { startLesson(); });
+          var b = document.getElementById('acNextR'); if (b) b.addEventListener('click', openRated);
+          var c = document.getElementById('acRoadS'); if (c) c.addEventListener('click', function () { stopSpeak(); view = 'road'; renderRoad(); });
+        }
+        return;
+      }
+      var st = ls.line[lineStep]; var m = chess.move(st.san, { sloppy: true });
+      if (!m) { locked = false; return; }
+      lastMove = { from: m.from, to: m.to }; lineStep++; drawBoard(); renderLineMoves(ls);
+      feedback('<b>' + sanEnToFr(st.san) + '</b> — ' + (st.note || ''), '');
+      setTimeout(step, 1300);
+    })();
+  }
+  function openRated() {
+    if (!PZ.length) return;
+    stopSpeak();
+    var p = pickRated();
+    var ls = pzLesson(p, 'Mat en ' + p.m);
+    ls.rated = true; ls.id = 'rz-' + p.id;
+    ls.intro = 'Trouve la combinaison gagnante. <b>Une seule erreur</b> — ou l\'indice, ou la solution — et le problème compte comme raté. Prends ton temps : il n\'y a pas de chrono.';
+    RATED.lessons = [ls]; curLv = RATED; curIdx = 0; view = 'lesson'; startLesson();
+  }
+  function navAfterRated() {
+    var box = document.getElementById('acadActions'); if (!box) return;
+    box.innerHTML = '<button class="ac-btn primary" id="acNextR">Problème suivant →</button><button class="ac-btn ghost" id="acRoad">Parcours</button>';
+    var n = document.getElementById('acNextR'); if (n) n.addEventListener('click', openRated);
+    var r = document.getElementById('acRoad'); if (r) r.addEventListener('click', function () { stopSpeak(); view = 'road'; renderRoad(); });
+  }
+  function ratedCardHTML() {
+    if (!PZ.length) return '';
+    var prov = rated.n < 15;
+    return '<div class="ac-rated"><div class="ac-rated-l"><div class="ac-eyebrow">Entraînement illimité</div><h3>🎯 Problèmes classés</h3>'
+      + '<p>' + PZ.length + ' combinaisons de mat prouvées par Stockfish, choisies selon ton niveau. Ton classement monte quand tu trouves du premier coup, et baisse quand tu te trompes — comme sur lichess.</p></div>'
+      + '<div class="ac-rated-r"><div class="ac-rated-n">' + rated.r + (prov ? '<span>?</span>' : '') + '</div>'
+      + '<div class="ac-rated-s">classement' + (prov ? ' provisoire' : '') + '</div>'
+      + '<div class="ac-rated-meta">' + rated.w + ' / ' + rated.n + ' résolus · série ' + rated.streak + ' · record ' + (rated.peak || rated.r) + '</div>'
+      + '<button class="ac-btn primary" id="acRatedGo">▶ Résoudre un problème</button></div></div>';
+  }
+
   function evaluateLine(ls, mv) {
     var exp = lineExpected(ls);
     var strip = function (s) { return String(s || '').replace(/[+#]+$/, ''); };
-    if (!exp || strip(exp.san) !== strip(mv.san)) {
+    var good = !!exp && strip(exp.san) === strip(mv.san);
+    if (!good && ls.puzzle && exp && chess.in_checkmate()) good = true;    /* tout coup qui mate est accepté */
+    if (!good && ls.puzzle) {                                              /* problème : on ne révèle PAS la solution */
+      pzMiss++; pzFail(ls);
+      locked = true;
+      feedback(pzMissMsg(ls), 'bad');
+      setTimeout(function () { chess.undo(); lastMove = null; locked = false; sel = null; drawBoard(); }, 1000);
+      return;
+    }
+    if (!good) {
       locked = true;
       var tip = exp ? ('Dans cette ligne, on joue <b>' + sanEnToFr(exp.san) + '</b>.' + (exp.note ? ' ' + exp.note : '')) : '';
       feedback("Ce n'est pas le coup prévu ici. " + tip + "<br>J'annule — rejoue le bon coup 💪", 'bad');
@@ -1493,8 +1691,9 @@
       setTimeout(function () { chess.undo(); lastMove = null; locked = false; sel = null; drawBoard(); }, 1150);
       return;
     }
-    lineStep++;
+    linePlayedSan[lineStep] = mv.san; lineStep++; hintSq = null;
     renderLineMoves(ls);
+    if (ls.puzzle && chess.in_checkmate()) { lineStep = ls.line.length; lineFinish(ls); return; }
     if (lineFinished(ls)) { lineFinish(ls); return; }         // le joueur a joué le dernier coup
     // bon coup → on explique, puis l'adversaire répond automatiquement
     feedback('<b>✓ ' + sanEnToFr(exp.san) + '</b> — ' + (exp.note || ''), 'ok');

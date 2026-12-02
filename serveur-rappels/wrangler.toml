@@ -1,0 +1,14 @@
+# Optionnel : déploiement en ligne de commande (npx wrangler deploy) au lieu du tableau de bord.
+name = "brio-rappels"
+main = "worker.js"
+compatibility_date = "2024-09-23"
+
+[triggers]
+crons = ["0 * * * *"]          # toutes les heures : envoie les rappels dont c'est l'heure locale
+
+[[kv_namespaces]]
+binding = "BRIO_PUSH"
+id = "COLLE_ICI_L_ID_DU_NAMESPACE_KV"
+
+[vars]
+CONTACT = "mailto:ton-adresse@exemple.com"

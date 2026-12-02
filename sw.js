@@ -1,5 +1,5 @@
-var CACHE='pb-v159';
-var ASSETS=['./','index.html','revision.html','qcm.html','flashcards.html','outils.html','progres.html','examens.html','youssef.html','echecs.html','code.html','premium.html','checkout.html','cashplus.png','code-editor.js','premium.js','chess-lib.js','chess-app.js','chess-academy.js','coran-learn.js','sf.js','styles.css','app.js','data.js','examens.js','examens-sciences.js','exos_maths.js','exos_pc.js','oeuvres.js','auth.js','analytics.js','firebase-config.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/brio.svg','icons/favicon-32.png','icons/favicon-16.png','promo/accueil.jpg','promo/tuteur.jpg','promo/cours.jpg','promo/qcm.jpg','promo/cartes.jpg','promo/outils.jpg','promo/examens.jpg','promo/progres.jpg','promo/premium.jpg'];
+var CACHE='pb-v161';
+var ASSETS=['./','index.html','revision.html','qcm.html','flashcards.html','outils.html','progres.html','examens.html','youssef.html','echecs.html','code.html','premium.html','checkout.html','cashplus.png','code-editor.js','premium.js','chess-lib.js','chess-app.js','chess-academy.js','chess-puzzles.js','notify.js','push-config.js','coran-learn.js','sf.js','styles.css','app.js','data.js','examens.js','examens-sciences.js','exos_maths.js','exos_pc.js','oeuvres.js','auth.js','analytics.js','firebase-config.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/brio.svg','icons/favicon-32.png','icons/favicon-16.png','promo/accueil.jpg','promo/tuteur.jpg','promo/cours.jpg','promo/qcm.jpg','promo/cartes.jpg','promo/outils.jpg','promo/examens.jpg','promo/progres.jpg','promo/premium.jpg'];
 self.addEventListener('install',function(e){ e.waitUntil(caches.open(CACHE).then(function(c){ return Promise.all(ASSETS.map(function(u){return c.add(u).catch(function(){});})); }).then(function(){return self.skipWaiting();})); });
 self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){if(k!==CACHE)return caches.delete(k);}));}).then(function(){return self.clients.claim();})); });
 self.addEventListener('message',function(e){ if(e.data==='skipWaiting') self.skipWaiting(); });
@@ -42,17 +42,77 @@ var BRIO_MSGS=[
  "Ne laisse pas un jour vide. Même 5 minutes font avancer ta préparation.",
  "Champion·ne du Bac se prépare en silence, jour après jour. À toi de jouer !"
 ];
-self.addEventListener('periodicsync',function(e){ if(e.tag==='brio-daily'){ e.waitUntil(brioDailyNudge()); } });
-async function brioDailyNudge(){
+/* ---- message personnalisé à partir de l'instantané écrit par notify.js ---- */
+function brioLocalDay(t){ t=t||Date.now(); return new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,10); }
+async function brioSnap(){
+  try{ var c=await caches.open('brio-meta'); var r=await c.match('snap'); if(r) return await r.json(); }catch(_){}
+  try{ var c2=await caches.open('brio-meta'); var r2=await c2.match('lastVisit'); if(r2) return { day:(await r2.text()), streak:0, weak:[] }; }catch(_){}
+  return null;
+}
+function brioPick(snap, now){
+  now=now||Date.now();
+  var today=brioLocalDay(now), yest=brioLocalDay(now-86400000), dayN=Math.floor(now/86400000), hr=new Date(now).getHours();
+  var gap = snap && snap.day ? Math.round((Date.parse(today)-Date.parse(snap.day))/86400000) : 99;
+  var streak = (snap && snap.streak) || 0, weak = (snap && snap.weak) || [];
+  if(gap===0) return { title:'Bravo, tu as révisé aujourd\'hui ✓', body:'Encore 10 minutes pour consolider ? Un QCM rapide fixe ce que tu as appris.', url:'qcm.html', studied:true };
+  if(gap===1 && streak>=2) return { title:'🔥 Ta série de '+streak+' jours est en danger', body:(hr>=20?'Il reste peu de temps aujourd\'hui ! ':'')+'10 minutes suffisent pour la garder. Ouvre Brio et fais un petit exercice.', url:'revision.html' };
+  if(gap>=2 && gap<99) return { title:'Tu nous manques 👋', body:'Ça fait '+gap+' jours sans révision. Reprends en douceur : un QCM de 5 minutes, et c\'est reparti !', url:'qcm.html' };
+  var pool=[];
+  for(var i=0;i<3;i++) pool.push({ title:'Brio 📚', body:BRIO_MSGS[(dayN+i*7)%BRIO_MSGS.length], url:'revision.html' });
+  if(weak.length){ var w=weak[dayN%weak.length]; pool.push({ title:'Un chapitre t\'attend 🎯', body:'« '+w+' » est encore marqué « à revoir ». Transforme-le en « maîtrisé » aujourd\'hui !', url:'revision.html' }); }
+  pool.push({ title:'Devoir blanc ✍️', body:'Entraîne-toi en conditions réelles : un devoir blanc corrigé par l\'IA, même avec une photo de ta copie.', url:'examens.html' });
+  pool.push({ title:'♞ Problème d\'échecs du jour', body:(snap&&snap.chess?'Ton classement : '+snap.chess+'. ':'')+'Un mat en 3 pour réveiller ton cerveau avant de réviser ?', url:'echecs.html' });
+  return pool[dayN%pool.length];
+}
+async function brioShow(m){
+  return self.registration.showNotification(m.title,{ body:m.body, icon:'icons/icon-192.png', badge:'icons/favicon-32.png', tag:'brio-daily', renotify:true, data:{ url:m.url||'revision.html' } });
+}
+/* Push du serveur de rappels : un navigateur exige d'afficher une notification à chaque push. */
+self.addEventListener('push',function(e){
+  e.waitUntil((async function(){
+    var m=null;
+    try{ if(e.data){ var d=e.data.json(); if(d && d.title) m={ title:d.title, body:d.body||'', url:d.url||'revision.html' }; } }catch(_){}
+    if(!m){ var snap=await brioSnap(); m=brioPick(snap); }
+    await brioShow(m); await brioMeta('notified', brioLocalDay());
+  })());
+});
+/* ===== Rappels SANS serveur : Periodic Background Sync (Chrome/Edge, Brio installé) =====
+   Le navigateur réveille Brio en arrière-plan plusieurs fois par jour (selon l'usage de l'appli).
+   À chaque réveil : rappel seulement si l'élève n'a pas encore révisé, jamais la nuit,
+   au plus 1 rappel normal + 1 « série en danger » le soir, et pastille sur l'icône. */
+async function brioMeta(k, v){
+  try{ var c=await caches.open('brio-meta');
+    if(v===undefined){ var r=await c.match(k); return r? await r.text() : null; }
+    await c.put(k, new Response(String(v))); }catch(_){ return null; }
+}
+async function brioDailyNudge(force){
   try{
-    var today=new Date().toISOString().slice(0,10);
-    try{ var c=await caches.open('brio-meta'); var r=await c.match('lastVisit'); if(r){ var last=(await r.text()); if(last===today) return; } }catch(_){}
-    var day=Math.floor(Date.now()/86400000); var msg=BRIO_MSGS[day % BRIO_MSGS.length];
-    await self.registration.showNotification('Brio 📚',{ body:msg, icon:'icons/icon-192.png', badge:'icons/favicon-32.png', tag:'brio-daily', renotify:true });
+    var now=Date.now(), hr=new Date(now).getHours(), today=brioLocalDay(now);
+    var snap=await brioSnap(); var m=brioPick(snap, now);
+    try{ if(self.navigator && self.navigator.setAppBadge){ if(m.studied) await self.navigator.clearAppBadge(); else await self.navigator.setAppBadge(1); } }catch(_){}
+    if(m.studied && !force) return;
+    if(!force && (hr<8 || hr>=22)) return;                                   /* jamais la nuit */
+    var hours=(snap && snap.hours && snap.hours.length) ? snap.hours : [18,21];
+    var first=Math.min.apply(null,hours);
+    var last=await brioMeta('notified'), lastEve=await brioMeta('notifiedEve');
+    var eve = hr>=Math.max(17, first) && /série/.test(m.title);              /* rappel du soir « série en danger » */
+    if(!force){
+      if(eve){ if(lastEve===today) return; }
+      else {
+        if(last===today) return;
+        var gap = last ? Math.round((Date.parse(today)-Date.parse(last))/86400000) : 9;
+        if(hr < first - 2 && gap < 2) return;                                  /* trop tôt : on attend l'heure choisie (sauf si 2 jours sans rappel) */
+      }
+    }
+    await brioShow(m);
+    await brioMeta('notified', today); if(eve) await brioMeta('notifiedEve', today);
   }catch(e){}
 }
+self.addEventListener('periodicsync',function(e){ if(e.tag==='brio-daily'){ e.waitUntil(brioDailyNudge(false)); } });
 self.addEventListener('notificationclick',function(e){ e.notification.close();
+  var url=(e.notification.data && e.notification.data.url) || 'revision.html';
+  var target=new URL(url, self.registration.scope).href;
   e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
-    for(var i=0;i<list.length;i++){ if('focus' in list[i]) return list[i].focus(); }
-    if(clients.openWindow) return clients.openWindow('./revision.html');
+    for(var i=0;i<list.length;i++){ var c=list[i]; if('focus' in c){ try{ if('navigate' in c && c.url!==target) c.navigate(target); }catch(_){} return c.focus(); } }
+    if(clients.openWindow) return clients.openWindow(target);
   })); });

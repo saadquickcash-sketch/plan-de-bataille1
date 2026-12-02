@@ -1,0 +1,77 @@
+BRIO — RAPPELS DE RÉVISION (NOTIFICATIONS)
+==========================================
+
+TU N'AS RIEN À FAIRE — TOUT EST AUTOMATIQUE
+-------------------------------------------
+• Chrome / Edge (Android, Windows, Mac) : dès que l'élève ouvre Brio, la fenêtre
+  « Autoriser les notifications » s'ouvre toute seule. Il touche « Autoriser », et c'est fini.
+• Brio installé sur l'écran d'accueil (ou installé sur le PC) : le téléphone/PC réveille
+  Brio en arrière-plan plusieurs fois par jour, même appli fermée, et Brio envoie
+  lui-même le rappel. AUCUN serveur, AUCUN réglage.
+  Règles : jamais la nuit (22 h – 8 h), aucun rappel si l'élève a déjà révisé ce jour-là,
+  1 rappel par jour + 1 rappel « série en danger 🔥 » le soir si besoin.
+  La fréquence des réveils est décidée par le téléphone : plus l'élève utilise Brio,
+  plus les rappels sont réguliers.
+• Pastille sur l'icône de l'appli : nombre de chapitres « à revoir » + erreurs à corriger.
+• Safari / Firefox : la bannière s'affiche ; la demande s'ouvre au premier toucher.
+• Réglages (heures préférées, rappel test) : page Progrès → « Rappels quotidiens ».
+
+LA SEULE LIMITE : L'IPHONE
+--------------------------
+Apple n'autorise PAS une appli web à se réveiller toute seule. Sur iPhone, l'élève
+a la pastille sur l'icône, mais les notifications appli fermée exigent le serveur
+ci-dessous (facultatif). Sur Android et PC, inutile.
+
+LE SERVEUR DE RAPPELS (FACULTATIF — seulement pour l'iPhone ou des heures exactes, ~10 min)
+--------------------------------------------------------
+Sans serveur, les rappels n'arrivent que quand le navigateur le veut bien
+(surtout Chrome Android avec Brio installé). Avec le serveur, ils arrivent À L'HEURE,
+même site fermé, sur Android, iPhone (écran d'accueil), Windows, Mac.
+
+ÉTAPE 1 — Créer le Worker
+1. https://dash.cloudflare.com → même compte que le site.
+2. « Workers & Pages » → « Create » → « Create Worker ».
+3. Nom : brio-rappels → « Deploy ».
+4. « Edit code » : efface tout, colle le contenu du fichier
+   serveur-rappels/worker.js (dans ce dossier) → « Deploy ».
+
+ÉTAPE 2 — Créer la mémoire (KV)
+1. Menu « Storage & Databases » → « KV » → « Create » → nom : BRIO_PUSH.
+2. Retourne sur le Worker brio-rappels → « Settings » → « Bindings » → « Add »
+   → « KV namespace » :
+      Variable name : BRIO_PUSH      (exactement, en majuscules)
+      KV namespace  : BRIO_PUSH
+   → « Deploy ».
+
+ÉTAPE 3 — L'horloge (Cron)
+1. Worker brio-rappels → « Settings » → « Triggers » → « Cron Triggers » → « Add ».
+2. Expression : 0 * * * *   (toutes les heures) → « Add ».
+
+ÉTAPE 4 — Contact (conseillé)
+Worker → « Settings » → « Variables and Secrets » → « Add » :
+   Nom : CONTACT     Valeur : mailto:ton-adresse@exemple.com
+(Les services de notification de Google/Apple/Mozilla demandent un contact.)
+
+ÉTAPE 5 — Vérifier
+Ouvre dans le navigateur :  https://brio-rappels.<ton-compte>.workers.dev/vapid
+Tu dois voir : {"publicKey":"B..."}   (la clé est créée automatiquement, une fois.)
+
+ÉTAPE 6 — Brancher le site
+1. Ouvre push-config.js et mets l'adresse du Worker :
+   window.BRIO_PUSH_URL = 'https://brio-rappels.<ton-compte>.workers.dev';
+2. Redéploie le site (comme d'habitude).
+3. Sur ton téléphone : Brio → Progrès → « Envoyer un rappel test ».
+   La ligne « 📡 Rappels envoyés par le serveur Brio » confirme que tout marche.
+
+LIMITES DE L'OFFRE GRATUITE CLOUDFLARE
+--------------------------------------
+Largement suffisantes : ~1 000 élèves actifs par jour (1 écriture KV par élève et
+par jour), 100 000 requêtes/jour. Rien à payer.
+
+CONFIDENTIALITÉ
+---------------
+Le serveur ne garde que : l'adresse technique d'abonnement du navigateur, les heures
+choisies, le fuseau horaire et la date de dernière visite. Aucun nom, aucun e-mail,
+aucune note. Le texte du message est choisi SUR l'appareil de l'élève.
+Les abonnements expirés sont supprimés automatiquement ; après 2 semaines sans visite
+le rythme passe à un rappel tous les 3 jours, et il s'arrête après 2 mois.
