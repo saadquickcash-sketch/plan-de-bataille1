@@ -3039,13 +3039,14 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
     });
   });
   var today=new Date().toISOString().slice(0,10);
-  var stk=ls('streak',{last:'',n:0});
-  if(stk.last!==today){ var y=new Date(Date.now()-86400000).toISOString().slice(0,10); stk.n=(stk.last===y)?(stk.n+1):1; stk.last=today; ss('streak',stk); }
+  /* la série (« flamme ») est gérée par streak.js : elle se prolonge quand l'élève travaille, pas à la simple visite */
   if('serviceWorker' in navigator){ window.addEventListener('load',function(){
     navigator.serviceWorker.register('sw.js').then(function(reg){ try{reg.update();}catch(e){}
       reg.addEventListener('updatefound',function(){ var nw=reg.installing; if(!nw)return; nw.addEventListener('statechange',function(){ if(nw.state==='installed' && navigator.serviceWorker.controller){ try{nw.postMessage('skipWaiting');}catch(e){} } }); });
     }).catch(function(){});
-    var refreshing=false; navigator.serviceWorker.addEventListener('controllerchange',function(){ if(refreshing)return; refreshing=true; window.location.reload(); });
+    /* recharger seulement lors d'une MISE À JOUR (pas à la toute première installation : on perdrait ce que l'élève fait) */
+    var hadCtrl=!!navigator.serviceWorker.controller;
+    var refreshing=false; navigator.serviceWorker.addEventListener('controllerchange',function(){ if(refreshing||!hadCtrl)return; refreshing=true; window.location.reload(); });
   }); }
 })();
 /* ---- gamification : XP, niveaux, badges ---- */

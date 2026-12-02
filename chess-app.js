@@ -309,6 +309,10 @@
     setAnalysisMove:function(cb){ analysisHook=cb; },
     playMove:function(uci){ if(!uci||uci.length<4) return; try{ doMove({from:uci.slice(0,2),to:uci.slice(2,4),promotion:uci.slice(4,5)||undefined}); }catch(e){} },
     curFen:function(){ try{ return g.fen(); }catch(e){ return ''; } },
+    loadFen:function(fen,col){ try{ exitReview(); }catch(e){} var t=new Chess(); if(!t.load(fen)) return false; g=t; human=col||g.turn(); flip=(human==='b');
+      try{ var cc=document.getElementById('chessColor'); if(cc) cc.value=human; }catch(e){}
+      sel=null; over=false; thinking=false; lastMove=null; pendPromo=null; userArrows=[]; userHi=[]; autoBadge=null; autoArrows=[];
+      if(sfReady){ try{ sf.postMessage('ucinewgame'); }catch(e){} } render(); try{ status(); renderMoves(); updateBar(); }catch(e){} if(g.turn()!==human) setTimeout(aiMove,400); return true; },
     st:st, movesEl:movesEl,
     get voiceOn(){return voiceOn;}, set voiceOn(v){ voiceOn=v; var o=pref(); o.voice=v; savePref(o); },
     sound:playSound, soundFor:soundFor,
@@ -575,12 +579,33 @@
                    freeCap:freeCap, hangBefore:hangBefore, hangAfter:hangAfter,
                    beforeW:before, afterW:after, acc:accuracy(winB,winA), fenAfter:fenAfter});
       }
+      try{ saveMistakes(); }catch(e){}
       API.setReview(true);
       drawPanel();
       buildFixedBar();
       try{ API.boardEl.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
       goTo(rows.length-1);
     }
+  }
+
+  /* Les erreurs de l'élève deviennent des exercices (Académie → « Mes erreurs à corriger ») */
+  function saveMistakes(){
+    var me=API.getHuman(), K='brio_chess_mistakes_v1', list=[];
+    try{ list=JSON.parse(localStorage.getItem(K))||[]; }catch(e){ list=[]; }
+    var have={}; list.forEach(function(x){ have[x.fen.split(' ').slice(0,4).join(' ')]=1; });
+    var added=0, today=new Date().toISOString().slice(0,10);
+    rows.forEach(function(r){
+      if(r.mover!==me || !r.bestSan || r.isBest) return;
+      if(['blunder','mistake','miss'].indexOf(r.cl.key)<0) return;
+      var fen=r.played._fenBefore; var key=fen.split(' ').slice(0,4).join(' '); if(have[key]) return;
+      var gain=(r.mover==='w'?1:-1)*((r.beforeW||0)-(r.afterW||0));
+      if(gain<120) return;                                     /* seulement les vraies erreurs (>= 1,2 pion perdu) */
+      have[key]=1; added++;
+      list.push({ fen:fen, best:r.bestSan, played:r.san, cl:r.cl.key, label:r.cl.label, side:r.mover, d:today, ok:0 });
+    });
+    if(list.length>80) list=list.slice(-80);
+    try{ localStorage.setItem(K, JSON.stringify(list)); }catch(e){}
+    if(added){ try{ var T=document.getElementById('toast'); if(T){ T.textContent='♞ '+added+' erreur'+(added>1?'s':'')+' de cette partie ajoutée'+(added>1?'s':'')+' à « Mes erreurs à corriger » (Académie)'; T.classList.add('on'); setTimeout(function(){T.classList.remove('on');},3600); } }catch(e){} }
   }
 
   /* Précision façon chess.com/lichess : moyenne pondérée par la volatilité ET moyenne

@@ -51,3 +51,15 @@ v161 — Rappels 100 % automatiques, sans serveur
 - Chrome/Edge : demande d'autorisation ouverte dès l'entrée.
 - Appli installée : rappels envoyés par l'appareil lui-même (Periodic Background Sync), même fermée.
 - Pastille sur l'icône. Serveur de rappels devenu facultatif (iPhone uniquement).
+
+v162 — Flamme 🔥, régional, défis entre amis, échecs tactiques
+- streak.js : série façon Duolingo (flamme dans la barre, carte sur l'accueil, semaine,
+  gel de série ❄️, paliers, célébration). Elle se prolonge en TRAVAILLANT (10 XP/jour).
+- atelier.js (page Examens) : atelier de rédaction du régional — français, arabe,
+  histoire-géo, éducation islamique ; copie tapée ou en photo ; correction critère par critère.
+- oeuvres-cards.js : 158 cartes mémoire sur les 3 œuvres (page Cartes).
+- social.js : défis QCM et échecs par lien WhatsApp, ligue de la semaine (Progrès).
+  Ligue : voir LIGUES-configuration.txt (2 minutes, une seule fois).
+- chess-tactics.js : 459 problèmes tactiques (fourchette, découverte, clouage/enfilade,
+  combinaisons) ; problème du jour ; « Mes erreurs à corriger » ; « Jouer la position ».
+- Correctif : plus de rechargement de page à la toute première visite.

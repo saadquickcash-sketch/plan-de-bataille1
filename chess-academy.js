@@ -1103,9 +1103,16 @@
      Chaque problème : mat forcé prouvé par Stockfish 17.1, chaque coup blanc
      est le SEUL coup gagnant (sauf le coup de mat final, où tout mat compte).
   ===================================================================== */
-  var PZ = (window.BRIO_PUZZLES || []).slice().sort(function (a, b) { return a.r - b.r; });
-  function pzLesson(p, title) {
-    return { id: 'pz-' + p.id, type: 'line', puzzle: true, orient: 'w', fen: p.fen, pm: p.m, pr: p.r,
+  var PZ = (window.BRIO_PUZZLES || []).concat(window.BRIO_TACTICS || []).sort(function (a, b) { return a.r - b.r; });
+  var PZ_BY_ID = {}; PZ.forEach(function (p) { PZ_BY_ID[p.id] = p; });
+  var TH = { fourchette: 'Fourchette', double: 'Double attaque', decouverte: 'Attaque à la découverte', clouage: 'Clouage', enfilade: 'Enfilade', deviation: 'Déviation', combinaison: 'Combinaison' };
+  function pzLesson(p, title, showTheme) {
+    if (!p.m) return { id: 'pz-' + p.id, pid: p.id, type: 'line', puzzle: true, tac: true, th: p.th, orient: 'w', fen: p.fen, pm: 0, pr: p.r,
+      title: title,
+      intro: 'Difficulté estimée : <b>≈ ' + p.r + ' Elo</b>. Cherche le coup qui crée <b>deux menaces à la fois</b> ou qui exploite une pièce mal protégée. Vérifie la meilleure réponse adverse avant de jouer.',
+      task: 'Les Blancs jouent et <b>gagnent du matériel</b>' + (showTheme && TH[p.th] ? ' — thème : <b>' + TH[p.th] + '</b>' : '') + '.',
+      line: p.line, done: 'Tactique trouvée : +' + (p.g || 3) + ' points de matériel !' };
+    return { id: 'pz-' + p.id, pid: p.id, type: 'line', puzzle: true, orient: 'w', fen: p.fen, pm: p.m, pr: p.r,
       title: title,
       intro: 'Difficulté estimée : <b>≈ ' + p.r + ' Elo</b>. Ne touche aucune pièce avant d\'avoir calculé toute la séquence : échecs, prises, menaces — et la meilleure défense adverse.',
       task: 'Les Blancs jouent et <b>matent en ' + p.m + ' coups</b>.',
@@ -1122,6 +1129,7 @@
     if (!PZ.length) return;
     var used = {};
     var m3 = PZ.filter(function (p) { return p.m === 3; });
+    var TACS = PZ.filter(function (p) { return !p.m; });
     var m3hard = m3.slice(Math.floor(m3.length * 0.4));                       /* la moitié la plus dure */
     var defs = [
       { id: 'l31', icon: '⚔️', title: 'Mat en 3 : combinaisons forcées', sub: 'Des positions défendues : trouve la séquence unique',
@@ -1137,12 +1145,32 @@
         list: PZ.filter(function (p) { return p.m >= 6; }), n: 10, name: 'Grand maître',
         info: { t: 'Le calcul de grand maître', i: 'À ce niveau, on ne calcule pas toutes les branches : on calcule la <b>ligne forcée</b> (les échecs ne laissent que 1 ou 2 réponses) et on <b>élague</b> le reste. Repère les coups « uniques » de l\'adversaire : chaque fois qu\'il n\'a qu\'une seule réponse, ta visualisation devient simple. Prends ton temps — un grand maître peut réfléchir dix minutes sur une telle position.' } },
       { id: 'l35', icon: '💥', title: 'Sacrifices décisifs', sub: 'Donner du matériel pour mater : l\'art de l\'attaque',
-        list: PZ.filter(function (p) { return p.t && p.t.s >= 1; }).slice().reverse(), n: 10, name: 'Sacrifice',
+        list: PZ.filter(function (p) { return p.m && p.t && p.t.s >= 1; }).slice().reverse(), n: 10, name: 'Sacrifice',
         info: { t: 'Oser sacrifier', i: 'Un <b>sacrifice</b> n\'est pas un pari : c\'est un calcul. On donne une pièce parce que la suite est <b>forcée</b> et mène au mat (ou à un gain supérieur). Avant tout sacrifice, vérifie trois choses : l\'adversaire est-il <b>obligé</b> d\'accepter ? Après la prise, ai-je une <b>suite d\'échecs</b> ? Le Roi a-t-il une case de fuite que j\'ai oubliée ?' } },
       { id: 'l36', icon: '🧘', title: 'Le coup calme', sub: 'Le plus difficile : la clé ne donne même pas échec',
-        list: PZ.filter(function (p) { return p.t && p.t.q; }).slice().reverse(), n: 8, name: 'Coup calme',
+        list: PZ.filter(function (p) { return p.m && p.t && p.t.q; }).slice().reverse(), n: 8, name: 'Coup calme',
         info: { t: 'La force du coup calme', i: 'Les problèmes les plus durs commencent par un <b>coup calme</b> : pas d\'échec, pas de prise — juste une menace si forte que l\'adversaire ne peut plus la parer. Quand aucun échec ne fonctionne, demande-toi : <b>quelle case dois-je contrôler</b> pour que mon prochain échec soit mortel ? Le coup calme ferme la dernière porte avant le mat.' } }
     ];
+    var tdefs = [
+      { id: 't1', icon: '🍴', title: 'Tactique : la fourchette', sub: 'Une seule pièce attaque deux cibles à la fois', name: 'Fourchette', ths: ['fourchette', 'double'],
+        info: { t: 'La fourchette (double attaque)', i: 'Une <b>fourchette</b>, c\'est une pièce qui attaque <b>deux cibles en même temps</b> : l\'adversaire ne peut en sauver qu\'une. Le Cavalier est le roi des fourchettes (il attaque sans être attaqué en retour), mais la Dame et même un pion en font aussi. Réflexe : cherche les cases d\'où ta pièce toucherait le Roi <b>et</b> une pièce de valeur — un échec + une attaque, c\'est le gain assuré.' } },
+      { id: 't2', icon: '🔦', title: 'Tactique : l\'attaque à la découverte', sub: 'Une pièce bouge… et en démasque une autre', name: 'Découverte', ths: ['decouverte'],
+        info: { t: 'L\'attaque à la découverte', i: 'Quand une pièce s\'écarte, elle peut <b>démasquer</b> une Tour, un Fou ou la Dame placés derrière elle : c\'est une <b>attaque à la découverte</b>. Elle est redoutable car tu crées <b>deux menaces avec un seul coup</b> : celle de la pièce démasquée, et celle de la pièce qui bouge (souvent un échec ou une prise). Repère tes pièces à longue portée « cachées » derrière tes propres pièces.' } },
+      { id: 't3', icon: '📌', title: 'Tactique : clouage et enfilade', sub: 'Exploiter les pièces alignées', name: 'Clouage/enfilade', ths: ['clouage', 'enfilade'],
+        info: { t: 'Clouage et enfilade', i: 'Quand deux pièces adverses sont <b>sur la même ligne</b>, un Fou, une Tour ou la Dame peut en profiter. <b>Clouage</b> : la pièce de devant ne peut pas bouger sans exposer une plus précieuse (ou le Roi) derrière elle. <b>Enfilade</b> : c\'est l\'inverse — tu attaques la pièce la plus précieuse (souvent par un échec), elle doit s\'écarter, et tu prends celle de derrière.' } },
+      { id: 't4', icon: '🧠', title: 'Tactique : combinaisons', sub: 'Déviation, élimination du défenseur, coups intermédiaires', name: 'Combinaison', ths: ['combinaison', 'deviation'],
+        info: { t: 'Les combinaisons', i: 'Une <b>combinaison</b> enchaîne des coups forcés pour gagner du matériel. Les idées clés : <b>dévier</b> un défenseur (l\'obliger à quitter son poste), <b>éliminer</b> la pièce qui protège, jouer un <b>coup intermédiaire</b> (un échec avant de reprendre). Méthode : pour chaque pièce adverse, demande-toi « qui la défend ? » — puis « puis-je chasser ce défenseur ? ».' } }
+    ];
+    var at = 0; for (var li = 0; li < LEVELS.length; li++) if (LEVELS[li].id === 'l30') at = li + 1;
+    var tlv = [];
+    tdefs.forEach(function (d) {
+      var list = TACS.filter(function (p) { return d.ths.indexOf(p.th) >= 0; });
+      var picks = pzSpread(list, 10, used); if (picks.length < 3) return;
+      var lessons = [{ id: d.id + 'a', type: 'info', title: d.info.t, fen: picks[0].fen, intro: d.info.i }];
+      picks.forEach(function (p, k) { lessons.push(pzLesson(p, d.name + ' · ' + (k + 1) + '/' + picks.length, true)); });
+      tlv.push({ id: d.id, icon: d.icon, title: d.title, sub: d.sub, lessons: lessons });
+    });
+    if (at && tlv.length) Array.prototype.splice.apply(LEVELS, [at, 0].concat(tlv)); else tlv.forEach(function (l) { LEVELS.push(l); });
     defs.forEach(function (d) {
       var picks = pzSpread(d.list, d.n, used);
       if (picks.length < 3) return;                                            /* niveau trop maigre : on ne l'affiche pas */
@@ -1200,7 +1228,8 @@
   function totalDone() { return allLessons.filter(function (l) { return isDone(l.id); }).length; }
   function markDone(id) {
     if (!prog.done[id]) { prog.done[id] = true; prog.xp = (prog.xp || 0) + 10; save();
-      try { if (window.PB_track) window.PB_track('chess_academy_lesson'); } catch (e) {} }
+      try { if (window.PB_track) window.PB_track('chess_academy_lesson'); } catch (e) {}
+      try { if (window.PB_award) window.PB_award(/^rz-/.test(id) ? 8 : 10, /^rz-/.test(id) ? 'problème résolu' : 'leçon d\'échecs'); } catch (e) {} }
   }
 
   /* =====================================================================
@@ -1209,12 +1238,13 @@
   var view = 'road';          // 'road' | 'lesson'
   var curLv = null, curIdx = 0, chess = null, sel = null, solved = false, usedHint = false, locked = false, matesLeft = 0, lastMove = null;
   var lineStep = 0, dragFrom = null;   // leçons « ligne » (ouvertures/pièges) + glisser-déposer
+  var pzT0 = 0;
   var pzMiss = 0, pzShown = false, hintSq = null, hintLevel = 0, hintFor = -1, linePlayedSan = {}, lastRatedRes = null;   // mode problème
 
   // le joueur joue les pièces de la couleur « orient » ; l'adversaire (= l'autre couleur) est automatique
   function orientOf(ls) { return (ls && ls.orient === 'b') ? 'b' : 'w'; }
   // glisser-déposer activé dès que le niveau grimpe (à partir du 11ᵉ niveau et pour tout contenu avancé)
-  function dragEnabled() { try { return curLv === RATED || LEVELS.indexOf(curLv) >= 10; } catch (e) { return false; } }
+  function dragEnabled() { try { return curLv === RATED || VIRT(curLv) || LEVELS.indexOf(curLv) >= 10; } catch (e) { return false; } }
 
   function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function sqName(f, r) { return 'abcdefgh'[f] + (r + 1); }
@@ -1233,6 +1263,7 @@
     h += '<div class="ac-prog"><div class="ac-prog-top"><span><b>'+ done +'</b> / '+ total +' leçons terminées</span><span>'+ pct +'%</span></div>'
        + '<div class="ac-prog-bar"><div class="ac-prog-fill" style="width:'+ pct +'%"></div></div></div>';
     h += ratedCardHTML();
+    h += extraCardsHTML();
 
     LEVELS.forEach(function (lv, i) {
       var unlocked = levelUnlocked(i), dc = levelDoneCount(lv), lc = levelComplete(lv);
@@ -1257,6 +1288,8 @@
     });
     mount.innerHTML = h;
     var rgo = document.getElementById('acRatedGo'); if (rgo) rgo.addEventListener('click', openRated);
+    var dgo = document.getElementById('acDailyGo'); if (dgo) dgo.addEventListener('click', openDaily);
+    var mgo = document.getElementById('acMistGo'); if (mgo) mgo.addEventListener('click', openMistakes);
     mount.querySelectorAll('.ac-chip:not(.locked)').forEach(function (b) {
       b.addEventListener('click', function () { openLesson(b.getAttribute('data-lv'), +b.getAttribute('data-idx')); });
     });
@@ -1273,7 +1306,7 @@
     var ls = curLv.lessons[curIdx];
     sel = null; solved = false; usedHint = false; locked = false; lastMove = null; matesLeft = mateInOf(ls);
     lineStep = 0; dragFrom = null;
-    pzMiss = 0; pzShown = false; hintSq = null; hintLevel = 0; hintFor = -1; linePlayedSan = {}; lastRatedRes = null;
+    pzMiss = 0; pzShown = false; hintSq = null; hintLevel = 0; hintFor = -1; linePlayedSan = {}; lastRatedRes = null; pzT0 = Date.now();
     if (ls.type === 'quiz' || !ls.fen || ls.fen === 'start') {
       chess = new Chess(); if (ls.fen && ls.fen !== 'start') { try { chess.load(ls.fen); } catch (e) {} }
     } else {
@@ -1296,7 +1329,8 @@
        + '<div class="ac-fb" id="acadFb"></div></div>';
     // colonne texte
     h += '<div class="ac-txtcol">';
-    h += '<div class="ac-l-tag">'+ (curLv === RATED ? ('🎯 Problème classé · difficulté ≈ '+ ls.pr) : ('Niveau '+ (LEVELS.indexOf(curLv) + 1) +' · '+ esc(curLv.title))) +'</div>';
+    h += '<div class="ac-l-tag">'+ tagOf(ls) +'</div>';
+    if (ls.chal) h += '<div class="ac-chal">⚔️ <b>'+ esc(ls.chal.by) +'</b> te défie : '+ (ls.chal.t ? 'résolu en <b>'+ fmtT(ls.chal.t) +'</b>' : 'à toi de le résoudre') +'. Fais mieux !</div>';
     h += '<h3 class="ac-l-title">'+ esc(ls.title) +'</h3>';
     if (curLv === RATED) h += '<div class="ac-rated-now">Ton classement : <b id="acRatingNow">'+ rated.r +'</b>'+ (rated.n < 15 ? ' <i>(provisoire)</i>' : '') +' · série <b>'+ rated.streak +'</b> · '+ rated.w +'/'+ rated.n +' résolus</div>';
     h += '<div class="ac-voice"><button class="ac-vbtn" id="acSpeak" type="button">🔊 Écouter</button>'
@@ -1304,7 +1338,7 @@
     if (ls.intro) h += '<div class="ac-l-intro">'+ ls.intro +'</div>';
     if (ls.task) h += '<div class="ac-l-task"><span class="ac-l-task-ic">🎯</span><div>'+ ls.task +'</div></div>';
     if (ls.type === 'quiz') h += '<div class="ac-quiz" id="acadQuiz"></div>';
-    if (ls.type === 'line') h += '<div class="ac-line"><div class="ac-line-h">'+ (ls.puzzle ? ('🧩 Ta solution — mat en '+ ls.pm) : '📋 La ligne, coup par coup')
+    if (ls.type === 'line') h += '<div class="ac-line"><div class="ac-line-h">'+ (ls.puzzle ? ('🧩 Ta solution — '+ (ls.mist ? 'le bon coup' : ls.pm ? 'mat en '+ ls.pm : 'gain de matériel')) : '📋 La ligne, coup par coup')
        + ' <span class="ac-line-side">(tu joues les '+ (orientOf(ls) === 'b' ? 'Noirs ♚' : 'Blancs ♔') +')</span></div>'
        + '<ol class="ac-line-list" id="acLineMoves"></ol></div>';
     h += '<div class="ac-l-actions" id="acadActions"></div>';
@@ -1363,6 +1397,7 @@
   function navAfter() {
     var box = document.getElementById('acadActions'); if (!box) return;
     if (curLv === RATED) { navAfterRated(); return; }
+    if (VIRT(curLv)) { navAfterVirt(); return; }
     var hasNext = !(LEVELS.indexOf(curLv) === LEVELS.length - 1 && curIdx === curLv.lessons.length - 1);
     box.innerHTML = '<button class="ac-btn ghost" id="acRoad">Parcours</button>'
       + (hasNext ? '<button class="ac-btn primary" id="acNext">Leçon suivante →</button>'
@@ -1374,6 +1409,7 @@
   function goNext() {
     stopSpeak();
     if (curLv === RATED) { openRated(); return; }
+    if (VIRT(curLv)) { if (curIdx < curLv.lessons.length - 1) { curIdx++; startLesson(); } else { view = 'road'; renderRoad(); } return; }
     if (curIdx < curLv.lessons.length - 1) { curIdx++; }
     else { var i = LEVELS.indexOf(curLv); if (i < LEVELS.length - 1) { curLv = LEVELS[i + 1]; curIdx = 0; } }
     startLesson();
@@ -1607,7 +1643,12 @@
     } else {
       msg += pzMiss === 0 && !usedHint ? ' Du premier coup, sans indice ! 🔥' : (' Trouvé après ' + (pzMiss + 1) + ' essai' + (pzMiss ? 's' : '') + '.');
     }
+    var secs = Math.max(1, Math.round((Date.now() - pzT0) / 1000)), clean = pzMiss === 0 && !usedHint;
+    if (ls.mist) mistDone(ls, clean);
+    if (ls.daily) { try { localStorage.setItem('brio_daily_pz', JSON.stringify({ d: dayKey(), id: ls.pid, ok: clean, t: secs })); } catch (e) {} msg += ' Temps : ' + fmtT(secs) + '.'; }
+    if (ls.chal && ls.chal.t) msg += clean ? (secs < ls.chal.t ? ' ⚔️ Tu bats ' + ls.chal.by + ' : ' + fmtT(secs) + ' contre ' + fmtT(ls.chal.t) + ' !' : ' ⚔️ ' + ls.chal.by + ' reste plus rapide (' + fmtT(ls.chal.t) + ' contre ' + fmtT(secs) + ').') : ' (avec indice ou erreur — retente pour battre ' + ls.chal.by + ')';
     succeed(ls, msg);
+    pzExtras(ls, secs, clean);
   }
   function pzHintStep(ls) {
     var exp = lineExpected(ls); if (!exp || locked || solved) return;
@@ -1631,7 +1672,9 @@
         if (box) {
           box.innerHTML = '<button class="ac-btn primary" id="acRetry">↻ Rejouer le problème</button>'
             + (ls.rated ? '<button class="ac-btn ghost" id="acNextR">Problème suivant →</button>' : '')
+            + '<button class="ac-btn ghost" id="acPlayPos">♟ Jouer la position</button>'
             + '<button class="ac-btn ghost" id="acRoadS">Parcours</button>';
+          var pp = document.getElementById('acPlayPos'); if (pp) pp.addEventListener('click', function () { playPosition(ls.fen, orientOf(ls)); });
           var a = document.getElementById('acRetry'); if (a) a.addEventListener('click', function () { startLesson(); });
           var b = document.getElementById('acNextR'); if (b) b.addEventListener('click', openRated);
           var c = document.getElementById('acRoadS'); if (c) c.addEventListener('click', function () { stopSpeak(); view = 'road'; renderRoad(); });
@@ -1649,7 +1692,7 @@
     if (!PZ.length) return;
     stopSpeak();
     var p = pickRated();
-    var ls = pzLesson(p, 'Mat en ' + p.m);
+    var ls = pzLesson(p, p.m ? 'Mat en ' + p.m : 'Tactique');
     ls.rated = true; ls.id = 'rz-' + p.id;
     ls.intro = 'Trouve la combinaison gagnante. <b>Une seule erreur</b> — ou l\'indice, ou la solution — et le problème compte comme raté. Prends ton temps : il n\'y a pas de chrono.';
     RATED.lessons = [ls]; curLv = RATED; curIdx = 0; view = 'lesson'; startLesson();
@@ -1664,11 +1707,124 @@
     if (!PZ.length) return '';
     var prov = rated.n < 15;
     return '<div class="ac-rated"><div class="ac-rated-l"><div class="ac-eyebrow">Entraînement illimité</div><h3>🎯 Problèmes classés</h3>'
-      + '<p>' + PZ.length + ' combinaisons de mat prouvées par Stockfish, choisies selon ton niveau. Ton classement monte quand tu trouves du premier coup, et baisse quand tu te trompes — comme sur lichess.</p></div>'
+      + '<p>' + PZ.length + ' problèmes (mats et tactiques) prouvés par Stockfish, choisies selon ton niveau. Ton classement monte quand tu trouves du premier coup, et baisse quand tu te trompes — comme sur lichess.</p></div>'
       + '<div class="ac-rated-r"><div class="ac-rated-n">' + rated.r + (prov ? '<span>?</span>' : '') + '</div>'
       + '<div class="ac-rated-s">classement' + (prov ? ' provisoire' : '') + '</div>'
       + '<div class="ac-rated-meta">' + rated.w + ' / ' + rated.n + ' résolus · série ' + rated.streak + ' · record ' + (rated.peak || rated.r) + '</div>'
       + '<button class="ac-btn primary" id="acRatedGo">▶ Résoudre un problème</button></div></div>';
+  }
+
+  /* =====================================================================
+     NIVEAUX VIRTUELS : problème du jour (le même pour tous), mes erreurs
+     (tirées de mes parties analysées), défi d'un ami (lien partagé).
+  ===================================================================== */
+  var DAILY = { id: 'daily', icon: '📅', title: 'Problème du jour', lessons: [] };
+  var MIST = { id: 'mist', icon: '🔁', title: 'Mes erreurs à corriger', lessons: [] };
+  var CHAL = { id: 'chal', icon: '⚔️', title: 'Défi', lessons: [] };
+  function VIRT(lv) { return lv === DAILY || lv === MIST || lv === CHAL; }
+  function dayKey() { var t = Date.now(); return new Date(t - new Date(t).getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+  function fmtT(s) { s = Math.round(s); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + (s % 60 < 10 ? '0' : '') + (s % 60) + ' s'; }
+  function tagOf(ls) {
+    if (curLv === RATED) return '🎯 Problème classé · difficulté ≈ ' + ls.pr;
+    if (curLv === DAILY) return '📅 Problème du jour · le même pour tous les élèves de Brio';
+    if (curLv === MIST) return '🔁 Mes erreurs à corriger · ' + (curIdx + 1) + '/' + curLv.lessons.length;
+    if (curLv === CHAL) return '⚔️ Défi lancé par ' + esc(ls.chal ? ls.chal.by : 'un ami');
+    return 'Niveau ' + (LEVELS.indexOf(curLv) + 1) + ' · ' + esc(curLv.title);
+  }
+  function dailyPuzzle() {
+    var pool = PZ.filter(function (p) { return p.r >= 1450 && p.r <= 2150; }); if (!pool.length) pool = PZ;
+    var d = dayKey(), h = 0; for (var i = 0; i < d.length; i++) h = (h * 31 + d.charCodeAt(i)) | 0;
+    return pool[Math.abs(h) % pool.length];
+  }
+  function dailyRes() { try { var r = JSON.parse(localStorage.getItem('brio_daily_pz')); return r && r.d === dayKey() ? r : null; } catch (e) { return null; } }
+  function openDaily() {
+    var p = dailyPuzzle(); if (!p) return; stopSpeak();
+    var ls = pzLesson(p, p.m ? 'Mat en ' + p.m : 'Tactique du jour'); ls.daily = true; ls.id = 'dz-' + p.id;
+    ls.intro = 'Le même problème pour tous les élèves de Brio aujourd\'hui. Résous-le, puis <b>défie tes amis</b> de faire mieux que ton temps !';
+    DAILY.lessons = [ls]; curLv = DAILY; curIdx = 0; view = 'lesson'; startLesson();
+  }
+  function mistList() { try { return JSON.parse(localStorage.getItem('brio_chess_mistakes_v1')) || []; } catch (e) { return []; } }
+  function mistSave(l) { try { localStorage.setItem('brio_chess_mistakes_v1', JSON.stringify(l)); } catch (e) {} }
+  var CLFR = { blunder: 'une gaffe', mistake: 'une erreur', miss: 'une occasion manquée' };
+  function openMistakes() {
+    var list = mistList(); if (!list.length) return; stopSpeak();
+    MIST.lessons = list.slice(-12).reverse().map(function (x, k) {
+      var c = new Chess(); if (!c.load(x.fen)) return null;
+      return { id: 'mz-' + k + '-' + x.fen.split(' ')[0].length, type: 'line', puzzle: true, mist: true, mkey: x.fen, orient: x.side || c.turn(), fen: x.fen, pm: 1,
+        title: 'Corrige ton erreur', intro: 'Position tirée de <b>ta partie du ' + x.d.split('-').reverse().join('/') + '</b>. Tu avais joué <b>' + sanEnToFr(x.played) + '</b> — ' + (CLFR[x.cl] || 'une erreur') + ' selon Stockfish. Prends ton temps : cherche les échecs, les prises et les menaces.',
+        task: 'Trouve le <b>meilleur coup</b> (celui de Stockfish).', line: [{ san: x.best, note: 'Le meilleur coup selon Stockfish. Dans ta partie, tu avais joué ' + sanEnToFr(x.played) + '.' }],
+        done: 'Erreur corrigée !' };
+    }).filter(Boolean);
+    if (!MIST.lessons.length) return;
+    curLv = MIST; curIdx = 0; view = 'lesson'; startLesson();
+  }
+  function mistDone(ls, clean) {
+    var l = mistList(); for (var i = 0; i < l.length; i++) if (l[i].fen === ls.mkey) {
+      l[i].ok = (l[i].ok || 0) + (clean ? 1 : 0);
+      if (l[i].ok >= 2) l.splice(i, 1);                  /* maîtrisée : trouvée 2 fois sans aide */
+      break;
+    }
+    mistSave(l);
+  }
+  function openChallenge(id, by, t) {
+    var p = PZ_BY_ID[id]; if (!p) return false;
+    var ls = pzLesson(p, p.m ? 'Mat en ' + p.m : 'Tactique'); ls.id = 'cz-' + p.id; ls.chal = { by: String(by || 'Un ami').slice(0, 24), t: Math.max(0, +t || 0) };
+    CHAL.lessons = [ls]; curLv = CHAL; curIdx = 0; view = 'lesson'; startLesson(); return true;
+  }
+  function navAfterVirt() {
+    var box = document.getElementById('acadActions'); if (!box) return;
+    var more = curLv === MIST && curIdx < curLv.lessons.length - 1;
+    box.innerHTML = (more ? '<button class="ac-btn primary" id="acNext">Erreur suivante →</button>' : '<button class="ac-btn primary" id="acNextR">🎯 Problème classé →</button>')
+      + '<button class="ac-btn ghost" id="acRoad">Parcours</button>';
+    var n = document.getElementById('acNext'); if (n) n.addEventListener('click', goNext);
+    var nr = document.getElementById('acNextR'); if (nr) nr.addEventListener('click', openRated);
+    var r = document.getElementById('acRoad'); if (r) r.addEventListener('click', function () { stopSpeak(); view = 'road'; renderRoad(); });
+  }
+  /* boutons après un problème résolu : jouer la position, défier un ami */
+  function pzExtras(ls, secs, clean) {
+    var box = document.getElementById('acadActions'); if (!box) return;
+    var w = document.createElement('div'); w.className = 'ac-extra';
+    w.innerHTML = '<button class="ac-btn ghost" id="acPlayPos">♟ Jouer la position contre Stockfish</button>'
+      + (ls.pid ? '<button class="ac-btn ghost" id="acDefi">⚔️ Défier un ami</button>' : '');
+    box.appendChild(w);
+    document.getElementById('acPlayPos').addEventListener('click', function () { playPosition(ls.fen, orientOf(ls)); });
+    var d = document.getElementById('acDefi');
+    if (d) d.addEventListener('click', function () {
+      var url = location.origin + location.pathname + '?pz=' + encodeURIComponent(ls.pid) + '&t=' + (clean ? secs : 0);
+      var txt = (ls.pm ? 'Mat en ' + ls.pm : 'Tactique') + ' aux échecs sur Brio ♞ — ' + (clean ? 'je l\'ai résolu en ' + fmtT(secs) + '. ' : '') + 'Tu peux faire mieux ?';
+      if (window.BrioSocial) window.BrioSocial.share({ title: 'Défi d\'échecs Brio', text: txt, url: url, byParam: 'by' });
+      else if (navigator.share) navigator.share({ title: 'Défi d\'échecs Brio', text: txt, url: url }).catch(function () {});
+      else window.open('https://wa.me/?text=' + encodeURIComponent(txt + ' ' + url), '_blank');
+    });
+  }
+  function playPosition(fen, col) {
+    var api = window.__PBchess; if (!api || !api.loadFen) return;
+    stopSpeak();
+    var b = document.querySelector('#echMode button[data-m="play"]'); if (b) b.click();
+    setTimeout(function () {
+      if (api.loadFen(fen, col)) {
+        var st = document.getElementById('chessStatus'); if (st) st.insertAdjacentHTML('afterbegin', '<div class="ac-chal" style="margin-bottom:8px">♟ Position du problème chargée : à toi de la gagner contre Stockfish !</div>');
+        try { document.getElementById('chessBoard').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      }
+    }, 60);
+  }
+  function extraCardsHTML() {
+    if (!PZ.length) return '';
+    var dr = dailyRes(), ml = mistList();
+    var d = '<div class="ac-mini"><div class="ac-mini-ic">📅</div><div class="ac-mini-t"><b>Problème du jour</b><span>' + (dr ? (dr.ok ? '✓ Résolu en ' + fmtT(dr.t) + ' — défie tes amis !' : '✓ Résolu (avec aide) — reviens demain') : 'Le même pour tous les élèves aujourd\'hui. Qui sera le plus rapide ?') + '</span></div>'
+      + '<button class="ac-btn ' + (dr ? 'ghost' : 'primary') + '" id="acDailyGo">' + (dr ? 'Revoir' : 'Résoudre') + '</button></div>';
+    var m = '<div class="ac-mini"><div class="ac-mini-ic">🔁</div><div class="ac-mini-t"><b>Mes erreurs à corriger' + (ml.length ? ' (' + ml.length + ')' : '') + '</b><span>'
+      + (ml.length ? 'Les gaffes de tes parties, transformées en exercices. Trouve le bon coup 2 fois pour les effacer.' : 'Joue une partie en mode « Jouer » puis lance l\'analyse : tes erreurs deviendront des exercices ici.') + '</span></div>'
+      + (ml.length ? '<button class="ac-btn primary" id="acMistGo">S\'entraîner</button>' : '') + '</div>';
+    return '<div class="ac-minis">' + d + m + '</div>';
+  }
+  /* lien de défi : echecs.html?pz=ID&by=Prénom&t=secondes */
+  function handleChallengeLink() {
+    var q = new URLSearchParams(location.search), id = q.get('pz'); if (!id) return;
+    setTimeout(function () {
+      var lb = document.querySelector('#echMode button[data-m="learn"]'); if (lb && !lb.classList.contains('on')) lb.click();
+      openChallenge(id, q.get('by'), q.get('t'));
+    }, 300);
   }
 
   function evaluateLine(ls, mv) {
@@ -1847,6 +2003,7 @@
     set(saved || 'learn', false);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupToggle);
-  else setupToggle();
+  function boot() { setupToggle(); handleChallengeLink(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

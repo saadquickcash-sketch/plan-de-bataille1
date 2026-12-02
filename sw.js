@@ -1,5 +1,5 @@
-var CACHE='pb-v161';
-var ASSETS=['./','index.html','revision.html','qcm.html','flashcards.html','outils.html','progres.html','examens.html','youssef.html','echecs.html','code.html','premium.html','checkout.html','cashplus.png','code-editor.js','premium.js','chess-lib.js','chess-app.js','chess-academy.js','chess-puzzles.js','notify.js','push-config.js','coran-learn.js','sf.js','styles.css','app.js','data.js','examens.js','examens-sciences.js','exos_maths.js','exos_pc.js','oeuvres.js','auth.js','analytics.js','firebase-config.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/brio.svg','icons/favicon-32.png','icons/favicon-16.png','promo/accueil.jpg','promo/tuteur.jpg','promo/cours.jpg','promo/qcm.jpg','promo/cartes.jpg','promo/outils.jpg','promo/examens.jpg','promo/progres.jpg','promo/premium.jpg'];
+var CACHE='pb-v162';
+var ASSETS=['./','index.html','revision.html','qcm.html','flashcards.html','outils.html','progres.html','examens.html','youssef.html','echecs.html','code.html','premium.html','checkout.html','cashplus.png','code-editor.js','premium.js','chess-lib.js','chess-app.js','chess-academy.js','chess-puzzles.js','chess-tactics.js','notify.js','streak.js','social.js','atelier.js','oeuvres-cards.js','push-config.js','coran-learn.js','sf.js','styles.css','app.js','data.js','examens.js','examens-sciences.js','exos_maths.js','exos_pc.js','oeuvres.js','auth.js','analytics.js','firebase-config.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/brio.svg','icons/favicon-32.png','icons/favicon-16.png','promo/accueil.jpg','promo/tuteur.jpg','promo/cours.jpg','promo/qcm.jpg','promo/cartes.jpg','promo/outils.jpg','promo/examens.jpg','promo/progres.jpg','promo/premium.jpg'];
 self.addEventListener('install',function(e){ e.waitUntil(caches.open(CACHE).then(function(c){ return Promise.all(ASSETS.map(function(u){return c.add(u).catch(function(){});})); }).then(function(){return self.skipWaiting();})); });
 self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){if(k!==CACHE)return caches.delete(k);}));}).then(function(){return self.clients.claim();})); });
 self.addEventListener('message',function(e){ if(e.data==='skipWaiting') self.skipWaiting(); });
@@ -52,7 +52,8 @@ async function brioSnap(){
 function brioPick(snap, now){
   now=now||Date.now();
   var today=brioLocalDay(now), yest=brioLocalDay(now-86400000), dayN=Math.floor(now/86400000), hr=new Date(now).getHours();
-  var gap = snap && snap.day ? Math.round((Date.parse(today)-Date.parse(snap.day))/86400000) : 99;
+  var ref = snap ? (snap.act !== undefined ? snap.act : snap.day) : '';   /* jour du dernier VRAI travail (flamme) */
+  var gap = ref ? Math.round((Date.parse(today)-Date.parse(ref))/86400000) : 99;
   var streak = (snap && snap.streak) || 0, weak = (snap && snap.weak) || [];
   if(gap===0) return { title:'Bravo, tu as révisé aujourd\'hui ✓', body:'Encore 10 minutes pour consolider ? Un QCM rapide fixe ce que tu as appris.', url:'qcm.html', studied:true };
   if(gap===1 && streak>=2) return { title:'🔥 Ta série de '+streak+' jours est en danger', body:(hr>=20?'Il reste peu de temps aujourd\'hui ! ':'')+'10 minutes suffisent pour la garder. Ouvre Brio et fais un petit exercice.', url:'revision.html' };

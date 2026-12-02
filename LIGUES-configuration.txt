@@ -1,0 +1,34 @@
+BRIO — ACTIVER LES LIGUES ENTRE AMIS (une seule fois, ~2 minutes)
+=================================================================
+
+Tout le reste des nouveautés marche sans rien faire (flamme, défis par lien,
+problème du jour, atelier de rédaction, cartes des œuvres, échecs).
+Seule la « Ligue de la semaine » (page Progrès) a besoin d'une autorisation dans
+ta base Firebase, car les élèves y voient le classement de leurs amis.
+Tant que ce n'est pas fait, la carte affiche « Les ligues arrivent bientôt ».
+
+1. https://console.firebase.google.com → ton projet → « Firestore Database » → onglet « Règles ».
+2. Dans tes règles actuelles, juste AVANT la dernière accolade de
+   « match /databases/{db}/documents { … } », colle ce bloc :
+
+      match /leagues/{code} {
+        allow get: if request.auth != null;
+        allow create: if request.auth != null
+                      && request.resource.data.owner == request.auth.uid
+                      && request.resource.data.name is string
+                      && request.resource.data.name.size() <= 30;
+        match /members/{uid} {
+          allow read: if request.auth != null;
+          allow write: if request.auth != null && request.auth.uid == uid
+                       && request.resource.data.name is string
+                       && request.resource.data.name.size() <= 30
+                       && request.resource.data.xp is int;
+          allow delete: if request.auth != null && request.auth.uid == uid;
+        }
+      }
+
+3. « Publier ». C'est tout.
+
+Ce qui est stocké : pour chaque membre, son prénom, ses XP de la semaine, sa série
+(flamme) et la date. Rien d'autre (pas d'e-mail, pas de notes). Chaque élève ne peut
+modifier QUE sa propre ligne ; il faut être connecté pour voir une ligue.

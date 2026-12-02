@@ -44,7 +44,8 @@
       var stk = ls('streak', { n: 0, last: '' });
       var rated = ls('brio_echecs_rated_v1', null);
       var errs = ls('errors', []).filter(function (e) { return e && !e.done; }).length;
-      var snap = { day: localDay(), t: Date.now(), streak: stk.n || 0, weak: weak.slice(0, 6),
+      var bs = ls('brio_streak_v1', null);
+      var snap = { day: localDay(), act: bs ? (bs.last || '') : undefined, t: Date.now(), streak: stk.n || 0, weak: weak.slice(0, 6),
                    chess: rated ? rated.r : 0, tz: new Date().getTimezoneOffset(), hours: hours(), todo: weak.length + errs };
       /* pastille sur l'icône de l'appli : ce qu'il reste à revoir (marche aussi sur iPhone, appli installée) */
       try { if (perm() === 'granted' && navigator.setAppBadge) { if (snap.todo > 0) navigator.setAppBadge(Math.min(99, snap.todo)); else navigator.clearAppBadge(); } } catch (e) {}
@@ -86,7 +87,8 @@
         }).catch(function () {});
       } catch (e) {}
       if (!PUSH || !pushOK) return true;
-      var c = cfg(), today = localDay(), hkey = hours().join(',');
+      var bs = ls('brio_streak_v1', null), act = bs && bs.last ? bs.last : '';
+      var c = cfg(), today = localDay(), hkey = hours().join(',') + '|' + act;
       return reg.pushManager.getSubscription().then(function (sub) {
         if (sub && !force && c.subDay === today && c.subH === hkey) return true;   /* déjà fait aujourd'hui */
         return fetch(PUSH + '/vapid').then(function (r) { return r.json(); }).then(function (v) {
@@ -95,7 +97,7 @@
           var get = (sub && c.vapid === v.publicKey) ? Promise.resolve(sub)
             : (sub ? sub.unsubscribe().catch(function () {}).then(mk) : mk());
           return get.then(function (s2) {
-            return post('/subscribe', { subscription: s2.toJSON(), hours: hours(), tz: new Date().getTimezoneOffset(), seen: today })
+            return post('/subscribe', { subscription: s2.toJSON(), hours: hours(), tz: new Date().getTimezoneOffset(), seen: act || undefined })
               .then(function (r) { if (r && r.ok) setCfg({ subDay: today, subH: hkey, vapid: v.publicKey, server: true }); return true; });
           });
         });
@@ -152,7 +154,7 @@
   }
 
   /* ---------------- interface : bannière automatique ---------------- */
-  var CSS = '.bn-ov{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);z-index:2147483000;width:min(440px,calc(100vw - 24px));background:var(--card,#fff);color:var(--text,#1d1b26);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:18px;box-shadow:0 18px 50px rgba(20,16,50,.28);padding:16px 16px 14px;transition:transform .45s cubic-bezier(.2,.9,.3,1.15);font-family:inherit}'
+  var CSS = '.bn-ov{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);z-index:2147483000;width:min(440px,calc(100vw - 24px));background:var(--raised,#fff);color:var(--text,#1d1b26);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:18px;box-shadow:0 18px 50px rgba(20,16,50,.28);padding:16px 16px 14px;transition:transform .45s cubic-bezier(.2,.9,.3,1.15);font-family:inherit}'
     + '.bn-ov.on{transform:translate(-50%,0)}.bn-top{display:flex;gap:12px;align-items:flex-start}.bn-ic{font-size:1.7rem;line-height:1;flex:0 0 auto;animation:bnring 1.6s ease-in-out 2}'
     + '@keyframes bnring{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-5deg)}}'
     + '.bn-t{font-weight:800;font-size:1rem;margin:0 0 3px}.bn-p{margin:0;font-size:.86rem;line-height:1.45;opacity:.82}.bn-p b{opacity:1}'
