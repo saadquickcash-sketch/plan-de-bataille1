@@ -2003,6 +2003,13 @@
     set(saved || 'learn', false);
   }
 
+  /* progrès arrivés d'un autre appareil du même compte : niveaux, classement, erreurs */
+  window.addEventListener('brio-sync', function (e) {
+    var k = (e.detail && e.detail.keys) || [];
+    if (k.indexOf(LS) >= 0) prog = load();
+    if (k.indexOf(RK) >= 0) { try { var r = JSON.parse(localStorage.getItem(RK)); if (r) rated = r; } catch (er) {} }
+    if (view === 'road' && mount.dataset.built) renderRoad();
+  });
   function boot() { setupToggle(); handleChallengeLink(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

@@ -1072,3 +1072,13 @@ details.khbox .khatta{border:0;border-radius:0;margin:0;box-shadow:none;backgrou
 .hsch-synth>p{margin:0;font-size:1rem;font-weight:600;color:var(--text);line-height:1.75}
 @media(max-width:760px){.hsch-row{flex-direction:column;gap:12px}.hsch-link{width:auto;padding:3px 0}.hsch-arrow.h::before{content:"\2193"}}
 @media print{.hsch-card,.hsch-synth,.hsch-row{break-inside:avoid}.hsch-card{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* ===== Correctifs d'apparence (v163) — lisibilité sur téléphone ===== */
+.lp-sec{padding-left:16px!important;padding-right:16px!important}
+#pomoSubj{font-family:inherit;font-size:.9rem;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);max-width:100%;min-width:0;box-sizing:border-box}
+@media(hover:none){.chap-row .cgo{display:none}}
+@media(max-width:480px){
+  .chap-row{gap:10px;padding:11px 12px}
+  .chap-row .pill{font-size:.68rem;padding:3px 8px}
+  .chap-row .pill.none{display:none}          /* le numéro gris suffit : le titre garde toute la place */
+}

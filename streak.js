@@ -38,7 +38,7 @@
     /* on ne garde que 400 jours d'historique */
     var keys = Object.keys(st.hist).sort(); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach(function (k) { delete st.hist[k]; });
     if (st.frozen.length > 60) st.frozen = st.frozen.slice(-60);
-    ss(K, st);
+    st.t = Date.now(); ss(K, st);
     ss('streak', { n: st.n, last: st.last, best: st.best });          /* miroir pour badges, Progrès, rappels */
   }
 
@@ -59,7 +59,7 @@
     }
     save();
   }
-  reconcile();
+  /* les jours manqués sont évalués au démarrage (après la synchro du compte, voir boot) */
 
   function todayXP() { return st.hist[day()] || 0; }
   function litToday() { return st.last === day(); }
@@ -266,7 +266,20 @@
   }
 
   function renderAll() { css(); renderPill(); renderCard(); }
-  function boot() { renderAll(); showEvents(); setInterval(function () { var before = st.last; reconcile(); if (before !== st.last) renderAll(); }, 60000); }
+  function boot() {
+    renderAll();
+    var go = function () { var n = ls(K, null); if (n) { st = n; if (!st.hist) st.hist = {}; if (!st.frozen) st.frozen = []; } reconcile(); renderAll(); showEvents(); };
+    var r = window.BrioSync && window.BrioSync.ready;
+    if (r && r.then) r.then(go, go); else go();
+   setInterval(function () { var before = st.last; reconcile(); if (before !== st.last) renderAll(); }, 60000);
+  }
+
+  /* données arrivées d'un autre appareil du même compte */
+  window.addEventListener('brio-sync', function (e) {
+    if (!e.detail || e.detail.keys.indexOf(K) < 0) return;
+    var n = ls(K, null); if (!n) return; st = n; if (!st.hist) st.hist = {}; if (!st.frozen) st.frozen = [];
+    reconcile(); renderAll();
+  });
 
   window.BrioStreak = {
     activity: activity, state: function () { reconcile(); return JSON.parse(JSON.stringify(st)); },

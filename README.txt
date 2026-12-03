@@ -63,3 +63,13 @@ v162 — Flamme 🔥, régional, défis entre amis, échecs tactiques
 - chess-tactics.js : 459 problèmes tactiques (fourchette, découverte, clouage/enfilade,
   combinaisons) ; problème du jour ; « Mes erreurs à corriger » ; « Jouer la position ».
 - Correctif : plus de rechargement de page à la toute première visite.
+
+v163 — Design mobile + synchronisation du compte
+- En-tête refait : une seule ligne sur tous les écrans (320 px → grand écran), contrôles
+  homogènes (★ · 🔥 · thème · avatar · ☰), passage automatique au menu ☰ quand les liens
+  ne tiennent plus. Plus aucune page ne déborde sur le côté (audit 11 pages × 6 largeurs).
+- Progrès : titres de chapitres lisibles sur téléphone ; menu du Pomodoro stylé.
+- Accueil : marges du titre de section ; Atelier : matières sur 2 colonnes sur téléphone.
+- sync.js : la flamme, les niveaux d'échecs, le classement, « Mes erreurs », l'XP/badges,
+  le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
+  (document Firestore users/{uid}, déjà autorisé — rien à configurer).

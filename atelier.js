@@ -65,7 +65,7 @@
   var CSS = '.at-card{background:var(--raised);border:1px solid var(--border);border-radius:18px;padding:16px 18px;margin:14px 0}'
     + '.at-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.at-h h2{margin:0;font-size:1.2rem}.at-badge{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}'
     + '.at-p{color:var(--muted);font-size:.9rem;line-height:1.5;margin:6px 0 12px}'
-    + '.at-mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}'
+    + '.at-mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}'
     + '.at-mat{font:inherit;text-align:left;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:14px;padding:12px;transition:.15s}.at-mat:hover{border-color:var(--royal);transform:translateY(-1px)}'
     + '.at-mat b{display:block;font-size:.95rem;margin-top:4px}.at-mat span{display:block;font-size:.78rem;color:var(--muted)}.at-mat i{font-style:normal;font-size:1.4rem}'
     + '.at-subj{display:grid;gap:8px;margin:10px 0}.at-s{font:inherit;text-align:start;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;padding:11px 12px;line-height:1.5;font-size:.9rem}.at-s:hover,.at-s.on{border-color:var(--royal);background:var(--royal-soft)}'
