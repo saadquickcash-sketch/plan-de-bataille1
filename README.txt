@@ -73,3 +73,14 @@ v163 — Design mobile + synchronisation du compte
 - sync.js : la flamme, les niveaux d'échecs, le classement, « Mes erreurs », l'XP/badges,
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
+
+v164 — Studio vidéo v2 (brio-video.js)
+- Leçons vidéo expliquées par l'IA Brio : chaque point apparaît quand la voix en parle
+  (voix générée phrase par phrase), point en cours mis en valeur, courbes tracées en direct
+  (« Graphe: f(x)=… ; [a;b] »), formules qui s'écrivent, étapes de calcul (« Étape: … »),
+  sous-titres karaoké, transitions, 16:9 ou 9:16, musique douce optionnelle.
+- Vidéo publicitaire refaite avec toutes les nouveautés : 12 scènes animées (tuteur IA,
+  leçons vidéo, défis, régional/photo, flamme, rappels, échecs, ligue, synchro, Premium),
+  vraies pages (promo/*.jpg régénérées en HD), musique rythmée qui s'efface sous la voix,
+  sous-titres ; courte (~30 s) ou complète (~85 s) ; YouTube 16:9 ou Reels/TikTok/Statut 9:16.
+  Dans le chat : « fais la vidéo publicitaire de Brio » (+ « verticale », « courte »…).
