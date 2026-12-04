@@ -1406,7 +1406,7 @@
   /* ===================================================================
      Cartes dans le chat (options, génération, résultat)
   =================================================================== */
-  var CSS = '.bv-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.bv-o{font:inherit;font-size:.8rem;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;cursor:pointer}'
+  var CSS = '.bv-vers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.8rem;font-weight:700;color:var(--muted)}.bv-saved{font-size:.78rem;margin-top:6px;color:var(--good,#1e8266)!important}.bv-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.bv-o{font:inherit;font-size:.8rem;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;cursor:pointer}'
     + '.bv-o.on{background:var(--royal,#4b3fa7);border-color:var(--royal,#4b3fa7);color:#fff}.bv-sep{width:100%;height:0}.bv-lab{font-size:.74rem;color:var(--muted,#888);width:100%;margin-top:2px}'
     + '.bmedia video.bm-video.bv-vert{max-height:70vh;width:auto;max-width:100%;margin-left:auto;margin-right:auto}'
     + '.bv-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bv-ghost{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;border-radius:12px;padding:8px 13px;font-weight:700;font-size:.88rem;cursor:pointer}';
@@ -1426,10 +1426,13 @@
   function progressUI(el, head) { el.innerHTML = head + '<div class="bm-stat"><span class="bm-spin"></span> <span class="bm-msg">Préparation de la voix…</span></div><div class="bm-bar"><i></i></div><div class="bm-note">Garde cet onglet <b>ouvert et au premier plan</b> : la vidéo s’enregistre en temps réel.</div>';
     var bar = el.querySelector('.bm-bar>i'), msg = el.querySelector('.bm-msg');
     return function (p, ph) { if (bar) bar.style.width = Math.round(p * 100) + '%'; if (msg) msg.textContent = ph === 'voice' ? 'L’IA Brio prépare la voix…' : ph === 'img' ? 'Chargement des vraies pages…' : 'Enregistrement de la vidéo… ' + Math.round(p * 100) + ' %'; }; }
-  function resultUI(el, head, out, name, vert, again) {
-    var url = URL.createObjectURL(out.blob), ext = out.mime.indexOf('mp4') >= 0 ? 'mp4' : 'webm', fn = name + '.' + ext;
-    el.innerHTML = head + '<video class="bm-video' + (vert ? ' bv-vert' : '') + '" controls playsinline preload="metadata" src="' + url + '"></video><div class="bv-row"><button class="bm-dl" type="button">⬇ Télécharger (' + ext.toUpperCase() + ')</button>'
-      + (navigator.canShare ? '<button class="bv-ghost" type="button" data-sh>📤 Partager</button>' : '') + '<button class="bv-ghost" type="button" data-again>↻ Autre format</button></div>';
+  function resultUI(el, head, out, name, vert, again, versions, pick) {
+    var url = out.url || (out.url = URL.createObjectURL(out.blob)), ext = String(out.mime || out.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm', fn = name + '.' + ext;
+    var vrow = versions && versions.length > 1 ? '<div class="bv-vers"><span>🎞️ Versions enregistrées :</span>' + versions.map(function (v, i) { return '<button type="button" class="bv-o' + (v === out ? ' on' : '') + '" data-ver="' + i + '">' + esc(v.label || (v.vert ? '📱 9:16' : '🖥️ 16:9')) + '</button>'; }).join('') + '</div>' : '';
+    el.innerHTML = head + vrow + '<video class="bm-video' + (vert ? ' bv-vert' : '') + '" controls playsinline preload="metadata" src="' + url + '"></video><div class="bv-row"><button class="bm-dl" type="button">⬇ Télécharger (' + ext.toUpperCase() + ')</button>'
+      + (navigator.canShare ? '<button class="bv-ghost" type="button" data-sh>📤 Partager</button>' : '') + '<button class="bv-ghost" type="button" data-again>＋ Autre version</button></div>'
+      + (out.saved ? '<div class="bm-note bv-saved">✓ Enregistrée dans ce chat sur cet appareil — elle reste disponible même après d’autres messages.</div>' : '');
+    if (pick) el.querySelectorAll('[data-ver]').forEach(function (b) { b.addEventListener('click', function () { pick(versions[+b.getAttribute('data-ver')]); }); });
     el.querySelector('.bm-dl').addEventListener('click', function () { try { (HP().dl || function () {})(out.blob, fn); if (HP().toast) HP().toast('Vidéo enregistrée.'); } catch (e) {} });
     var sh = el.querySelector('[data-sh]'); if (sh) sh.addEventListener('click', function () { try { var f = new File([out.blob], fn, { type: out.blob.type }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: name }).catch(function () {}); else (HP().dl || function () {})(out.blob, fn); } catch (e) {} });
     el.querySelector('[data-again]').addEventListener('click', again);
@@ -1438,6 +1441,43 @@
     el.innerHTML = head + '<div class="bm-note">La création vidéo n’est pas disponible sur ce navigateur (souvent un ancien iPhone). ' + (fallbackSay ? 'Voici la version <b>audio</b> :' : 'Ouvre Brio sur Android ou un ordinateur.') + '</div>';
     if (fallbackSay && HP().mp3) { var sub = document.createElement('div'); el.appendChild(sub); HP().mp3(sub, title, fallbackSay, lang); }
   }
+  /* ===================================================================
+     MÉMOIRE DES VIDÉOS : chaque vidéo générée reste attachée à son message.
+     • même élément réutilisé quand le chat se redessine (aucune perte, même
+       pendant l'enregistrement) ;
+     • fichier vidéo gardé dans l'appareil (IndexedDB) → toujours là après un
+       rechargement, un autre message ou le lendemain ;
+     • plusieurs versions (16:9, 9:16, courte…) par vidéo.
+  =================================================================== */
+  var MEM = {}, BUSY = {}, MDB = null, MAX_KEEP = 24;
+  function mdb() { if (MDB) return MDB; MDB = new Promise(function (res) { try { var r = indexedDB.open('brio-media', 1); r.onupgradeneeded = function () { r.result.createObjectStore('v'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { res(null); }; } catch (e) { res(null); } }); return MDB; }
+  function idb(mode, fn) { return mdb().then(function (db) { if (!db) return null; return new Promise(function (res) { try { var tx = db.transaction('v', mode), st = tx.objectStore('v'), q = fn(st); if (q) { q.onsuccess = function () { res(q.result == null ? null : q.result); }; q.onerror = function () { res(null); }; } else { tx.oncomplete = function () { res(true); }; tx.onerror = function () { res(null); }; } } catch (e) { res(null); } }); }); }
+  function mget(k) { return idb('readonly', function (st) { return st.get(k); }); }
+  function mput(k, list) {
+    var rec = list.map(function (v) { return { blob: v.blob, mime: v.mime, name: v.name, vert: v.vert, label: v.label, t: v.t }; });
+    return idb('readwrite', function (st) { return st.put(rec, k); }).then(function () {
+      return mget('__index').then(function (ix) { ix = (ix || []).filter(function (x) { return x.k !== k; }); ix.push({ k: k, t: Date.now() });
+        var drop = ix.length > MAX_KEEP ? ix.splice(0, ix.length - MAX_KEEP) : [];
+        return idb('readwrite', function (st) { st.put(ix, '__index'); drop.forEach(function (d) { st.delete(d.k); }); return null; }); }); });
+  }
+  function persist(el, head, idle, show) {
+    var key = el.dataset && el.dataset.mkey; if (!key) { idle(); return null; }
+    function restore(list) { MEM[key] = list; var last = list[list.length - 1]; last.saved = true; show(last, list); }
+    el.__brioRestore = restore;
+    if (BUSY[key]) { var f = progressUI(el, head); BUSY[key].subs.push(f); f(BUSY[key].last[0], BUSY[key].last[1]); }
+    else if (MEM[key] && MEM[key].length) restore(MEM[key]);
+    else { idle(); mget(key).then(function (list) { if (list && list.length && el.querySelector('.bm-btn') && !BUSY[key]) restore(list); }); }
+    if (!el.__brioListen) { el.__brioListen = true; window.addEventListener('brio-media-saved', function (e) { if (e.detail && e.detail.key === key && el.querySelector('.bm-btn,.bm-stat') && MEM[key]) restore(MEM[key]); }); }
+    return {
+      start: function (prog) { BUSY[key] = { subs: [], last: [0, 'voice'] }; return function (v, ph) { prog(v, ph); var B = BUSY[key]; if (!B) return; B.last = [v, ph]; B.subs.forEach(function (g) { try { g(v, ph); } catch (e) {} }); }; },
+      fail: function () { delete BUSY[key]; },
+      done: function (out, meta) { delete BUSY[key]; var v = { blob: out.blob, mime: out.mime, name: meta.name, vert: meta.vert, label: meta.label, t: Date.now() };
+        var list = (MEM[key] || []).filter(function (x) { return x.label !== meta.label; }); list.push(v); MEM[key] = list; v.saved = true;
+        mput(key, list).catch(function () {}); try { window.dispatchEvent(new CustomEvent('brio-media-saved', { detail: { key: key } })); } catch (e) {}
+        return { v: v, list: list }; }
+    };
+  }
+
   function lessonCard(el, slides, lang, title) {
     css(); slides = HP().norm ? HP().norm(slides) : slides; title = title || 'Vidéo de cours';
     var head = '<div class="bm-head">🎬 ' + esc(title) + '</div>';
@@ -1453,15 +1493,18 @@
       wireOpts(el, state, idle);
       el.querySelector('.bm-btn').addEventListener('click', go);
     }
+    var P = null, fname = (HP().safe ? HP().safe(title) : 'brio-video');
+    function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); }
     function go() {
-      var vert = state.fmt === 'v', prog = progressUI(el, head), scenes = lessonScenes(slides, lang, title);
+      var vert = state.fmt === 'v', prog = progressUI(el, head), scenes = lessonScenes(slides, lang, title); if (P) prog = P.start(prog);
       var msg0 = el.querySelector('.bm-msg'); if (msg0) msg0.textContent = 'Mise en forme des formules (KaTeX)…';
       prepareLesson(scenes, vert).catch(function () {}).then(function () { return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, scenes: scenes, lang: lang, draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: state.subs }); },
         music: state.mus ? 'calm' : null, subtitles: state.subs, onProg: prog, lead: .45, segGap: .25, sceneGap: .7 }); })
-        .then(function (out) { resultUI(el, head, out, (HP().safe ? HP().safe(title) : 'brio-video') + (vert ? '-vertical' : ''), vert, idle); })
-        .catch(function () { unsupported(el, head, say, lang, title); el.querySelector('.bm-note').innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; });
+        .then(function (out) { var nm = fname + (vert ? '-vertical' : ''), lab = (vert ? '📱 9:16' : '🖥️ 16:9') + (state.subs ? '' : ' · sans sous-titres');
+          if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else resultUI(el, head, out, nm, vert, idle); })
+        .catch(function () { if (P) P.fail(); unsupported(el, head, say, lang, title); el.querySelector('.bm-note').innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; });
     }
-    idle();
+    P = persist(el, head, idle, show);
   }
   function promoCard(el, media) {
     css(); media = media || {}; var title = String(media.title || 'Brio — Vidéo publicitaire'), head = '<div class="bm-head">🎬 ' + esc(title) + '</div>';
@@ -1475,16 +1518,19 @@
       wireOpts(el, state, idle);
       el.querySelector('.bm-btn').addEventListener('click', go);
     }
+    var P = null;
+    function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); }
     function go() {
-      var vert = state.fmt === 'v', prog = progressUI(el, head), sc = promoScenes(state.cut); prog(0.01, 'img');
+      var vert = state.fmt === 'v', prog = progressUI(el, head), sc = promoScenes(state.cut); if (P) prog = P.start(prog); prog(0.01, 'img');
       var urls = sc.map(function (s) { return s.img; }).filter(Boolean);
       Promise.all(urls.map(function (u) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res([u, im]); }; im.onerror = function () { res([u, null]); }; im.src = u; }); }))
         .then(function (pairs) { var assets = {}; pairs.forEach(function (p) { if (p[1]) assets[p[0]] = p[1]; });
           return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, scenes: sc, lang: 'fr', draw: drawPromo, assets: assets, music: 'promo', subtitles: state.subs, subPos: promoSubPos, silentOnFail: true, onProg: prog, bitrate: 4000000, lead: .5, segGap: .18, sceneGap: .45 }); })
-        .then(function (out) { resultUI(el, head, out, 'brio-pub-' + (state.cut === 'short' ? '30s' : 'complete') + (vert ? '-vertical' : ''), vert, idle); })
-        .catch(function () { el.innerHTML = head + '<div class="bm-note">La création de la vidéo a échoué (réseau ou navigateur). Réessaie en gardant l’onglet ouvert et au premier plan.</div><button class="bm-btn" type="button">↻ Réessayer</button>'; el.querySelector('.bm-btn').addEventListener('click', idle); });
+        .then(function (out) { var nm = 'brio-pub-' + (state.cut === 'short' ? '30s' : 'complete') + (vert ? '-vertical' : ''), lab = (vert ? '📱 9:16' : '🖥️ 16:9') + (state.cut === 'short' ? ' · 30 s' : ' · complète');
+          if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else resultUI(el, head, out, nm, vert, idle); })
+        .catch(function () { if (P) P.fail(); el.innerHTML = head + '<div class="bm-note">La création de la vidéo a échoué (réseau ou navigateur). Réessaie en gardant l’onglet ouvert et au premier plan.</div><button class="bm-btn" type="button">↻ Réessayer</button>'; el.querySelector('.bm-btn').addEventListener('click', idle); });
     }
-    idle();
+    P = persist(el, head, idle, show);
   }
 
   window.BrioVideo = { parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,

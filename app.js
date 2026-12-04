@@ -154,7 +154,7 @@
   // Les médias (MP3, vidéo, carte mentale) sont persistés par RÉFÉRENCE SOURCE (texte,
   // diapositives, arbre) — jamais en octets : ils sont re-synthétisés à l'identique sur
   // chaque appareil (la limite d'1 Mo d'un document Firestore interdit de stocker l'audio/vidéo).
-  function stripMedia(md){ md=md||{}; var o={kind:md.kind||'mp3',title:(md.title||'').toString().slice(0,90),lang:md.lang||'fr'};
+  function stripMedia(md){ md=md||{}; var o={kind:md.kind||'mp3',title:(md.title||'').toString().slice(0,90),lang:md.lang||'fr'}; if(md.id) o.id=String(md.id).slice(0,24);
     if(md.kind==='promo'){ if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.cut) o.cut=md.cut==='short'?'short':'full'; }
     else if(md.kind==='video'){ o.slides=(md.slides||[]).slice(0,24).map(function(s){ return {t:(s.t||'').toString().slice(0,120),p:(s.p||[]).slice(0,6).map(function(x){return String(x).slice(0,160);}),say:(s.say||'').toString().slice(0,1300),f:(s.f||'').toString().slice(0,120),g:(s.g||'').toString().slice(0,120),v:(s.v||'').toString().slice(0,200),steps:(s.steps||[]).slice(0,6).map(function(x){return String(x).slice(0,140);}),rel:(s.rel||[]).slice(0,4).map(function(x){return String(x).slice(0,160);}),kind:(s.kind||'').toString().slice(0,16)}; }); }
     else if(md.kind==='figure'){ var A=md.args||{}, a2={}; ['type','titre','consigne','f','xmin','xmax','ymin','ymax','x0','u0','n','angle','v0','g','tangente','derivee'].forEach(function(k){ if(A[k]!=null&&A[k]!=='') a2[k]=(typeof A[k]==='number'||typeof A[k]==='boolean')?A[k]:String(A[k]).slice(0,160); });
@@ -248,7 +248,10 @@
       return;
     }
     c.msgs.forEach(function(m){
-      if(m.media && typeof brioMediaRender==='function'){ try{ box.appendChild(brioMediaRender(m.media)); return; }catch(_){} }
+      if(m.media && typeof brioMediaRender==='function'){ try{
+        /* la carte média est conservée telle quelle d'un rendu à l'autre (vidéo générée, lecture, enregistrement en cours) */
+        var _mk=brioMediaKey(m.media), _mc=box.__mc||(box.__mc={}), _me=_mc[_mk]; if(!_me){ _me=brioMediaRender(m.media); _mc[_mk]=_me; }
+        box.appendChild(_me); return; }catch(_){} }
       box.appendChild(bubbleEl(m.role==='assistant'?'ai':'user',m.content,m.img));
     });
     if(thinking && thinkPlan){ try{ thinkBubble(box); }catch(_){} }
@@ -1009,11 +1012,15 @@
      +'@keyframes bmspin{to{transform:rotate(360deg)}}';
     document.head.appendChild(s); }
   // Reconstruit une carte média depuis sa source persistée (identique sur tous les appareils).
+  function brioMediaKey(md){ md=md||{}; if(md.id) return String(md.id); var s=JSON.stringify(md), h=5381; for(var i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return 'h'+(h>>>0).toString(36); }
   function brioMediaRender(media){ brioMediaCss(); media=media||{};
-    var el=document.createElement('div'); el.className='cp-msg ai bmedia';
+    var el=document.createElement('div'); el.className='cp-msg ai bmedia'; try{ el.dataset.mkey=brioMediaKey(media); }catch(_){}
     try{
-      if(media.kind==='promo'){ if(window.BrioVideo) window.BrioVideo.promoCard(el, media); else brioPromoBuild(el, media); }
-      else if(media.kind==='video'){ if(window.BrioVideo) window.BrioVideo.lessonCard(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours'); else brioVideoBuild(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours'); }
+      if(media.kind==='promo'||media.kind==='video'){ (function tryV(n){
+          if(window.BrioVideo){ el.innerHTML=''; if(media.kind==='promo') window.BrioVideo.promoCard(el, media); else window.BrioVideo.lessonCard(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours'); return; }
+          if(n===0) el.innerHTML='<div class="bm-head">🎬 '+esc(media.title||'Vidéo')+'</div><div class="bm-note"><span class="bm-spin"></span> Chargement du studio vidéo…</div>';
+          if(n<60){ setTimeout(function(){ tryV(n+1); },120); return; }
+          el.innerHTML=''; if(media.kind==='promo') brioPromoBuild(el, media); else brioVideoBuild(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours'); })(0); }
       else if(media.kind==='mindmap'||media.kind==='carte'){ brioMindmapBuild(el, media); }
       else if(media.kind==='figure'){ el.classList.add('bfig'); (function tryFig(n){ if(window.BrioFig){ el.innerHTML=''; window.BrioFig.build(el, media.args||{}); return; }
           if(n===0) el.innerHTML='<div class="bm-head">📐 '+esc(media.title||'Figure')+'</div><div class="bm-note"><span class="bm-spin"></span> Préparation de la figure…</div>';
@@ -1022,7 +1029,7 @@
     }catch(_){ el.innerHTML='<div class="bm-head">🎞️ '+esc(media.title||'Média')+'</div><div class="bm-note">Ce média n\'a pas pu être affiché.</div>'; }
     return el; }
   // Pousse un message média PERSISTANT dans la conversation (sauvegardé + synchronisé).
-  function brioMediaPush(media, content){ var c=cur();
+  function brioMediaPush(media, content){ var c=cur(); if(media&&!media.id) media.id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     c.msgs.push({role:'assistant', content:content||('🎞️ '+(media.title||'Média')), media:media});
     c.t=Date.now(); try{ save(); }catch(_){} try{ renderMsgs(); renderList(); }catch(_){}
     return true; }

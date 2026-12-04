@@ -74,6 +74,13 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v168 — Les vidéos générées restent dans le chat
+  - Chaque vidéo (leçon ou pub) reste attachée à son message : elle ne disparaît plus au message
+    suivant, même pendant l'enregistrement, et elle est aussi visible en plein écran.
+  - Fichier vidéo gardé dans l'appareil (IndexedDB, 24 dernières vidéos) : toujours là après un
+    rechargement ou le lendemain. Plusieurs versions par vidéo (16:9, 9:16, 30 s…) avec sélecteur.
+  - Sur un autre appareil, la carte permet de régénérer la même vidéo à l'identique.
+
 v167 — Vidéos : narration et sous-titres impeccables, physique approfondie
   - Plus jamais de LaTeX lu ou affiché : les formules de la narration sont dites en français
     (« un demi fois 2 fois 3 au carré égale 9 joules », unités en toutes lettres) et affichées
