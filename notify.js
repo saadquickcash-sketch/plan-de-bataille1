@@ -43,10 +43,11 @@
       for (var ch in prog) if (prog[ch] === 'revoir') weak.push(ch);
       var stk = ls('streak', { n: 0, last: '' });
       var rated = ls('brio_echecs_rated_v1', null);
+      var co = ls('brio_coach_v1', null), coach = null; if (co && co.tasks && co.day === localDay()) { var left = co.tasks.filter(function (x) { return !x.done; }); coach = { left: left.length, min: left.reduce(function (a, x) { return a + (x.min || 3); }, 0) }; }
       var errs = ls('errors', []).filter(function (e) { return e && !e.done; }).length;
       var bs = ls('brio_streak_v1', null);
       var snap = { day: localDay(), act: bs ? (bs.last || '') : undefined, t: Date.now(), streak: stk.n || 0, weak: weak.slice(0, 6),
-                   chess: rated ? rated.r : 0, tz: new Date().getTimezoneOffset(), hours: hours(), todo: weak.length + errs };
+                   chess: rated ? rated.r : 0, tz: new Date().getTimezoneOffset(), hours: hours(), todo: weak.length + errs, coach: coach };
       /* pastille sur l'icône de l'appli : ce qu'il reste à revoir (marche aussi sur iPhone, appli installée) */
       try { if (perm() === 'granted' && navigator.setAppBadge) { if (snap.todo > 0) navigator.setAppBadge(Math.min(99, snap.todo)); else navigator.clearAppBadge(); } } catch (e) {}
       if ('caches' in window) caches.open('brio-meta').then(function (c) {

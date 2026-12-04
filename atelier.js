@@ -195,9 +195,10 @@
       + 'Tu corriges avec la rigueur et la bienveillance d\'un vrai correcteur du régional : note juste (ni trop sévère ni complaisante), en suivant STRICTEMENT cette grille (total /' + m.max + ') :\n' + grid + '\n'
       + 'Pénalise le hors-sujet, le non-respect du type de texte ou de la méthode demandée, les copies trop courtes. Valorise les idées pertinentes, les exemples précis, la structure, les connecteurs.'
       + (cur.m === 'fr' ? ' Pour les fautes de langue, relève les plus importantes (orthographe, accords, conjugaison, syntaxe, ponctuation).' : ' اكتب كل التعليقات باللغة العربية الفصحى. اذكر أهم الأخطاء اللغوية والإملائية والنحوية.')
+      + (photo && window.BrioAnnot ? window.BrioAnnot.prompt(cur.imgs.length) + ' Pour une rédaction, annote surtout les fautes de langue marquantes, une idée bien développée, un connecteur ou une transition réussie, un passage hors sujet. ' : '')
       + (photo ? ' La copie est fournie en PHOTO(S) d\'une feuille manuscrite : commence par la TRANSCRIRE fidèlement (champ "lecture"), même si l\'écriture est irrégulière ; choisis la lecture la plus plausible des mots ambigus ; ne pénalise PAS l\'écriture ni les ratures ; signale seulement ce qui est vraiment illisible.' : '')
       + '\nRéponds UNIQUEMENT en JSON valide, sans texte autour, au format :\n'
-      + '{"criteres":[{"nom":"…","note":0,"max":0,"commentaire":"…"}],"total":0,"max":' + m.max + ',"appreciation":"…","points_forts":["…"],"a_ameliorer":["…"],"fautes":[{"faute":"…","correction":"…","regle":"…"}],"version_amelioree":"un paragraphe de la copie réécrit en mieux (pas toute la copie)","conseil":"un conseil précis pour la prochaine fois"' + (photo ? ',"lecture":"transcription"' : '') + '}\n'
+      + '{"criteres":[{"nom":"…","note":0,"max":0,"commentaire":"…"}],"total":0,"max":' + m.max + ',"appreciation":"…","points_forts":["…"],"a_ameliorer":["…"],"fautes":[{"faute":"…","correction":"…","regle":"…"}],"version_amelioree":"un paragraphe de la copie réécrit en mieux (pas toute la copie)","conseil":"un conseil précis pour la prochaine fois"' + (photo ? ',"lecture":"transcription","marques":[…]' : '') + '}\n'
       + 'Les notes peuvent être des multiples de 0,25. Maximum 8 fautes. Langue des commentaires : ' + (langAr ? 'arabe' : 'français') + '.';
     var usr = 'SUJET : ' + cur.subj + (photo ? '\n\n(Copie de l\'élève en photos jointes.)' : '\n\nCOPIE DE L\'ÉLÈVE :\n' + cur.text);
     var uc = photo ? [{ type: 'text', text: usr }].concat(cur.imgs.map(function (u) { return { type: 'image_url', image_url: { url: u } }; })) : usr;
@@ -221,6 +222,8 @@
     var hist = ls(HK, []).filter(function (x) { return x.m === cur.m; }).slice(-10);
     var h = '<div class="at-res"><div class="at-score"><div class="at-ring" style="background:conic-gradient(' + colorFor(r) + ' ' + (r * 360) + 'deg,var(--border) 0)"><div style="background:var(--raised);width:74px;height:74px;border-radius:50%;display:grid;place-items:center">' + String(g.total).replace('.', ',') + '<small style="font-size:.7rem;color:var(--muted)">/' + g.max + '</small></div></div>'
       + '<div><b>≈ ' + String(on20).replace('.', ',') + ' / 20</b><div class="at-p' + rc + '"' + dir + ' style="margin:4px 0 0">' + esc(g.appreciation || '') + '</div></div></div>';
+    var annOk = !!(g.marques && g.marques.length && cur.imgs && cur.imgs.length && window.BrioAnnot);
+    if (annOk) h += '<div id="atAnn" style="margin-top:12px"></div>';
     if (g.lecture) h += '<details class="at-d"><summary>👁 Ce que Brio a lu sur ta copie</summary><div class="at-box' + rc + '"' + dir + ' style="margin-top:8px">' + esc(g.lecture) + '</div></details>';
     h += '<h4 style="margin:14px 0 4px">Critère par critère</h4>' + g.criteres.map(function (c, i) {
       var nm = m.grid[i] ? m.grid[i][0] : c.nom, rr = c.max ? c.note / c.max : 0;
@@ -235,6 +238,7 @@
     if (hist.length > 1) h += '<h4 style="margin:12px 0 0">📈 Ta progression en ' + esc(m.lab) + '</h4><div class="at-hist">' + hist.map(function (x) { return '<i title="' + x.s + '/' + x.max + '" style="height:' + Math.max(6, x.s / x.max * 100) + '%"></i>'; }).join('') + '</div>';
     h += '<div class="at-row"><button class="btn ask" id="atAgain">↻ Réécrire et recorriger</button><button class="btn" id="atOther">Autre sujet</button></div></div>';
     out.innerHTML = h;
+    if (annOk) { try { if (!window.BrioAnnot.render(document.getElementById('atAnn'), cur.imgs, g.marques, { rtl: ar })) document.getElementById('atAnn').remove(); } catch (e) {} }
     document.getElementById('atAgain').addEventListener('click', function () { out.innerHTML = ''; var t = document.getElementById('atText'); if (t) t.focus(); window.scrollTo({ top: mount.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' }); });
     document.getElementById('atOther').addEventListener('click', function () { pickSubject(); });
     try { out.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}

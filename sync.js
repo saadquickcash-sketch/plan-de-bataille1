@@ -10,7 +10,7 @@
   'use strict';
   if (window.BrioSync) return;
   var GOAL = 10;
-  var KEYS = ['brio_streak_v1', 'brio_echecs_academy_v1', 'brio_echecs_rated_v1', 'brio_chess_mistakes_v1', 'gam', 'brio_daily_pz', 'brio_league', 'brio_prenom', 'brio_atelier_v1'];
+  var KEYS = ['brio_srs_v1', 'brio_coach_v1', 'brio_streak_v1', 'brio_echecs_academy_v1', 'brio_echecs_rated_v1', 'brio_chess_mistakes_v1', 'gam', 'brio_daily_pz', 'brio_league', 'brio_prenom', 'brio_atelier_v1'];
   var WATCH = {}; KEYS.forEach(function (k) { WATCH[k] = 1; });
   var rawSet = Storage.prototype.setItem;
   function get(k) { try { var v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
@@ -46,6 +46,9 @@
       o.xp = Math.max(a.xp || 0, b.xp || 0); o.qcmAnswered = Math.max(a.qcmAnswered || 0, b.qcmAnswered || 0); o.badges = Object.keys(bd); o.daily = maxStr(a.daily, b.daily) || undefined;
       if (o.daily === undefined) delete o.daily; return o;
     },
+    brio_srs_v1: function (a, b) { var o = {}; [a || {}, b || {}].forEach(function (m) { for (var k in m) { var x = m[k], y = o[k]; if (!y || (x.b || 0) > (y.b || 0) || ((x.b || 0) === (y.b || 0) && x.due > y.due)) o[k] = x; } }); return o; },
+    brio_coach_v1: function (a, b) { if (a.day !== b.day) return a.day > b.day ? a : b; var o = JSON.parse(JSON.stringify(a)); var bd = {}; (b.tasks || []).forEach(function (t) { if (t.done) bd[t.id] = 1; });
+      (o.tasks || []).forEach(function (t) { if (bd[t.id]) t.done = true; }); o.bonus = !!(a.bonus || b.bonus); o.cards = Math.max(a.cards || 0, b.cards || 0); return o; },
     brio_daily_pz: function (a, b) { return (b.d || '') > (a.d || '') ? b : a; },
     brio_league: function (a, b) { return a || b; },
     brio_prenom: function (a, b) { return a || b; },

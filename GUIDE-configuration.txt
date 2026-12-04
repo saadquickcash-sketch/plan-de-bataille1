@@ -1,0 +1,473 @@
+GUIDE DE CONFIGURATION — Brio
+Ce fichier regroupe tous les guides (un seul fichier pour rester sous la limite de 100 fichiers de GitHub).
+Sommaire :
+  1. COMPTES ÉLÈVES (Firebase)
+  2. PREMIUM (abonnements, IA avancée)
+  3. AUDIENCE (statistiques)
+  4. NOTIFICATIONS ET RAPPELS
+  5. LIGUES HEBDOMADAIRES
+
+
+========================================================================
+1. COMPTES ÉLÈVES (Firebase)
+========================================================================
+
+PLAN DE BATAILLE — ACTIVER LES COMPTES (gratuit, ~5 minutes)
+=============================================================
+
+Le site marche sans compte. Pour activer l'inscription/connexion
+(email + Google) et sauvegarder les conversations sur le compte de
+chaque utilisateur, connecte une base Firebase gratuite. C'est offert
+par Google (plan Spark = gratuit), sans carte bancaire.
+
+--------------------------------------------------------------
+ETAPE 1 — Creer le projet Firebase
+--------------------------------------------------------------
+1. Va sur https://console.firebase.google.com et connecte-toi avec un
+   compte Google.
+2. Clique "Ajouter un projet" -> donne un nom (ex: plan-de-bataille)
+   -> tu peux desactiver Google Analytics -> "Creer le projet".
+
+--------------------------------------------------------------
+ETAPE 2 — Activer l'authentification
+--------------------------------------------------------------
+1. Menu de gauche -> "Build" -> "Authentication" -> "Get started".
+2. Onglet "Sign-in method" :
+   - Active "E-mail/Mot de passe" (Email/Password) -> Enregistrer.
+   - Active "Google" -> choisis un e-mail d'assistance -> Enregistrer.
+
+--------------------------------------------------------------
+ETAPE 3 — Creer la base de donnees (Firestore)
+--------------------------------------------------------------
+1. Menu de gauche -> "Build" -> "Firestore Database" -> "Creer une base".
+2. Choisis un emplacement (ex: europe-west) -> commence en mode
+   "production".
+3. Onglet "Rules" (Regles) : colle EXACTEMENT ceci, puis "Publier" :
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+
+(Ces regles font que chaque utilisateur ne peut lire/ecrire QUE ses
+propres donnees. Important pour la securite.)
+
+--------------------------------------------------------------
+ETAPE 4 — Recuperer la configuration
+--------------------------------------------------------------
+1. En haut a gauche, roue crantee -> "Parametres du projet".
+2. Descends jusqu'a "Vos applications" -> clique l'icone Web </>.
+3. Donne un surnom (ex: site) -> "Enregistrer l'application".
+4. Firebase affiche un objet "firebaseConfig" avec apiKey, authDomain,
+   projectId, etc. Garde cette fenetre ouverte.
+
+--------------------------------------------------------------
+ETAPE 5 — Coller la configuration dans le site
+--------------------------------------------------------------
+1. Ouvre le fichier "firebase-config.js" (dans ce dossier) avec un
+   editeur de texte.
+2. Remplace chaque valeur "VOTRE_..." par la valeur correspondante de
+   ton firebaseConfig. Exemple :
+     apiKey: "AIzaSyD...ton_vrai_code..."
+     authDomain: "plan-de-bataille.firebaseapp.com"
+     projectId: "plan-de-bataille"
+     storageBucket: "plan-de-bataille.appspot.com"
+     messagingSenderId: "123456789"
+     appId: "1:123456789:web:abcd..."
+3. Enregistre le fichier.
+(Remarque : la "apiKey" Firebase n'est PAS un secret ; elle est faite
+pour etre publique. La securite vient des regles de l'etape 3.)
+
+--------------------------------------------------------------
+ETAPE 6 — Deployer et autoriser ton domaine
+--------------------------------------------------------------
+1. Reglisse tout le dossier du site sur https://app.netlify.com/drop.
+2. Note l'adresse de ton site (ex: mon-site.netlify.app).
+3. Dans Firebase -> Authentication -> onglet "Settings" ->
+   "Authorized domains" -> "Add domain" -> ajoute ton adresse Netlify
+   (ex: mon-site.netlify.app). Sinon la connexion Google refusera le
+   domaine.
+
+--------------------------------------------------------------
+C'EST FINI
+--------------------------------------------------------------
+Ouvre ton site, clique "Compte" en haut a droite : tu peux t'inscrire,
+te connecter, ou continuer avec Google. Les conversations du Tuteur IA
+se sauvegardent alors sur le compte et te suivent sur tous tes appareils.
+
+Tant que firebase-config.js n'est pas rempli, le bouton "Compte"
+affiche simplement un message : le reste du site fonctionne normalement.
+
+
+========================================================================
+2. PREMIUM (abonnements, IA avancée)
+========================================================================
+
+========================================================================
+  PLAN DE BATAILLE — GUIDE PREMIUM (abonnement)
+  Comment activer l'IA puissante et vendre des codes d'activation
+========================================================================
+
+Ce que fait le système Premium (déjà en place dans le site) :
+  • Gratuit  : tuteur IA (modèle gratuit), 10 messages IA / jour, tout le site.
+  • Premium  : IA BEAUCOUP plus puissante + messages ILLIMITÉS + priorité.
+  • Débloquage : l'élève entre un CODE sur la page « ★ Premium » → activé
+    sur son compte, synchronisé sur tous ses appareils.
+
+Tu n'as RIEN à coder. Il y a seulement 2 réglages à faire une fois.
+
+------------------------------------------------------------------------
+ÉTAPE 1 — ALLUMER L'IA PUISSANTE (clé secrète, jamais dans le site)
+------------------------------------------------------------------------
+Le site contient déjà une fonction serveur : functions/api/chat.js.
+Elle appelle un modèle IA puissant en gardant TA CLÉ SECRÈTE côté serveur.
+(La clé n'apparaît jamais dans le code public — c'est la bonne pratique.)
+
+1. Procure-toi une clé d'API auprès d'un fournisseur d'IA « compatible
+   OpenAI » (OpenAI, OpenRouter, Groq, Together…). C'est TOI qui paies
+   l'IA à l'usage : c'est le coût de ton offre Premium.
+
+2. Dans Cloudflare Pages → ton projet → Settings → Environment variables,
+   ajoute (pour Production ET Preview) selon ton fournisseur :
+
+   ▶ GOOGLE GEMINI (recommandé, gratuit — marche avec les clés « AQ.… ») :
+        AI_PROVIDER = gemini
+        AI_MODEL    = gemini-2.5-flash        (un modèle « Flash » = gratuit)
+        AI_API_KEY  = ta_clé (AQ.… ou AIza…)
+        (PAS besoin de AI_BASE pour Gemini.)
+        Clé gratuite : https://aistudio.google.com  →  « Get API key ».
+
+   ▶ Compatible OpenAI (OpenAI, Groq, OpenRouter…) :
+        AI_API_KEY  = ta_clé_secrète            (obligatoire)
+        AI_MODEL    = ex. gpt-4o / llama-3.3-70b-versatile   (facultatif)
+        AI_BASE     = URL du endpoint /chat/completions       (facultatif)
+        (Groq : AI_BASE = https://api.groq.com/openai/v1/chat/completions)
+
+3. Redéploie (ou pousse un nouveau ZIP). Vérifie que tout marche en
+   ouvrant dans ton navigateur :  https://TON-SITE/api/chat
+   → tu dois voir {"ok":true,"configured":true}.
+
+Tant que AI_API_KEY n'est pas définie, les abonnés Premium retombent
+automatiquement et sans erreur sur le modèle gratuit (rien ne casse).
+
+IMPORTANT (déploiement) : les fonctions Cloudflare ne marchent qu'avec le
+dossier « functions/ » présent dans ce qui est déployé. Garde-le dans le
+ZIP. Le drag-and-drop « Cloudflare Drop » simple ne gère pas toujours les
+fonctions — utilise le projet Cloudflare Pages (Direct Upload) du même
+compte, qui, lui, les active.
+
+------------------------------------------------------------------------
+ÉTAPE 2 — CRÉER DES CODES (avec ta page privée, sans rien coder)
+------------------------------------------------------------------------
+IMPORTANT — d'où viennent les codes ? C'EST TOI qui les fabriques. Un code
+est juste un mot (ex. PB-A7K9-M2X4) qui vaut X jours de Premium, comme une
+carte de recharge téléphone. Tu les crées, tu les vends, l'élève les tape.
+
+LE PLUS SIMPLE (recommandé) :
+  1. Connecte-toi sur le SITE avec TON compte (saad.quickcash@gmail.com).
+  2. Clique « Compte » → un bouton « 🎫 Générer des codes Premium »
+     apparaît (visible seulement pour toi).
+  3. Choisis le nombre de codes (ex. 20) + la durée (30 / 365 jours…),
+     clique « Générer ». Les codes s'affichent → « Tout copier ».
+  4. Vends-les (WhatsApp, en classe…) et envoie le code à chaque élève.
+
+(Accès direct aussi : https://TON-SITE/admin.html)
+
+La page te montre aussi TOUS tes codes et lesquels sont encore
+« Disponible » ou déjà « Utilisé ». Un code ne fonctionne qu'UNE fois.
+
+⚙ L'admin est reconnu par son E-MAIL : par défaut saad.quickcash@gmail.com.
+   Pour utiliser un autre e-mail, dis-le-moi (ou remplace-le dans les
+   règles ci-dessous ET dans le fichier auth.js).
+
+------------------------------------------------------------------------
+ÉTAPE 3 — RÈGLES DE SÉCURITÉ FIRESTORE (à coller)
+------------------------------------------------------------------------
+Dans Firebase → Firestore → Règles. Vérifie que l'e-mail admin
+(saad.quickcash@gmail.com, 2 endroits) est bien le tien, puis « Publier » :
+
+  rules_version = '2';
+  service cloud.firestore {
+    match /databases/{db}/documents {
+
+      // Chaque utilisateur gère SON document (conversations, plan, etc.)
+      // + le propriétaire peut LIRE tous les comptes (page « Audience »).
+      match /users/{uid} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+        allow read:        if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+      }
+
+      // Codes premium
+      match /premium_codes/{code} {
+        allow get: if request.auth != null;                       // lire un code pour l'utiliser
+        allow list, create, delete:                               // gérer les codes = toi (l'admin)
+          if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+        allow update:                                             // toi, OU un élève qui active son code
+          if (request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com')
+          || (request.auth != null
+              && resource.data.active == true
+              && request.resource.data.active == false
+              && request.resource.data.usedBy == request.auth.uid);
+      }
+
+      // Mesure d'audience (stats du site).
+      // Écriture OUVERTE : les visiteurs ne sont pas toujours connectés.
+      // LECTURE réservée au propriétaire (toi) → personne d'autre ne voit ces données.
+      match /analytics_sessions/{id} {
+        allow create, update: if true;
+        allow read:   if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+        allow delete: if false;
+      }
+      match /analytics_visitors/{id} {
+        allow create, update: if true;
+        allow read:   if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+        allow delete: if false;
+      }
+    }
+  }
+
+------------------------------------------------------------------------
+PRIX, PAIEMENT ET CONTACT (déjà configurés)
+------------------------------------------------------------------------
+La page premium.html affiche déjà :
+  • Prix : Premium 39 DH/mois, Premium+ 69 DH/mois, annuel 399 DH.
+  • Paiement PayPal : fsltrq@hotmail.com
+  • Paiement Cash Plus : au nom du receveur « Faissal Bennis »
+  • WhatsApp (demandes + preuves de paiement) : +212 645 88 87 60
+  • Les MONTANTS exacts par formule sont affichés en évidence, avec un
+    rappel de bien vérifier le montant avant de payer.
+Le parcours élève : il choisit sa formule → il paie le montant exact
+(PayPal ou Cash Plus) → il envoie sa preuve sur WhatsApp → tu lui génères
+un code (page « Générer des codes ») → il le colle sur la page Premium.
+Pour changer un prix, un moyen de paiement ou le numéro, dis-le-moi et je
+le mets à jour proprement.
+
+------------------------------------------------------------------------
+NOTE DE SÉCURITÉ (honnête)
+------------------------------------------------------------------------
+Le blocage côté navigateur (limite de 10/jour, badge Premium) est du
+« confort » : un utilisateur très technique pourrait le contourner
+localement. Ce qui compte vraiment — l'IA PUISSANTE qui te coûte de
+l'argent — est protégée côté serveur par ta clé secrète. Pour un
+verrouillage total, on peut ajouter une vérification d'abonnement dans
+functions/api/chat.js (le fichier contient déjà l'emplacement « TODO
+habilitation »). Dis-moi quand tu voudras franchir cette étape.
+========================================================================
+
+
+========================================================================
+3. AUDIENCE (statistiques)
+========================================================================
+
+======================================================================
+  AUDIENCE & STATISTIQUES — Guide rapide (propriétaire)
+======================================================================
+
+À QUOI ÇA SERT
+--------------
+Savoir ce qui intéresse vraiment tes visiteurs : combien de personnes
+viennent, QUEL ONGLET elles consultent et COMBIEN DE TEMPS elles y
+passent, sur quel appareil, d'où elles viennent, nouveaux vs habitués.
+Objectif : décider quels axes développer en priorité.
+
+Réservé à TON compte : saad.quickcash@gmail.com. Personne d'autre ne
+peut voir ces statistiques (ni les élèves, ni un autre compte).
+
+
+OÙ VOIR LES STATS
+-----------------
+1) Connecte-toi sur le site avec saad.quickcash@gmail.com.
+2) Clique « Compte » → le lien « 📊 Audience & statistiques » apparaît
+   (visible uniquement pour toi).  — ou va directement sur /stats.html
+3) Choisis la période (24 h / 7 j / 30 j / Tout) et explore :
+   • Visiteurs uniques, visites, temps total et moyen.
+   • Temps passé PAR ONGLET (le graphique principal).
+   • COURS LES PLUS TRAVAILLÉS : quelles leçons les élèves ouvrent et
+     combien de temps (bascule ⏱️ Temps / 👁️ Ouvertures).
+   • TUTEUR IA BRIO : combien d'élèves ont utilisé l'IA, combien de
+     messages, sur quelle matière et quelle page.
+   • Appareils, langue & région, nouveaux vs récurrents.
+   • Tableaux « Comptes inscrits » et « Visiteurs » : clique une ligne
+     pour le détail par élève — temps par onglet, COURS travaillés et
+     usage du tuteur Brio.
+
+
+CE QUE MONTRE LE SUIVI DES COURS ET DE L'IA (nouveau)
+-----------------------------------------------------
+• Cours : pour chaque élève, quelles leçons il a ouvertes, combien de
+  fois et le temps passé dessus. Tu vois d'un coup d'œil ce qui est le
+  plus (ou le moins) travaillé, pour décider quoi renforcer.
+• Tuteur IA Brio : s'il a travaillé avec l'IA, combien de messages, avec
+  ou sans photo, en gratuit ou Premium, sur quelle matière/page, et quand
+  pour la dernière fois.
+• IMPORTANT (vie privée) : on enregistre l'USAGE (compteurs), JAMAIS le
+  CONTENU des échanges avec Brio. Le texte des questions d'un élève reste
+  privé — c'est essentiel pour des mineurs et conforme à la loi 09-08.
+• Aucune règle Firestore à republier : ces données s'ajoutent à la
+  collection « analytics_visitors » déjà autorisée. Il suffit de déployer
+  les fichiers mis à jour ; les chiffres se remplissent dès les visites
+  suivantes (les anciennes visites n'ont pas ces détails).
+
+
+UNE SEULE CHOSE À FAIRE (2 min) : publier la règle Firestore
+-------------------------------------------------------------
+Sans ça, la page affichera « Firestore refuse la lecture ».
+Firebase → Firestore Database → onglet « Règles » → colle le bloc
+COMPLET fourni dans GUIDE-configuration.txt (partie 2) (il contient déjà les 2 nouvelles
+sections analytics_sessions / analytics_visitors) → « Publier ».
+
+La lecture est réservée à ton e-mail ; l'écriture est ouverte (normal :
+beaucoup de visiteurs ne sont pas connectés).
+
+
+CE QUI EST COLLECTÉ (et ce qui NE l'est PAS)
+--------------------------------------------
+Collecté : temps par page, pages vues, appareil / système / navigateur,
+taille d'écran, langue, fuseau horaire (région approximative), provenance,
+nouveau vs récurrent. Pour un élève CONNECTÉ : son nom et son e-mail
+(ceux qu'il a saisis en créant son compte) reliés à son usage.
+
+NON collecté : aucun numéro de téléphone, aucune adresse, aucune
+géolocalisation précise, aucune donnée que le visiteur n'a pas fournie.
+Les visiteurs non connectés restent anonymes (identifiant aléatoire).
+
+Une courte note informe les visiteurs de cette mesure d'audience dans la
+fenêtre « Compte » — c'est ce qu'exige la loi marocaine 09-08 (CNDP) sur
+la protection des données personnelles. Garde-la.
+
+
+COÛT
+----
+Le suivi écrit dans Firestore de façon très économe (écritures espacées).
+Pour un site scolaire, cela reste dans le quota GRATUIT de Firebase
+(plan Spark). Si tu es sur le plan Spark, Firebase ne facture jamais :
+il s'arrête au quota. (Rien à voir avec la voix Google Cloud d'avant,
+qui était un service payant séparé.)
+======================================================================
+
+
+========================================================================
+4. NOTIFICATIONS ET RAPPELS
+========================================================================
+
+BRIO — RAPPELS DE RÉVISION (NOTIFICATIONS)
+==========================================
+
+TU N'AS RIEN À FAIRE — TOUT EST AUTOMATIQUE
+-------------------------------------------
+• Chrome / Edge (Android, Windows, Mac) : dès que l'élève ouvre Brio, la fenêtre
+  « Autoriser les notifications » s'ouvre toute seule. Il touche « Autoriser », et c'est fini.
+• Brio installé sur l'écran d'accueil (ou installé sur le PC) : le téléphone/PC réveille
+  Brio en arrière-plan plusieurs fois par jour, même appli fermée, et Brio envoie
+  lui-même le rappel. AUCUN serveur, AUCUN réglage.
+  Règles : jamais la nuit (22 h – 8 h), aucun rappel si l'élève a déjà révisé ce jour-là,
+  1 rappel par jour + 1 rappel « série en danger 🔥 » le soir si besoin.
+  La fréquence des réveils est décidée par le téléphone : plus l'élève utilise Brio,
+  plus les rappels sont réguliers.
+• Pastille sur l'icône de l'appli : nombre de chapitres « à revoir » + erreurs à corriger.
+• Safari / Firefox : la bannière s'affiche ; la demande s'ouvre au premier toucher.
+• Réglages (heures préférées, rappel test) : page Progrès → « Rappels quotidiens ».
+
+LA SEULE LIMITE : L'IPHONE
+--------------------------
+Apple n'autorise PAS une appli web à se réveiller toute seule. Sur iPhone, l'élève
+a la pastille sur l'icône, mais les notifications appli fermée exigent le serveur
+ci-dessous (facultatif). Sur Android et PC, inutile.
+
+LE SERVEUR DE RAPPELS (FACULTATIF — seulement pour l'iPhone ou des heures exactes, ~10 min)
+--------------------------------------------------------
+Sans serveur, les rappels n'arrivent que quand le navigateur le veut bien
+(surtout Chrome Android avec Brio installé). Avec le serveur, ils arrivent À L'HEURE,
+même site fermé, sur Android, iPhone (écran d'accueil), Windows, Mac.
+
+ÉTAPE 1 — Créer le Worker
+1. https://dash.cloudflare.com → même compte que le site.
+2. « Workers & Pages » → « Create » → « Create Worker ».
+3. Nom : brio-rappels → « Deploy ».
+4. « Edit code » : efface tout, colle le contenu du fichier
+   serveur-rappels/worker.js (fourni à part dans brio-serveur-rappels.zip) → « Deploy ».
+
+ÉTAPE 2 — Créer la mémoire (KV)
+1. Menu « Storage & Databases » → « KV » → « Create » → nom : BRIO_PUSH.
+2. Retourne sur le Worker brio-rappels → « Settings » → « Bindings » → « Add »
+   → « KV namespace » :
+      Variable name : BRIO_PUSH      (exactement, en majuscules)
+      KV namespace  : BRIO_PUSH
+   → « Deploy ».
+
+ÉTAPE 3 — L'horloge (Cron)
+1. Worker brio-rappels → « Settings » → « Triggers » → « Cron Triggers » → « Add ».
+2. Expression : 0 * * * *   (toutes les heures) → « Add ».
+
+ÉTAPE 4 — Contact (conseillé)
+Worker → « Settings » → « Variables and Secrets » → « Add » :
+   Nom : CONTACT     Valeur : mailto:ton-adresse@exemple.com
+(Les services de notification de Google/Apple/Mozilla demandent un contact.)
+
+ÉTAPE 5 — Vérifier
+Ouvre dans le navigateur :  https://brio-rappels.<ton-compte>.workers.dev/vapid
+Tu dois voir : {"publicKey":"B..."}   (la clé est créée automatiquement, une fois.)
+
+ÉTAPE 6 — Brancher le site
+1. Ouvre push-config.js et mets l'adresse du Worker :
+   window.BRIO_PUSH_URL = 'https://brio-rappels.<ton-compte>.workers.dev';
+2. Redéploie le site (comme d'habitude).
+3. Sur ton téléphone : Brio → Progrès → « Envoyer un rappel test ».
+   La ligne « 📡 Rappels envoyés par le serveur Brio » confirme que tout marche.
+
+LIMITES DE L'OFFRE GRATUITE CLOUDFLARE
+--------------------------------------
+Largement suffisantes : ~1 000 élèves actifs par jour (1 écriture KV par élève et
+par jour), 100 000 requêtes/jour. Rien à payer.
+
+CONFIDENTIALITÉ
+---------------
+Le serveur ne garde que : l'adresse technique d'abonnement du navigateur, les heures
+choisies, le fuseau horaire et la date de dernière visite. Aucun nom, aucun e-mail,
+aucune note. Le texte du message est choisi SUR l'appareil de l'élève.
+Les abonnements expirés sont supprimés automatiquement ; après 2 semaines sans visite
+le rythme passe à un rappel tous les 3 jours, et il s'arrête après 2 mois.
+
+
+========================================================================
+5. LIGUES HEBDOMADAIRES
+========================================================================
+
+BRIO — ACTIVER LES LIGUES ENTRE AMIS (une seule fois, ~2 minutes)
+=================================================================
+
+Tout le reste des nouveautés marche sans rien faire (flamme, défis par lien,
+problème du jour, atelier de rédaction, cartes des œuvres, échecs).
+Seule la « Ligue de la semaine » (page Progrès) a besoin d'une autorisation dans
+ta base Firebase, car les élèves y voient le classement de leurs amis.
+Tant que ce n'est pas fait, la carte affiche « Les ligues arrivent bientôt ».
+
+1. https://console.firebase.google.com → ton projet → « Firestore Database » → onglet « Règles ».
+2. Dans tes règles actuelles, juste AVANT la dernière accolade de
+   « match /databases/{db}/documents { … } », colle ce bloc :
+
+      match /leagues/{code} {
+        allow get: if request.auth != null;
+        allow create: if request.auth != null
+                      && request.resource.data.owner == request.auth.uid
+                      && request.resource.data.name is string
+                      && request.resource.data.name.size() <= 30;
+        match /members/{uid} {
+          allow read: if request.auth != null;
+          allow write: if request.auth != null && request.auth.uid == uid
+                       && request.resource.data.name is string
+                       && request.resource.data.name.size() <= 30
+                       && request.resource.data.xp is int;
+          allow delete: if request.auth != null && request.auth.uid == uid;
+        }
+      }
+
+3. « Publier ». C'est tout.
+
+Ce qui est stocké : pour chaque membre, son prénom, ses XP de la semaine, sa série
+(flamme) et la date. Rien d'autre (pas d'e-mail, pas de notes). Chaque élève ne peut
+modifier QUE sa propre ligne ; il faut être connecté pour voir une ligue.

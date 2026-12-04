@@ -1,6 +1,6 @@
 // =====================================================================
 //  CONFIGURATION DES COMPTES (Firebase) — À REMPLIR PAR TOI
-//  Guide pas à pas : ouvre le fichier COMPTE-configuration.txt
+//  Guide pas à pas : ouvre le fichier GUIDE-configuration.txt (partie 1)
 // =====================================================================
 //  Tant que les valeurs commencent par "VOTRE_", les comptes restent
 //  désactivés (le site fonctionne normalement, sans connexion).

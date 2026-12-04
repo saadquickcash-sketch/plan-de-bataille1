@@ -45,7 +45,7 @@ v160 — Académie d'échecs « grand maître » + rappels automatiques
 - 6 nouveaux niveaux (31 à 36) : combinaisons, mat en 4, 5, 6-7, sacrifices, coup calme.
 - « Problèmes classés » : série illimitée adaptée au niveau, classement Elo.
 - Rappels de révision : notify.js (bannière automatique, demande au premier toucher),
-  réglages dans Progrès. Serveur de rappels : voir NOTIFICATIONS-configuration.txt.
+  réglages dans Progrès. Serveur de rappels : voir GUIDE-configuration.txt (partie 4).
 
 v161 — Rappels 100 % automatiques, sans serveur
 - Chrome/Edge : demande d'autorisation ouverte dès l'entrée.
@@ -59,7 +59,7 @@ v162 — Flamme 🔥, régional, défis entre amis, échecs tactiques
   histoire-géo, éducation islamique ; copie tapée ou en photo ; correction critère par critère.
 - oeuvres-cards.js : 158 cartes mémoire sur les 3 œuvres (page Cartes).
 - social.js : défis QCM et échecs par lien WhatsApp, ligue de la semaine (Progrès).
-  Ligue : voir LIGUES-configuration.txt (2 minutes, une seule fois).
+  Ligue : voir GUIDE-configuration.txt (partie 5) (2 minutes, une seule fois).
 - chess-tactics.js : 459 problèmes tactiques (fourchette, découverte, clouage/enfilade,
   combinaisons) ; problème du jour ; « Mes erreurs à corriger » ; « Jouer la position ».
 - Correctif : plus de rechargement de page à la toute première visite.
@@ -73,6 +73,38 @@ v163 — Design mobile + synchronisation du compte
 - sync.js : la flamme, les niveaux d'échecs, le classement, « Mes erreurs », l'XP/badges,
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
+
+v166 — Vidéos de cours « qui font comprendre » + moins de 100 fichiers
+  - Visuels dynamiques dans les vidéos générées par l'IA (ligne « Visuel: … » par diapo) :
+    MATHS : cercle trigonométrique (angles associés π−x, −x, π+x, π/2−x), tangente qui glisse
+    et courbe colorée selon le signe de f′, suite récurrente (toile d'araignée), vecteurs
+    (somme / produit scalaire). PHYSIQUE (exemples réels chiffrés, vraies lois) : chute libre
+    d'une pomme + barres d'énergie, lancer franc au basket (vx constante, vy qui change),
+    skieur sur plan incliné (forces, travaux, théorème de l'énergie cinétique), balançoire
+    (Ec ↔ Epp), ressort avec x(t) tracé en direct, roue en rotation (v = R·ω), circuit avec
+    électrons et bilan E·I = R·I² + r·I², champ électrostatique (déviation d'un électron),
+    rails de Laplace, lentille convergente (3 rayons, loupe). CHIMIE : dosage (pH ou
+    conductimétrie, équivalence Ca·Va = Cb·Ve). Chaque animation suit la voix : mise en
+    place → phénomène → résultat chiffré + phrase « à retenir ».
+  - Fichiers : 83 au lieu de 109 (polices KaTeX intégrées dans katex.min.css, guides
+    regroupés dans GUIDE-configuration.txt, serveur de rappels fourni à part dans
+    brio-serveur-rappels.zip). Le dépôt GitHub accepte donc tout en un seul glisser-déposer.
+
+v165 — IA Brio enrichie
+  - Vidéos de leçons fondées sur le COURS DU SITE : Brio retrouve le chapitre dans revision.html
+    (définitions, propriétés, fiche express) et s'y appuie. Les formules sont rendues en KaTeX
+    (katex/ embarqué, hors-ligne) et écrites à l'écran ; diapo « Relations à apprendre » en cartes.
+  - Coach du jour (coach.js) : programme quotidien personnalisé + répétition espacée (1/3/7/21 j),
+    carte sur l'accueil, bonus XP, synchronisé sur tous les appareils.
+  - Mode « Guide-moi » (brio-ai.js) : bouton 🧭 dans le chat ; Brio guide pas à pas sans donner la
+    solution, boutons rapides Un indice / Vérifie ma réponse / Voir la solution.
+  - QCM vérifiés : chaque QCM généré est re-résolu par une 2e passe indépendante ; en cas de
+    désaccord une 3e passe tranche (question corrigée ou retirée). Badge « Réponses vérifiées ».
+  - Figures interactives (brio-figures.js) : fonction à paramètres (curseurs + tangente à faire
+    glisser), suite récurrente (toile d'araignée), cercle trigonométrique, projectile. Créées par
+    l'IA dans le chat (« figure interactive… »), enregistrées dans la conversation.
+  - Correction annotée sur la photo (annot.js) : examens blancs et Atelier d'écriture — zones
+    colorées (erreur / réussi / à préciser) numérotées directement sur la copie + liste des remarques.
 
 v164 — Studio vidéo v2 (brio-video.js)
 - Leçons vidéo expliquées par l'IA Brio : chaque point apparaît quand la voix en parle
