@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v167 — Vidéos : narration et sous-titres impeccables, physique approfondie
+  - Plus jamais de LaTeX lu ou affiché : les formules de la narration sont dites en français
+    (« un demi fois 2 fois 3 au carré égale 9 joules », unités en toutes lettres) et affichées
+    proprement en sous-titres (« Ec = ½ × 2 × 3² = 9 joules »). Aussi pour l'écoute des MP3.
+  - Sous-titres élégants : pages de 1-2 lignes équilibrées, coupées aux virgules, jamais au
+    milieu d'une formule ; apparition/disparition en fondu, surlignage progressif des mots.
+  - Titres corrigés (plus de « INTRO | Introduction »), intro de l'IA fusionnée (pas de double
+    « Bonjour »), contenu centré dans les vidéos verticales.
+  - Physique : poids constant et vitesse croissante (chute), panier à 3,05 m, axes et g⃗
+    (projectile), décomposition du poids et vecteur vitesse (skieur), tension et poids
+    (pendule), polarité correcte des rails de Laplace, indicateur BBT réel (dosage).
+
 v166 — Vidéos de cours « qui font comprendre » + moins de 100 fichiers
   - Visuels dynamiques dans les vidéos générées par l'IA (ligne « Visuel: … » par diapo) :
     MATHS : cercle trigonométrique (angles associés π−x, −x, π+x, π/2−x), tangente qui glisse

@@ -26,9 +26,145 @@
     for (var i = 0; i < words.length; i++) { var t = cur ? cur + ' ' + words[i] : words[i]; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = words[i]; } else cur = t; }
     if (cur) lines.push(cur); return lines.length ? lines : ['']; }
   var SANS = 'system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif', SERIF = 'Newsreader,Georgia,"Times New Roman",serif', MATHF = '"Cambria Math","STIX Two Math","Latin Modern Math",Georgia,serif';
+  /* ===================================================================
+     MATHS À L'ORAL ET EN SOUS-TITRES
+     L'IA écrit parfois du LaTeX ($\tfrac{1}{2}\times 2\times 3^{2}=9$) ou des
+     symboles dans la narration. On ne doit JAMAIS lire ni afficher ce code :
+       • mathSay  → français parlé : « un demi fois 2 fois 3 au carré égale 9 »
+       • mathShow → affichage propre : « ½ × 2 × 3² = 9 »
+  =================================================================== */
+  var SUPC = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '−': '⁻', 'n': 'ⁿ', 'i': 'ⁱ', 'x': 'ˣ', '(': '⁽', ')': '⁾' };
+  var SUBC = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', 'a': 'ₐ', 'e': 'ₑ', 'h': 'ₕ', 'i': 'ᵢ', 'j': 'ⱼ', 'k': 'ₖ', 'l': 'ₗ', 'm': 'ₘ', 'n': 'ₙ', 'o': 'ₒ', 'p': 'ₚ', 'r': 'ᵣ', 's': 'ₛ', 't': 'ₜ', 'u': 'ᵤ', 'v': 'ᵥ', 'x': 'ₓ' };
+  var GREEK = { alpha: ['α', 'alpha'], beta: ['β', 'bêta'], gamma: ['γ', 'gamma'], Gamma: ['Γ', 'gamma'], delta: ['δ', 'delta'], Delta: ['Δ', 'delta'], epsilon: ['ε', 'epsilon'], varepsilon: ['ε', 'epsilon'], theta: ['θ', 'thêta'], lambda: ['λ', 'lambda'], mu: ['μ', 'mu'],
+    pi: ['π', 'pi'], rho: ['ρ', 'rhô'], sigma: ['σ', 'sigma'], Sigma: ['Σ', 'sigma'], tau: ['τ', 'tau'], phi: ['φ', 'phi'], varphi: ['φ', 'phi'], omega: ['ω', 'oméga'], Omega: ['Ω', 'oméga'], eta: ['η', 'êta'] };
+  var OPS = { times: ['×', ' fois '], cdot: ['·', ' fois '], div: ['÷', ' divisé par '], pm: ['±', ' plus ou moins '], mp: ['∓', ' moins ou plus '], leq: ['≤', ' inférieur ou égal à '], le: ['≤', ' inférieur ou égal à '], geq: ['≥', ' supérieur ou égal à '], ge: ['≥', ' supérieur ou égal à '],
+    neq: ['≠', ' différent de '], ne: ['≠', ' différent de '], approx: ['≈', ' environ '], simeq: ['≃', ' environ '], to: ['→', ' tend vers '], rightarrow: ['→', ' donne '], longrightarrow: ['→', ' donne '], Rightarrow: ['⇒', ' donc '], implies: ['⇒', ' donc '], Leftrightarrow: ['⇔', ' équivaut à '], iff: ['⇔', ' équivaut à '],
+    infty: ['∞', ' l’infini '], in: ['∈', ' appartient à '], notin: ['∉', ' n’appartient pas à '], subset: ['⊂', ' inclus dans '], cup: ['∪', ' union '], cap: ['∩', ' inter '], forall: ['∀', ' pour tout '], exists: ['∃', ' il existe '], perp: ['⊥', ' orthogonal à '], parallel: ['∥', ' parallèle à '],
+    sum: ['∑', ' la somme de '], int: ['∫', ' l’intégrale de '], prod: ['∏', ' le produit de '], partial: ['∂', ' d rond '], nabla: ['∇', ' nabla '], degree: ['°', ' degrés '], circ: ['°', ' degrés '], ldots: ['…', ' '], cdots: ['…', ' '], dots: ['…', ' '], prime: ['′', ' prime '], cos: ['cos', ' cosinus '], sin: ['sin', ' sinus '], tan: ['tan', ' tangente '],
+    ln: ['ln', ' logarithme népérien de '], log: ['log', ' logarithme de '], exp: ['exp', ' exponentielle de '], lim: ['lim', ' limite '], max: ['max', ' maximum '], min: ['min', ' minimum '], det: ['det', ' déterminant '] };
+  var FRAC_G = { '1/2': ['½', 'un demi'], '1/3': ['⅓', 'un tiers'], '2/3': ['⅔', 'deux tiers'], '1/4': ['¼', 'un quart'], '3/4': ['¾', 'trois quarts'], '1/5': ['⅕', 'un cinquième'], '1/6': ['⅙', 'un sixième'], '1/8': ['⅛', 'un huitième'], '1/10': ['1/10', 'un dixième'] };
+  var ARITY = { frac: 2, dfrac: 2, tfrac: 2, cfrac: 2, binom: 2, sqrt: 1, vec: 1, overrightarrow: 1, overline: 1, bar: 1, hat: 1, widehat: 1, tilde: 1, text: 1, textrm: 1, textbf: 1, mathrm: 1, mathbf: 1, mathit: 1, mathbb: 1, operatorname: 1, boldsymbol: 1, mbox: 1, underline: 1, displaystyle: 0, textstyle: 0 };
+  function texParse(s) {
+    var i = 0;
+    function atom() {
+      while (i < s.length && /\s/.test(s[i])) i++; if (i >= s.length) return null; var c = s[i];
+      if (c === '{') { i++; var g = seq('}'); i++; return { t: 'grp', seq: g }; }
+      if (c === '\\') { var m = s.slice(i + 1).match(/^([a-zA-Z]+|.)/); var nm = m ? m[1] : ''; i += 1 + nm.length;
+        if (nm === 'left' || nm === 'right' || nm === 'big' || nm === 'Big' || nm === 'bigl' || nm === 'bigr') { while (s[i] === ' ') i++; var dl = s[i]; if (dl === '\\') { var m2 = s.slice(i + 1).match(/^([a-zA-Z]+|.)/); i += 1 + (m2 ? m2[1].length : 0); return { t: 'ch', c: m2 && m2[1] === '{' ? '(' : m2 && m2[1] === '}' ? ')' : m2 && m2[1] === '|' ? '|' : '' }; } i++; return { t: 'ch', c: dl === '.' ? '' : dl === '[' ? '(' : dl === ']' ? ')' : dl || '' }; }
+        if (/^[,;:! ]$/.test(nm) || nm === 'quad' || nm === 'qquad') return { t: 'ch', c: ' ' };
+        if (nm === '{' || nm === '}') return { t: 'ch', c: nm === '{' ? '{' : '}' }; if (nm === '%' || nm === '$' || nm === '&' || nm === '_') return { t: 'ch', c: nm };
+        if (/^(text|textrm|mbox|operatorname|textbf|mathrm)$/.test(nm) && s[i] === '{') { var dep = 0, st0 = i; for (; i < s.length; i++) { if (s[i] === '{') dep++; else if (s[i] === '}') { dep--; if (!dep) break; } } var raw = s.slice(st0 + 1, i); i++; return { t: 'txt', v: raw.replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '') }; }
+        var n = ARITY[nm] || 0, args = [], opt = null; if (nm === 'sqrt' && s[i] === '[') { var j = s.indexOf(']', i); opt = s.slice(i + 1, j); i = j + 1; }
+        for (var k = 0; k < n; k++) { var a = atom(); args.push(a || { t: 'grp', seq: [] }); }
+        return { t: 'cmd', name: nm, args: args, opt: opt };
+      }
+      i++; return { t: 'ch', c: c };
+    }
+    function seq(end) { var out = [];
+      while (i < s.length && s[i] !== end) {
+        if (s[i] === '^' || s[i] === '_') { var op = s[i]; i++; var a = atom() || { t: 'ch', c: '' }; var base = out.pop() || { t: 'ch', c: '' }; out.push({ t: op === '^' ? 'pow' : 'sub', base: base, x: a }); continue; }
+        if (s[i] === '\'') { i++; var b = out.pop() || { t: 'ch', c: '' }; out.push({ t: 'prime', base: b }); continue; }
+        var at = atom(); if (at) out.push(at); }
+      return out; }
+    return seq(null);
+  }
+  function plainOf(n) { if (!n) return ''; if (n.t === 'txt') return n.v; if (n.t === 'ch') return n.c; if (n.t === 'grp') return n.seq.map(plainOf).join(''); if (n.t === 'cmd') { if (GREEK[n.name]) return GREEK[n.name][0]; return n.args.map(plainOf).join(''); } return ''; }
+  function simple(n) { var p = n && n.t === 'grp' ? n.seq : [n]; return p.length <= 1 || (p.every(function (x) { return x && x.t === 'ch' && /[\w.,]/.test(x.c); })); }
+  function numWord(d) { return { '0': 'zéro', '1': 'un', '2': 'deux', '3': 'trois', '4': 'quatre', '5': 'cinq', '6': 'six', '7': 'sept', '8': 'huit', '9': 'neuf' }[d] || d; }
+  function rSay(nodes) {
+    var out = ''; nodes.forEach(function (n, idx) { out += nSay(n, nodes[idx + 1]); }); return out;
+  }
+  var CH_SAY = { '+': ' plus ', '-': ' moins ', '−': ' moins ', '=': ' égale ', '<': ' inférieur à ', '>': ' supérieur à ', '*': ' fois ', '/': ' sur ', '(': ' ', ')': ' ', '[': ' ', ']': ' ', '|': ' ', '&': ' ', '~': ' ', '{': ' ', '}': ' ', ':': ' : ', ';': ' ; ' };
+  function nSay(n, next) {
+    if (!n) return '';
+    if (n.t === 'txt') return ' ' + n.v + ' ';
+    if (n.t === 'ch') { if (CH_SAY[n.c] != null) return CH_SAY[n.c]; if (n.c === '.') return ','; if (/[a-zA-Z]/.test(n.c)) return ' ' + n.c + ' '; return n.c; }
+    if (n.t === 'grp') return rSay(n.seq);
+    if (n.t === 'prime') return nSay(n.base) + ' prime ';
+    if (n.t === 'pow') { var e = plainOf(n.x).replace(/\s+/g, ''), b = nSay(n.base); if (n.base.t === 'cmd' && /^(sin|cos|tan)$/.test(n.base.name)) return b + ' puissance ' + rSay([n.x]) + ' ';
+      if (e === '2') return b + ' au carré '; if (e === '3') return b + ' au cube '; if (e === '-1' || e === '−1') return b + ' puissance moins un '; return b + ' puissance ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ' '; }
+    if (n.t === 'sub') { if (n.base.t === 'cmd' && n.base.name === 'lim') return ' limite quand ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ', de '; if (n.base.t === 'cmd' && /sum|prod|int/.test(n.base.name)) return nSay(n.base) + ' pour ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ' ';
+      var ix = plainOf(n.x); return nSay(n.base) + ' ' + (/^\d$/.test(ix) ? numWord(ix) : ix.split('').join(' ')) + ' '; }
+    if (n.t === 'cmd') { var nm = n.name, A = n.args;
+      if (/^[dtc]?frac$/.test(nm)) { var key = plainOf(A[0]).trim() + '/' + plainOf(A[1]).trim(); if (FRAC_G[key]) return ' ' + FRAC_G[key][1] + ' ';
+        var nu = nSay(A[0]), de = nSay(A[1]); return simple(A[0]) && simple(A[1]) ? ' ' + nu + ' sur ' + de + ' ' : ' le quotient de ' + nu + ' par ' + de + ' '; }
+      if (nm === 'sqrt') return (n.opt ? ' racine ' + n.opt + '-ième de ' : ' racine de ') + nSay(A[0]) + ' ';
+      if (nm === 'vec' || nm === 'overrightarrow') return ' vecteur ' + nSay(A[0]) + ' ';
+      if (nm === 'overline' || nm === 'bar') return ' ' + nSay(A[0]) + ' barre ';
+      if (nm === 'hat' || nm === 'widehat') return ' angle ' + nSay(A[0]) + ' ';
+      if (nm === 'mathbb') { var c = plainOf(A[0]); return ' ' + ({ R: 'R', N: 'N', Z: 'Z', Q: 'Q', C: 'C' }[c] || c) + ' '; }
+      if (nm === 'binom') return ' ' + nSay(A[0]) + ' parmi ' + nSay(A[1]) + ' ';
+      if (ARITY[nm] === 1) return A.map(function (a) { return nSay(a); }).join('');
+      if (GREEK[nm]) return ' ' + GREEK[nm][1] + ' '; if (OPS[nm]) return OPS[nm][1]; return ' '; }
+    return '';
+  }
+  function supStr(s) { s = String(s); var o = ''; for (var k = 0; k < s.length; k++) { if (SUPC[s[k]] == null) return null; o += SUPC[s[k]]; } return o; }
+  function subStr(s) { s = String(s); var o = ''; for (var k = 0; k < s.length; k++) { if (SUBC[s[k]] == null) return null; o += SUBC[s[k]]; } return o; }
+  var CH_SHOW = { '-': '−', '*': '×', '{': '', '}': '', '~': ' ', '&': ' ' };
+  function rShow(nodes) { return nodes.map(nShow).join(''); }
+  function wrapP(s) { s = s.trim(); return /^[\w.,′²³√π]+$/.test(s) ? s : '(' + s + ')'; }
+  function nShow(n) {
+    if (!n) return '';
+    if (n.t === 'txt') return ' ' + n.v.trim() + ' ';
+    if (n.t === 'ch') { if (CH_SHOW[n.c] != null) return CH_SHOW[n.c]; if (n.c === '=' || n.c === '<' || n.c === '>' || n.c === '+') return ' ' + n.c + ' '; return n.c; }
+    if (n.t === 'grp') return rShow(n.seq);
+    if (n.t === 'prime') return nShow(n.base) + '′';
+    if (n.t === 'pow') { var e = rShow(n.x.t === 'grp' ? n.x.seq : [n.x]).replace(/\s+/g, ''), sp = supStr(e.replace(/−/g, '-')); var b = nShow(n.base); if (n.base.t === 'grp' && n.base.seq.length > 1) b = wrapP(b); return b + (sp != null ? sp : '^(' + e + ')'); }
+    if (n.t === 'sub') { var ix = rShow(n.x.t === 'grp' ? n.x.seq : [n.x]).replace(/\s+/g, ''); if (n.base.t === 'cmd' && n.base.name === 'lim') return 'lim(' + ix + ') '; var sb = subStr(ix); return nShow(n.base) + (sb != null ? sb : ix); }
+    if (n.t === 'cmd') { var nm = n.name, A = n.args;
+      if (/^[dtc]?frac$/.test(nm)) { var key = plainOf(A[0]).trim() + '/' + plainOf(A[1]).trim(); if (FRAC_G[key]) return FRAC_G[key][0]; return wrapP(nShow(A[0])) + '/' + wrapP(nShow(A[1])); }
+      if (nm === 'sqrt') return (n.opt ? supStr(n.opt) || '' : '') + '√' + wrapP(nShow(A[0]));
+      if (nm === 'vec' || nm === 'overrightarrow') return nShow(A[0]);
+      if (nm === 'mathbb') { var c = plainOf(A[0]); return { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' }[c] || c; }
+      if (nm === 'binom') return 'C(' + nShow(A[0]) + ', ' + nShow(A[1]) + ')';
+      if (ARITY[nm] === 1) return A.map(nShow).join('');
+      if (GREEK[nm]) return GREEK[nm][0]; if (OPS[nm]) { var g = OPS[nm][0]; return /^[a-z]+$/.test(g) ? g + ' ' : (/[×·÷±=≤≥≠≈→⇒⇔∈⊂∪∩⊥]/.test(g) ? ' ' + g + ' ' : g); } return ''; }
+    return '';
+  }
+  var UNITS = [[/(\d)\s*km\s*\/\s*h\b/g, '$1 kilomètres par heure'], [/(\d)\s*m\s*[\/.]\s*s\s*(?:\^?\s*\{?-?2\}?|²|-2)/g, '$1 mètres par seconde carrée'], [/(\d)\s*m\s*\/\s*s\b/g, '$1 mètres par seconde'], [/(\d)\s*m\s*\.\s*s\s*\^?\{?-1\}?/g, '$1 mètres par seconde'],
+    [/(\d)\s*rad\s*\/\s*s\b/g, '$1 radians par seconde'], [/(\d)\s*tr\s*\/\s*min\b/g, '$1 tours par minute'], [/(\d)\s*mol\s*\/\s*L\b/g, '$1 moles par litre'], [/(\d)\s*mol\s*\.\s*L\s*\^?\{?-1\}?/g, '$1 moles par litre'], [/(\d)\s*N\s*\/\s*m\b/g, '$1 newtons par mètre'], [/(\d)\s*V\s*\/\s*m\b/g, '$1 volts par mètre'],
+    [/(\d)\s*kJ\b/g, '$1 kilojoules'], [/(\d)\s*J\b/g, '$1 joules'], [/(\d)\s*kW\b/g, '$1 kilowatts'], [/(\d)\s*W\b/g, '$1 watts'], [/(\d)\s*N\b/g, '$1 newtons'], [/(\d)\s*kg\b/g, '$1 kilogrammes'], [/(\d)\s*mL\b/g, '$1 millilitres'], [/(\d)\s*cm\b/g, '$1 centimètres'], [/(\d)\s*mm\b/g, '$1 millimètres'], [/(\d)\s*km\b/g, '$1 kilomètres'],
+    [/(\d)\s*m\b(?![a-zA-Zà-ÿ'’])/g, '$1 mètres'], [/(\d)\s*s\b(?![a-zA-Zà-ÿ'’])/g, '$1 secondes'], [/(\d)\s*g\b(?![a-zA-Zà-ÿ'’])/g, '$1 grammes'], [/(\d)\s*(?:Ω|\\Omega)/g, '$1 ohms'], [/(\d)\s*mA\b/g, '$1 milliampères'], [/(\d)\s*A\b(?![a-zA-Zà-ÿ'’])/g, '$1 ampères'], [/(\d)\s*V\b(?![a-zA-Zà-ÿ'’])/g, '$1 volts'], [/(\d)\s*T\b(?![a-zA-Zà-ÿ'’])/g, '$1 teslas'], [/(\d)\s*Hz\b/g, '$1 hertz'], [/(\d)\s*°\s*C\b/g, '$1 degrés Celsius'], [/(\d)\s*°/g, '$1 degrés']];
+  /* repère les morceaux mathématiques : $…$, $$…$$, \(…\), \[…\] — et le LaTeX « nu » qui aurait échappé aux $ */
+  function mathChunks(text, fn) {
+    var s = String(text || '');
+    s = s.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g, function (_, a, b, c, d) { return fn(a || b || c || d || ''); });
+    s = s.replace(/\$/g, ' ');
+    /* LaTeX orphelin (sans $) : séquence contenant au moins une commande \xxx ou un ^{…}/_{…} */
+    s = s.replace(/[A-Za-z0-9()+\-=.,']*(?:\\[a-zA-Z]+|[\^_]\{)[^\s\u00a0]*(?:[ \t]*[=+\-×*\/][ \t]*[^\s]+)*/g, function (m) { return fn(m); });
+    return s;
+  }
+  function plainSay(t) {
+    UNITS.forEach(function (u) { t = t.replace(u[0], u[1]); });
+    t = t.replace(/(\d)\.(\d)/g, '$1,$2');
+    t = t.replace(/\b(\d+)\s*\/\s*(\d+)\b/g, function (m, a, b) { return FRAC_G[a + '/' + b] ? FRAC_G[a + '/' + b][1] : a + ' sur ' + b; });
+    t = t.replace(/(\S)\s*\^\s*\(?\s*2\s*\)?(?![\d])/g, '$1 au carré').replace(/(\S)\s*\^\s*\(?\s*3\s*\)?(?![\d])/g, '$1 au cube').replace(/(\S)\s*\^\s*\(?\s*([-−]?\w+)\s*\)?/g, '$1 puissance $2');
+    t = t.replace(/²/g, ' au carré').replace(/³/g, ' au cube').replace(/√\s*\(([^)]*)\)/g, ' racine de $1').replace(/√\s*/g, ' racine de ');
+    t = t.replace(/½/g, ' un demi ').replace(/¼/g, ' un quart ').replace(/¾/g, ' trois quarts ').replace(/⅓/g, ' un tiers ');
+    t = t.replace(/[ \t]*=[ \t]*/g, ' égale ').replace(/\s*≈\s*/g, ' environ ').replace(/\s*≠\s*/g, ' différent de ').replace(/\s*≤\s*/g, ' inférieur ou égal à ').replace(/\s*≥\s*/g, ' supérieur ou égal à ')
+      .replace(/\s*[×]\s*/g, ' fois ').replace(/(\w)\s*[·∙]\s*(?=\w)/g, '$1 fois ').replace(/\s*÷\s*/g, ' divisé par ').replace(/\s*±\s*/g, ' plus ou moins ').replace(/\s*⇒\s*/g, ', donc ').replace(/\s*⇔\s*/g, ', équivaut à ')
+      .replace(/\s*→\s*/g, ' tend vers ').replace(/∞/g, ' l’infini ').replace(/π/g, ' pi ').replace(/Δ/g, ' delta ').replace(/α/g, ' alpha ').replace(/θ/g, ' thêta ').replace(/ω/g, ' oméga ').replace(/λ/g, ' lambda ').replace(/σ/g, ' sigma ').replace(/μ/g, ' mu ').replace(/ρ/g, ' rhô ')
+      .replace(/(\w)[ \t]*′/g, '$1 prime').replace(/([a-zA-Z0-9)])[ \t]*\+[ \t]*/g, '$1 plus ').replace(/([\wÀ-ÿ)])[ \t]*[-−][ \t]+([\w(])/g, '$1 moins $2').replace(/(\w)[ \t]*\*[ \t]*(\w)/g, '$1 fois $2')
+      .replace(/\b([a-zA-Z]|\d+|\))[ \t]*\/[ \t]*(\d+|[a-zA-Z](?![a-zA-Z])|\()/g, '$1 sur $2').replace(/\bsqrt\s*\(/g, 'racine de (').replace(/[()]/g, ' ');
+    return t;
+  }
+  function mathSay(text, lang) {
+    var ar = lang === 'ar'; var s = mathChunks(text, function (tex) { try { return ' ' + rSay(texParse(tex)) + ' '; } catch (e) { return ' '; } });
+    if (!ar) s = plainSay(s); else s = s.replace(/\s*=\s*/g, ' يساوي ').replace(/\s*[×]\s*/g, ' ضرب ').replace(/²/g, ' مربع ');
+    return s.replace(/[\\{}^_$|]/g, ' ').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
+  function mathShow(text) {
+    var s = mathChunks(text, function (tex) { try { return rShow(texParse(tex)).replace(/\s{2,}/g, ' ').trim(); } catch (e) { return ''; } });
+    s = s.replace(/(\S)\s*\^\s*(?:\(\s*([0-9n+\-−]+)\s*\)|([0-9n]+|[-−][0-9]+))/g, function (m, b, e1, e2) { var sp = supStr(String(e1 || e2).replace(/−/g, '-')); return sp ? b + sp : m; }).replace(/sqrt\s*\(/g, '√(').replace(/\s\*\s/g, ' × ');
+    return s.replace(/[\\{}$]/g, '').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  }
+  window.BrioSpeak = { say: mathSay, show: mathShow };
+
+  /* découpe en phrases sans casser les formules ($…$) ni les nombres décimaux (2.5) */
   function splitSentences(s) {
     s = String(s || '').replace(/\s+/g, ' ').trim(); if (!s) return [];
-    var out = s.match(/[^.!?…؟]+(?:[.!?…؟]+|$)\s*/g) || [s];
+    s = s.replace(/\$[^$]*\$/g, function (m) { return m.replace(/[.!?]/g, function (c) { return { '.': '\u0002', '!': '\u0003', '?': '\u0004' }[c]; }); }).replace(/(\d)\.(\d)/g, '$1\u0002$2').replace(/\b(ex|cf|etc|p|n°)\./gi, '$1\u0002');
+    var out = (s.match(/[^.!?…؟]+(?:[.!?…؟]+|$)\s*/g) || [s]).map(function (x) { return x.replace(/\u0002/g, '.').replace(/\u0003/g, '!').replace(/\u0004/g, '?'); });
     var res = []; out.forEach(function (x) { x = x.trim(); if (!x) return; if (res.length && x.length < 18) res[res.length - 1] += ' ' + x; else res.push(x); });
     return res;
   }
@@ -177,7 +313,7 @@
       var lx = x2 + ux * 16 - uy * 4, ly = y2 + uy * 16 + ux * 4 + 6; ctx.strokeText(lab, lx, ly); ctx.fillText(lab, lx, ly); }
     ctx.restore();
   }
-  function txt(ctx, s, x, y, col, font, align) { ctx.save(); ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || 'left'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,8,24,.7)'; ctx.strokeText(s, x, y); ctx.fillText(s, x, y); ctx.restore(); }
+  function txt(ctx, s, x, y, col, font, align) { if (font.indexOf('Cambria') < 0) s = String(s).replace(/\u20d7/g, ''); ctx.save(); ctx.font = font; ctx.fillStyle = col; ctx.textAlign = align || 'left'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,8,24,.7)'; ctx.strokeText(s, x, y); ctx.fillText(s, x, y); ctx.restore(); }
   function chips(ctx, box, rows, fs) {   /* valeurs en direct, en colonne */
     ctx.save(); ctx.font = '700 ' + fs + 'px ' + SANS; var y = box.y + 4;
     rows.forEach(function (r) { if (!r) return; r = [String(r[0]).replace(/\u20d7/g, ''), r[1]]; var w = ctx.measureText(r[0]).width + 22; if (y + fs * 1.55 > box.y + box.h + 2) return;
@@ -351,8 +487,9 @@
     /* chronophotographie : positions à intervalles de temps égaux */
     var nS = 7; for (var i = 1; i < nS; i++) { var ti = Tf * i / nS; if (ti > tau) break; var zi = h - .5 * g * ti * ti; ctx.globalAlpha = .35; body(ctx, obj, ox, bot - zi * k - 12, 11); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(ox + 20, bot - zi * k - 12, 14, 1.5); }
     var y = bot - z * k - 14; body(ctx, obj, ox, y, 14);
-    if (p > M0 && z > 0) arrow(ctx, ox + 30, y, ox + 30, y + clamp(v * 4, 0, 90), '#ff7a59', 3.5, 'v⃗', fs);
-    if (p < M0 + .02) { arrow(ctx, ox - 32, y, ox - 32, y + 54, '#8fd0ff', 3.5, 'P⃗', fs); }
+    var vmax = Math.sqrt(2 * g * h); if (p > M0 && z > 0 && v > vmax * .04) arrow(ctx, ox + 30, y, ox + 30, y + 95 * v / vmax, '#ff7a59', 3.5, 'v⃗', fs);
+    if (z > 0) arrow(ctx, ox - 30, y, ox - 30, y + 50, '#8fd0ff', 3.5, 'P⃗', fs);   /* le poids est constant pendant toute la chute */
+    if (p > M0 + .05) txt(ctx, 'une image toutes les ' + fmtN(Tf / 7, 2) + ' s', sc.x + sc.w - 8, bot - 10, 'rgba(255,255,255,.6)', '600 ' + Math.round(fs * .72) + 'px ' + SANS, 'right');
     ctx.restore();
     var Em0 = m * GRAV * h, Ep = m * GRAV * z, Ec = .5 * m * v * v, Qh = Em0 - Ep - Ec, sp = sideParts(L.side);
     chips(ctx, sp.a, [['t = ' + fmtN(tau, 2) + ' s', '#fff'], ['z = ' + fmtN(z, 2) + ' m', '#8fd0ff'], ['v = ' + fmtN(v, 1) + ' m/s  (' + fmtN(v * 3.6, 0) + ' km/h)', '#ff7a59'], ['m = ' + fmtN(m, 2) + ' kg', 'rgba(255,255,255,.7)']], Math.round(fs * .88));
@@ -367,6 +504,16 @@
     function X(x) { return ox + x * k; } function Y(y) { return oy - y * k; }
     var tau = Tf * Q(p, M0, M1), x = vx * tau, y = h0 + vy0 * tau - .5 * GRAV * tau * tau, vy = vy0 - GRAV * tau;
     ctx.save(); ground(ctx, sc.x + 6, sc.x + sc.w - 6, oy);
+    ctx.font = '600 ' + Math.round(fs * .7) + 'px ' + SANS; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.textAlign = 'center'; var stx = niceStep(R * 1.08); for (var gx = stx; gx <= R * 1.08; gx += stx) { ctx.fillRect(X(gx) - .75, oy - 4, 1.5, 8); ctx.fillText(fmtN(gx, 1), X(gx), oy + 20); }
+    txt(ctx, 'x (m)', sc.x + sc.w - 10, oy + 20, 'rgba(255,255,255,.6)', '600 ' + Math.round(fs * .72) + 'px ' + SANS, 'right');
+    arrow(ctx, sc.x + sc.w - 30, sc.y + 14, sc.x + sc.w - 30, sc.y + 60, 'rgba(255,255,255,.75)', 2.5, 'g⃗', Math.round(fs * .9));
+    /* panier de basket (3,05 m) si la balle le traverse en redescendant */
+    var hoopX = null, HH = 3.05; if (/basket/.test(deacc(obj)) && hm > HH + .05) { var dsc = vy0 * vy0 - 2 * GRAV * (HH - h0); if (dsc >= 0) { var tH = (vy0 + Math.sqrt(dsc)) / GRAV; hoopX = vx * tH; } }
+    if (hoopX != null) { var hx0 = X(hoopX), hy0 = Y(HH), hw = Math.max(16, .45 * k); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx0 + hw + 6, hy0 - 70); ctx.lineTo(hx0 + hw + 6, hy0 + 10); ctx.stroke();
+      ctx.strokeStyle = '#ff7a59'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(hx0 - hw, hy0); ctx.lineTo(hx0 + hw, hy0); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5;
+      for (var nk = 0; nk <= 4; nk++) { ctx.beginPath(); ctx.moveTo(hx0 - hw + nk * hw / 2, hy0); ctx.lineTo(hx0 - hw * .55 + nk * hw * .28, hy0 + 26); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(hx0 + hw + 6, hy0 + 10); ctx.lineTo(hx0 + hw + 6, oy); ctx.stroke(); ctx.setLineDash([]);
+      txt(ctx, '3,05 m', hx0 + hw + 12, (hy0 + oy) / 2, 'rgba(255,255,255,.7)', '600 ' + Math.round(fs * .72) + 'px ' + SANS); }
     if (h0 > 0) { ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(X(0), oy); ctx.lineTo(X(0), Y(h0)); ctx.stroke(); ctx.setLineDash([]); txt(ctx, 'h₀ = ' + fmtN(h0, 1) + ' m', X(0) + 8, (oy + Y(h0)) / 2, 'rgba(255,255,255,.7)', '600 ' + Math.round(fs * .78) + 'px ' + SANS); }
     ctx.strokeStyle = 'rgba(255,211,107,.35)'; ctx.setLineDash([3, 7]); ctx.lineWidth = 2; ctx.beginPath(); for (var i = 0; i <= 80; i++) { var tt = Tf * i / 80, px = X(vx * tt), py = Y(h0 + vy0 * tt - .5 * GRAV * tt * tt); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); if (tt > tau) break; } ctx.stroke(); ctx.setLineDash([]);
     var nS = 10; for (var j = 1; j < nS; j++) { var tj = Tf * j / nS; if (tj > tau) break; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(X(vx * tj), Y(h0 + vy0 * tj - .5 * GRAV * tj * tj), 4, 0, 7); ctx.fill(); }
@@ -375,7 +522,8 @@
     body(ctx, obj, X(x), Y(y), 13);
     if (p >= M0 * .5 && p < M1) { var s = 62 / v0; arrow(ctx, X(x), Y(y), X(x) + vx * s, Y(y), '#8fd0ff', 3, 'vx', Math.round(fs * .85)); arrow(ctx, X(x), Y(y), X(x), Y(y) - vy * s, '#86e3ad', 3, 'vy', Math.round(fs * .85)); arrow(ctx, X(x), Y(y), X(x) + vx * s, Y(y) - vy * s, '#ff7a59', 3.5, 'v⃗', fs); }
     ctx.restore();
-    chips(ctx, L.side, [['v₀ = ' + fmtN(v0, 1) + ' m/s · α = ' + fmtN(al * 180 / Math.PI, 0) + '°', '#fff'], ['t = ' + fmtN(tau, 2) + ' s', '#fff'], ['vx = ' + fmtN(vx, 2) + ' m/s (constante)', '#8fd0ff'], ['vy = ' + fmtN(vy, 2) + ' m/s', '#86e3ad'], ['x = ' + fmtN(x, 2) + ' m · y = ' + fmtN(y, 2) + ' m', '#ffd36b'], p > M1 ? ['hauteur max = ' + fmtN(hm, 2) + ' m', '#86e3ad'] : null], Math.round(fs * .86));
+    var inH = hoopX != null && tau * vx >= hoopX; if (inH && p < M1 + .1) txt(ctx, 'PANIER !', X(hoopX), Y(HH) - 30, '#ffd36b', '900 ' + (fs + 4) + 'px ' + SANS, 'center');
+    chips(ctx, L.side, [['v₀ = ' + fmtN(v0, 1) + ' m/s · α = ' + fmtN(al * 180 / Math.PI, 0) + '°', '#fff'], ['t = ' + fmtN(tau, 2) + ' s', '#fff'], ['vx = ' + fmtN(vx, 2) + ' m/s (constante)', '#8fd0ff'], ['vy = ' + fmtN(vy, 2) + ' m/s', '#86e3ad'], ['x = ' + fmtN(x, 2) + ' m · y = ' + fmtN(y, 2) + ' m', '#ffd36b'], p > M1 ? ['hauteur max = ' + fmtN(hm, 2) + ' m', '#86e3ad'] : null, p > M1 + .04 ? ['y = −g x² / (2 v₀² cos²α) + x tan α' + (h0 ? ' + h₀' : ''), '#ffd36b'] : null], Math.round(fs * .82));
     return 'La vitesse horizontale vx reste constante, seule vy change sous l’effet du poids : la trajectoire est une parabole.';
   }
   function visPlan(ctx, b, V, ph) {
@@ -398,6 +546,10 @@
     if (pf1 > 0) { ctx.globalAlpha = pf1; arrow(ctx, gx, gy, gx, gy + m * GRAV * sF, '#8fd0ff', 3.5, 'P⃗', fs); }
     if (pf2 > 0) { ctx.globalAlpha = pf2; var Rn = m * GRAV * Math.cos(al) * sF; arrow(ctx, gx, gy, gx + nx * Rn, gy + ny * Rn, '#86e3ad', 3.5, 'R⃗', fs); }
     if (pf3 > 0 && f > 0) { ctx.globalAlpha = pf3; var fl = Math.max(18, f * sF); arrow(ctx, gx, gy, gx - ux * fl, gy - uy * fl, '#ff6b6b', 3.5, 'f⃗', fs); }
+    /* décomposition du poids : la composante le long de la pente fait avancer, l'autre est compensée par R */
+    var pc = Q(p, .3, .4); if (pc > 0) { var Pt = m * GRAV * Math.sin(al) * sF, Pn = m * GRAV * Math.cos(al) * sF; ctx.globalAlpha = pc * (p > M1 ? .5 : .9); ctx.save(); ctx.setLineDash([5, 4]);
+      arrow(ctx, gx, gy, gx + ux * Pt, gy + uy * Pt, '#8fd0ff', 2.2, p < .55 ? 'P sin α' : '', Math.round(fs * .75)); arrow(ctx, gx, gy, gx - nx * Pn, gy - ny * Pn, '#8fd0ff', 2.2, '', fs); ctx.restore(); }
+    ctx.globalAlpha = 1; if (moves && v > .3) { var vl = 26 + 70 * v / Math.sqrt(2 * acc * d); arrow(ctx, bx + nx * 70, by + ny * 70, bx + nx * 70 + ux * vl, by + ny * 70 + uy * vl, '#ff7a59', 3.5, 'v⃗', fs); }
     ctx.globalAlpha = 1; ctx.restore();
     var WP = m * GRAV * s * Math.sin(al), Wf = -f * s, dEc = .5 * m * v * v, sp = sideParts(L.side);
     chips(ctx, sp.a, [['m = ' + fmtN(m, 0) + ' kg · d = ' + fmtN(d, 0) + ' m', '#fff'], ['distance parcourue : ' + fmtN(s, 1) + ' m', '#fff'], ['v = ' + fmtN(v, 1) + ' m/s (' + fmtN(v * 3.6, 0) + ' km/h)', '#ff7a59'], ['W(P⃗) = m·g·ℓ·sin α', '#8fd0ff'], f > 0 ? ['W(f⃗) = −f·ℓ', '#ff6b6b'] : ['W(R⃗) = 0 (R⃗ ⊥ déplacement)', '#86e3ad']], Math.round(fs * .84));
@@ -420,10 +572,12 @@
     if (hz > .002 && yLow - by > 10) { ctx.setLineDash([5, 5]); ctx.strokeStyle = '#8fd0ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(px, by); ctx.stroke(); ctx.setLineDash([]);
       var hx = px + (bx > px ? -22 : 22); arrow(ctx, hx, yLow, hx, by, '#8fd0ff', 2); arrow(ctx, hx, by, hx, yLow, '#8fd0ff', 2); txt(ctx, 'h', hx + (bx > px ? -14 : 8), (by + yLow) / 2 + 6, '#8fd0ff', 'italic 700 ' + fs + 'px ' + MATHF, bx > px ? 'right' : 'left'); }
     ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px - Lp * .7, yLow); ctx.lineTo(px + Lp * .7, yLow); ctx.stroke();
+    if (p >= M0 * .5) { var Tn = m * GRAV * (3 * Math.cos(th) - 2 * Math.cos(th0)), sc2 = 46 / (m * GRAV); arrow(ctx, bx, by, bx, by + m * GRAV * sc2, '#8fd0ff', 3, 'P⃗', Math.round(fs * .9));
+      arrow(ctx, bx, by, bx - Math.sin(th) * Tn * sc2, by - Math.cos(th) * Tn * sc2, '#86e3ad', 3, 'T⃗', Math.round(fs * .9)); }
     var w = th0 * 2 * Math.PI / T0, vv = Math.sqrt(Math.max(0, 2 * GRAV * Lr * (Math.cos(th) - Math.cos(th0)))); if (p >= M0) { var dir = -Math.sin(2 * Math.PI * tau / T0) >= 0 ? 1 : -1, sv = vv * 9 * dir; arrow(ctx, bx, by, bx + Math.cos(th) * sv, by - Math.sin(th) * sv, '#ff7a59', 3.2, Math.abs(sv) > 12 ? 'v⃗' : '', fs); }
     ctx.restore();
     var Em = m * GRAV * Lr * (1 - Math.cos(th0)), Ep = m * GRAV * hz, Ec = Math.max(0, Em - Ep), sp = sideParts(L.side);
-    chips(ctx, sp.a, [['L = ' + fmtN(Lr, 2) + ' m · θ₀ = ' + fmtN(th0 * 180 / Math.PI, 0) + '°', '#fff'], ['θ = ' + fmtN(th * 180 / Math.PI, 0) + '°', '#ffd36b'], ['v = ' + fmtN(vv, 2) + ' m/s', '#ff7a59'], ['h = L(1 − cos θ) = ' + fmtN(hz, 2) + ' m', '#8fd0ff'], ['T₀ = 2π√(L/g) = ' + fmtN(T0, 2) + ' s', '#86e3ad']], Math.round(fs * .84));
+    chips(ctx, sp.a, [['L = ' + fmtN(Lr, 2) + ' m · θ₀ = ' + fmtN(th0 * 180 / Math.PI, 0) + '°', '#fff'], ['θ = ' + fmtN(th * 180 / Math.PI, 0) + '°', '#ffd36b'], ['v = ' + fmtN(vv, 2) + ' m/s', '#ff7a59'], ['h = L(1 − cos θ) = ' + fmtN(hz, 2) + ' m', '#8fd0ff'], ['T₀ ≈ 2π√(L/g) = ' + fmtN(T0, 2) + ' s', '#86e3ad'], ['vmax = √(2gL(1 − cos θ₀)) = ' + fmtN(Math.sqrt(2 * GRAV * Lr * (1 - Math.cos(th0))), 2) + ' m/s', '#ff7a59']], Math.round(fs * .8));
     bars(ctx, sp.b, [{ l: 'Epp', v: Ep, c: '#8fd0ff' }, { l: 'Ec', v: Ec, c: '#ff7a59' }, { l: 'Em', v: Em, c: '#ffd36b' }], Em, Math.round(fs * .9), 'Énergies (J)');
     return 'Au point le plus bas, l’énergie est toute cinétique (vitesse maximale) ; aux extrémités, toute potentielle (v = 0). Em reste constante.';
   }
@@ -511,7 +665,9 @@
     ctx.save(); ctx.fillStyle = 'rgba(143,208,255,.35)'; for (var gx = xA + 20; gx < xB; gx += 38) for (var gy = sc.y + 18; gy < sc.y + sc.h - 6; gy += 38) { ctx.beginPath(); ctx.arc(gx, gy, 6, 0, 7); ctx.strokeStyle = 'rgba(143,208,255,.35)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.beginPath(); ctx.arc(gx, gy, 2, 0, 7); ctx.fill(); }
     txt(ctx, 'B⃗ ⊙ (sort de l’écran)', xB - 4, sc.y + sc.h - 8, '#8fd0ff', '700 ' + Math.round(fs * .8) + 'px ' + SANS, 'right');
     ctx.strokeStyle = '#cfd8dc'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(xA, y1); ctx.lineTo(xB, y1); ctx.moveTo(xA, y2); ctx.lineTo(xB, y2); ctx.stroke();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xA, y1); ctx.lineTo(xA, y2); ctx.stroke(); ctx.fillStyle = '#16122e'; ctx.fillRect(xA - 14, (y1 + y2) / 2 - 18, 28, 36); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(xA - 18, (y1 + y2) / 2 - 7); ctx.lineTo(xA + 18, (y1 + y2) / 2 - 7); ctx.stroke(); ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(xA - 9, (y1 + y2) / 2 + 7); ctx.lineTo(xA + 9, (y1 + y2) / 2 + 7); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(xA, y1); ctx.lineTo(xA, y2); ctx.stroke(); ctx.fillStyle = '#16122e'; ctx.fillRect(xA - 14, (y1 + y2) / 2 - 18, 28, 36); ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(xA - 9, (y1 + y2) / 2 - 7); ctx.lineTo(xA + 9, (y1 + y2) / 2 - 7); ctx.stroke(); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(xA - 18, (y1 + y2) / 2 + 7); ctx.lineTo(xA + 18, (y1 + y2) / 2 + 7); ctx.stroke();
+    txt(ctx, '+', xA - 24, (y1 + y2) / 2 + 14, '#ff7a59', '800 ' + fs + 'px ' + SANS, 'right'); txt(ctx, '−', xA - 24, (y1 + y2) / 2 - 2, '#8fd0ff', '800 ' + fs + 'px ' + SANS, 'right');
+    if (ph.p > M0 * .5) { ctx.save(); ctx.globalAlpha = .8; arrow(ctx, xA + 30, y2, xA + 80, y2, '#ff7a59', 2.5); arrow(ctx, xA + 80, y1, xA + 30, y1, '#ff7a59', 2.5); ctx.restore(); }
     var s = easeIO(Q(p, M0 + .08, M1)), rx = xA + (xB - xA) * (.3 + .55 * s * s);
     ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(rx, y1 - 10); ctx.lineTo(rx, y2 + 10); ctx.stroke();
     if (p > M0 * .5) { arrow(ctx, rx - 18, y2 - 16, rx - 18, y1 + 30, '#ff7a59', 3, 'I', fs); var fl = 50 + 40 * Q(p, M0, M0 + .1); arrow(ctx, rx, (y1 + y2) / 2, rx + fl, (y1 + y2) / 2, '#86e3ad', 4.5, 'F⃗', fs + 2); }
@@ -549,15 +705,18 @@
     var Ve = Ca * Va / Cb, Vmax = 2 * Ve, vb = Vmax * Q(p, M0, M1 + .06);
     function pH(v) { var na = Ca * Va, nb = Cb * v, Vt = Va + v, ex = Math.abs(na - nb) / Vt, c = ex / 2 + Math.sqrt(ex * ex / 4 + 1e-14); return na >= nb ? -Math.log10(c) : 14 + Math.log10(c); }
     function sig(v) { var na = Ca * Va, nb = Cb * v, Vt = Va + v; return (35 * Math.max(0, na - nb) + 7.6 * na + 5 * nb + 19.9 * Math.max(0, nb - na)) / Vt; }
-    var L = splitBox(b, .44), sc = L.scene, fs = clamp(Math.min(b.w, b.h) * .052, 16, 24), cx = sc.x + sc.w / 2, by = sc.y + sc.h - 18, bw = Math.min(sc.w * .62, 120), bh = Math.min(sc.h * .3, 90);
+    var L = splitBox(b, .44), sc = L.scene, fs = clamp(Math.min(b.w, b.h) * .052, 16, 24), cx = sc.x + sc.w / 2, by = sc.y + sc.h - 34, bw = Math.min(sc.w * .62, 120), bh = Math.min(sc.h * .3, 90);
     ctx.save(); var buT = sc.y + 8, buB = by - bh - 26, buW = 16; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.strokeRect(cx - buW / 2, buT, buW, buB - buT);
     var lev = 1 - vb / (Vmax * 1.1); ctx.fillStyle = 'rgba(143,208,255,.6)'; ctx.fillRect(cx - buW / 2 + 2, buT + (buB - buT) * (1 - lev), buW - 4, (buB - buT) * lev);
     ctx.beginPath(); ctx.moveTo(cx - 4, buB); ctx.lineTo(cx, buB + 12); ctx.lineTo(cx + 4, buB); ctx.stroke();
     if (p > M0 && p < M1 + .06) { var dp = (ph.time * 2.2) % 1; ctx.fillStyle = '#8fd0ff'; ctx.beginPath(); ctx.arc(cx, buB + 14 + dp * 16, 3.5, 0, 7); ctx.fill(); }
-    var past = vb >= Ve, near = clamp(1 - Math.abs(vb - Ve) / (Ve * .06), 0, 1), col = past ? 'rgba(236,64,122,.75)' : near > 0 ? 'rgba(236,64,122,' + (.15 + near * .3) + ')' : 'rgba(200,230,255,.28)';
+    /* indicateur coloré : bleu de bromothymol (jaune acide · vert ≈ 7 · bleu basique) */
+    var phv = pH(vb), col = phv < 6 ? 'rgba(240,206,60,.72)' : phv < 7.6 ? 'rgba(70,190,110,.75)' : 'rgba(60,120,235,.78)', colN = phv < 6 ? 'jaune (acide)' : phv < 7.6 ? 'vert (neutre)' : 'bleu (basique)';
     ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(cx - bw / 2, by - bh); ctx.lineTo(cx - bw / 2, by); ctx.lineTo(cx + bw / 2, by); ctx.lineTo(cx + bw / 2, by - bh); ctx.stroke();
     ctx.fillStyle = col; ctx.fillRect(cx - bw / 2 + 2, by - bh * (.55 + .3 * vb / Vmax), bw - 4, bh * (.55 + .3 * vb / Vmax) - 2);
     txt(ctx, 'Vb = ' + fmtN(vb, 1) + ' mL', cx + buW, buT + 18, '#8fd0ff', '700 ' + Math.round(fs * .82) + 'px ' + SANS);
+    txt(ctx, 'BBT : ' + colN, cx, by + 22, 'rgba(255,255,255,.75)', '600 ' + Math.round(fs * .72) + 'px ' + SANS, 'center');
+    txt(ctx, 'soude Cb', cx + buW, buT + 18 + fs * 1.1, 'rgba(255,255,255,.6)', '600 ' + Math.round(fs * .7) + 'px ' + SANS); txt(ctx, 'acide Ca, Va', cx, by - bh * .22, 'rgba(255,255,255,.6)', '600 ' + Math.round(fs * .7) + 'px ' + SANS, 'center');
     ctx.restore();
     /* courbe */
     var g = L.side, gx = g.x + 30, gy = g.y + 10, gw = g.w - 40, gh = g.h - 40, f = mode === 'ph' ? pH : sig, yMax = mode === 'ph' ? 14 : Math.max(sig(0), sig(Vmax)) * 1.1;
@@ -784,25 +943,53 @@
   function drawSubs(ctx, W, H, sg, st, o) {
     var vert = H > W, fs = vert ? 31 : 29, maxW = W - (vert ? 90 : 260), text = String(sg.show || sg.say || '').replace(/\s+/g, ' ').trim(); if (!text) return;
     var pos = o.subPos ? o.subPos(W, H, st) : null, CX = pos ? pos.cx : W / 2; if (pos) { maxW = pos.maxW; fs = pos.fs || fs; }
-    var rtl = o.lang === 'ar';
+    var rtl = o.lang === 'ar', dur = sg.dur || 2, segT = st.segT || 0;
+    /* disparition douce à la fin de la phrase (pendant le silence qui suit) */
+    var outA = 1 - easeIO(clamp((segT - dur - .1) / .3, 0, 1)); if (outA <= 0.01) return;
     ctx.save(); ctx.font = '700 ' + fs + 'px ' + SANS; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {}
-    var words = text.split(' '), lines = [], cur = [], pages = [];
-    words.forEach(function (w) { var tr = cur.concat([w]).join(' '); if (ctx.measureText(tr).width > maxW && cur.length) { lines.push(cur); cur = [w]; } else cur.push(w); });
-    if (cur.length) lines.push(cur);
-    for (var i = 0; i < lines.length; i += 2) pages.push(lines.slice(i, i + 2));
-    var totalC = text.length, spoken = st.segProg * totalC * 1.04, acc = 0, pg = 0, cnt = 0;
-    for (var p = 0; p < pages.length; p++) { var pc = 0; pages[p].forEach(function (l) { pc += l.join(' ').length + 1; }); if (spoken <= cnt + pc || p === pages.length - 1) { pg = p; break; } cnt += pc; }
-    for (var p2 = 0; p2 < pg; p2++) pages[p2].forEach(function (l) { acc += l.join(' ').length + 1; });
-    var page = pages[pg], lh = fs * 1.32, bh = page.length * lh + 22, by = (pos ? pos.bottom : H - (vert ? 150 : 74)) - bh;
-    var bw = 0; page.forEach(function (l) { bw = Math.max(bw, ctx.measureText(l.join(' ')).width); }); bw += 44;
-    ctx.fillStyle = 'rgba(10,7,24,.72)'; rr(ctx, CX - bw / 2, by, bw, bh, 16); ctx.fill();
-    var y = by + 11 + fs;
-    page.forEach(function (l) { var lw = ctx.measureText(l.join(' ')).width, x = rtl ? CX + lw / 2 : CX - lw / 2;
-      l.forEach(function (w, k) { var wt = w + (k < l.length - 1 ? ' ' : ''), ww = ctx.measureText(wt).width; acc += wt.length;
-        ctx.fillStyle = acc <= spoken ? (o.subColor || '#ffd36b') : 'rgba(255,255,255,.93)'; ctx.textAlign = rtl ? 'right' : 'left'; ctx.fillText(wt, x, y); x += rtl ? -ww : ww; });
+    var key = W + 'x' + H + ':' + fs + ':' + maxW, L = sg._subL;
+    if (!L || L.key !== key) { L = sg._subL = subLayout(ctx, text, maxW); L.key = key; }
+    var spoken = clamp(segT / dur, 0, 1) * L.total * 1.03, pg = 0;
+    for (var p = 0; p < L.pages.length; p++) { if (spoken < L.pages[p].c1 || p === L.pages.length - 1) { pg = p; break; } }
+    var page = L.pages[pg], tStart = pg ? (L.pages[pg].c0 / (L.total * 1.03)) * dur : 0, inA = easeIO(clamp((segT - tStart) / .24, 0, 1)), dy = (1 - inA) * 12;
+    var lh = fs * 1.34, bh = page.lines.length * lh + 24, by = (pos ? pos.bottom : H - (vert ? 150 : 74)) - bh, bw = L.boxW + 48;
+    ctx.globalAlpha = outA * (pg ? 1 : Math.min(1, inA * 1.6)); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.fillStyle = 'rgba(10,7,24,.74)'; rr(ctx, CX - bw / 2, by, bw, bh, 18); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; rr(ctx, CX - bw / 2, by, bw, bh, 18); ctx.stroke();
+    ctx.globalAlpha = outA * inA; var y = by + 12 + fs + dy, acc = page.c0, gold = o.subColor || '#ffd36b';
+    page.lines.forEach(function (l) { var lw = ctx.measureText(l.join(' ')).width, x = rtl ? CX + lw / 2 : CX - lw / 2;
+      l.forEach(function (w, k) { var wt = w + (k < l.length - 1 ? ' ' : ''), ww = ctx.measureText(wt).width, a0 = acc, a1 = acc + w.length; acc += wt.length;
+        var f = clamp((spoken - a0) / Math.max(1, a1 - a0), 0, 1);
+        ctx.fillStyle = f >= 1 ? gold : f <= 0 ? 'rgba(255,255,255,.92)' : mixCol(f); ctx.textAlign = rtl ? 'right' : 'left'; ctx.fillText(wt, x, y); x += rtl ? -ww : ww; });
       acc += 1; y += lh; });
     ctx.restore();
   }
+  function mixCol(f) { var r = Math.round(255 + (255 - 255) * f), g = Math.round(255 + (211 - 255) * f), b = Math.round(255 + (107 - 255) * f); return 'rgb(' + r + ',' + g + ',' + b + ')'; }
+  /* pages de 1 ou 2 lignes équilibrées, coupées de préférence après une virgule */
+  function subLayout(ctx, text, maxW) {
+    /* une formule (« Ec = ½ × 2 × 3² = 9 ») ne se coupe jamais en deux */
+    text = text.replace(/ ([=×+−·≈÷→≤≥⇒]) (?=\S)/g, '\u00a0$1\u00a0');
+    var words = text.split(' '), sp = ctx.measureText(' ').width, wl = words.map(function (w) { return ctx.measureText(w).width; }), pages = [], cur = [], cw = 0, cap = maxW * 1.86;
+    function flush() { if (cur.length) { pages.push(cur); cur = []; cw = 0; } }
+    for (var i = 0; i < words.length; i++) { var add = (cur.length ? sp : 0) + wl[i];
+      if (cw + add > cap && cur.length) flush();
+      cur.push(i); cw += (cur.length > 1 ? sp : 0) + wl[i];
+      if (/[,;:]$/.test(words[i]) && cw > cap * .55 && i < words.length - 3) flush(); }
+    flush();
+    /* évite une dernière page d'un ou deux mots : on les remonte */
+    if (pages.length > 1 && pages[pages.length - 1].length <= 2) { var last = pages.pop(); pages[pages.length - 1] = pages[pages.length - 1].concat(last); }
+    var out = [], c = 0, boxW = 0;
+    pages.forEach(function (ix) { var ws = ix.map(function (k) { return words[k]; }), widths = ix.map(function (k) { return wl[k]; });
+      function wOf(a, b) { var t = 0; for (var k = a; k < b; k++) t += widths[k] + (k > a ? sp : 0); return t; }
+      var whole = wOf(0, ws.length), lines;
+      if (whole <= maxW) lines = [ws];
+      else { var best = 1, bestM = Infinity; for (var k = 1; k < ws.length; k++) { var m = Math.max(wOf(0, k), wOf(k, ws.length)) + (/[,;:]$/.test(ws[k - 1]) ? -maxW * .08 : 0); if (m < bestM) { bestM = m; best = k; } }
+        lines = [ws.slice(0, best), ws.slice(best)];
+        if (wOf(0, best) > maxW || wOf(best, ws.length) > maxW) { lines = []; var ln = [], lw2 = 0; ws.forEach(function (w, k) { var a = (ln.length ? sp : 0) + widths[k]; if (lw2 + a > maxW && ln.length) { lines.push(ln); ln = []; lw2 = 0; a = widths[k]; } ln.push(w); lw2 += a; }); if (ln.length) lines.push(ln); } }
+      var len = ws.join(' ').length + 1; lines.forEach(function (l) { boxW = Math.max(boxW, ctx.measureText(l.join(' ')).width); });
+      out.push({ lines: lines, c0: c, c1: c + len }); c += len; });
+    return { pages: out, total: Math.max(1, c), boxW: boxW };
+  }
+
 
   /* ===================================================================
      LEÇONS — scènes et rendu
@@ -840,6 +1027,7 @@
         for (var k2 = 0; k2 < R; k2++) segs[Math.floor(k2 * S.length / R)].reveal.push(k2);
       }
       segs = segs.filter(function (x) { return x.say && x.say.trim(); });
+      segs.forEach(function (x) { var raw = x.say; x.show = mathShow(raw); x.say = mathSay(raw, lang) || x.show; });
       if (!segs.length) segs = [{ say: s.t || '…', reveal: items.map(function (_, i) { return i; }) }];
       items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; });
       return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis ? 10 : 0 };
@@ -906,6 +1094,8 @@
       return;
     }
     for (var tries = 0; tries < 8; tries++) { layout = measureList(ctx, list, colW, fs); if (layout.h <= bottom - y || fs <= 17) break; fs -= 2; }
+    /* en vertical, le contenu se place au centre de l'espace libre (au lieu de laisser un grand vide) */
+    if (vert && !gBox) y += Math.min(Math.max(0, bottom - y - layout.h) * .38, 190);
     var cy = y;
     list.forEach(function (it, n) {
       var lay = layout.items[n], rev = st.seg >= it.seg, cur = st.seg === it.seg, since = st.t - (sc.segs[it.seg] ? sc.segs[it.seg].start : 0);
