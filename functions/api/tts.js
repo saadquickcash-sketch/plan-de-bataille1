@@ -26,6 +26,7 @@ export async function onRequest(context) {
   let text = url.searchParams.get('text') || '';
   let lang = (url.searchParams.get('lang') || 'fr').toLowerCase();
   let gender = (url.searchParams.get('g') || '').toLowerCase();
+  let rate = Math.max(0.8, Math.min(1.2, parseFloat(url.searchParams.get('r') || '1') || 1));   /* vitesse de la voix (vidéos) */
   if (!text && request.method === 'POST') {
     try { const b = await request.json(); text = b.text || ''; lang = (b.lang || lang).toLowerCase(); gender = (b.g || gender).toLowerCase(); } catch (e) {}
   }
@@ -52,7 +53,7 @@ export async function onRequest(context) {
   const KEY = env && (env.GOOGLE_TTS_KEY || env.GCP_TTS_KEY || env.TTS_KEY);
   if (KEY) {
     try {
-      const bytes = await googleCloudTTS(text, short, gender, KEY, env);
+      const bytes = await googleCloudTTS(text, short, gender, KEY, env, rate);
       if (bytes && bytes.length) return finish(bytes, 'gcloud');
     } catch (e) { /* bascule sur le repli gratuit */ }
   }
@@ -72,19 +73,19 @@ export async function onRequest(context) {
 /* ---------- Google Cloud Text-to-Speech (REST, clé API) ---------- */
 function voiceFor(short, gender, env) {
   if (short === 'ar') {
-    const name = (env && env.GTTS_VOICE_AR) || (gender === 'male' ? 'ar-XA-Wavenet-B' : 'ar-XA-Wavenet-B');
+    const name = (env && env.GTTS_VOICE_AR) || (gender === 'female' ? 'ar-XA-Wavenet-A' : 'ar-XA-Wavenet-B');
     return { languageCode: 'ar-XA', name };
   }
   // français (par défaut)
   const name = (env && env.GTTS_VOICE_FR) || (gender === 'male' ? 'fr-FR-Neural2-D' : 'fr-FR-Neural2-C');
   return { languageCode: 'fr-FR', name };
 }
-async function googleCloudTTS(text, short, gender, key, env) {
+async function googleCloudTTS(text, short, gender, key, env, rate) {
   const v = voiceFor(short, gender, env);
   const body = {
     input: { text },
     voice: { languageCode: v.languageCode, name: v.name },
-    audioConfig: { audioEncoding: 'MP3', speakingRate: 0.96, pitch: 0.0 }
+    audioConfig: { audioEncoding: 'MP3', speakingRate: +(0.96 * (rate || 1)).toFixed(2), pitch: 0.0 }
   };
   const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key=' + encodeURIComponent(key), {
     method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(body)

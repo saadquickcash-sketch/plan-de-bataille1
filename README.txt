@@ -74,6 +74,24 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v169 — Studio vidéo pro
+  1. Rendu RAPIDE (WebCodecs + mp4-muxer.min.js) : la vidéo MP4 (H.264) se fabrique 3 à 5×
+     plus vite que sa durée, sans garder l'onglet au premier plan. Repli automatique sur
+     l'ancien enregistrement en temps réel si le navigateur ne le permet pas.
+  2. Photo d'exercice → vidéo de correction animée (bouton « 🎬 Correction en vidéo » ou
+     « explique en vidéo » avec une photo) : énoncé, méthode, étapes, animations, à retenir.
+  3. Mini-quiz « Vérifie que tu as compris » sous chaque vidéo (3 questions vérifiées par une
+     2e passe de l'IA, gardées avec la vidéo, XP + score enregistrés).
+  4. Chapitres cliquables sous la vidéo + sous-titres téléchargeables (.srt) ; sous-titres
+     activables dans le lecteur quand ils ne sont pas incrustés.
+  5. Vidéos express 60 s (format vertical) : « vidéo express sur … », bouton sur chaque
+     chapitre de Révision, et « Ta vidéo express de la semaine » (point faible) dans le coach.
+  6. Voix féminine/masculine, débit posé/normal/rapide (voix neurale Google), sous-titres
+     en arabe pour une vidéo en français (traduction IA) ou en français pour une vidéo arabe.
+     Les diapos sans puces affichent la phrase clé en grand.
+  7. Option cloud : vidéos synchronisées sur tous les appareils via Firebase Storage
+     (désactivée par défaut — GUIDE-configuration.txt partie 6, puis PB_VIDEO_CLOUD = true).
+
 v168 — Les vidéos générées restent dans le chat
   - Chaque vidéo (leçon ou pub) reste attachée à son message : elle ne disparaît plus au message
     suivant, même pendant l'enregistrement, et elle est aussi visible en plein écran.

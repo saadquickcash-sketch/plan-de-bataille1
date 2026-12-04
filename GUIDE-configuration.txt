@@ -6,6 +6,7 @@ Sommaire :
   3. AUDIENCE (statistiques)
   4. NOTIFICATIONS ET RAPPELS
   5. LIGUES HEBDOMADAIRES
+  6. VIDÉOS SYNCHRONISÉES SUR TOUS LES APPAREILS (optionnel)
 
 
 ========================================================================
@@ -471,3 +472,37 @@ Tant que ce n'est pas fait, la carte affiche « Les ligues arrivent bientôt ».
 Ce qui est stocké : pour chaque membre, son prénom, ses XP de la semaine, sa série
 (flamme) et la date. Rien d'autre (pas d'e-mail, pas de notes). Chaque élève ne peut
 modifier QUE sa propre ligne ; il faut être connecté pour voir une ligue.
+
+
+========================================================================
+6. VIDÉOS SYNCHRONISÉES SUR TOUS LES APPAREILS (optionnel)
+========================================================================
+
+Par défaut, chaque vidéo générée est gardée sur l'appareil qui l'a créée
+(et peut être régénérée à l'identique ailleurs). Pour qu'elle apparaisse
+directement sur TOUS les appareils du compte, active Firebase Storage :
+
+1. Console Firebase -> ton projet -> "Build" -> "Storage" -> "Get started".
+   (Storage demande l'offre "Blaze" : paiement à l'usage, mais le quota
+   gratuit — 5 Go stockés, 1 Go téléchargé/jour — couvre largement une
+   classe. Pense à fixer une alerte de budget à 1 € dans Google Cloud.)
+2. Onglet "Rules" de Storage : colle ceci puis "Publier" :
+
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /users/{uid}/videos/{all=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid
+                   && request.resource.size < 80 * 1024 * 1024
+                   && request.resource.contentType.matches('video/.*');
+    }
+  }
+}
+
+3. Dans firebase-config.js, remplace  window.PB_VIDEO_CLOUD = false;
+   par  window.PB_VIDEO_CLOUD = true;  puis remets le site en ligne.
+
+Résultat : après chaque vidéo, la carte affiche « synchronisée sur tous tes
+appareils ☁️ » ; sur un autre téléphone/PC connecté au même compte, la vidéo
+est prête à regarder sans la régénérer.

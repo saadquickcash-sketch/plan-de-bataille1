@@ -880,40 +880,124 @@
     for (var i = 0; i < C.length; i++) { try { if (MediaRecorder.isTypeSupported(C[i])) return C[i]; } catch (e) {} } return ''; }
   function decode(ac, ab) { return new Promise(function (res, rej) { try { var p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }); }
   function silence(ac, text) { var secs = clamp(Math.round(String(text || '').split(/\s+/).filter(Boolean).length / 2.6) + 1, 2, 14); return ac.createBuffer(1, Math.ceil(ac.sampleRate * secs), ac.sampleRate); }
-  async function tts(ac, text, lang, gender) {
+  async function tts(ac, text, lang, gender, rate) {
     var c = cleanSay(text) || text; c = String(c).slice(0, 1450);
-    var r = await fetch('/api/tts?lang=' + encodeURIComponent(lang) + (gender ? '&g=' + gender : '') + '&text=' + encodeURIComponent(c));
+    var r = await fetch('/api/tts?lang=' + encodeURIComponent(lang) + (gender ? '&g=' + gender : '') + (rate && rate !== 1 ? '&r=' + rate : '') + '&text=' + encodeURIComponent(c));
     if (!r || !r.ok) throw new Error('tts_' + (r ? r.status : 'net'));
     return decode(ac, await r.arrayBuffer());
   }
   async function pool(items, n, fn) { var i = 0; async function worker() { while (i < items.length) { var k = i++; await fn(items[k], k); } } var w = []; for (var j = 0; j < Math.min(n, items.length); j++) w.push(worker()); await Promise.all(w); }
 
-  async function record(o) {
-    var W = o.W, H = o.H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var ctx = cv.getContext('2d');
-    var snap = document.createElement('canvas'); snap.width = W; snap.height = H; var sctx = snap.getContext('2d');
-    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); try { await ac.resume(); } catch (e) {}
-    var adest = ac.createMediaStreamDestination(), scenes = o.scenes, lang = o.lang || 'fr';
-    var jobs = []; scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { jobs.push(sg); }); });
-    var done = 0;
-    await pool(jobs, 4, async function (sg) {
-      try { sg.buf = await tts(ac, sg.say, lang, o.gender); }
-      catch (e) { if (!o.silentOnFail) throw e; sg.buf = silence(ac, sg.say); }
-      done++; if (o.onProg) o.onProg(0.02 + 0.33 * done / jobs.length, 'voice');
-    });
-    /* chronologie : légère avance visuelle, puis voix phrase par phrase */
+  /* chronologie commune aux deux moteurs */
+  function timeline(o, scenes) {
     var LEAD = o.lead == null ? 0.35 : o.lead, SG = o.segGap == null ? 0.22 : o.segGap, SC = o.sceneGap == null ? 0.55 : o.sceneGap, CAP = 9.7 * 60;
     var t = 0, kept = [], voice = [];
     for (var i = 0; i < scenes.length; i++) { var sc = scenes[i], last = i === scenes.length - 1;
       if (t > CAP && !last) continue;
-      var u = LEAD; (sc.segs || []).forEach(function (sg, j) { sg.start = u; sg.dur = sg.buf.duration; voice.push([t + u, t + u + sg.dur]); u += sg.dur + SG; });
+      var u = LEAD; (sc.segs || []).forEach(function (sg) { sg.start = u; sg.dur = sg.buf.duration; voice.push([t + u, t + u + sg.dur]); u += sg.dur + SG; });
       sc.voiceEnd = u - SG; sc.start = t; sc.dur = Math.max(sc.minDur || o.minScene || 0, u - SG + SC); t += sc.dur; kept.push(sc); }
-    scenes = kept; var total = t + 0.4;
+    return { scenes: kept, voice: voice, total: t + 0.4 };
+  }
+  /* chapitres + sous-titres (SRT) de la vidéo produite */
+  function videoMeta(scenes) {
+    var chapters = [], cues = [];
+    scenes.forEach(function (sc, i) { var tt = String(sc.title || (sc.kind === 'intro' ? 'Introduction' : sc.kind === 'outro' ? 'Fin' : 'Partie ' + (i + 1))).replace(/\$[^$]*\$/g, function (m) { return mathShow(m); }).slice(0, 70);
+      chapters.push({ t: Math.max(0, +(sc.start || 0).toFixed(2)), title: mathShow(tt), kind: sc.kind || '' });
+      (sc.segs || []).forEach(function (sg) { cues.push({ s: +(sc.start + sg.start).toFixed(2), e: +(sc.start + sg.start + sg.dur).toFixed(2), text: String(sg.sub || sg.show || sg.say || '') }); }); });
+    return { chapters: chapters, cues: cues };
+  }
+  async function loadTTS(o, ac, scenes) {
+    var jobs = []; scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { if (!sg.buf) jobs.push(sg); }); });
+    var done = 0, total = jobs.length || 1;
+    await pool(jobs, 4, async function (sg) {
+      try { sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate); }
+      catch (e) { if (!o.silentOnFail) throw e; sg.buf = silence(ac, sg.say); }
+      done++; if (o.onProg) o.onProg(0.02 + 0.3 * done / total, 'voice');
+    });
+  }
+  /* dessine l'image n° tt (identique pour les deux moteurs) */
+  function makeFramer(o, W, H, scenes, total) {
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var ctx = cv.getContext('2d');
+    var snap = document.createElement('canvas'); snap.width = W; snap.height = H; var sctx = snap.getContext('2d'), lastIdx = -1, transAt = 0;
+    return { cv: cv, draw: function (tt) {
+      var idx = scenes.length - 1; for (var q = 0; q < scenes.length; q++) { if (tt < scenes[q].start + scenes[q].dur) { idx = q; break; } }
+      var sc = scenes[idx], lt = tt - sc.start, seg = -1;
+      for (var z = 0; z < (sc.segs || []).length; z++) if (lt >= sc.segs[z].start - 0.05) seg = z;
+      var sg = seg >= 0 ? sc.segs[seg] : null;
+      var st = { t: lt, dur: sc.dur, prog: clamp(lt / sc.dur, 0, 1), seg: seg, segT: sg ? lt - sg.start : 0, segProg: sg ? clamp((lt - sg.start) / sg.dur, 0, 1) : 0,
+        idx: idx, total: scenes.length, time: tt, vert: H > W, voiceEnd: sc.voiceEnd, scenes: scenes };
+      if (idx !== lastIdx) { if (lastIdx >= 0) { sctx.clearRect(0, 0, W, H); sctx.drawImage(cv, 0, 0); } transAt = tt; lastIdx = idx; }
+      ctx.save(); try { o.draw(ctx, W, H, sc, st, o.assets); } catch (e) {} ctx.restore();
+      var tx = tt - transAt; if (idx > 0 && tx < 0.55) { var x = easeIO(tx / 0.55); ctx.save(); ctx.globalAlpha = 1 - x; ctx.translate(W / 2, H / 2); ctx.scale(1 + 0.04 * x, 1 + 0.04 * x); ctx.drawImage(snap, -W / 2, -H / 2); ctx.restore(); }
+      if (o.subtitles && sg && !sc.bigText) drawSubs(ctx, W, H, sg, st, o);
+    } };
+  }
+  /* ---------- moteur RAPIDE : WebCodecs + MP4 (bien plus vite que le temps réel) ---------- */
+  var MUX = null;
+  function ensureMuxer() { if (window.Mp4Muxer) return Promise.resolve(true); if (MUX) return MUX;
+    MUX = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'mp4-muxer.min.js'; sc.onload = function () { res(!!window.Mp4Muxer); }; sc.onerror = function () { MUX = null; res(false); }; document.head.appendChild(sc); }); return MUX; }
+  function fastCapable() { try { return typeof VideoEncoder === 'function' && typeof AudioEncoder === 'function' && typeof VideoFrame === 'function' && typeof AudioData === 'function' && typeof OfflineAudioContext === 'function'; } catch (e) { return false; } }
+  async function pickCodecs(W, H, br) {
+    var v = null, a = null;
+    for (var c of [['avc1.4D401F', 'avc'], ['avc1.42E01F', 'avc'], ['avc1.640028', 'avc'], ['vp09.00.31.08', 'vp9']]) {
+      try { var r = await VideoEncoder.isConfigSupported({ codec: c[0], width: W, height: H, bitrate: br, framerate: 30 }); if (r && r.supported) { v = c; break; } } catch (e) {} }
+    for (var d of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+      try { var r2 = await AudioEncoder.isConfigSupported({ codec: d[0], sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 }); if (r2 && r2.supported) { a = d; break; } } catch (e) {} }
+    return v && a ? { v: v, a: a } : null;
+  }
+  function tick() { return new Promise(function (r) { var ch = new MessageChannel(); ch.port1.onmessage = function () { r(); }; ch.port2.postMessage(0); }); }
+  async function recordFast(o) {
+    if (!fastCapable() || !(await ensureMuxer())) throw new Error('fast_unavailable');
+    var W = o.W, H = o.H, FPS = 30, SR = 48000, BR = o.bitrate || 2500000, cod = await pickCodecs(W, H, BR); if (!cod) throw new Error('codec');
+    var dec = new OfflineAudioContext(2, SR, SR);
+    await loadTTS(o, dec, o.scenes);
+    var TL = timeline(o, o.scenes), scenes = TL.scenes, total = TL.total;
+    if (o.onProg) o.onProg(0.34, 'mix');
+    var N = Math.ceil(total * SR), oac = new OfflineAudioContext(2, N, SR);
+    scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { var src = oac.createBufferSource(); src.buffer = sg.buf; src.connect(oac.destination); src.start(sc.start + sg.start); }); });
+    if (o.music) { try { music(oac, [oac.destination], 0, total, o.music, TL.voice); } catch (e) {} }
+    var mix = await oac.startRendering();
+    var M = window.Mp4Muxer, target = new M.ArrayBufferTarget();
+    var muxer = new M.Muxer({ target: target, video: { codec: cod.v[1], width: W, height: H, frameRate: FPS }, audio: { codec: cod.a[1], sampleRate: SR, numberOfChannels: 2 }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+    var err = null;
+    var ve = new VideoEncoder({ output: function (c, m) { muxer.addVideoChunk(c, m); }, error: function (e) { err = e; } });
+    ve.configure({ codec: cod.v[0], width: W, height: H, bitrate: BR, framerate: FPS });
+    var ae = new AudioEncoder({ output: function (c, m) { muxer.addAudioChunk(c, m); }, error: function (e) { err = e; } });
+    ae.configure({ codec: cod.a[0], sampleRate: SR, numberOfChannels: 2, bitrate: 128000 });
+    var c0 = mix.getChannelData(0), c1 = mix.numberOfChannels > 1 ? mix.getChannelData(1) : c0, CH = 4800;
+    for (var off = 0; off < N; off += CH) { var n = Math.min(CH, N - off), buf = new Float32Array(n * 2); buf.set(c0.subarray(off, off + n), 0); buf.set(c1.subarray(off, off + n), n);
+      var ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(off / SR * 1e6), data: buf }); ae.encode(ad); ad.close(); }
+    var F = makeFramer(o, W, H, scenes, total), nF = Math.ceil(total * FPS);
+    for (var i = 0; i < nF; i++) {
+      if (err) throw err;
+      F.draw(i / FPS);
+      var vf = new VideoFrame(F.cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: i % (FPS * 2) === 0 }); vf.close();
+      while (ve.encodeQueueSize > 6) await tick();
+      if (i % 6 === 0) { if (o.onProg) o.onProg(0.38 + 0.6 * i / nF, 'enc'); await tick(); }
+    }
+    await ve.flush(); await ae.flush(); if (err) throw err; muxer.finalize(); try { ve.close(); ae.close(); } catch (e) {}
+    var meta = videoMeta(scenes);
+    return { blob: new Blob([target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', dur: total, chapters: meta.chapters, cues: meta.cues, fast: true };
+  }
+  async function record(o) {
+    if (!o.realtime && fastCapable()) {
+      try { return await recordFast(o); } catch (e) { try { console.warn('[Brio] rendu rapide indisponible, passage en temps réel :', e && e.message); } catch (_) {} if (o.onProg) o.onProg(0.3, 'voice'); }
+    }
+    return await recordRT(o);
+  }
+  async function recordRT(o) {
+    var W = o.W, H = o.H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; var ctx = cv.getContext('2d');
+    var snap = document.createElement('canvas'); snap.width = W; snap.height = H; var sctx = snap.getContext('2d');
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(); try { await ac.resume(); } catch (e) {}
+    var adest = ac.createMediaStreamDestination(), scenes = o.scenes, lang = o.lang || 'fr';
+    await loadTTS(o, ac, scenes);
+    var TL = timeline(o, scenes), voice = TL.voice; scenes = TL.scenes; var total = TL.total;
     var vstream = cv.captureStream(30), mime = pickMime();
     var stream = new MediaStream(vstream.getVideoTracks().concat(adest.stream.getAudioTracks()));
     var rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: o.bitrate || 2500000, audioBitsPerSecond: 128000 } : undefined);
     var parts = []; rec.ondataavailable = function (e) { if (e.data && e.data.size) parts.push(e.data); };
     return await new Promise(function (resolve, reject) {
-      rec.onstop = function () { try { ac.close(); } catch (e) {} var ct = (mime && mime.indexOf('mp4') >= 0) ? 'video/mp4' : 'video/webm'; resolve({ blob: new Blob(parts, { type: ct }), mime: ct, dur: total }); };
+      rec.onstop = function () { try { ac.close(); } catch (e) {} var ct = (mime && mime.indexOf('mp4') >= 0) ? 'video/mp4' : 'video/webm'; var meta = videoMeta(scenes); resolve({ blob: new Blob(parts, { type: ct }), mime: ct, dur: total, chapters: meta.chapters, cues: meta.cues }); };
       rec.onerror = function () { try { ac.close(); } catch (e) {} reject(new Error('rec')); };
       try { rec.start(1000); } catch (e) { reject(e); return; }
       var t0 = ac.currentTime + 0.25;
@@ -931,7 +1015,7 @@
         if (idx !== lastIdx) { if (lastIdx >= 0) { sctx.clearRect(0, 0, W, H); sctx.drawImage(cv, 0, 0); } transAt = tt; lastIdx = idx; }
         ctx.save(); try { o.draw(ctx, W, H, sc, st, o.assets); } catch (e) {} ctx.restore();
         var tx = tt - transAt; if (idx > 0 && tx < 0.55) { var x = easeIO(tx / 0.55); ctx.save(); ctx.globalAlpha = 1 - x; ctx.translate(W / 2, H / 2); ctx.scale(1 + 0.04 * x, 1 + 0.04 * x); ctx.drawImage(snap, -W / 2, -H / 2); ctx.restore(); }
-        if (o.subtitles && sg) drawSubs(ctx, W, H, sg, st, o);
+        if (o.subtitles && sg && !sc.bigText) drawSubs(ctx, W, H, sg, st, o);
         if (o.onProg) o.onProg(0.36 + 0.64 * Math.min(1, tt / total), 'rec');
         if (tt < total) requestAnimationFrame(frame); else { try { rec.stop(); } catch (e) {} }
       }
@@ -941,9 +1025,9 @@
 
   /* sous-titres karaoké : mot par mot, deux lignes maximum, pages successives */
   function drawSubs(ctx, W, H, sg, st, o) {
-    var vert = H > W, fs = vert ? 31 : 29, maxW = W - (vert ? 90 : 260), text = String(sg.show || sg.say || '').replace(/\s+/g, ' ').trim(); if (!text) return;
+    var vert = H > W, fs = vert ? 31 : 29, maxW = W - (vert ? 90 : 260), text = String(sg.sub || sg.show || sg.say || '').replace(/\s+/g, ' ').trim(); if (!text) return;
     var pos = o.subPos ? o.subPos(W, H, st) : null, CX = pos ? pos.cx : W / 2; if (pos) { maxW = pos.maxW; fs = pos.fs || fs; }
-    var rtl = o.lang === 'ar', dur = sg.dur || 2, segT = st.segT || 0;
+    var rtl = (o.subLang || o.lang) === 'ar', dur = sg.dur || 2, segT = st.segT || 0;
     /* disparition douce à la fin de la phrase (pendant le silence qui suit) */
     var outA = 1 - easeIO(clamp((segT - dur - .1) / .3, 0, 1)); if (outA <= 0.01) return;
     ctx.save(); ctx.font = '700 ' + fs + 'px ' + SANS; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {}
@@ -1030,7 +1114,7 @@
       segs.forEach(function (x) { var raw = x.say; x.show = mathShow(raw); x.say = mathSay(raw, lang) || x.show; });
       if (!segs.length) segs = [{ say: s.t || '…', reveal: items.map(function (_, i) { return i; }) }];
       items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; });
-      return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis ? 10 : 0 };
+      return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis ? 10 : 0, bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
     });
   }
 
@@ -1069,6 +1153,7 @@
     /* zone de contenu */
     var bottom = H - (opt.subs === false ? 40 : (vert ? 230 : 150));
     var items = sc.items, gIt = null, list = []; items.forEach(function (it, i) { it.i = i; if (it.type === 'g' || it.type === 'v') gIt = it; else list.push(it); });
+    if (sc.bigText) { bigSentence(ctx, W, H, sc, st, acc, y, H - (vert ? 140 : 80), M, rtl, vert); return; }
     var colX = M, colW = W - 2 * M, gBox = null, isV = gIt && gIt.type === 'v';
     if (gIt) { if (vert) { var gh = isV ? (list.length ? Math.min(720, (bottom - y) * 0.7) : bottom - y) : Math.min(430, (bottom - y) * 0.55); gBox = { x: M, y: bottom - gh, w: W - 2 * M, h: gh }; bottom = gBox.y - 18; }
       else if (isV) { var gwv = (W - 2 * M) * 0.6, gy0 = 96; gBox = { x: rtl ? M : W - M - gwv, y: gy0, w: gwv, h: bottom - gy0 - 26 }; colW = W - 2 * M - gwv - 34; colX = rtl ? W - M - colW : M; }
@@ -1143,6 +1228,19 @@
       ctx.save(); ctx.globalAlpha = rvv ? ease(since * 3) : 0.3; drawVis(ctx, gBox, gIt.v, { p: rvv ? clamp(since / Tv, 0, 1) : 0, t: rvv ? since : 0, T: Tv, acc: acc, time: st.time, vert: vert }); ctx.restore(); }
     else if (gIt && gBox) { var rv = st.seg >= gIt.seg, sinceG = st.t - (sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0);
       ctx.save(); ctx.globalAlpha = rv ? ease(sinceG * 3) : 0.35; drawGraph(ctx, gBox, gIt.g, rv ? sinceG / 1.8 : 0, acc, st.time); ctx.restore(); }
+  }
+  /* diapo sans puces (« À retenir ») : la phrase dite s'affiche en grand, au centre, mot à mot */
+  function bigSentence(ctx, W, H, sc, st, acc, top, bottom, M, rtl, vert) {
+    var sg = st.seg >= 0 ? sc.segs[st.seg] : null; if (!sg) return; var text = String(sg.sub || sg.show || sg.say || '').trim(); if (!text) return;
+    var fs = vert ? 48 : 44, maxW = W - 2 * M - (vert ? 10 : 120), lines;
+    for (var k = 0; k < 6; k++) { ctx.font = '700 ' + fs + 'px ' + SANS; lines = wrap(ctx, text, maxW); if (lines.length * fs * 1.3 <= bottom - top - 60 || fs <= 28) break; fs -= 4; }
+    var a = ease(st.segT * 3) * (1 - easeIO(clamp((st.segT - sg.dur - .1) / .3, 0, 1))), lh = fs * 1.3, hh = lines.length * lh, y0 = top + (bottom - top - hh) / 2 + fs * .9 + (1 - a) * 14;
+    var subRtl = /[\u0600-\u06FF]/.test(text) || rtl;
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = acc; ctx.font = '900 ' + Math.round(fs * 2.2) + 'px ' + SERIF; ctx.textAlign = 'center'; ctx.globalAlpha = a * .35; ctx.fillText(subRtl ? '”' : '“', W / 2, y0 - fs * 1.1); ctx.globalAlpha = a;
+    var spoken = clamp(st.segT / (sg.dur || 2), 0, 1) * text.length * 1.03, acc2 = 0; ctx.font = '700 ' + fs + 'px ' + SANS; try { ctx.direction = subRtl ? 'rtl' : 'ltr'; } catch (e) {}
+    lines.forEach(function (l, i) { var ws = l.split(' '), lw = ctx.measureText(l).width, x = subRtl ? W / 2 + lw / 2 : W / 2 - lw / 2, y = y0 + i * lh;
+      ws.forEach(function (w, j) { var wt = w + (j < ws.length - 1 ? ' ' : ''), ww = ctx.measureText(wt).width; acc2 += wt.length; ctx.fillStyle = acc2 <= spoken ? acc : 'rgba(255,255,255,.95)'; ctx.textAlign = subRtl ? 'right' : 'left'; ctx.fillText(wt, x, y); x += subRtl ? -ww : ww; }); acc2 += 1; });
+    ctx.restore();
   }
   function measureList(ctx, list, colW, fs) {
     var out = [], h = 0, gap = Math.round(fs * 0.55), num = 0;
@@ -1406,7 +1504,10 @@
   /* ===================================================================
      Cartes dans le chat (options, génération, résultat)
   =================================================================== */
-  var CSS = '.bv-vers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.8rem;font-weight:700;color:var(--muted)}.bv-saved{font-size:.78rem;margin-top:6px;color:var(--good,#1e8266)!important}.bv-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.bv-o{font:inherit;font-size:.8rem;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;cursor:pointer}'
+  var CSS = '.bv-extra{margin-top:8px;display:grid;gap:8px}.bv-chap{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;align-items:center}.bv-chap>span{font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}'
+    + '.bv-chap button{flex:0 0 auto;font:inherit;font-size:.78rem;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bv-chap button b{color:var(--royal,#4b3fa7);margin-right:4px;font-variant-numeric:tabular-nums}'
+    + '.bv-chap button.on{border-color:var(--royal,#4b3fa7);background:color-mix(in srgb,var(--royal,#4b3fa7) 10%,var(--surface))}.bv-row2{display:flex;flex-wrap:wrap;gap:6px}.bv-qz{border-color:var(--royal,#4b3fa7)!important;font-weight:800!important}.bv-quizw{margin:4px 0 0!important;max-width:100%!important}'
+    + '.bv-vers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.8rem;font-weight:700;color:var(--muted)}.bv-saved{font-size:.78rem;margin-top:6px;color:var(--good,#1e8266)!important}.bv-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.bv-o{font:inherit;font-size:.8rem;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;cursor:pointer}'
     + '.bv-o.on{background:var(--royal,#4b3fa7);border-color:var(--royal,#4b3fa7);color:#fff}.bv-sep{width:100%;height:0}.bv-lab{font-size:.74rem;color:var(--muted,#888);width:100%;margin-top:2px}'
     + '.bmedia video.bm-video.bv-vert{max-height:70vh;width:auto;max-width:100%;margin-left:auto;margin-right:auto}'
     + '.bv-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bv-ghost{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;border-radius:12px;padding:8px 13px;font-weight:700;font-size:.88rem;cursor:pointer}';
@@ -1425,16 +1526,20 @@
   function estimate(scenes, extra) { var w = 0; scenes.forEach(function (s) { (s.segs || []).forEach(function (g) { w += String(g.say).split(/\s+/).filter(Boolean).length; }); }); var sec = Math.round(w / 2.45 + scenes.length * (extra || 0.9)); return sec < 90 ? '~' + sec + ' s' : '~' + Math.round(sec / 60) + ' min'; }
   function progressUI(el, head) { el.innerHTML = head + '<div class="bm-stat"><span class="bm-spin"></span> <span class="bm-msg">Préparation de la voix…</span></div><div class="bm-bar"><i></i></div><div class="bm-note">Garde cet onglet <b>ouvert et au premier plan</b> : la vidéo s’enregistre en temps réel.</div>';
     var bar = el.querySelector('.bm-bar>i'), msg = el.querySelector('.bm-msg');
-    return function (p, ph) { if (bar) bar.style.width = Math.round(p * 100) + '%'; if (msg) msg.textContent = ph === 'voice' ? 'L’IA Brio prépare la voix…' : ph === 'img' ? 'Chargement des vraies pages…' : 'Enregistrement de la vidéo… ' + Math.round(p * 100) + ' %'; }; }
+    var note = el.querySelector('.bm-note');
+    return function (p, ph) { if (bar) bar.style.width = Math.round(p * 100) + '%'; if (msg) msg.textContent = ph === 'voice' ? 'L’IA Brio prépare la voix…' : ph === 'img' ? 'Chargement des vraies pages…' : ph === 'mix' ? 'Mixage de la voix et de la musique…' : ph === 'enc' ? '⚡ Rendu rapide de la vidéo… ' + Math.round(p * 100) + ' %' : 'Enregistrement de la vidéo… ' + Math.round(p * 100) + ' %';
+      if (note && ph === 'enc' && !note.__f) { note.__f = 1; note.innerHTML = '⚡ <b>Rendu rapide</b> : la vidéo se fabrique plus vite que sa durée — tu peux continuer à utiliser le chat.'; } }; }
   function resultUI(el, head, out, name, vert, again, versions, pick) {
     var url = out.url || (out.url = URL.createObjectURL(out.blob)), ext = String(out.mime || out.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm', fn = name + '.' + ext;
     var vrow = versions && versions.length > 1 ? '<div class="bv-vers"><span>🎞️ Versions enregistrées :</span>' + versions.map(function (v, i) { return '<button type="button" class="bv-o' + (v === out ? ' on' : '') + '" data-ver="' + i + '">' + esc(v.label || (v.vert ? '📱 9:16' : '🖥️ 16:9')) + '</button>'; }).join('') + '</div>' : '';
     el.innerHTML = head + vrow + '<video class="bm-video' + (vert ? ' bv-vert' : '') + '" controls playsinline preload="metadata" src="' + url + '"></video><div class="bv-row"><button class="bm-dl" type="button">⬇ Télécharger (' + ext.toUpperCase() + ')</button>'
       + (navigator.canShare ? '<button class="bv-ghost" type="button" data-sh>📤 Partager</button>' : '') + '<button class="bv-ghost" type="button" data-again>＋ Autre version</button></div>'
-      + (out.saved ? '<div class="bm-note bv-saved">✓ Enregistrée dans ce chat sur cet appareil — elle reste disponible même après d’autres messages.</div>' : '');
+      + (out.saved ? '<div class="bm-note bv-saved">' + (out.cloud ? '☁️ Vidéo synchronisée depuis ton compte.' : out.url2 ? '✓ Enregistrée et synchronisée sur tous tes appareils ☁️' : '✓ Enregistrée dans ce chat sur cet appareil — elle reste disponible même après d’autres messages.') + '</div>' : '');
     if (pick) el.querySelectorAll('[data-ver]').forEach(function (b) { b.addEventListener('click', function () { pick(versions[+b.getAttribute('data-ver')]); }); });
-    el.querySelector('.bm-dl').addEventListener('click', function () { try { (HP().dl || function () {})(out.blob, fn); if (HP().toast) HP().toast('Vidéo enregistrée.'); } catch (e) {} });
-    var sh = el.querySelector('[data-sh]'); if (sh) sh.addEventListener('click', function () { try { var f = new File([out.blob], fn, { type: out.blob.type }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: name }).catch(function () {}); else (HP().dl || function () {})(out.blob, fn); } catch (e) {} });
+    el.querySelector('.bm-dl').addEventListener('click', function () {
+      if (!out.blob && out.url) { fetch(out.url).then(function (r) { return r.blob(); }).then(function (b) { out.blob = b; (HP().dl || function () {})(b, fn); }).catch(function () { window.open(out.url, '_blank'); }); return; }
+      try { (HP().dl || function () {})(out.blob, fn); if (HP().toast) HP().toast('Vidéo enregistrée.'); } catch (e) {} });
+    var sh = el.querySelector('[data-sh]'); if (sh) sh.addEventListener('click', function () { if (!out.blob) { if (out.url) window.open(out.url, '_blank'); return; } try { var f = new File([out.blob], fn, { type: out.blob.type }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: name }).catch(function () {}); else (HP().dl || function () {})(out.blob, fn); } catch (e) {} });
     el.querySelector('[data-again]').addEventListener('click', again);
   }
   function unsupported(el, head, fallbackSay, lang, title) {
@@ -1454,55 +1559,135 @@
   function idb(mode, fn) { return mdb().then(function (db) { if (!db) return null; return new Promise(function (res) { try { var tx = db.transaction('v', mode), st = tx.objectStore('v'), q = fn(st); if (q) { q.onsuccess = function () { res(q.result == null ? null : q.result); }; q.onerror = function () { res(null); }; } else { tx.oncomplete = function () { res(true); }; tx.onerror = function () { res(null); }; } } catch (e) { res(null); } }); }); }
   function mget(k) { return idb('readonly', function (st) { return st.get(k); }); }
   function mput(k, list) {
-    var rec = list.map(function (v) { return { blob: v.blob, mime: v.mime, name: v.name, vert: v.vert, label: v.label, t: v.t }; });
+    var rec = list.map(function (v) { return { blob: v.blob, mime: v.mime, name: v.name, vert: v.vert, label: v.label, t: v.t, chapters: v.chapters, cues: v.cues, noBurn: v.noBurn, subLang: v.subLang, url2: v.url2 }; });
     return idb('readwrite', function (st) { return st.put(rec, k); }).then(function () {
       return mget('__index').then(function (ix) { ix = (ix || []).filter(function (x) { return x.k !== k; }); ix.push({ k: k, t: Date.now() });
         var drop = ix.length > MAX_KEEP ? ix.splice(0, ix.length - MAX_KEEP) : [];
         return idb('readwrite', function (st) { st.put(ix, '__index'); drop.forEach(function (d) { st.delete(d.k); }); return null; }); }); });
   }
+  /* ---------- option : copie des vidéos dans Firebase Storage (tous les appareils) ---------- */
+  var STO = null;
+  function ensureStorage() { if (STO) return STO; STO = new Promise(function (res) {
+      if (!window.PB_VIDEO_CLOUD || !window.firebase || !firebase.apps || !firebase.apps.length) { res(null); return; }
+      function ok() { try { res(firebase.storage()); } catch (e) { res(null); } }
+      if (firebase.storage) { ok(); return; } var v = (firebase.SDK_VERSION || '10.12.5'), sc = document.createElement('script'); sc.src = 'https://www.gstatic.com/firebasejs/' + v + '/firebase-storage-compat.js'; sc.onload = ok; sc.onerror = function () { res(null); }; document.head.appendChild(sc); });
+    return STO; }
+  function cloudUp(key, v, onDone) {
+    ensureStorage().then(function (st) { var u = st && firebase.auth && firebase.auth().currentUser; if (!u || !v.blob) return;
+      var slug = String(v.label || 'video').normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'video', ext = String(v.mime).indexOf('mp4') >= 0 ? 'mp4' : 'webm';
+      var ref = st.ref('users/' + u.uid + '/videos/' + key + '/' + slug + '.' + ext);
+      return ref.put(v.blob, { contentType: v.mime }).then(function () { return ref.getDownloadURL(); }).then(function (url) {
+        v.url2 = url; var md = HP().media ? HP().media(key) : null, cl = ((md && md.cloud) || []).filter(function (c) { return c.label !== v.label; });
+        cl.push({ label: v.label, url: url, vert: !!v.vert, name: v.name }); if (HP().patch) HP().patch(key, { cloud: cl }); if (onDone) onDone(); });
+    }).catch(function () {}); }
   function persist(el, head, idle, show) {
     var key = el.dataset && el.dataset.mkey; if (!key) { idle(); return null; }
     function restore(list) { MEM[key] = list; var last = list[list.length - 1]; last.saved = true; show(last, list); }
     el.__brioRestore = restore;
     if (BUSY[key]) { var f = progressUI(el, head); BUSY[key].subs.push(f); f(BUSY[key].last[0], BUSY[key].last[1]); }
     else if (MEM[key] && MEM[key].length) restore(MEM[key]);
-    else { idle(); mget(key).then(function (list) { if (list && list.length && el.querySelector('.bm-btn') && !BUSY[key]) restore(list); }); }
+    else { idle(); mget(key).then(function (list) {
+      if (list && list.length && el.querySelector('.bm-btn') && !BUSY[key]) { restore(list); return; }
+      /* rien sur cet appareil : versions synchronisées dans le cloud ? */
+      var md = HP().media ? HP().media(key) : null; if (md && md.cloud && md.cloud.length && el.querySelector('.bm-btn') && !BUSY[key]) restore(md.cloud.map(function (c) { return { url: c.url, mime: 'video/mp4', name: c.name || 'brio-video', vert: c.vert, label: c.label + ' · ☁️', cloud: true }; })); }); }
     if (!el.__brioListen) { el.__brioListen = true; window.addEventListener('brio-media-saved', function (e) { if (e.detail && e.detail.key === key && el.querySelector('.bm-btn,.bm-stat') && MEM[key]) restore(MEM[key]); }); }
     return {
       start: function (prog) { BUSY[key] = { subs: [], last: [0, 'voice'] }; return function (v, ph) { prog(v, ph); var B = BUSY[key]; if (!B) return; B.last = [v, ph]; B.subs.forEach(function (g) { try { g(v, ph); } catch (e) {} }); }; },
       fail: function () { delete BUSY[key]; },
-      done: function (out, meta) { delete BUSY[key]; var v = { blob: out.blob, mime: out.mime, name: meta.name, vert: meta.vert, label: meta.label, t: Date.now() };
+      done: function (out, meta) { delete BUSY[key]; var v = { blob: out.blob, mime: out.mime, name: meta.name, vert: meta.vert, label: meta.label, t: Date.now(), chapters: out.chapters, cues: out.cues, noBurn: out.noBurn, subLang: out.subLang };
         var list = (MEM[key] || []).filter(function (x) { return x.label !== meta.label; }); list.push(v); MEM[key] = list; v.saved = true;
         mput(key, list).catch(function () {}); try { window.dispatchEvent(new CustomEvent('brio-media-saved', { detail: { key: key } })); } catch (e) {}
+        if (window.PB_VIDEO_CLOUD) cloudUp(key, v, function () { mput(key, MEM[key] || list).catch(function () {}); var n = el.querySelector('.bv-saved'); if (n) n.textContent = '✓ Enregistrée et synchronisée sur tous tes appareils ☁️'; });
         return { v: v, list: list }; }
     };
   }
 
-  function lessonCard(el, slides, lang, title) {
-    css(); slides = HP().norm ? HP().norm(slides) : slides; title = title || 'Vidéo de cours';
+  /* traduction des sous-titres (vidéo française → sous-titres arabes, et inversement) */
+  async function translateSubs(scenes, to) {
+    var segs = []; scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { segs.push(sg); }); });
+    if (!segs.length || typeof window.PB_rawAI !== 'function') return false;
+    var tgt = to === 'ar' ? 'arabe standard (الفصحى), clair pour un lycéen marocain' : 'français simple';
+    for (var i = 0; i < segs.length; i += 40) {
+      var part = segs.slice(i, i + 40), src = part.map(function (g, k) { return (k + 1) + '. ' + (g.show || g.say); }).join('\n'), raw = '';
+      try { raw = await window.PB_rawAI([{ role: 'system', content: 'Tu traduis des sous-titres de cours en ' + tgt + '. Garde les formules, nombres et unités tels quels (ex. Ec = ½ × 2 × 3² = 9 J). Réponds UNIQUEMENT par un tableau JSON de chaînes, exactement ' + part.length + ' éléments, dans le même ordre.' }, { role: 'user', content: src }]); } catch (e) { return false; }
+      var a = String(raw || ''), x = a.indexOf('['), y = a.lastIndexOf(']'), arr = null; try { arr = JSON.parse(a.slice(x, y + 1)); } catch (e) { arr = null; }
+      if (!Array.isArray(arr) || arr.length !== part.length) return false;
+      part.forEach(function (g, k) { g.sub = String(arr[k] || '').trim() || g.show; g._subL = null; });
+    }
+    return true;
+  }
+  function fmtT(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+  function srtOf(cues) { function ts(x) { var ms = Math.round(x * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sx = Math.floor(ms / 1000) % 60, r = ms % 1000; return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sx).padStart(2, '0') + ',' + String(r).padStart(3, '0'); }
+    return cues.map(function (c, i) { return (i + 1) + '\n' + ts(c.s) + ' --> ' + ts(c.e) + '\n' + c.text; }).join('\n\n') + '\n'; }
+  function vttOf(cues) { return 'WEBVTT\n\n' + srtOf(cues).replace(/(\d\d:\d\d:\d\d),(\d\d\d)/g, '$1.$2'); }
+  /* sous la vidéo : chapitres cliquables, sous-titres .srt, mini-quiz de compréhension */
+  function extras(el, v, ctx) {
+    var box = document.createElement('div'); box.className = 'bv-extra'; var vid = el.querySelector('video');
+    var ch = (v.chapters || []).filter(function (c) { return c.kind !== 'outro'; });
+    if (ch.length > 2) box.innerHTML += '<div class="bv-chap"><span>📑 Chapitres</span>' + ch.map(function (c, i) { return '<button type="button" data-t="' + c.t + '"><b>' + fmtT(c.t) + '</b> ' + esc(c.title) + '</button>'; }).join('') + '</div>';
+    var row = '<div class="bv-row2">';
+    if (v.cues && v.cues.length) row += '<button type="button" class="bv-ghost" data-srt>📝 Sous-titres (.srt)</button>';
+    if (ctx && ctx.quiz) row += '<button type="button" class="bv-ghost bv-qz" data-qz>🧠 Vérifie que tu as compris</button>';
+    box.innerHTML += row + '</div>'; el.appendChild(box);
+    box.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { if (!vid) return; try { vid.currentTime = +b.getAttribute('data-t') + .05; vid.play().catch(function () {}); } catch (e) {} box.querySelectorAll('[data-t]').forEach(function (x) { x.classList.toggle('on', x === b); }); }); });
+    if (vid && ch.length > 2) vid.addEventListener('timeupdate', function () { var t = vid.currentTime, on = null; box.querySelectorAll('[data-t]').forEach(function (b) { if (+b.getAttribute('data-t') <= t + .1) on = b; }); box.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b === on); }); });
+    var srt = box.querySelector('[data-srt]'); if (srt) srt.addEventListener('click', function () { try { (HP().dl || function () {})(new Blob([srtOf(v.cues)], { type: 'application/x-subrip' }), (v.name || 'brio-video') + '.srt'); } catch (e) {} });
+    /* vidéo sans sous-titres incrustés : sous-titres activables dans le lecteur */
+    if (vid && v.cues && v.cues.length && v.noBurn) { try { var tr = document.createElement('track'); tr.kind = 'subtitles'; tr.label = v.subLang === 'ar' ? 'العربية' : 'Français'; tr.srclang = v.subLang || 'fr'; tr.src = URL.createObjectURL(new Blob([vttOf(v.cues)], { type: 'text/vtt' })); vid.appendChild(tr); } catch (e) {} }
+    var qz = box.querySelector('[data-qz]'); if (qz) qz.addEventListener('click', function () { ctx.quiz(box, qz); });
+  }
+  function lessonCard(el, slides, lang, title, opts) {
+    css(); slides = HP().norm ? HP().norm(slides) : slides; title = title || 'Vidéo de cours'; opts = opts || {};
     var head = '<div class="bm-head">🎬 ' + esc(title) + '</div>';
     if (!slides || !slides.length) { el.innerHTML = head + '<div class="bm-note">Diapositives manquantes.</div>'; return; }
     var say = slides.map(function (s) { return s.say || ((s.t || '') + '. ' + (s.p || []).join('. ')); }).join(' ');
-    if (!supported()) { unsupported(el, head, say, lang, title); return; }
-    var state = { fmt: 'h', subs: true, mus: true };
+    if (!supported() && !fastCapable()) { unsupported(el, head, say, lang, title); return; }
+    var pref = {}; try { pref = JSON.parse(localStorage.getItem('brio_video_pref') || '{}') || {}; } catch (e) {}
+    var state = { fmt: opts.fmt === 'v' ? 'v' : (opts.fmt === 'h' ? 'h' : (pref.fmt || 'h')), mus: pref.mus !== false, voice: pref.voice || 'f', rate: pref.rate || '1', sl: lang === 'ar' ? 'ar' : (pref.sl && pref.sl !== 'ar' ? pref.sl : 'fr') };
+    function savePref() { try { localStorage.setItem('brio_video_pref', JSON.stringify({ fmt: state.fmt, mus: state.mus, voice: state.voice, rate: state.rate, sl: state.sl === 'none' ? 'none' : 'fr' })); } catch (e) {} }
     function idle() {
-      var sc = lessonScenes(slides, lang, title), nG = slides.filter(function (s) { return s.g || s.v; }).length;
+      var sc = lessonScenes(slides, lang, title), nG = slides.filter(function (s) { return s.g || s.v; }).length, other = lang === 'ar' ? 'fr' : 'ar';
       el.innerHTML = head + '<div class="bm-note">' + slides.length + ' diapositives expliquées par l’IA Brio · durée ' + estimate(sc, 0.9) + (nG ? ' · ' + nG + ' animation' + (nG > 1 ? 's' : '') + ' en direct (courbes, figures, expériences)' : '') + '. Chaque point apparaît au moment où la voix l’explique.</div>'
-        + optsHTML([{ label: 'Format', k: 'fmt', items: [{ t: '🖥️ Horizontal 16:9', v: 'h' }, { t: '📱 Vertical 9:16', v: 'v' }] }, { label: 'Options', multi: true, items: [{ t: 'Sous-titres', k: 'subs' }, { t: 'Musique douce', k: 'mus' }] }], state)
+        + optsHTML([{ label: 'Format', k: 'fmt', items: [{ t: '🖥️ Horizontal 16:9', v: 'h' }, { t: '📱 Vertical 9:16', v: 'v' }] },
+          { label: 'Voix', k: 'voice', items: [{ t: '👩 Féminine', v: 'f' }, { t: '👨 Masculine', v: 'm' }] },
+          { label: 'Débit', k: 'rate', items: [{ t: '🐢 Posé', v: '0.88' }, { t: 'Normal', v: '1' }, { t: '⚡ Rapide', v: '1.12' }] },
+          { label: 'Sous-titres', k: 'sl', items: [{ t: lang === 'ar' ? 'العربية' : 'Français', v: lang === 'ar' ? 'ar' : 'fr' }, { t: other === 'ar' ? 'العربية' : 'Français', v: other }, { t: 'Aucun', v: 'none' }] },
+          { label: 'Options', multi: true, items: [{ t: 'Musique douce', k: 'mus' }] }], state)
         + '<button class="bm-btn" type="button">▶ Générer la vidéo</button>';
-      wireOpts(el, state, idle);
+      wireOpts(el, state, function () { savePref(); idle(); });
       el.querySelector('.bm-btn').addEventListener('click', go);
     }
-    var P = null, fname = (HP().safe ? HP().safe(title) : 'brio-video');
-    function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); }
-    function go() {
-      var vert = state.fmt === 'v', prog = progressUI(el, head), scenes = lessonScenes(slides, lang, title); if (P) prog = P.start(prog);
-      var msg0 = el.querySelector('.bm-msg'); if (msg0) msg0.textContent = 'Mise en forme des formules (KaTeX)…';
-      prepareLesson(scenes, vert).catch(function () {}).then(function () { return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, scenes: scenes, lang: lang, draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: state.subs }); },
-        music: state.mus ? 'calm' : null, subtitles: state.subs, onProg: prog, lead: .45, segGap: .25, sceneGap: .7 }); })
-        .then(function (out) { var nm = fname + (vert ? '-vertical' : ''), lab = (vert ? '📱 9:16' : '🖥️ 16:9') + (state.subs ? '' : ' · sans sous-titres');
-          if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else resultUI(el, head, out, nm, vert, idle); })
-        .catch(function () { if (P) P.fail(); unsupported(el, head, say, lang, title); el.querySelector('.bm-note').innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; });
+    var P = null, fname = (HP().safe ? HP().safe(title) : 'brio-video'), key = el.dataset && el.dataset.mkey;
+    /* mini-quiz de compréhension, généré une fois puis gardé avec la vidéo */
+    var quiz = function (box, btn) {
+      var md = key && HP().media ? HP().media(key) : null, title2 = 'Quiz : ' + title;
+      function run(qs) { var host = el.closest('.cp-msgs') || el.parentNode || document.body; if (typeof window.agQuizBuild !== 'function') return; var w = window.agQuizBuild(host, title2, qs); w.classList.add('bv-quizw'); box.appendChild(w); btn.remove(); try { w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
+      if (md && md.quiz && md.quiz.length) { run(md.quiz); return; }
+      if (typeof window.PB_rawAI !== 'function') return;
+      btn.disabled = true; btn.textContent = '⏳ Brio prépare 3 questions…';
+      var lesson = slides.map(function (s) { return '## ' + (s.t || '') + '\n' + (s.p || []).join('\n') + '\n' + (s.f ? 'Formule : ' + s.f + '\n' : '') + (s.rel || []).join('\n') + '\n' + (s.steps || []).join('\n') + '\n' + (s.say || ''); }).join('\n\n').slice(0, 7000);
+      window.PB_rawAI([{ role: 'system', content: 'Tu es professeur (1ère Bac Sciences Maths, Maroc). À partir de cette leçon vidéo, écris 3 questions QCM qui vérifient la COMPRÉHENSION (pas la mémoire) : une question de sens, une application numérique, un piège classique. 4 choix chacune, une seule juste. Maths en clair (x², √, ½), sans LaTeX. ' + (lang === 'ar' ? 'Écris en arabe. ' : '') + 'Réponds UNIQUEMENT en JSON : [{"q":"…","choix":["…","…","…","…"],"correct":0,"exp":"explication courte"}]' }, { role: 'user', content: lesson }])
+        .then(function (raw) { var a = String(raw || ''), x = a.indexOf('['), y = a.lastIndexOf(']'); var qs = JSON.parse(a.slice(x, y + 1)); qs = qs.filter(function (q) { return q && q.q && Array.isArray(q.choix) && q.choix.length >= 3; }).slice(0, 4);
+          if (!qs.length) throw new Error('vide'); qs.forEach(function (q) { q.correct = Math.max(0, Math.min(q.choix.length - 1, +q.correct || 0)); });
+          return window.BrioAI && window.BrioAI.verifyQuiz ? window.BrioAI.verifyQuiz(qs).then(function (r) { return r && r.checked ? r.questions : qs; }) : qs; })
+        .then(function (qs) { if (key && HP().patch) HP().patch(key, { quiz: qs }); run(qs); })
+        .catch(function () { btn.disabled = false; btn.textContent = '🧠 Réessayer le quiz'; });
+    };
+    function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); extras(el, v, { quiz: quiz }); }
+    async function go() {
+      savePref();
+      var vert = state.fmt === 'v', prog = progressUI(el, head), scenes = lessonScenes(slides, lang, title), sl = state.sl; if (P) prog = P.start(prog);
+      var msg0 = el.querySelector('.bm-msg');
+      try {
+        if (sl !== 'none' && sl !== (lang === 'ar' ? 'ar' : 'fr')) { if (msg0) msg0.textContent = sl === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'; if (!(await translateSubs(scenes, sl))) { sl = lang === 'ar' ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } }
+        if (msg0) msg0.textContent = 'Mise en forme des formules (KaTeX)…';
+        try { await prepareLesson(scenes, vert); } catch (e) {}
+        var out = await record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, scenes: scenes, lang: lang, subLang: sl, gender: state.voice === 'm' ? 'male' : 'female', rate: +state.rate || 1,
+          draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none' }); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
+        var nm = fname + (vert ? '-vertical' : ''), lab = (vert ? '📱 9:16' : '🖥️ 16:9') + (sl === 'none' ? ' · sans sous-titres' : sl !== (lang === 'ar' ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (state.voice === 'm' ? ' · voix ♂' : '');
+        out.noBurn = sl === 'none'; out.subLang = sl === 'none' ? (lang === 'ar' ? 'ar' : 'fr') : sl;
+        if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else { resultUI(el, head, out, nm, vert, idle); extras(el, out, { quiz: quiz }); }
+      } catch (e) { if (P) P.fail(); unsupported(el, head, say, lang, title); var nt = el.querySelector('.bm-note'); if (nt) nt.innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; }
     }
     P = persist(el, head, idle, show);
   }

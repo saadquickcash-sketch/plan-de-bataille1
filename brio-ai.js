@@ -96,6 +96,14 @@
   }
 
   window.BrioAI = { guideOn: on, setGuide: setOn, guidePrompt: function () { return PROMPT; }, verifyQuiz: verifyQuiz, _chips: chips };
-  function boot() { mount(); watch(); }
+  /* Révision : bouton « Vidéo express » (60 s, format vertical) sur chaque chapitre */
+  function express() {
+    document.querySelectorAll('.lz-actions').forEach(function (bar) {
+      if (bar.querySelector('.bx-btn')) return; var ask = bar.querySelector('[data-ask]'), m = ask && (ask.getAttribute('data-ask') || '').match(/«\s*([^»]+?)\s*»\s*\(([^,)]+)/); if (!m) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'btn bx-btn'; b.textContent = '🎬 Vidéo express'; b.title = 'Une vidéo de révision de 60 s (format vertical) sur ce chapitre';
+      b.addEventListener('click', function () { if (window.PB_ASK) window.PB_ASK('Fais-moi une vidéo express de 60 secondes pour réviser le chapitre « ' + m[1] + ' » (' + m[2] + ') : l’essentiel du cours, la formule à retenir, le piège classique et un mini-défi.'); });
+      bar.appendChild(b); });
+  }
+  function boot() { mount(); watch(); try { express(); } catch (e) {} }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

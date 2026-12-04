@@ -106,6 +106,7 @@
     + ':root[data-theme="dark"] .co-go{color:#141019}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .co-go{color:#141019}}'
     + '.co-t.done .co-go{display:none}.co-min{font-size:.72rem;color:var(--muted);flex:none}.co-bonus{margin-top:8px;font-size:.8rem;color:var(--muted);text-align:center}'
     + '.co-banner{background:linear-gradient(90deg,rgba(75,63,167,.12),rgba(255,138,0,.08));border:1px solid var(--border);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:.9rem}'
+    + '.co-vid{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;margin-top:10px;padding:11px 14px;border-radius:14px;border:1px dashed var(--royal,#4b3fa7);background:color-mix(in srgb,var(--royal,#4b3fa7) 7%,transparent);color:var(--text);font:inherit;text-align:left;cursor:pointer}.co-vid b{font-size:.92rem}.co-vid span{font-size:.78rem;color:var(--muted)}.co-vid:hover{background:color-mix(in srgb,var(--royal,#4b3fa7) 12%,transparent)}'
     + '@media(max-width:520px){.co-min{display:none}.co-card{padding:14px 12px 10px}.co-t{padding:10px 6px;gap:10px}}';
   function css() { if (document.getElementById('coCss')) return; var s = document.createElement('style'); s.id = 'coCss'; s.textContent = CSS; document.head.appendChild(s); }
   function render() {
@@ -118,7 +119,9 @@
     host.innerHTML = '<div class="co-card"><div class="co-top"><div class="co-ring" style="background:conic-gradient(var(--good,#1e8266) ' + (pct * 360) + 'deg,var(--border) 0)"><span>' + d + '/' + n + '</span></div>'
       + '<div><h3>🎯 Ton programme du jour</h3><p>' + (d === n ? 'Tout est fait — bravo ! Reviens demain pour la suite.' : 'Choisi pour toi par Brio · ≈ ' + mins + ' min · +25 XP en bonus') + '</p></div></div>'
       + c.tasks.map(function (t, i) { return '<div class="co-t' + (t.done ? ' done' : '') + '" data-i="' + i + '"><div class="co-ck">' + (t.done ? '✓' : '') + '</div><div class="co-ic">' + t.ic + '</div><div class="co-x"><b>' + esc(t.title) + '</b><span>' + esc(t.sub) + '</span></div><span class="co-min">' + (t.min || 3) + ' min</span><button class="co-go" type="button">Go</button></div>'; }).join('')
-      + (c.bonus ? '<div class="co-bonus">🔥 Programme complet : +25 XP gagnés aujourd’hui</div>' : '') + '</div>';
+      + (c.bonus ? '<div class="co-bonus">🔥 Programme complet : +25 XP gagnés aujourd’hui</div>' : '')
+      + (function () { var w = null; try { w = weakChapter(); } catch (e) {} return w ? '<button type="button" class="co-vid" data-vid="1">🎬 <b>Ta vidéo express de la semaine</b><span>60 s sur « ' + esc(w.title) + ' » — ' + esc(w.why || 'ton point faible') + '</span></button>' : ''; })() + '</div>';
+    var vb = host.querySelector('[data-vid]'); if (vb) vb.addEventListener('click', function () { var w = weakChapter(); if (!w || !window.PB_ASK) return; window.PB_ASK('Fais-moi une vidéo express de 60 secondes pour réviser mon point faible : « ' + w.title + ' » (' + w.subj + '). Rappel du cours, la méthode, le piège classique et un mini-défi.'); });
     host.querySelectorAll('.co-t').forEach(function (row) { row.addEventListener('click', function () { var t = c.tasks[+row.getAttribute('data-i')]; if (!t || t.done) return; launch(t); }); });
   }
   function launch(t) {

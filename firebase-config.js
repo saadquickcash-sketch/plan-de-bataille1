@@ -13,3 +13,10 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "662791460123",
   appId: "1:662791460123:web:7f11ee932aea19373f2fbe"
 };
+
+// ---------------------------------------------------------------------
+//  VIDÉOS DANS LE CLOUD (optionnel) — retrouver les vidéos générées sur
+//  TOUS les appareils du compte. Nécessite Firebase Storage (offre Blaze,
+//  quasi gratuite à petite échelle). Guide : GUIDE-configuration.txt (partie 6).
+//  Passe à true une fois Storage activé et les règles publiées.
+window.PB_VIDEO_CLOUD = false;

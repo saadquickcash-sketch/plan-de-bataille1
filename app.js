@@ -131,7 +131,7 @@
   if(!fab||!panel) return;
   var msgsEl=document.getElementById('chatMsgs'),input=document.getElementById('chatInput'),send=document.getElementById('chatSend');
   var full=document.getElementById('chatFull'),cfList=document.getElementById('cfList'),cfMsgs=document.getElementById('cfMsgs'),cfInput=document.getElementById('cfInput'),cfSend=document.getElementById('cfSend'),cfTitle=document.getElementById('cfTitle');
-  var selAsk=document.getElementById('selAsk'); var busy=false; var pendingForcePage=null; var pendingForceQuiz=false; var pendingForceMedia=null; var pendingMediaMin=0; var pendingCourse=null;
+  var selAsk=document.getElementById('selAsk'); var busy=false; var pendingForcePage=null; var pendingForceQuiz=false; var pendingForceMedia=null; var pendingMediaMin=0; var pendingCourse=null; var pendingExpress=false;
   var thinking=false, thinkPlan=null;
   function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
   var convos=[], curId=null;
@@ -156,7 +156,10 @@
   // chaque appareil (la limite d'1 Mo d'un document Firestore interdit de stocker l'audio/vidéo).
   function stripMedia(md){ md=md||{}; var o={kind:md.kind||'mp3',title:(md.title||'').toString().slice(0,90),lang:md.lang||'fr'}; if(md.id) o.id=String(md.id).slice(0,24);
     if(md.kind==='promo'){ if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.cut) o.cut=md.cut==='short'?'short':'full'; }
-    else if(md.kind==='video'){ o.slides=(md.slides||[]).slice(0,24).map(function(s){ return {t:(s.t||'').toString().slice(0,120),p:(s.p||[]).slice(0,6).map(function(x){return String(x).slice(0,160);}),say:(s.say||'').toString().slice(0,1300),f:(s.f||'').toString().slice(0,120),g:(s.g||'').toString().slice(0,120),v:(s.v||'').toString().slice(0,200),steps:(s.steps||[]).slice(0,6).map(function(x){return String(x).slice(0,140);}),rel:(s.rel||[]).slice(0,4).map(function(x){return String(x).slice(0,160);}),kind:(s.kind||'').toString().slice(0,16)}; }); }
+    else if(md.kind==='video'){ if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.express) o.express=1;
+      if(Array.isArray(md.quiz)) o.quiz=md.quiz.slice(0,4).map(function(q){ return {q:String(q.q||'').slice(0,300),choix:(q.choix||[]).slice(0,5).map(function(c){ return String(c).slice(0,160); }),correct:+q.correct||0,exp:String(q.exp||'').slice(0,300)}; });
+      if(Array.isArray(md.cloud)) o.cloud=md.cloud.slice(0,6).map(function(c){ return {label:String(c.label||'').slice(0,60),url:String(c.url||'').slice(0,600),vert:!!c.vert,name:String(c.name||'').slice(0,80)}; });
+      o.slides=(md.slides||[]).slice(0,24).map(function(s){ return {t:(s.t||'').toString().slice(0,120),p:(s.p||[]).slice(0,6).map(function(x){return String(x).slice(0,160);}),say:(s.say||'').toString().slice(0,1300),f:(s.f||'').toString().slice(0,120),g:(s.g||'').toString().slice(0,120),v:(s.v||'').toString().slice(0,200),steps:(s.steps||[]).slice(0,6).map(function(x){return String(x).slice(0,140);}),rel:(s.rel||[]).slice(0,4).map(function(x){return String(x).slice(0,160);}),kind:(s.kind||'').toString().slice(0,16)}; }); }
     else if(md.kind==='figure'){ var A=md.args||{}, a2={}; ['type','titre','consigne','f','xmin','xmax','ymin','ymax','x0','u0','n','angle','v0','g','tangente','derivee'].forEach(function(k){ if(A[k]!=null&&A[k]!=='') a2[k]=(typeof A[k]==='number'||typeof A[k]==='boolean')?A[k]:String(A[k]).slice(0,160); });
       if(A.params&&typeof A.params==='object'){ a2.params={}; Object.keys(A.params).slice(0,4).forEach(function(k){ var v=A.params[k]; a2.params[k]=Array.isArray(v)?v.slice(0,4).map(Number):{min:+v.min,max:+v.max,val:+v.val,pas:v.pas!=null?+v.pas:undefined}; }); }
       o.args=a2; }
@@ -239,6 +242,7 @@
         +'<button type="button" data-s="Donne-moi une série d\'exercices bien choisis et progressifs (application, niveau moyen, puis 1-2 exercices « défi » qui demandent une vraie réflexion), chacun avec un indice puis la correction détaillée, sur : ">✍️ Exercices corrigés</button>'
         +'<button type="button" data-s="Fais-moi passer un QCM interactif de 6 questions (je clique mes réponses, tu corriges) sur : ">🧭 Me tester (QCM)</button>'
         +'<button type="button" data-photo="1" data-s="Corrige et note ma copie sur 20 (photos ci-dessus).">📸 Corriger ma copie /20</button>'
+        +'<button type="button" data-photo="1" data-s="Explique-moi la correction de cet exercice en vidéo, étape par étape.">🎬 Correction en vidéo</button>'
         +'</div>';
       box.appendChild(w);
       Array.prototype.forEach.call(w.querySelectorAll('.cf-sugg button'),function(bt){
@@ -340,6 +344,7 @@
       else if(pendingForceMedia==='video'){ var _vm=pendingMediaMin||0, _vsec=_vm?Math.min(22,Math.max(8,_vm*2)):12, _vwords=_vm?_vm*145:0, _vper=_vm?Math.round(_vwords/_vsec):0;
         var _vdur=_vm?(' DURÉE IMPÉRATIVE : l\'élève veut une vidéo d\'environ '+_vm+' minute(s). Comme la durée de la vidéo = durée de ta narration lue à voix haute (~145 mots/minute), tu DOIS écrire AU TOTAL environ '+_vwords+' mots de narration (champs VOIX), répartis sur '+_vsec+' sections, soit en moyenne ~'+_vper+' mots de VOIX par section. DÉVELOPPE vraiment : explique en profondeur, reformule, détaille chaque étape, ajoute plusieurs exemples et exercices corrigés — comme un vrai cours de '+_vm+' minutes. Ne sois pas bref.'):' Mets 8 à 14 sections (jusqu\'à ~20 si l\'élève veut « détaillé/complet/long »), et développe la narration VOIX (3 à 6 phrases par section).';
         if(pendingCourse&&pendingCourse.text){ base.push({role:'system',content:'COURS OFFICIEL DU SITE BRIO pour ce chapitre (« '+pendingCourse.title+' ») — la vidéo DOIT s\'appuyer fidèlement sur ce cours : mêmes définitions, mêmes propriétés, mêmes notations, et reprends ses exemples ou exercices quand c\'est possible (tu peux reformuler et expliquer davantage, mais ne contredis jamais le cours). Les « Relations à apprendre » doivent venir de ce cours.\n\n'+pendingCourse.text}); }
+        if(pendingExpress){ base.push({role:'system',content:'VIDÉO EXPRESS DE RÉVISION (≈ 60 secondes, format vertical type TikTok) : 5 à 6 sections TRÈS courtes, rythmées, chacune avec une VOIX de 1 à 2 phrases maximum : ## INTRO | une accroche (question choc ou situation réelle) ; 2 ou 3 ## COURS | un point clé chacun (avec Formule: ou Visuel: si utile) ; ## FORMULES | Relations à apprendre (2 relations max) ; ## CONCLUSION | Le piège à éviter + un mini-défi à résoudre dans sa tête. Pas d\'exercice long, pas de correction détaillée. Cette consigne EXPRESS REMPLACE la trame « vrai cours complet » décrite ci-dessous : n\'en garde que le FORMAT des sections (## TYPE | Titre, puces, VOIX:, Formule:, Visuel:).'}); }
         base.push({role:'system',content:'VIDÉO DE COURS (impératif) : l\'élève veut une vidéo. N\'écris NI JSON NI balise [[PB]]. Rédige un VRAI COURS COMPLET façon professeur, structuré en SECTIONS où CHAQUE section devient une diapo. Format EXACT, répété pour chaque section :\n## TYPE | Titre court de la diapo\n- point clé bref\n- autre point bref\nVOIX: les phrases que la voix doit dire pour cette diapo (claires, naturelles, SANS symboles, SANS $ ni LaTeX : dis « u indice n », « racine de 2 », « x au carré » ; écris aussi les calculs en toutes lettres, ex. « un demi fois deux fois trois au carré égale neuf joules »)\n\nTYPE ∈ INTRO, COURS, EXEMPLE, EXERCICE, CORRECTION, CONCLUSION. Dans les TITRES et les PUCES, écris les maths en notation SIMPLE et lisible (ex. u(n), u(n+1) = f(u(n)), racine de 2), SANS LaTeX ni $ ; tu peux ajouter une ligne « Formule: $…$ » pour UNE formule clé à afficher, écrite en LaTeX entre $ (elle sera rendue avec KaTeX). Avant la CONCLUSION, ajoute une section « ## FORMULES | Relations à apprendre » qui regroupe 2 à 4 relations essentielles du chapitre, chacune sur une ligne « Relation: $…$ — courte légende » (LaTeX entre $, légende en clair), avec une VOIX qui les présente une par une dans l\'ordre. EXPLICATION DYNAMIQUE : la vidéo révèle chaque point AU MOMENT où la voix en parle — écris donc la VOIX dans le MÊME ORDRE que les éléments affichés : une première phrase qui présente la diapo, puis une ou deux phrases par point (dans l\'ordre des puces), puis une phrase pour la formule. Pour les maths et la physique, ajoute quand c\'est utile une ligne « Graphe: f(x)=… ; [a;b] » (UNE fonction en notation simple : x^2, sqrt(x), exp(x), ln(x), sin(x), 1/x ; [a;b] = intervalle tracé) : la courbe sera tracée en direct pendant que la voix la commente — termine alors la VOIX par une phrase qui décrit la courbe. VISUELS DYNAMIQUES (essentiels pour COMPRENDRE) : dans les sections COURS et EXEMPLE, dès que le chapitre s\'y prête, ajoute une ligne « Visuel: type ; clé=valeur ; … » : une animation EXACTE (vraies lois, vrais calculs, valeurs affichées en direct) se déroule pendant que la voix l\'explique. Types disponibles — '
  +'MATHS : cercle (angle=2π/3 ; sym=pi-x | -x | pi+x | pi/2-x pour les angles associés) · tangente (f=x^3-3x ; x0=1 ; a=-3 ; b=3 : la tangente glisse et la courbe se colore selon le signe de f′) · suite (f=sqrt(2+x) ; u0=0 ; n=7 : toile d\'araignée) · vecteurs (u=(4;1) ; v=(1;3) ; op=somme | scalaire). '
  +'PHYSIQUE : chute (h=5 ; m=0.2 ; objet=pomme ; frottement=0) · projectile (v0=8 ; angle=50 ; h0=2 ; objet=basket) · plan incliné (angle=20 ; m=70 ; d=40 ; f=0 ; objet=skieur | caisse) · pendule (L=2 ; angle=35 ; m=20 ; objet=balançoire) · ressort (k=20 ; m=0.5 ; A=0.05) · rotation (R=0.35 ; N=300 ; objet=roue | manège) · circuit (E=12 ; r=1 ; R=5) · champ (U=200 ; d=2 ; particule=électron | proton) · laplace (I=5 ; B=0.1 ; L=0.1) · lentille (f=10 ; d=25 ; AB=3, en cm ; d < f donne une loupe). '
@@ -521,7 +526,7 @@
   }
   function activeInput(){ return (full&&!full.hidden)?cfInput:input; }
   async function ask(text, raw){ text=(text||'').trim(); var imgs=pendingImgs.slice(); var img=imgs[0]||null; if((!text&&!imgs.length)||busy) return;
-    pendingForceQuiz=false; pendingForceMedia=null;
+    pendingForceQuiz=false; pendingForceMedia=null; pendingExpress=false;
     if(!img && !raw){
       if(agWantsPromo(text)){ // vidéo de présentation du site : scènes fixes, vraies pages + musique + voix off
         if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); }
@@ -547,8 +552,11 @@
       pendingForceMedia=agWantsMedia(text);
       if(pendingForceMedia){ pendingForceQuiz=false; pendingForcePage=null; }
       pendingMediaMin=(pendingForceMedia==='video')?agWantsMinutes(text):0;
+      pendingExpress=(pendingForceMedia==='video') && /express|\b60\s*s(ec(ondes?)?)?\b|une\s+minute|\b1\s*min(ute)?\b|tiktok|\breels?\b|\bshorts?\b|r[ée]vision\s+(rapide|flash)|vid[ée]o\s+flash/i.test(text); if(pendingExpress) pendingMediaMin=1;
       pendingCourse=null; if(pendingForceMedia==='video'){ try{ pendingCourse=await brioCourseFor(text); }catch(_){ pendingCourse=null; } }
     }
+    /* photo d'exercice + « vidéo » : correction animée de l'exercice photographié */
+    if(img && !raw && /\bvid[ée]o|\bfilm\b|en\s+anim/i.test(text||'')){ pendingForceMedia='video'; pendingForceQuiz=false; pendingForcePage=null; pendingMediaMin=agWantsMinutes(text); }
     if(window.PB_isPremium && !window.PB_isPremium() && window.PB_quota){
       var _q=window.PB_quota.check();
       if(!_q.allowed){ try{ window.PB_showUpsell('limit'); }catch(_){} try{ toast('Limite gratuite atteinte aujourd\'hui. Passe Premium pour continuer 🚀'); }catch(_){} return; }
@@ -592,7 +600,7 @@
           if(!_vt0 && pendingCourse && pendingCourse.title) _vt0=pendingCourse.title;
           if(!_vt0){ for(var _si=0;_si<_vslides.length;_si++){ var _tt=_ct(_vslides[_si].t); if(_tt && !_gen.test(_tt)){ _vt0=_tt; break; } } }
           _vt0=_ct(_vt0||agGuessTitle(clean))||'Vidéo de cours'; if(_gen.test(_vt0)) _vt0='Vidéo de cours'; _vt0=_vt0.charAt(0).toUpperCase()+_vt0.slice(1);
-          agVideo({titre:_vt0,slides:_vslides,lang:_ar2?'ar':'fr'});
+          agVideo({titre:_vt0,slides:_vslides,lang:_ar2?'ar':'fr',fmt:pendingExpress?'v':undefined,express:pendingExpress});
           try{ agCaptureNote(clean,text); }catch(_){} try{ pbMaybeTitle(c,text); }catch(_){}
           pendingForcePage=null; pendingForceQuiz=false; pendingForceMedia=null; busy=false; var _aiv=activeInput(); if(_aiv) _aiv.focus(); return;
         }
@@ -794,9 +802,14 @@
     // améliore chaque photo (contraste) en parallèle
     try{ imgs=await Promise.all(imgs.map(function(u){ return agEnhanceImage(u).catch(function(){ return u; }); })); }catch(e){}
     var multi=imgs.length>1;
-    var grade=agWantsGrading(text);
+    var grade=agWantsGrading(text), vid=(pendingForceMedia==='video');
     var meth;
-    if(grade){
+    if(vid){ grade=false;
+      meth=' TU PRÉPARES UNE VIDÉO DE CORRECTION ANIMÉE de l\'exercice photographié (narration lue par une voix). N\'écris NI JSON NI balise. Format EXACT, une section par diapo :\n## TYPE | Titre court\n- point bref\nVOIX: phrases dites par la voix (claires, SANS $ ni LaTeX ni symbole : calculs en toutes lettres)\n'
+        +'Lignes optionnelles dans une section : « Formule: $…$ » (une formule clé en LaTeX), « Étape: $calcul en LaTeX$ — justification courte » (2 à 5 étapes), « Graphe: f(x)=… ; [a;b] », « Visuel: type ; clé=valeur » (cercle, tangente, suite, vecteurs, chute, projectile, plan incliné, pendule, ressort, rotation, circuit, champ, laplace, lentille, dosage — avec les VALEURS de l\'exercice). '
+        +'Trame : ## EXEMPLE | L\'énoncé (reformule fidèlement l\'exercice lu sur la photo : données et questions) ; ## MÉTHODE | La méthode (propriété ou loi à utiliser et pourquoi) ; puis pour CHAQUE question une section ## CORRECTION | Question n avec ses lignes Étape: et une VOIX qui explique chaque étape dans l\'ordre ; ajoute un Visuel quand une animation aide à comprendre (physique : toujours) ; ## CONCLUSION | À retenir (le résultat final et le piège à éviter). '
+        +'Si la photo contient la copie de l\'élève, signale gentiment ses erreurs dans la VOIX. N\'écris AUCUN texte avant la première section.'+(multi?(' Il y a '+imgs.length+' photos : traite-les toutes.'):'');
+    } else if(grade){
       meth=' TU CORRIGES ET NOTES UNE COPIE D\'ÉLÈVE.'
         +(multi?(' Les '+imgs.length+' photos forment UNE SEULE copie (pages/exercices dans l\'ordre) : lis-les toutes AVANT de noter, comme un professeur.'):'')
         +' Procède ainsi et présente ta réponse avec ces titres (en gras) : '
@@ -830,7 +843,7 @@
     // Pour une CORRECTION notée (ou plusieurs photos), on NE ré-écrit PAS le brouillon :
     // le raffinage texte-seul perdrait le barème/la note ou n'a pas vu les autres images.
     var refined=draft;
-    if(!grade && !multi){ try{ refined=await agRefineVision(draft); }catch(_){ refined=draft; } }
+    if(!grade && !multi && !vid){ try{ refined=await agRefineVision(draft); }catch(_){ refined=draft; } }
     try{ refined=agVerifyArithmetic(refined); }catch(_){} try{ refined=agMathNormalize(refined); }catch(_){}
     return refined; }
   async function genImage(prompt){ prompt=(prompt||'').trim(); if(!prompt||busy) return; busy=true;
@@ -1017,7 +1030,7 @@
     var el=document.createElement('div'); el.className='cp-msg ai bmedia'; try{ el.dataset.mkey=brioMediaKey(media); }catch(_){}
     try{
       if(media.kind==='promo'||media.kind==='video'){ (function tryV(n){
-          if(window.BrioVideo){ el.innerHTML=''; if(media.kind==='promo') window.BrioVideo.promoCard(el, media); else window.BrioVideo.lessonCard(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours'); return; }
+          if(window.BrioVideo){ el.innerHTML=''; if(media.kind==='promo') window.BrioVideo.promoCard(el, media); else window.BrioVideo.lessonCard(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours', {fmt:media.fmt}); return; }
           if(n===0) el.innerHTML='<div class="bm-head">🎬 '+esc(media.title||'Vidéo')+'</div><div class="bm-note"><span class="bm-spin"></span> Chargement du studio vidéo…</div>';
           if(n<60){ setTimeout(function(){ tryV(n+1); },120); return; }
           el.innerHTML=''; if(media.kind==='promo') brioPromoBuild(el, media); else brioVideoBuild(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours'); })(0); }
@@ -1263,7 +1276,7 @@
     if(_gen.test(titre)){ for(var _i=0;_i<slides.length;_i++){ var _t=String(slides[_i].t||'').replace(/^\s*[A-ZÀ-Ý][A-ZÀ-Ý0-9 ]{1,22}\s*[|:]\s*/,'').trim(); if(_t&&!_gen.test(_t)){ titre=_t.slice(0,80); break; } } if(_gen.test(titre)) titre='Vidéo de cours'; }
     var lang=brioLangOf((slides[0].say||slides[0].t||'')+' '+((slides[0].p||[]).join(' ')),args.lang);
     slides=brioVideoFrame(slides,titre,lang);
-    return brioMediaPush({kind:'video',title:titre,slides:slides,lang:lang}, '🎬 '+titre); }
+    return brioMediaPush({kind:'video',title:titre,slides:slides,lang:lang,fmt:args.fmt||undefined,express:args.express?1:undefined}, (args.express?'⚡ ':'🎬 ')+titre); }
   // ---------- VIDÉO DE PRÉSENTATION du site (vraies pages animées + musique douce + voix off) ----------
   // Scènes fixes : chaque scène montre une vraie capture d'une page, avec un panneau de texte animé.
   var BRIO_PROMO=[
@@ -1497,7 +1510,10 @@
     var titre=(args.titre||args.title||centre).toString().slice(0,80);
     return brioMediaPush({kind:'mindmap',title:titre,centre:centre,branches:branches,lang:lang}, '🧠 '+titre); }
   try{ window.agMp3=agMp3; window.agVideo=agVideo; window.agMindmap=agMindmap; }catch(_){}
-  try{ window.__brioV={ clean:voiceCleanTTS, dl:agDownload, toast:toast, math:brioInlineMath, fml:brioFormulaText, mp3:brioMp3Build, safe:brioSafeName, norm:brioNormSlides }; }catch(_){}
+  try{ window.__brioV={ clean:voiceCleanTTS, dl:agDownload, toast:toast, math:brioInlineMath, fml:brioFormulaText, mp3:brioMp3Build, safe:brioSafeName, norm:brioNormSlides,
+    /* accès aux médias enregistrés dans les conversations (quiz de la vidéo, versions dans le cloud…) */
+    media:function(k){ for(var i=0;i<convos.length;i++){ var ms=convos[i].msgs||[]; for(var j=0;j<ms.length;j++){ if(ms[j].media && brioMediaKey(ms[j].media)===k) return ms[j].media; } } return null; },
+    patch:function(k,p){ for(var i=0;i<convos.length;i++){ var ms=convos[i].msgs||[]; for(var j=0;j<ms.length;j++){ if(ms[j].media && brioMediaKey(ms[j].media)===k){ for(var x in p) ms[j].media[x]=p[x]; try{ save(); }catch(_){} return true; } } } return false; } }; }catch(_){}
   function voiceCss(){ if(document.getElementById('pbVoiceCss')) return; var s=document.createElement('style'); s.id='pbVoiceCss';
     s.textContent='#pbVoiceBar{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);z-index:100001;display:none;align-items:center;gap:12px;background:linear-gradient(135deg,#7c5cff,#4b3fa7);color:#fff;padding:12px 18px;border-radius:30px;box-shadow:0 12px 40px rgba(80,60,180,.45);font:600 14px system-ui,-apple-system,sans-serif}'
       +'#pbVoiceBar .pbv-dot{width:12px;height:12px;border-radius:50%;background:#fff;animation:pbvP 1s infinite}'
@@ -2248,7 +2264,7 @@ function agTextToVideo(clean){
     s.say=s.say.slice(0,1200); s.p=s.p.slice(0,4); return s; });
   if(slides.length<2) return null;
   return slides.slice(0,22); }
-try{ window.agTextToVideo=agTextToVideo; }catch(_){}
+try{ window.agTextToVideo=agTextToVideo; window.agQuizBuild=agQuizBuild; }catch(_){}
 
 /* -- Assistant planning : questionnaire natif -> crée l'onglet, sans dépendre de l'IA -- */
 var PLANNING_QS=[
