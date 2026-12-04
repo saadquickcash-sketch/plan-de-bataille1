@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v170 — « Lever la main » pendant la vidéo
+  - L'élève met la vidéo en pause : « ✋ Une question sur ce passage ? » apparaît sur l'image
+    (ou bouton « Lever la main » sous la vidéo). Brio connaît le moment exact, le chapitre,
+    les phrases qui viennent d'être dites, le plan de la vidéo et le cours officiel du site.
+  - Réponse de prof : reformule le blocage, réexplique pas à pas avec un exemple chiffré,
+    formules en KaTeX, mini-question de vérification (réponse cachée), lue à voix haute.
+  - Boutons rapides (pas compris / plus simplement / autre exemple / pourquoi ?), question
+    écrite ou dictée 🎤, questions de suivi, « Revoir ce passage », « Reprendre la vidéo ».
+  - Questions/réponses gardées avec la vidéo (repères cliquables « Tes questions »).
+
 v169 — Studio vidéo pro
   1. Rendu RAPIDE (WebCodecs + mp4-muxer.min.js) : la vidéo MP4 (H.264) se fabrique 3 à 5×
      plus vite que sa durée, sans garder l'onglet au premier plan. Repli automatique sur

@@ -1504,7 +1504,20 @@
   /* ===================================================================
      Cartes dans le chat (options, génération, résultat)
   =================================================================== */
-  var CSS = '.bv-extra{margin-top:8px;display:grid;gap:8px}.bv-chap{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;align-items:center}.bv-chap>span{font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}'
+  var CSS = '.bv-vwrap{position:relative}.bv-vwrap video{display:block}.bv-askchip{position:absolute;left:50%;top:12px;transform:translate(-50%,-8px);opacity:0;pointer-events:none;transition:.25s;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:800;font-size:.86rem;color:#141019;background:#ffd36b;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;z-index:2}'
+    + '.bv-askchip.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}.bv-hand{border-color:#e0a100!important;font-weight:800!important}'
+    + '.bv-ask{border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 10px 30px rgba(31,26,70,.12);padding:12px;display:grid;gap:10px;animation:bvIn .25s ease}@keyframes bvIn{from{opacity:0;transform:translateY(6px)}}'
+    + '.bv-ask-h{display:flex;align-items:center;gap:10px}.bv-ask-h b{display:block;font-size:.95rem}.bv-ask-h span{font-size:.78rem;color:var(--muted)}.bv-ask-av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#4b3fa7,#7c5cff);color:#ffd36b;font-weight:900}'
+    + '.bv-ask-x{margin-left:auto;border:0;background:none;font-size:1.4rem;line-height:1;color:var(--muted);cursor:pointer}.bv-ask-q{margin:0;padding:8px 12px;border-left:3px solid #ffd36b;background:var(--surface-2);border-radius:0 10px 10px 0;font-size:.85rem;color:var(--muted)}'
+    + '.bv-ask-chips{display:flex;flex-wrap:wrap;gap:6px}.bv-ask-chips button{font:inherit;font-size:.8rem;font-weight:700;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:999px;padding:7px 11px;cursor:pointer}.bv-ask-chips button:hover{border-color:var(--royal)}.bv-ask-chips button:disabled{opacity:.5}'
+    + '.bv-ask-in{display:flex;gap:6px}.bv-ask-in input{flex:1;min-width:0;font:inherit;font-size:.9rem;border:1px solid var(--border);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--text)}.bv-ask-in button{border:0;border-radius:12px;width:42px;font-size:1rem;cursor:pointer;background:var(--surface-2);color:var(--text)}.bv-ask-in .bv-send{background:var(--royal,#4b3fa7);color:#fff}.bv-mic.rec{background:#ff6b6b;color:#fff}'
+    + '.bv-ask-log{display:grid;gap:8px}.bv-ask-log:empty{display:none}.bv-ask-me{justify-self:end;max-width:85%;background:var(--royal,#4b3fa7);color:#fff;border-radius:14px 14px 4px 14px;padding:8px 12px;font-size:.88rem}'
+    + '.bv-ask-ans{background:var(--surface-2);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:.9rem;line-height:1.55}.bv-ask-ans.in{animation:bvIn .35s ease}.bv-ask-ans .bv-rich>*:first-child{margin-top:0}.bv-ask-ans .bv-rich>*:last-child{margin-bottom:0}.bv-ask-err{color:#c0392b}'
+    + '.bv-reveal{font:inherit;font-size:.8rem;font-weight:800;border:1px dashed var(--royal,#4b3fa7);background:none;color:var(--royal,#4b3fa7);border-radius:8px;padding:2px 8px;cursor:pointer}.bv-revealed{font-weight:700;color:var(--good,#1e8266)}'
+    + '.bv-dots{display:inline-flex;gap:3px;vertical-align:middle}.bv-dots i{width:6px;height:6px;border-radius:50%;background:var(--royal,#4b3fa7);animation:bvDot 1s infinite}.bv-dots i:nth-child(2){animation-delay:.15s}.bv-dots i:nth-child(3){animation-delay:.3s}@keyframes bvDot{50%{opacity:.25;transform:translateY(-3px)}}'
+    + '.bv-ask-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bv-ask-vo{margin-left:auto;font-size:.78rem;color:var(--muted);display:flex;gap:5px;align-items:center;cursor:pointer}'
+    + '.bv-asked{display:flex;gap:6px;overflow-x:auto;align-items:center}.bv-asked:empty{display:none}.bv-asked>span{font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}.bv-asked button{flex:0 0 auto;font:inherit;font-size:.78rem;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer}.bv-asked button b{color:#e0a100;margin-right:4px}'
+    + '.bv-extra{margin-top:8px;display:grid;gap:8px}.bv-chap{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;align-items:center}.bv-chap>span{font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}'
     + '.bv-chap button{flex:0 0 auto;font:inherit;font-size:.78rem;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bv-chap button b{color:var(--royal,#4b3fa7);margin-right:4px;font-variant-numeric:tabular-nums}'
     + '.bv-chap button.on{border-color:var(--royal,#4b3fa7);background:color-mix(in srgb,var(--royal,#4b3fa7) 10%,var(--surface))}.bv-row2{display:flex;flex-wrap:wrap;gap:6px}.bv-qz{border-color:var(--royal,#4b3fa7)!important;font-weight:800!important}.bv-quizw{margin:4px 0 0!important;max-width:100%!important}'
     + '.bv-vers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.8rem;font-weight:700;color:var(--muted)}.bv-saved{font-size:.78rem;margin-top:6px;color:var(--good,#1e8266)!important}.bv-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.bv-o{font:inherit;font-size:.8rem;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;cursor:pointer}'
@@ -1635,6 +1648,94 @@
     /* vidéo sans sous-titres incrustés : sous-titres activables dans le lecteur */
     if (vid && v.cues && v.cues.length && v.noBurn) { try { var tr = document.createElement('track'); tr.kind = 'subtitles'; tr.label = v.subLang === 'ar' ? 'العربية' : 'Français'; tr.srclang = v.subLang || 'fr'; tr.src = URL.createObjectURL(new Blob([vttOf(v.cues)], { type: 'text/vtt' })); vid.appendChild(tr); } catch (e) {} }
     var qz = box.querySelector('[data-qz]'); if (qz) qz.addEventListener('click', function () { ctx.quiz(box, qz); });
+    if (ctx && ctx.ask && vid) { try { askTeacher(el, v, vid, box, ctx.ask); } catch (e) {} }
+  }
+  /* ===================================================================
+     « LÈVE LA MAIN » : l'élève met la vidéo en pause et pose sa question.
+     Brio sait exactement où il en est (chapitre, phrases qui viennent d'être
+     dites, cours officiel du site) et répond comme un professeur : il
+     reformule, réexplique autrement, donne un exemple, vérifie par une
+     mini-question — à l'écrit et à voix haute — puis la vidéo reprend.
+  =================================================================== */
+  var ASKCHIPS = [['🤔 Je n’ai pas compris ce passage', 'Je n’ai pas compris ce passage. Peux-tu me le réexpliquer plus en détail, étape par étape ?'], ['🪜 Plus simplement', 'Explique-moi ce passage plus simplement, avec des mots de tous les jours.'],
+    ['🔢 Un autre exemple', 'Donne-moi un autre exemple chiffré pour bien comprendre ce passage.'], ['❓ Pourquoi ?', 'Pourquoi c’est comme ça ? Explique-moi l’idée qui se cache derrière.']];
+  var ASKCHIPS_AR = [['🤔 لم أفهم هذا الجزء', 'لم أفهم هذا الجزء، هل يمكنك شرحه بتفصيل خطوة بخطوة؟'], ['🪜 بشكل أبسط', 'اشرح لي هذا الجزء بطريقة أبسط.'], ['🔢 مثال آخر', 'أعطني مثالاً آخر بالأرقام.'], ['❓ لماذا؟', 'لماذا؟ اشرح لي الفكرة.']];
+  function askTeacher(el, v, vid, box, A) {
+    var ar = A.lang === 'ar', key = A.key, course = null, hist = [], speakOn = true;
+    try { speakOn = localStorage.getItem('brio_ask_voice') !== '0'; } catch (e) {}
+    var wrap = document.createElement('div'); wrap.className = 'bv-vwrap'; vid.parentNode.insertBefore(wrap, vid); wrap.appendChild(vid);
+    var chip = document.createElement('button'); chip.type = 'button'; chip.className = 'bv-askchip'; chip.innerHTML = ar ? '✋ سؤال عن هذا الجزء؟' : '✋ Une question sur ce passage ?'; wrap.appendChild(chip);
+    var hand = document.createElement('button'); hand.type = 'button'; hand.className = 'bv-ghost bv-hand'; hand.innerHTML = ar ? '✋ اطرح سؤالاً على Brio' : '✋ Lever la main — poser une question'; box.querySelector('.bv-row2').prepend(hand);
+    var panel = document.createElement('div'); panel.className = 'bv-ask'; panel.hidden = true; box.appendChild(panel);
+    vid.addEventListener('pause', function () { if (!vid.ended && vid.currentTime > .4 && panel.hidden) chip.classList.add('on'); });
+    vid.addEventListener('play', function () { chip.classList.remove('on'); try { HP().hush && HP().hush(); } catch (e) {} });
+    chip.addEventListener('click', function () { open(); }); hand.addEventListener('click', function () { open(); });
+    function where() {
+      var t = vid.currentTime || 0, ch = null; (v.chapters || []).forEach(function (c) { if (c.t <= t + .05) ch = c; });
+      var said = (v.cues || []).filter(function (c) { return c.s <= t + .3 && c.e >= t - 22; }).map(function (c) { return c.text; }), cur = (v.cues || []).filter(function (c) { return c.s <= t + .3; }).pop();
+      if (!said.length && ch) { var sl = A.slides.filter(function (s) { return mathShow(String(s.t || '')) === ch.title; })[0]; if (sl) said = [String(sl.say || '').slice(0, 400)]; }
+      return { t: t, chap: ch ? ch.title : '', said: said.slice(-4).join(' '), cur: cur ? cur.text : '', from: cur ? cur.s : (ch ? ch.t : Math.max(0, t - 8)) };
+    }
+    function open(preset) {
+      try { vid.pause(); } catch (e) {} chip.classList.remove('on'); var w = where(); panel.__w = w; panel.hidden = false;
+      panel.innerHTML = '<div class="bv-ask-h"><span class="bv-ask-av">✦</span><div><b>' + (ar ? 'Brio يستمع إليك' : 'Brio t’écoute') + '</b><span>' + (ar ? 'توقف عند ' : 'Pause à ') + fmtT(w.t) + (w.chap ? ' · ' + esc(w.chap) : '') + '</span></div>'
+        + '<button type="button" class="bv-ask-x" title="Fermer">×</button></div>'
+        + (w.cur ? '<blockquote class="bv-ask-q">« ' + esc(w.cur) + ' »</blockquote>' : '')
+        + '<div class="bv-ask-log"></div>'
+        + '<div class="bv-ask-chips">' + (ar ? ASKCHIPS_AR : ASKCHIPS).map(function (c, i) { return '<button type="button" data-c="' + i + '">' + c[0] + '</button>'; }).join('') + '</div>'
+        + '<form class="bv-ask-in"><input type="text" placeholder="' + (ar ? 'اكتب سؤالك…' : 'Écris ta question sur ce passage…') + '" maxlength="400"' + (ar ? ' dir="rtl"' : '') + '>' + ((window.SpeechRecognition || window.webkitSpeechRecognition) ? '<button type="button" class="bv-mic" title="Dicter">🎤</button>' : '') + '<button type="submit" class="bv-send" title="Envoyer">➤</button></form>'
+        + '<div class="bv-ask-foot"><button type="button" class="bv-ghost" data-back>↺ ' + (ar ? 'أعد هذا الجزء' : 'Revoir ce passage') + '</button><button type="button" class="bv-ghost" data-resume>▶ ' + (ar ? 'تابع الفيديو' : 'Reprendre la vidéo') + '</button><label class="bv-ask-vo"><input type="checkbox"' + (speakOn ? ' checked' : '') + '> 🔊 ' + (ar ? 'الإجابة بالصوت' : 'Réponse à voix haute') + '</label></div>';
+      var log = panel.querySelector('.bv-ask-log'), inp = panel.querySelector('input[type=text]');
+      hist.forEach(function (h) { if (Math.abs(h.t - w.t) < 40) addQA(log, h.q, h.a); });
+      panel.querySelector('.bv-ask-x').addEventListener('click', close);
+      panel.querySelector('[data-resume]').addEventListener('click', function () { close(); try { vid.play(); } catch (e) {} });
+      panel.querySelector('[data-back]').addEventListener('click', function () { try { HP().hush && HP().hush(); vid.currentTime = Math.max(0, w.from - .2); vid.play(); } catch (e) {} close(); });
+      panel.querySelector('.bv-ask-vo input').addEventListener('change', function (e) { speakOn = e.target.checked; try { localStorage.setItem('brio_ask_voice', speakOn ? '1' : '0'); } catch (x) {} if (!speakOn && HP().hush) HP().hush(); });
+      panel.querySelectorAll('[data-c]').forEach(function (b) { b.addEventListener('click', function () { send((ar ? ASKCHIPS_AR : ASKCHIPS)[+b.getAttribute('data-c')][1]); }); });
+      panel.querySelector('form').addEventListener('submit', function (e) { e.preventDefault(); var q = inp.value.trim(); if (q) { inp.value = ''; send(q); } });
+      var mic = panel.querySelector('.bv-mic'); if (mic) mic.addEventListener('click', function () { var SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = new SR(); r.lang = ar ? 'ar-SA' : 'fr-FR'; r.interimResults = true; mic.classList.add('rec');
+        r.onresult = function (e) { var t = ''; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; inp.value = t; }; r.onend = function () { mic.classList.remove('rec'); if (inp.value.trim()) { var q = inp.value.trim(); inp.value = ''; send(q); } }; try { r.start(); } catch (x) { mic.classList.remove('rec'); } });
+      try { panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      if (preset) send(preset); else try { inp.focus({ preventScroll: true }); } catch (e) {}
+    }
+    function close() { panel.hidden = true; try { HP().hush && HP().hush(); } catch (e) {} }
+    function addQA(log, q, a) { var u = document.createElement('div'); u.className = 'bv-ask-me'; u.textContent = q; log.appendChild(u);
+      var r = document.createElement('div'); r.className = 'bv-ask-ans'; if (a) r.appendChild(HP().rich ? HP().rich(a) : document.createTextNode(a)); log.appendChild(r); return r; }
+    async function send(q) {
+      var w = panel.__w || where(), log = panel.querySelector('.bv-ask-log'), r = addQA(log, q, ''); r.innerHTML = '<span class="bv-dots"><i></i><i></i><i></i></span> ' + (ar ? 'Brio يفكر…' : 'Brio réfléchit à la meilleure explication…');
+      panel.querySelectorAll('[data-c],.bv-send').forEach(function (b) { b.disabled = true; });
+      if (course === null) { course = ''; try { var cf = window.__brioCourseFor && await window.__brioCourseFor(A.title + ' ' + (w.chap || '')); if (cf && cf.text) course = cf.text.slice(0, 3000); } catch (e) {} }
+      var script = A.slides.map(function (s) { return '• ' + mathShow(String(s.t || '')) + ' : ' + mathShow(String(s.say || '')).slice(0, 320); }).join('\n').slice(0, 3500);
+      var sys = 'Tu es Brio, un professeur de lycée (1ère Bac Sciences Maths, Maroc) exceptionnel, chaleureux et précis. Un élève regarde TA vidéo de cours « ' + A.title + ' ». Il vient de la mettre en PAUSE et lève la main pour te poser une question. '
+        + 'Réponds comme un vrai professeur en classe : 1) montre que tu as compris ce qui le bloque (une phrase) ; 2) réexplique CE PASSAGE autrement et plus en détail : étapes numérotées, une image ou analogie concrète, un exemple chiffré ; 3) relie au passage de la vidéo ; 4) termine par UNE mini-question de vérification (avec la réponse cachée entre parenthèses à la fin : « (Réponse : …) »). '
+        + 'Ton bref et élégant : 120 à 220 mots, Markdown léger (gras, listes), formules en LaTeX entre $…$. Ne répète pas toute la leçon, concentre-toi sur le passage. ' + (ar ? 'Réponds entièrement en arabe standard clair. ' : 'Réponds en français. ')
+        + '\n\nPLAN DE LA VIDÉO :\n' + script + (course ? '\n\nCOURS OFFICIEL DU SITE (référence, reste fidèle) :\n' + course : '');
+      var msgs = [{ role: 'system', content: sys }];
+      hist.slice(-3).forEach(function (h) { msgs.push({ role: 'user', content: h.q }); msgs.push({ role: 'assistant', content: h.a }); });
+      msgs.push({ role: 'user', content: 'Moment de la vidéo : ' + fmtT(w.t) + (w.chap ? ' — partie « ' + w.chap + ' »' : '') + '.\nCe que tu venais de dire : « ' + (w.said || w.cur || '…') + ' »\n\nMa question : ' + q });
+      var ans = ''; try { ans = typeof window.PB_rawAI === 'function' ? await window.PB_rawAI(msgs) : ''; } catch (e) { ans = ''; }
+      panel.querySelectorAll('[data-c],.bv-send').forEach(function (b) { b.disabled = false; });
+      if (!ans) { r.innerHTML = '<span class="bv-ask-err">' + (ar ? 'تعذر الاتصال بـ Brio. حاول مرة أخرى.' : 'Brio n’a pas pu répondre (connexion ?). Réessaie dans un instant.') + '</span>'; return; }
+      ans = String(ans).trim(); r.innerHTML = '';
+      /* la mini-question finale : réponse masquée, révélée au clic */
+      var hid = null, show2 = ans.replace(/\s*\(\s*(?:Réponse|réponse|الجواب|الإجابة)\s*:\s*([^)]+)\)\s*\.?\s*$/, function (m, x) { hid = x.trim(); return ''; });
+      var rich = HP().rich ? HP().rich(show2) : document.createTextNode(show2); r.appendChild(rich); r.classList.add('in');
+      if (hid) { var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'bv-reveal'; rb.textContent = ar ? 'إظهار الجواب' : 'Voir la réponse'; var tgt = rich.lastElementChild || rich; tgt.appendChild(document.createTextNode(' ')); tgt.appendChild(rb);
+        rb.addEventListener('click', function () { var sp = document.createElement('span'); sp.className = 'bv-revealed'; sp.textContent = '✓ ' + hid; rb.replaceWith(sp); }); }
+      try { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      if (speakOn && HP().speak) HP().speak(show2, ar ? 'ar' : 'fr');
+      var item = { t: +w.t.toFixed(1), q: q, a: ans, ctx: w.chap }; hist.push(item);
+      if (key && HP().patch) { var md = HP().media ? HP().media(key) : null; HP().patch(key, { qa: ((md && md.qa) || []).concat([item]).slice(-12) }); }
+      try { if (window.PB_award) window.PB_award(3, 'question posée pendant la vidéo'); } catch (e) {}
+      paintHist();
+    }
+    /* questions déjà posées sur cette vidéo : repères cliquables */
+    var hl = document.createElement('div'); hl.className = 'bv-asked'; box.appendChild(hl);
+    function paintHist() { if (!hist.length) { hl.innerHTML = ''; return; }
+      hl.innerHTML = '<span>💬 ' + (ar ? 'أسئلتك' : 'Tes questions') + '</span>' + hist.map(function (h, i) { return '<button type="button" data-h="' + i + '"><b>' + fmtT(h.t) + '</b> ' + esc(String(h.q).slice(0, 42)) + (h.q.length > 42 ? '…' : '') + '</button>'; }).join('');
+      hl.querySelectorAll('[data-h]').forEach(function (b) { b.addEventListener('click', function () { var h = hist[+b.getAttribute('data-h')]; try { vid.currentTime = h.t; } catch (e) {} open(); var log = panel.querySelector('.bv-ask-log'); log.innerHTML = ''; addQA(log, h.q, h.a); }); }); }
+    try { var md0 = key && HP().media ? HP().media(key) : null; if (md0 && md0.qa) hist = md0.qa.slice(); } catch (e) {}
+    paintHist();
   }
   function lessonCard(el, slides, lang, title, opts) {
     css(); slides = HP().norm ? HP().norm(slides) : slides; title = title || 'Vidéo de cours'; opts = opts || {};
@@ -1673,7 +1774,7 @@
         .then(function (qs) { if (key && HP().patch) HP().patch(key, { quiz: qs }); run(qs); })
         .catch(function () { btn.disabled = false; btn.textContent = '🧠 Réessayer le quiz'; });
     };
-    function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); extras(el, v, { quiz: quiz }); }
+    function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); extras(el, v, { quiz: quiz, ask: { slides: slides, title: title, lang: lang, key: key } }); }
     async function go() {
       savePref();
       var vert = state.fmt === 'v', prog = progressUI(el, head), scenes = lessonScenes(slides, lang, title), sl = state.sl; if (P) prog = P.start(prog);
@@ -1686,7 +1787,7 @@
           draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none' }); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
         var nm = fname + (vert ? '-vertical' : ''), lab = (vert ? '📱 9:16' : '🖥️ 16:9') + (sl === 'none' ? ' · sans sous-titres' : sl !== (lang === 'ar' ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (state.voice === 'm' ? ' · voix ♂' : '');
         out.noBurn = sl === 'none'; out.subLang = sl === 'none' ? (lang === 'ar' ? 'ar' : 'fr') : sl;
-        if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else { resultUI(el, head, out, nm, vert, idle); extras(el, out, { quiz: quiz }); }
+        if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else { resultUI(el, head, out, nm, vert, idle); extras(el, out, { quiz: quiz, ask: { slides: slides, title: title, lang: lang, key: key } }); }
       } catch (e) { if (P) P.fail(); unsupported(el, head, say, lang, title); var nt = el.querySelector('.bm-note'); if (nt) nt.innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; }
     }
     P = persist(el, head, idle, show);
