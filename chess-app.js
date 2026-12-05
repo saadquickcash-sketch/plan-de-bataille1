@@ -459,11 +459,12 @@
   var synth=window.speechSynthesis, ttsAudio=null;
   function browserSpeak(text){ try{ if(!synth) return; synth.cancel(); var u=new SpeechSynthesisUtterance(text); u.lang='fr-FR'; u.rate=1.0; var vs=synth.getVoices()||[]; var v=vs.filter(function(x){return /^fr/i.test(x.lang);}); var gg=v.filter(function(x){return /google/i.test(x.name);})[0]; if(gg)u.voice=gg; else if(v[0])u.voice=v[0]; synth.speak(u); }catch(e){} }
   function speak(text){ if(!API.voiceOn) return; text=String(text==null?'':text).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(); if(!text) return; stopVoice();
-    try{ ttsAudio=new Audio('/api/tts?lang=fr&text='+encodeURIComponent(text.slice(0,650)));
+    if(window.BrioVoice&&window.BrioVoice.speak){ try{ if(window.BrioVoice.speak(text.slice(0,650),'fr','chat',{onFail:function(){ browserSpeak(text); }})) return; }catch(e){} }
+    try{ ttsAudio=new Audio(window.brioTtsUrl?window.brioTtsUrl(text.slice(0,650),'fr','chat'):'/api/tts?lang=fr&text='+encodeURIComponent(text.slice(0,650)));
       ttsAudio.onerror=function(){ browserSpeak(text); };
       var pr=ttsAudio.play(); if(pr&&pr.catch) pr.catch(function(){ browserSpeak(text); });
     }catch(e){ browserSpeak(text); } }
-  function stopVoice(){ try{ if(ttsAudio){ ttsAudio.pause(); ttsAudio=null; } }catch(e){} try{ if(synth) synth.cancel(); }catch(e){} }
+  function stopVoice(){ try{ if(window.BrioVoice) window.BrioVoice.stop(); }catch(e){} try{ if(ttsAudio){ ttsAudio.pause(); ttsAudio=null; } }catch(e){} try{ if(synth) synth.cancel(); }catch(e){} }
 
   /* ---- état bilan ---- */
   var rows=[], evalsW=[], wpW=[], curIdx=0, autoTimer=null, realPGN=null;

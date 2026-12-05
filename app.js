@@ -122,7 +122,7 @@
       var a=clone.querySelector('.lz-actions'); if(a)a.remove();
       var fs=clone.querySelector('.fiche-src'); if(fs)fs.remove();
       clone.querySelectorAll('details').forEach(function(d){ d.remove(); }); // ne lit pas les corrigés repliés
-      brioRead(clone.textContent||'', lang, btn);
+      brioRead(clone.textContent||'', lang, btn, {ctx:'lesson'});
     });
   });
   // ===== Tuteur IA — chat intégré (compact + plein écran, multi-conversations) =====
@@ -878,6 +878,21 @@
   function getVoiceLang(){ try{ var v=localStorage.getItem('pb_voice_lang'); if(v==='ar-MA') v='ar-SA'; return (v&&/^(fr-FR|ar-SA)$/.test(v))?v:'fr-FR'; }catch(e){ return 'fr-FR'; } }
   function setVoiceLang(l){ try{ localStorage.setItem('pb_voice_lang',l); }catch(e){} }
   function voiceLangName(){ var c=getVoiceLang(); for(var i=0;i<VLANGS.length;i++){ if(VLANGS[i].c===c) return VLANGS[i].n; } return 'FR'; }
+  /* URL de la VOIX DE BRIO : contexte (cours / chat / motivation…) + préférences de voix (brio-voice.js) */
+  function brioTtsUrl(text,lang,ctx){ lang=(lang&&/^ar/i.test(lang))?'ar':'fr';
+    try{ if(window.BrioVoice&&window.BrioVoice.url) return window.BrioVoice.url(text,lang,ctx); }catch(_){}
+    return '/api/tts?lang='+lang+(ctx?'&ctx='+ctx:'')+'&text='+encodeURIComponent(text); }
+  try{ window.brioTtsUrl=brioTtsUrl; }catch(_){}
+  /* plusieurs morceaux audio -> un seul fichier (MP3 concaténés, ou WAV fusionnés proprement) */
+  function brioJoinAudio(parts){ if(!parts.length) return null; var p0=parts[0];
+    var isWav=p0.length>44&&p0[0]===82&&p0[1]===73&&p0[2]===70&&p0[3]===70;
+    if(!isWav) return new Blob(parts,{type:'audio/mpeg'});
+    function dataOf(u){ var dv=new DataView(u.buffer,u.byteOffset,u.byteLength), o=12;
+      while(o+8<=u.length){ var id=String.fromCharCode(u[o],u[o+1],u[o+2],u[o+3]), sz=dv.getUint32(o+4,true); if(id==='data') return u.subarray(o+8,Math.min(u.length,o+8+sz)); o+=8+sz+(sz&1); }
+      return u.subarray(44); }
+    var hdr=p0.slice(0,44), datas=parts.map(dataOf), n=0; datas.forEach(function(d){ n+=d.length; });
+    var dv=new DataView(hdr.buffer); dv.setUint32(4,36+n,true); dv.setUint32(40,n,true);
+    return new Blob([hdr].concat(datas),{type:'audio/wav'}); }
   function cycleVoiceLang(){ var c=getVoiceLang(), i=0; for(var k=0;k<VLANGS.length;k++){ if(VLANGS[k].c===c){ i=k; break; } } var nx=VLANGS[(i+1)%VLANGS.length]; setVoiceLang(nx.c); return nx; }
   /* ================= MOTEUR VOCAL BRIO (voix MP3 serveur + repli, FR/AR) =================
      Lit un texte en le nettoyant, le découpant en phrases et en jouant chaque morceau en
@@ -912,10 +927,22 @@
     if(cur)out.push(cur); return out; }
   // UNE seule balise Audio persistante (déverrouillée au 1er geste) => lecture séquentielle fiable sur mobile
   var _brioEl=null; function brioAudio(){ if(!_brioEl){ try{ _brioEl=new Audio(); _brioEl.preload='auto'; }catch(_){ _brioEl=null; } } return _brioEl; }
-  var _seq={chunks:[],i:0,on:false,paused:false,lang:'fr',gen:0,onChunk:null,onDone:null};
-  function brioSeqStop(){ _seq.on=false; _seq.paused=false; _seq.gen++; try{ var a=brioAudio(); if(a){ a.pause(); } }catch(_){} try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(_){} }
-  function brioSeqStart(text,lang,onChunk,onDone){ brioSeqStop();
-    _seq.chunks=brioSplit(voiceCleanTTS(text),200); _seq.i=0; _seq.on=true; _seq.paused=false;
+  var _seq={chunks:[],i:0,on:false,paused:false,lang:'fr',ctx:'chat',gen:0,onChunk:null,onDone:null};
+  function brioSeqStop(){ if(_seq.ext){ _seq.ext=false; try{ window.BrioVoice.stop(); }catch(_){} } _seq.on=false; _seq.paused=false; _seq.gen++; try{ var a=brioAudio(); if(a){ a.pause(); } }catch(_){} try{ window.speechSynthesis && window.speechSynthesis.cancel(); }catch(_){} }
+  function brioSeqStart(text,lang,onChunk,onDone,ctx){ brioSeqStop();
+    /* 1er morceau court (démarrage rapide), puis des phrases plus longues : intonation plus naturelle, moins de requêtes */
+    var ck=brioSplit(voiceCleanTTS(text),320); if(ck.length&&ck[0].length>170){ var f=brioSplit(ck[0],170); ck=f.concat(ck.slice(1)); }
+    /* LA VOIX DE BRIO : mise en scène + voix neuronale locale (brio-voice.js) ; l'ancien lecteur reste en repli */
+    if(window.BrioVoice && window.BrioVoice.speak && ck.length){ var g0=++_seq.gen, lg=(lang&&/^ar/i.test(lang))?'ar':'fr';
+      _seq.on=true; _seq.paused=false; _seq.ext=true; _seq.lang=lg; _seq.chunks=[]; _seq.onChunk=onChunk||null; _seq.onDone=onDone||null;
+      var started=window.BrioVoice.speak(voiceCleanTTS(text), lg, ctx||'chat', {
+        onChunk:function(t,i){ if(g0!==_seq.gen) return; if(onChunk) try{ onChunk(t,i); }catch(_){} },
+        onDone:function(){ if(g0!==_seq.gen) return; _seq.ext=false; _seq.on=false; if(onDone) try{ onDone(); }catch(_){} },
+        onFail:function(){ if(g0!==_seq.gen) return; _seq.ext=false; _seq.on=false; brioSeqLegacy(ck,lg,ctx,onChunk,onDone); } });
+      if(started) return true; _seq.ext=false; }
+    return brioSeqLegacy(ck,lang,ctx,onChunk,onDone); }
+  function brioSeqLegacy(ck,lang,ctx,onChunk,onDone){
+    _seq.chunks=ck; _seq.ctx=ctx||'chat'; _seq.i=0; _seq.on=true; _seq.paused=false;
     _seq.lang=(lang&&/^ar/i.test(lang))?'ar':'fr'; _seq.onChunk=onChunk||null; _seq.onDone=onDone||null; _seq.gen++;
     if(!_seq.chunks.length){ _seq.on=false; if(onDone)try{onDone();}catch(_){} return false; }
     brioSeqNext(); return true; }
@@ -928,10 +955,10 @@
     function fb(){ if(adv||myGen!==_seq.gen)return; adv=true; brioSeqBrowser(text,function(){ if(myGen!==_seq.gen)return; _seq.i++; brioSeqNext(); }); }
     var a=brioAudio(); if(!a){ fb(); return; }
     try{ a.onended=go; a.onerror=fb;
-      a.src='/api/tts?lang='+encodeURIComponent(_seq.lang)+'&text='+encodeURIComponent(text);
+      a.src=brioTtsUrl(text,_seq.lang,_seq.ctx);
       var p=a.play(); if(p&&p.catch)p.catch(fb);
       // préchargement du morceau suivant (réchauffe le cache -> lecture quasi sans coupure)
-      try{ if(_seq.i+1<_seq.chunks.length){ var nx=_seq.chunks[_seq.i+1]; fetch('/api/tts?lang='+encodeURIComponent(_seq.lang)+'&text='+encodeURIComponent(nx)).catch(function(){}); } }catch(_){}
+      try{ if(_seq.i+1<_seq.chunks.length){ var nx=_seq.chunks[_seq.i+1]; fetch(brioTtsUrl(nx,_seq.lang,_seq.ctx)).catch(function(){}); } }catch(_){}
     }catch(e){ fb(); } }
   function brioSeqBrowser(text,done){ var fin=false; function f(){ if(fin)return; fin=true; try{done();}catch(_){} }
     try{ var syn=window.speechSynthesis; if(!syn){ f(); return; }
@@ -941,6 +968,7 @@
       setTimeout(function(){ if(!fin && !syn.speaking && !syn.pending) f(); },1600);
     }catch(e){ f(); } }
   function brioSeqToggle(){ if(!_seq.on)return false; var a=brioAudio();
+    if(_seq.ext){ _seq.paused=!_seq.paused; try{ if(_seq.paused) window.BrioVoice.pause(); else window.BrioVoice.resume(); }catch(_){} return _seq.paused; }
     if(_seq.paused){ _seq.paused=false; try{a&&a.play();}catch(_){} try{window.speechSynthesis.resume();}catch(_){} }
     else { _seq.paused=true; try{a&&a.pause();}catch(_){} try{window.speechSynthesis.pause();}catch(_){} }
     return _seq.paused; }
@@ -978,7 +1006,7 @@
     var cap=el.querySelector('.br-cap'); var ar=(lang&&/^ar/i.test(lang));
     if(cap && !opts.hideBar){ cap.dir=ar?'rtl':'ltr'; cap.textContent=ar?'…جارٍ التحضير':'…préparation'; }
     _brBtn=btn||null; if(!opts.hideBar) brioSetBtn(_brBtn,true);
-    brioSeqStart(c,lang,function(chunk){ if(chunk===null)return; if(cap && !opts.hideBar){ cap.textContent=chunk; cap.dir=(_seq.lang==='ar')?'rtl':'ltr'; } }, function(){ brioReadEnd(); });
+    brioSeqStart(c,lang,function(chunk){ if(chunk===null)return; if(cap && !opts.hideBar){ cap.textContent=chunk; cap.dir=(_seq.lang==='ar')?'rtl':'ltr'; } }, function(){ brioReadEnd(); }, opts.ctx||'chat');
   }
   try{ window.brioRead=brioRead; }catch(_){}
   try{ window.brioStop=brioReadEnd; }catch(_){}
@@ -1015,9 +1043,10 @@
   function brioSafeName(s){ return (String(s||'brio').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w؀-ۿ -]/g,'').trim().replace(/\s+/g,'-').slice(0,48))||'brio'; }
   function brioLangOf(txt,hint){ hint=(hint||'').toString().toLowerCase(); if(/ar/.test(hint)) return 'ar'; if(/fr/.test(hint)) return 'fr'; return /[؀-ۿ]/.test(txt||'')?'ar':'fr'; }
   async function brioFetchMp3(text,lang){ var c=voiceCleanTTS(text); if(!c) return null;
+    if(window.BrioVoice && window.BrioVoice.render){ try{ var rr=await window.BrioVoice.render(c,lang,'lesson'); if(rr&&rr.pcm.length) return window.BrioVoice.wav(rr.pcm,rr.sr); }catch(_){} }
     var chunks=brioSplit(c,500), parts=[];
-    for(var i=0;i<chunks.length;i++){ var r=await fetch('/api/tts?lang='+encodeURIComponent(lang)+'&text='+encodeURIComponent(chunks[i])); if(!r||!r.ok) throw new Error('tts_'+(r?r.status:'net')); parts.push(new Uint8Array(await r.arrayBuffer())); }
-    if(!parts.length) return null; return new Blob(parts,{type:'audio/mpeg'}); }
+    for(var i=0;i<chunks.length;i++){ var r=await fetch(brioTtsUrl(chunks[i],lang,'lesson')); if(!r||!r.ok) throw new Error('tts_'+(r?r.status:'net')); parts.push(new Uint8Array(await r.arrayBuffer())); }
+    return brioJoinAudio(parts); }
   function brioMediaCss(){ if(document.getElementById('brioMediaCss'))return; var s=document.createElement('style'); s.id='brioMediaCss';
     s.textContent='.bmedia{background:var(--surface,#fff);border:1px solid var(--border,rgba(140,130,210,.3));border-radius:16px;padding:13px 14px;box-shadow:0 6px 22px rgba(31,58,95,.07)}'
      +'.bmedia .bm-head{font-weight:800;margin-bottom:9px;display:flex;align-items:center;gap:7px}'
@@ -1062,12 +1091,12 @@
     var head='<div class="bm-head">🎧 '+esc(titre)+'</div>';
     if(!clean){ el.innerHTML=head+'<div class="bm-note">Aucun texte à lire.</div>'; return; }
     function dlHandler(blobPromise){ return function(){ var b=this; if(b._busy) return; b._busy=true; var old=b.textContent; b.textContent='…';
-      Promise.resolve(blobPromise()).then(function(blob){ b._busy=false; b.textContent=old; if(blob&&blob.size){ try{ agDownload(blob,fn); toast('MP3 enregistré.'); }catch(_){} } else toast('Échec du MP3.'); })
+      Promise.resolve(blobPromise()).then(function(blob){ b._busy=false; b.textContent=old; if(blob&&blob.size){ try{ var f2=/wav/.test(blob.type)?fn.replace(/\.mp3$/,'.wav'):fn; agDownload(blob,f2); toast('Audio enregistré.'); }catch(_){} } else toast('Échec du MP3.'); })
         .catch(function(){ b._busy=false; b.textContent=old; toast('Échec du MP3.'); }); }; }
-    if(clean.length<=1400){
+    if(clean.length<=1400 && !window.BrioVoice){
       // Texte court : lecture en streaming direct depuis /api/tts (instantané, mis en cache, multi-appareils).
-      var sUrl='/api/tts?lang='+encodeURIComponent(lang)+'&text='+encodeURIComponent(clean);
-      el.innerHTML=head+'<audio class="bm-audio" controls preload="none" src="'+esc(sUrl)+'"></audio><button class="bm-dl" type="button">⬇ Télécharger le MP3</button>';
+      var sUrl=brioTtsUrl(clean,lang,'lesson');
+      el.innerHTML=head+'<audio class="bm-audio" controls preload="none" src="'+esc(sUrl)+'"></audio><button class="bm-dl" type="button">⬇ Télécharger l\'audio</button>';
       el.querySelector('.bm-dl').addEventListener('click', dlHandler(function(){ return brioFetchMp3(text,lang); }));
     } else {
       // Texte long : synthèse à la demande (une seule touche), puis lecture + téléchargement.
@@ -1078,8 +1107,8 @@
         el.innerHTML=head+'<div class="bm-stat"><span class="bm-spin"></span> Création de l\'audio…</div>';
         brioFetchMp3(text,lang).then(function(blob){ if(!blob||!blob.size) throw new Error('empty');
           var url=URL.createObjectURL(blob);
-          el.innerHTML=head+'<audio class="bm-audio" controls autoplay preload="metadata" src="'+url+'"></audio><button class="bm-dl" type="button">⬇ Télécharger le MP3</button>';
-          el.querySelector('.bm-dl').addEventListener('click',function(){ try{ agDownload(blob,fn); toast('MP3 enregistré.'); }catch(_){} });
+          el.innerHTML=head+'<audio class="bm-audio" controls autoplay preload="metadata" src="'+url+'"></audio><button class="bm-dl" type="button">⬇ Télécharger l\'audio</button>';
+          el.querySelector('.bm-dl').addEventListener('click',function(){ try{ agDownload(blob,/wav/.test(blob.type)?fn.replace(/\.mp3$/,'.wav'):fn); toast('Audio enregistré.'); }catch(_){} });
           try{ var a=el.querySelector('audio'); if(a) a.play().catch(function(){}); }catch(_){}
         }).catch(function(){ el.innerHTML=head+'<div class="bm-note">La création de l\'audio n\'a pas abouti.</div><button class="bm-btn" type="button">▶ Réessayer</button>'; var b2=el.querySelector('.bm-btn'); if(b2) b2.addEventListener('click',function(){ brioMp3Build(el,titre,text,lang); }); }); });
     }
@@ -1209,9 +1238,10 @@
       var say=(slides[i].say||slides[i].narration||((slides[i].t||'')+'. '+((slides[i].p||[]).join('. ')))).toString();
       var csay=voiceCleanTTS(say)||(slides[i].t||'diapositive'); slides[i]._cap=titre;
       var buf=null;
-      try{ var r=await fetch('/api/tts?lang='+encodeURIComponent(lang)+'&text='+encodeURIComponent(csay.slice(0,1500)));
+      try{ if(window.BrioVoice&&window.BrioVoice.render){ var rv=await window.BrioVoice.render(csay.slice(0,1500),lang,'lesson',{sampleRate:ac.sampleRate}); buf=ac.createBuffer(1,Math.max(1,rv.pcm.length),rv.sr); buf.getChannelData(0).set(rv.pcm); }
+        else { var r=await fetch(brioTtsUrl(csay.slice(0,1500),lang,'lesson'));
         if(!r||!r.ok) throw new Error('tts_'+(r?r.status:'net'));
-        var ab=await r.arrayBuffer(); buf=await brioDecode(ac,ab); }
+        var ab=await r.arrayBuffer(); buf=await brioDecode(ac,ab); } }
       catch(e){ if(!opts.silentOnFail) throw e;
         // pas de voix pour cette scène : on garde un silence calibré sur le temps de lecture, la vidéo continue
         var secs=Math.max(3,Math.min(8, Math.round(csay.split(/\s+/).filter(Boolean).length/2.5)+1));
@@ -1524,7 +1554,7 @@
     /* accès aux médias enregistrés dans les conversations (quiz de la vidéo, versions dans le cloud…) */
     media:function(k){ for(var i=0;i<convos.length;i++){ var ms=convos[i].msgs||[]; for(var j=0;j<ms.length;j++){ if(ms[j].media && brioMediaKey(ms[j].media)===k) return ms[j].media; } } return null; },
     rich:function(text){ var d=document.createElement('div'); d.className='bv-rich'; d.innerHTML=fmtChat(String(text||'')); try{ renderMath(d); }catch(_){} return d; },
-    speak:function(text,lang,onDone){ try{ brioSeqStart(text,lang||'fr',null,onDone||null); }catch(_){ if(onDone) onDone(); } },
+    speak:function(text,lang,onDone,ctx){ try{ brioSeqStart(text,lang||'fr',null,onDone||null,ctx); }catch(_){ if(onDone) onDone(); } },
     hush:function(){ try{ brioSeqStop(); }catch(_){} },
     patch:function(k,p){ for(var i=0;i<convos.length;i++){ var ms=convos[i].msgs||[]; for(var j=0;j<ms.length;j++){ if(ms[j].media && brioMediaKey(ms[j].media)===k){ for(var x in p) ms[j].media[x]=p[x]; try{ save(); }catch(_){} return true; } } } return false; } }; }catch(_){}
   function voiceCss(){ if(document.getElementById('pbVoiceCss')) return; var s=document.createElement('style'); s.id='pbVoiceCss';
@@ -1560,9 +1590,10 @@
   function pbCloudTTS(text,lang,cb,fallback){
     try{ if(_ttsAudio){ try{ _ttsAudio.pause(); }catch(_){} _ttsAudio=null; } }catch(_){}
     var done=false; function fin(){ if(done) return; done=true; try{ cb&&cb(); }catch(_){} }
+    if(window.BrioVoice&&window.BrioVoice.speak){ try{ if(window.BrioVoice.speak(String(text).slice(0,1200),lang,'chat',{onDone:fin,onFail:function(){ if(done) return; if(fallback){ done=true; fallback(); } else fin(); }})) return; }catch(_){} }
     try{
       var a=new Audio(); _ttsAudio=a;
-      a.src='/api/tts?lang='+encodeURIComponent(lang)+'&text='+encodeURIComponent(String(text).slice(0,1200));
+      a.src=brioTtsUrl(String(text).slice(0,1200),lang,'chat');
       a.onended=fin;
       a.onerror=function(){ if(done) return; if(fallback){ done=true; fallback(); } else fin(); };
       var p=a.play();

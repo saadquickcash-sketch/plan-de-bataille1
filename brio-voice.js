@@ -1,0 +1,466 @@
+/* =========================================================================
+   Brio — LA VOIX DE BRIO  (100 % dans le navigateur, sans API ni clé)
+   -------------------------------------------------------------------------
+   Une voix, ce sont trois couches. Brio les construit toutes les trois :
+
+   1) LE TIMBRE — un réseau de neurones de synthèse vocale (VITS / Piper,
+      open source) qui tourne DIRECTEMENT sur l'appareil de l'élève :
+      le texte est converti en phonèmes (eSpeak-NG), puis le modèle produit
+      l'onde sonore. Téléchargé une seule fois, ensuite il marche hors ligne.
+      (Arabe : la voix du serveur, car aucun modèle libre ne lit correctement
+      l'arabe sans voyelles — mais avec la même mise en scène ci-dessous.)
+
+   2) LA MISE EN SCÈNE (prosodie) — c'est ce qui rend une voix vivante ou
+      ennuyeuse. Le « réalisateur » de Brio découpe le texte en groupes de
+      souffle, reconnaît le rôle de chaque phrase (ouverture, question,
+      encouragement, idée-clé, énumération, conclusion) et règle pour chacune :
+        • le TEMPO (plus lent sur une définition ou un résultat),
+        • la HAUTEUR (montée sur une question, élan sur un encouragement,
+          voix posée sur une conclusion, légère déclinaison dans un paragraphe
+          comme dans la parole naturelle, micro-variations pour casser la
+          monotonie),
+        • l'EXPRESSIVITÉ du modèle (variabilité de l'intonation et du rythme),
+        • les SILENCES (respiration après une phrase, suspense avant un
+          résultat, pause plus longue entre deux idées).
+      La hauteur est changée sans changer la durée : on synthétise un peu plus
+      lentement puis on rééchantillonne (le tempo revient, la voix monte).
+
+   3) LE SON — chaîne de « mastering » comme en studio : coupe des graves
+      parasites, chaleur (bas-médiums), présence (3 kHz) pour l'intelligibilité,
+      adoucissement des sifflantes, compression douce et volume constant.
+
+   API : BrioVoice.speak(text, lang, ctx, {onChunk,onDone,onFail}) / stop / pause / resume
+         BrioVoice.render(text, lang, ctx, {gender,rate}) → {pcm, sr}  (vidéos, MP3)
+         ctx = lesson (cours) | chat | motiv | quiz
+========================================================================= */
+(function () {
+  'use strict';
+  if (window.BrioVoice) return;
+
+  /* ---------------- ressources (CDN publics, mises en cache sur l'appareil) ---------------- */
+  var STORE = 'brio-voice-v1';
+  var HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
+  var FILES = {
+    ortJs: 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.wasm.min.js',
+    ortWasm: 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort-wasm-simd.wasm',
+    phonJs: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js',
+    phonWasm: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm',
+    phonData: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data'
+  };
+  var ENGINE_MB = 29;
+  /* deux timbres français : Siwis (féminine, claire et chaleureuse) ; Pierre (masculine, posée) */
+  var VOICES = {
+    female: { key: 'siwis', file: 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx', mb: 63, sid: 0, name: 'Siwis' },
+    male: { key: 'upmc', file: 'fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx', mb: 77, sid: 1, name: 'Pierre' }
+  };
+
+  /* ---------------- préférences élève ---------------- */
+  var K = 'brio_voice', RATES = ['0.9', '1', '1.1'];
+  function pref() { var p = {}; try { p = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {}
+    return { g: p.g === 'male' ? 'male' : 'female', r: RATES.indexOf(String(p.r)) >= 0 ? String(p.r) : '1', hd: p.hd !== false }; }
+  function save(p) { try { localStorage.setItem(K, JSON.stringify(p)); } catch (e) {} }
+  function url(text, lang, ctx) {   /* voix serveur (repli + arabe) */
+    lang = /^ar/i.test(lang || '') ? 'ar' : 'fr';
+    return '/api/tts?lang=' + lang + '&ctx=' + (ctx || 'chat') + '&text=' + encodeURIComponent(String(text || ''));
+  }
+
+  /* =====================================================================
+     1) LE RÉALISATEUR : texte → plan de jeu (unités + réglages)
+  ===================================================================== */
+  var KEY_FR = /\b(retiens|à retenir|retenez|important|attention|en résumé|résumons|conclusion|donc|ainsi|par conséquent|on obtient|on trouve|le résultat|la réponse|c'est-à-dire|autrement dit|définition|théorème|propriété|la règle)\b|=/i;
+  var KEY_AR = /(تذكر|احفظ|مهم|انتبه|إذن|اذن|وبالتالي|النتيجة|نستنتج|نحصل على|أي أن|تعريف|مبرهنة|خاصية|القاعدة)/;
+  var CHEER_FR = /\b(bravo|super|excellent|génial|parfait|courage|allez|tu peux|tu vas y arriver|on y va|c'est parti|félicitations|bien joué|continue)\b/i;
+  var CHEER_AR = /(أحسنت|ممتاز|رائع|هيا|بالتوفيق|تستطيع|واصل|مبروك|برافو)/;
+  var LIST = /^(\s*[-•▸*]|\s*\d+[\).]|\s*(étape|premièrement|deuxièmement|troisièmement|d'abord|ensuite|enfin|puis)\b|\s*(أولا|ثانيا|ثالثا|أخيرا))/i;
+  var MARK_FR = /\s(?=(donc|mais|car|alors|puis|ensuite|parce que|c'est-à-dire|autrement dit|sinon|cependant|pourtant|or)\b)/i;
+  var MARK_AR = /\s(?=(لكن|لأن|ثم|إذن|أي|بينما|حيث)\s)/;
+
+  var CTX = {
+    lesson: { ls: 1.06, pause: 1.18, ns: 0, st: 0 },
+    chat: { ls: 1.0, pause: 1.0, ns: 0.02, st: 0.1 },
+    motiv: { ls: 0.95, pause: 0.85, ns: 0.06, st: 0.35 },
+    quiz: { ls: 0.97, pause: 0.92, ns: 0.04, st: 0.2 }
+  };
+  /* rôle → tempo (ls), expressivité (ns, nw), hauteur en demi-tons (st), volume (dB), silence après (ms) */
+  var ROLE = {
+    open:  { ls: 1.0,  ns: 0.66, nw: 0.62, st: 0.5,  db: 0.5, pause: 360 },
+    norm:  { ls: 1.0,  ns: 0.62, nw: 0.6,  st: 0,    db: 0,   pause: 330 },
+    cont:  { ls: 0.98, ns: 0.62, nw: 0.6,  st: 0.25, db: 0,   pause: 170 },
+    quest: { ls: 1.02, ns: 0.68, nw: 0.62, st: 0.75, db: 0.3, pause: 480 },
+    cheer: { ls: 0.96, ns: 0.72, nw: 0.66, st: 0.9,  db: 1.0, pause: 400 },
+    key:   { ls: 1.09, ns: 0.52, nw: 0.45, st: -0.35, db: 0.6, pause: 520, before: 160 },
+    list:  { ls: 1.02, ns: 0.6,  nw: 0.55, st: 0.15, db: 0,   pause: 300 },
+    close: { ls: 1.04, ns: 0.58, nw: 0.55, st: -0.5, db: -0.3, pause: 0 }
+  };
+  var WOBBLE = [0, 0.25, -0.15, 0.3, -0.2, 0.1];   /* micro-variations : jamais deux phrases sur la même note */
+
+  function prep(t, lang) {
+    t = String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ').replace(/[*_#`>|~^]/g, ' ');
+    if (lang === 'fr') {
+      t = t.replace(/\bQCM\b/g, 'Q.C.M.').replace(/\bSVT\b/g, 'S.V.T.').replace(/\bPC\b/g, 'physique-chimie').replace(/\bIA\b/g, 'I.A.')
+           .replace(/\b1(?:ère|re|ʳᵉ)\s+[Bb]ac\b/g, 'première bac').replace(/\b2(?:ème|e|ᵉ)\s+[Bb]ac\b/g, 'deuxième bac').replace(/\bSM\b/g, 'sciences maths')
+           .replace(/(\d)\s*%/g, '$1 pour cent').replace(/\s*&\s*/g, ' et ').replace(/\bXP\b/g, 'points d\'expérience').replace(/\bvs\.?\b/gi, 'contre')
+           .replace(/\s*\.\.\.\s*/g, '… ').replace(/\s*—\s*/g, ', ').replace(/\s*–\s*/g, ', ');
+    }
+    return t.replace(/[ \t ]+/g, ' ').replace(/ *\n+ */g, '\n').trim();
+  }
+  function splitLong(s, max, lang) {   /* coupe une phrase trop longue à un endroit naturel */
+    var out = [];
+    while (s.length > max) {
+      var head = s.slice(0, max), cut = -1, m, re = /[;:,،؛]\s/g;
+      while ((m = re.exec(head))) if (m.index > max * 0.35) cut = m.index + 1;
+      if (cut < 0) { var mk = (lang === 'ar' ? MARK_AR : MARK_FR), sub = s.slice(Math.round(max * 0.35), max), mm = sub.search(mk); if (mm >= 0) cut = Math.round(max * 0.35) + mm; }
+      if (cut < 0) { cut = head.lastIndexOf(' '); if (cut < max * 0.3) cut = max; }
+      out.push(s.slice(0, cut).trim()); s = s.slice(cut).trim();
+    }
+    if (s) out.push(s); return out;
+  }
+  function plan(text, lang, ctx, rate) {
+    lang = lang === 'ar' ? 'ar' : 'fr'; var C = CTX[ctx] || CTX.chat; rate = +rate || 1;
+    var paras = prep(text, lang).split('\n').filter(function (p) { return /[\wء-ي]/.test(p); });
+    var units = [], w = 0;
+    paras.forEach(function (p, pi) {
+      var sents = p.match(/[^.!?…؟]+(?:[.!?…؟]+|$)/g) || [p], k = 0;
+      sents.forEach(function (s) { s = s.trim(); if (!s) return;
+        var parts = splitLong(s, units.length ? 150 : 95, lang);
+        parts.forEach(function (part, j) {
+          if (!/[\wء-ي]/.test(part)) return;
+          var last = j === parts.length - 1, role = 'norm', end = part.slice(-1);
+          if (!last) role = 'cont';
+          else if (end === '?' || end === '؟') role = 'quest';
+          else if ((lang === 'ar' ? CHEER_AR : CHEER_FR).test(part) && (end === '!' || part.length < 90)) role = 'cheer';
+          else if ((lang === 'ar' ? KEY_AR : KEY_FR).test(part)) role = 'key';
+          else if (LIST.test(part)) role = 'list';
+          else if (end === '!') role = 'cheer';
+          if (!units.length && (role === 'norm' || role === 'cont')) role = 'open';
+          var R = ROLE[role], u = { t: part, role: role, para: pi };
+          u.ls = R.ls * C.ls / rate;
+          u.ns = Math.min(0.8, R.ns + C.ns); u.nw = R.nw;
+          var decl = (role === 'quest' || role === 'cheer' || role === 'open') ? 0 : -Math.min(0.6, 0.15 * k);   /* déclinaison dans le paragraphe (pas sur les élans) */
+          u.st = Math.max(-1.4, Math.min(1.4, R.st + C.st * (role === 'key' || role === 'close' ? 0 : 1) + decl + WOBBLE[w++ % WOBBLE.length]));
+          u.db = R.db; u.before = R.before || 0;
+          u.pause = Math.round((last && j === parts.length - 1 && /[:]$/.test(part) ? 300 : R.pause) * C.pause / Math.sqrt(rate));
+          units.push(u); k++;
+        });
+      });
+      if (units.length) units[units.length - 1].pause = Math.round(Math.max(units[units.length - 1].pause, 650) * C.pause);   /* nouvelle idée */
+    });
+    if (units.length > 1) { var L = units[units.length - 1]; if (L.role === 'norm' || L.role === 'key') { var R2 = ROLE.close; L.role = 'close'; L.st = R2.st; L.ls = R2.ls * C.ls / rate; } }
+    if (units.length) units[units.length - 1].pause = 0;
+    return units;
+  }
+
+  /* =====================================================================
+     2) LE TIMBRE : modèle neuronal dans un Worker (l'interface reste fluide)
+  ===================================================================== */
+  function workerMain() {
+    var ort = null, phon = null, Q = [], S = {}, C = {}, STORE = 'brio-voice-v1';
+    function post(m, tr) { self.postMessage(m, tr || []); }
+    async function getBlob(url, id, label) {
+      var c = null; try { c = await caches.open(STORE); var hit = await c.match(url); if (hit) { var hb = await hit.blob(); return /\.wasm$/.test(url) ? new Blob([hb], { type: 'application/wasm' }) : hb; } } catch (e) { c = null; }
+      var r = await fetch(url); if (!r.ok) throw new Error('http_' + r.status);
+      var total = +(r.headers.get('Content-Length') || 0), got = 0, parts = [], rd = r.body && r.body.getReader(), lastT = 0;
+      if (rd) { for (;;) { var x = await rd.read(); if (x.done) break; parts.push(x.value); got += x.value.length;
+        var now = Date.now(); if (id != null && now - lastT > 150) { lastT = now; post({ id: id, prog: { label: label, got: got, total: total } }); } } }
+      else parts.push(new Uint8Array(await r.arrayBuffer()));
+      var b = new Blob(parts, { type: /\.wasm$/.test(url) ? 'application/wasm' : /\.js$/.test(url) ? 'text/javascript' : 'application/octet-stream' });
+      if (c) { try { await c.put(url, new Response(b, { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) {} }
+      return b;
+    }
+    function ids(ph, cfg) {
+      var M = cfg.phoneme_id_map, out = [].concat(M['^'], M['_']), chars = Array.from(String(ph).normalize('NFD'));
+      for (var i = 0; i < chars.length; i++) { var v = M[chars[i]]; if (!v) continue; for (var j = 0; j < v.length; j++) out.push(v[j]); for (j = 0; j < M['_'].length; j++) out.push(M['_'][j]); }
+      return out.concat(M['$']);
+    }
+    self.onmessage = async function (e) {
+      var m = e.data, id = m.id;
+      try {
+        if (m.t === 'init') {
+          var F = m.files;
+          if (!ort) { importScripts(URL.createObjectURL(await getBlob(F.ortJs, id, 'moteur'))); ort = self.ort;
+            var w = URL.createObjectURL(await getBlob(F.ortWasm, id, 'moteur'));
+            ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': w, 'ort-wasm.wasm': w }; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; }
+          if (!phon) { importScripts(URL.createObjectURL(await getBlob(F.phonJs, id, 'phonétique')));
+            var pw = URL.createObjectURL(await getBlob(F.phonWasm, id, 'phonétique')), pd = URL.createObjectURL(await getBlob(F.phonData, id, 'phonétique'));
+            phon = await self.createPiperPhonemize({ print: function (d) { try { Q.push(JSON.parse(d)); } catch (_) {} }, printErr: function () {}, locateFile: function (u) { return /\.wasm$/.test(u) ? pw : /\.data$/.test(u) ? pd : u; } }); }
+          post({ id: id, ok: 1 });
+        } else if (m.t === 'load') {
+          if (!S[m.key]) {
+            C[m.key] = JSON.parse(await (await getBlob(m.url + '.json', null, 'voix')).text());
+            var mb = await getBlob(m.url, id, 'voix');
+            S[m.key] = await ort.InferenceSession.create(new Uint8Array(await mb.arrayBuffer()), { executionProviders: ['wasm'] });
+          }
+          post({ id: id, ok: 1, sr: C[m.key].audio.sample_rate });
+        } else if (m.t === 'synth') {
+          var cfg = C[m.key]; Q.length = 0;
+          phon.callMain(['-l', cfg.espeak.voice, '--input', JSON.stringify([{ text: m.text }]), '--espeak_data', '/espeak-ng-data']);
+          var ph = Q.map(function (o) { var p = o.phonemes; return Array.isArray(p) ? p.join(' ') : String(p || ''); }).join(' ');
+          var I = ids(ph, cfg); if (I.length < 5) { post({ id: id, pcm: new Float32Array(0), sr: cfg.audio.sample_rate }); return; }
+          var feeds = { input: new ort.Tensor('int64', BigInt64Array.from(I.map(BigInt)), [1, I.length]),
+            input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(I.length)]), [1]),
+            scales: new ort.Tensor('float32', Float32Array.from([m.ns, m.ls, m.nw]), [3]) };
+          if ((cfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', BigInt64Array.from([BigInt(m.sid || 0)]), [1]);
+          var t0 = performance.now(), o = await S[m.key].run(feeds), pcm = new Float32Array(o.output.data);
+          post({ id: id, pcm: pcm, sr: cfg.audio.sample_rate, ms: performance.now() - t0 }, [pcm.buffer]);
+        } else if (m.t === 'ping') post({ id: id, ok: 1, loaded: Object.keys(S) });
+      } catch (err) { post({ id: id, err: String((err && err.message) || err) }); }
+    };
+  }
+  var WK = null, wkInit = null, seq = 0, pend = {}, loaded = {}, loading = {}, rtf = null;
+  function worker() {
+    if (WK) return WK;
+    WK = new Worker(URL.createObjectURL(new Blob(['(' + workerMain.toString() + ')()'], { type: 'text/javascript' })));
+    WK.onmessage = function (e) { var m = e.data, p = pend[m.id]; if (!p) return;
+      if (m.prog) { if (p.prog) try { p.prog(m.prog); } catch (_) {} return; }
+      delete pend[m.id]; if (m.err) p.rej(new Error(m.err)); else p.res(m); };
+    WK.onerror = function (e) { WK = null; wkInit = null; loaded = {}; loading = {}; Object.keys(pend).forEach(function (k) { pend[k].rej(new Error('worker')); delete pend[k]; }); };
+    return WK;
+  }
+  var synthQ = Promise.resolve();   /* une seule synthèse à la fois (le modèle n'est pas ré-entrant) */
+  function synthCall(msg) { var p = synthQ.then(function () { return call(msg); }); synthQ = p.catch(function () {}); return p; }
+  function call(msg, prog, tr) { var w = worker(); return new Promise(function (res, rej) { var id = ++seq; pend[id] = { res: res, rej: rej, prog: prog }; msg.id = id; w.postMessage(msg, tr || []); }); }
+  function initEngine(prog) { if (!wkInit) wkInit = call({ t: 'init', files: FILES }, prog).catch(function (e) { wkInit = null; throw e; }); return wkInit; }
+  function loadVoice(g, prog) {
+    var V = VOICES[g]; if (loaded[V.key]) return Promise.resolve(loaded[V.key]);
+    if (!loading[V.key]) loading[V.key] = initEngine(prog).then(function () { return call({ t: 'load', key: V.key, url: HF + V.file }, prog); })
+      .then(function (r) { loaded[V.key] = r.sr; delete loading[V.key]; return r.sr; }, function (e) { delete loading[V.key]; throw e; });
+    return loading[V.key];
+  }
+  /* la voix HD est-elle déjà sur l'appareil ? */
+  var instCache = {};
+  function installed(g) {
+    var V = VOICES[g || pref().g]; if (instCache[V.key] != null) return Promise.resolve(instCache[V.key]);
+    if (!window.caches) return Promise.resolve(false);
+    return caches.open(STORE).then(function (c) { return Promise.all([c.match(HF + V.file), c.match(FILES.phonData), c.match(FILES.ortWasm)]); })
+      .then(function (a) { return (instCache[V.key] = !!(a[0] && a[1] && a[2])); }).catch(function () { return false; });
+  }
+  function install(g, prog) { g = g || pref().g; return loadVoice(g, prog).then(function () { instCache[VOICES[g].key] = true; var p = pref(); p.hd = true; save(p); paintAll(); return true; }); }
+  function uninstall() {
+    try { if (WK) WK.terminate(); } catch (e) {} WK = null; wkInit = null; loaded = {}; loading = {}; instCache = {};
+    return (window.caches ? caches.delete(STORE) : Promise.resolve()).then(function () { paintAll(); });
+  }
+
+  /* =====================================================================
+     3) TRAITEMENT DU SIGNAL : silences, hauteur, mastering
+  ===================================================================== */
+  function trim(pcm, sr) {   /* retire les silences de début/fin (les pauses sont ensuite dosées par le réalisateur) */
+    var th = 0.012, win = Math.max(1, Math.round(sr * 0.004)), a = 0, b = pcm.length - 1, i, s;
+    for (i = 0; i < pcm.length; i += win) { s = 0; for (var j = i; j < Math.min(pcm.length, i + win); j++) s = Math.max(s, Math.abs(pcm[j])); if (s > th) { a = i; break; } }
+    for (i = pcm.length - 1; i > 0; i -= win) { s = 0; for (var k = i; k > Math.max(0, i - win); k--) s = Math.max(s, Math.abs(pcm[k])); if (s > th) { b = i; break; } }
+    a = Math.max(0, a - Math.round(sr * 0.02)); b = Math.min(pcm.length, b + Math.round(sr * 0.06));
+    return b > a ? pcm.subarray(a, b) : pcm;
+  }
+  function resample(pcm, f) {   /* lecture à la vitesse f (Catmull-Rom) : f>1 = voix plus aiguë et plus courte */
+    if (Math.abs(f - 1) < 1e-3) return pcm;
+    var n = Math.floor((pcm.length - 2) / f), out = new Float32Array(Math.max(0, n)), L = pcm.length - 1;
+    for (var i = 0; i < n; i++) { var x = i * f, k = Math.floor(x), t = x - k;
+      var p0 = pcm[k > 0 ? k - 1 : 0], p1 = pcm[k], p2 = pcm[k + 1 > L ? L : k + 1], p3 = pcm[k + 2 > L ? L : k + 2];
+      out[i] = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0))); }
+    return out;
+  }
+  function toRate(pcm, from, to) { return from === to ? pcm : resample(pcm, from / to); }
+  function fade(pcm, sr) { var n = Math.min(Math.round(sr * 0.008), pcm.length >> 2); for (var i = 0; i < n; i++) { var g = i / n; pcm[i] *= g; pcm[pcm.length - 1 - i] *= g; } return pcm; }
+  function master(pcm, sr, db) {
+    var s = 0, n = 0; for (var i = 0; i < pcm.length; i++) { var a = pcm[i]; if (a > 0.02 || a < -0.02) { s += a * a; n++; } }
+    var rms = n ? Math.sqrt(s / n) : 0.1, gain = Math.min(5, 0.13 / Math.max(rms, 1e-4)) * Math.pow(10, (db || 0) / 20);
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if (!OAC || !pcm.length) { for (i = 0; i < pcm.length; i++) pcm[i] = Math.max(-0.98, Math.min(0.98, pcm[i] * gain)); return Promise.resolve(pcm); }
+    var oc = new OAC(1, pcm.length, sr), buf = oc.createBuffer(1, pcm.length, sr); buf.getChannelData(0).set(pcm);
+    var src = oc.createBufferSource(); src.buffer = buf;
+    function bq(type, f, g, q) { var b = oc.createBiquadFilter(); b.type = type; b.frequency.value = Math.min(f, sr / 2 - 200); if (g != null) b.gain.value = g; if (q != null) b.Q.value = q; return b; }
+    var chain = [bq('highpass', 75, null, 0.7), bq('lowshelf', 190, 2.2), bq('peaking', 330, -1.6, 1.1), bq('peaking', 3100, 2.2, 0.9), bq('highshelf', 8000, -2.2)];
+    var g = oc.createGain(); g.gain.value = gain;
+    var cmp = oc.createDynamicsCompressor(); cmp.threshold.value = -19; cmp.knee.value = 9; cmp.ratio.value = 3; cmp.attack.value = 0.004; cmp.release.value = 0.14;
+    var node = src; chain.forEach(function (b) { node.connect(b); node = b; }); node.connect(g); g.connect(cmp); cmp.connect(oc.destination); src.start();
+    return oc.startRendering().then(function (r) { var o = new Float32Array(r.getChannelData(0)), pk = 0; for (var i = 0; i < o.length; i++) pk = Math.max(pk, Math.abs(o[i]));
+      if (pk > 0.97) { var k = 0.97 / pk; for (i = 0; i < o.length; i++) o[i] *= k; } return o; });
+  }
+  var DAC = null;
+  function decodeCtx() { if (!DAC) { var A = window.AudioContext || window.webkitAudioContext; DAC = A ? new A() : null; } return DAC; }
+  function decode(ab) { var c = decodeCtx(); return new Promise(function (res, rej) { try { var p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }); }
+
+  /* une unité → son traité. engine: 'hd' (modèle local) | 'srv' (voix serveur) */
+  function renderUnit(u, lang, engine, g) {
+    if (engine === 'hd') {
+      var V = VOICES[g], f = Math.pow(2, u.st / 12);
+      return loadVoice(g).then(function () { return synthCall({ t: 'synth', key: V.key, text: u.t, ns: u.ns, ls: u.ls * f, nw: u.nw, sid: V.sid }); })
+        .then(function (r) { if (r.ms && r.pcm.length) { var x = (r.ms / 1000) / (r.pcm.length / r.sr); rtf = rtf == null ? x : rtf * 0.7 + x * 0.3; }
+          var pcm = resample(trim(r.pcm, r.sr), f); return master(fade(new Float32Array(pcm), r.sr), r.sr, u.db).then(function (o) { return { pcm: o, sr: r.sr }; }); });
+    }
+    return fetch(url(u.t, lang, 'chat')).then(function (r) { if (!r.ok) throw new Error('tts_' + r.status); return r.arrayBuffer(); }).then(decode).then(function (b) {
+      var sr = b.sampleRate, pcm = trim(b.getChannelData(0), sr);
+      var f = Math.pow(2, Math.max(-0.6, Math.min(0.6, u.st)) / 12);   /* serveur : légère couleur de hauteur (tempo lié) */
+      pcm = resample(pcm, f); return master(fade(new Float32Array(pcm), sr), sr, u.db).then(function (o) { return { pcm: o, sr: sr }; });
+    });
+  }
+  function chooseEngine(lang, g) {
+    var p = pref(); if (lang !== 'fr' || !p.hd) return Promise.resolve('srv');
+    if (loaded[VOICES[g].key]) return Promise.resolve('hd');
+    return installed(g).then(function (ok) { return ok ? 'hd' : 'srv'; });
+  }
+
+  /* =====================================================================
+     4) LECTURE EN DIRECT : synthèse en avance + enchaînement sans couture
+  ===================================================================== */
+  var AC = null, run = null, gen = 0;
+  function ac() { if (!AC) { var A = window.AudioContext || window.webkitAudioContext; AC = new A(); } return AC; }
+  document.addEventListener('pointerdown', function () { try { if (AC && AC.state === 'suspended' && !(run && run.paused)) AC.resume(); } catch (e) {} }, true);
+  function stop() { gen++; if (run) { run.srcs.forEach(function (s) { try { s.stop(); } catch (e) {} }); clearInterval(run.tick); run = null; } }
+  function speak(text, lang, ctx, cb) {
+    cb = cb || {}; stop(); var my = gen, c; try { c = ac(); if (c.state === 'suspended') c.resume(); } catch (e) { if (cb.onFail) cb.onFail(); return false; }
+    lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = p.g;
+    var units = plan(text, lang, ctx, +p.r); if (!units.length) { if (cb.onDone) cb.onDone(); return false; }
+    var R = run = { srcs: [], sched: [], next: 0, fired: -1, all: false, paused: false, okCount: 0, tick: 0 };
+    R.tick = setInterval(function () { if (my !== gen) return; var t = c.currentTime;
+      for (var i = R.fired + 1; i < R.sched.length; i++) { if (R.sched[i].start <= t + 0.03) { R.fired = i; if (cb.onChunk) try { cb.onChunk(R.sched[i].text, i); } catch (e) {} } else break; }
+      if (R.all && R.fired >= R.sched.length - 1 && t >= R.end - 0.02) { clearInterval(R.tick); run = null; gen++; if (cb.onChunk) try { cb.onChunk(null, -1); } catch (e) {} if (cb.onDone) try { cb.onDone(); } catch (e) {} } }, 70);
+    chooseEngine(lang, g).then(async function (engine) {
+      if (engine === 'srv' && lang === 'fr' && p.hd) hint();
+      var end = 0;
+      for (var i = 0; i < units.length; i++) {
+        if (my !== gen) return; var u = units[i], r = null;
+        try { r = await renderUnit(u, lang, engine, g); }
+        catch (e) { if (engine === 'hd') { engine = 'srv'; try { r = await renderUnit(u, lang, 'srv', g); } catch (e2) { r = null; } } }
+        if (my !== gen) return;
+        if (!r || !r.pcm.length) continue;
+        R.okCount++;
+        var buf = c.createBuffer(1, r.pcm.length, r.sr); buf.getChannelData(0).set(r.pcm);
+        var s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
+        var start = Math.max(c.currentTime + 0.05, end + (u.before || 0) / 1000);
+        s.start(start); R.srcs.push(s); R.sched.push({ start: start, text: u.t });
+        end = start + buf.duration + u.pause / 1000; R.end = start + buf.duration;
+      }
+      if (my !== gen) return;
+      if (!R.okCount) { stop(); if (cb.onFail) cb.onFail(); else if (cb.onDone) cb.onDone(); return; }
+      R.all = true;
+    });
+    return true;
+  }
+  function pause() { if (run && AC) { run.paused = true; try { AC.suspend(); } catch (e) {} } }
+  function resume() { if (run && AC) { run.paused = false; try { AC.resume(); } catch (e) {} } }
+
+  /* ---------- rendu complet (vidéos de cours, MP3) ---------- */
+  async function render(text, lang, ctx, o) {
+    o = o || {}; lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = o.gender === 'male' ? 'male' : o.gender === 'female' ? 'female' : p.g;
+    var units = plan(text, lang, ctx || 'lesson', +(o.rate || p.r) || 1), engine = await chooseEngine(lang, g), SR = o.sampleRate || 24000, parts = [], total = 0;
+    for (var i = 0; i < units.length; i++) { var u = units[i], r;
+      try { r = await renderUnit(u, lang, engine, g); } catch (e) { if (engine !== 'hd') throw e; engine = 'srv'; r = await renderUnit(u, lang, 'srv', g); }
+      var pcm = toRate(r.pcm, r.sr, SR), gap = Math.round(SR * ((i < units.length - 1 ? u.pause : 0) + (units[i + 1] && units[i + 1].before || 0)) / 1000);
+      parts.push(pcm, gap); total += pcm.length + gap; }
+    var out = new Float32Array(total), off = 0;
+    for (var j = 0; j < parts.length; j += 2) { out.set(parts[j], off); off += parts[j].length + parts[j + 1]; }
+    return { pcm: out, sr: SR, engine: engine };
+  }
+  function wav(pcm, sr) {
+    var b = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(b), w = function (o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+    for (var i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 32767, true);
+    return new Blob([b], { type: 'audio/wav' });
+  }
+
+  /* =====================================================================
+     5) INTERFACE : bouton 🎙️ « La voix de Brio »
+  ===================================================================== */
+  var SAMPLE = {
+    fr: 'Salut, moi c\'est Brio ! Aujourd\'hui, on ne va pas juste apprendre des formules : on va comprendre d\'où elles viennent. Pourquoi une pomme tombe-t-elle ? Retiens bien ceci : la force de pesanteur vaut m fois g. Allez, on y va !',
+    ar: 'مرحبًا، أنا بريو! اليوم لن نحفظ القوانين فقط، بل سنفهم من أين جاءت. لماذا تسقط التفاحة؟ تذكّر جيدًا: قوة الثقالة تساوي الكتلة في شدة الثقالة. هيا بنا!'
+  };
+  var CSS = '.bv-ov{position:fixed;inset:0;z-index:10050;background:rgba(14,12,30,.45);display:grid;place-items:center;padding:16px;backdrop-filter:blur(3px)}'
+    + '.bv{width:min(460px,100%);max-height:92vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#1c1a2e);border:1px solid var(--border,rgba(140,130,210,.3));border-radius:20px;box-shadow:0 24px 60px rgba(20,16,50,.28);padding:18px 18px 16px;font-family:inherit}'
+    + '.bv h3{margin:0 0 2px;font-size:1.12rem;display:flex;align-items:center;gap:8px}.bv .bv-x{margin-left:auto;border:0;background:none;font-size:1.4rem;line-height:1;cursor:pointer;color:var(--muted)}'
+    + '.bv p.bv-sub{margin:0 0 12px;color:var(--muted);font-size:.86rem;line-height:1.45}'
+    + '.bv-hd{border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-bottom:6px}.bv-hd.on{border-color:var(--royal,#4b3fa7);background:color-mix(in srgb,var(--royal,#4b3fa7) 7%,transparent)}'
+    + '.bv-hd b{display:block;font-size:.95rem;margin-bottom:2px}.bv-hd span{font-size:.82rem;color:var(--muted);line-height:1.45;display:block}'
+    + '.bv-hd .bv-go{margin-top:9px;font:inherit;font-weight:800;font-size:.88rem;padding:10px 14px;border-radius:11px;border:0;cursor:pointer;background:var(--royal,#4b3fa7);color:#fff;width:100%}'
+    + '.bv-bar{height:7px;border-radius:5px;background:color-mix(in srgb,var(--royal,#4b3fa7) 15%,transparent);overflow:hidden;margin-top:9px}.bv-bar i{display:block;height:100%;width:0;background:var(--royal,#4b3fa7);transition:width .2s}'
+    + '.bv-un{border:0;background:none;color:var(--muted);font:inherit;font-size:.76rem;text-decoration:underline;cursor:pointer;padding:6px 0 0}'
+    + '.bv-l{font-size:.78rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}'
+    + '.bv-seg{display:grid;grid-template-columns:repeat(var(--n,2),1fr);gap:6px}.bv-seg button{font:inherit;font-size:.86rem;font-weight:700;padding:10px 8px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;line-height:1.25}'
+    + '.bv-seg button small{display:block;font-weight:500;color:var(--muted);font-size:.74rem;margin-top:2px}.bv-seg button.on{border-color:var(--royal,#4b3fa7);background:color-mix(in srgb,var(--royal,#4b3fa7) 10%,transparent)}'
+    + '.bv-play{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.bv-play button{font:inherit;font-weight:800;font-size:.9rem;padding:11px;border-radius:12px;border:1.5px solid var(--royal,#4b3fa7);cursor:pointer;background:transparent;color:var(--text)}'
+    + '.bv-play button.ar{font-family:Amiri,serif;font-size:1rem}.bv-play button[disabled]{opacity:.6;cursor:wait}'
+    + '.bv-note{margin-top:12px;font-size:.76rem;color:var(--muted);line-height:1.5}.bv-hb{font-size:1rem}'
+    + ':root[data-theme="dark"] .bv-hd .bv-go{color:#141019}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bv-hd .bv-go{color:#141019}}';
+  function css() { if (document.getElementById('bvCss')) return; var s = document.createElement('style'); s.id = 'bvCss'; s.textContent = CSS; document.head.appendChild(s); }
+  function toast(t) { var T = document.getElementById('toast'); if (!T) return; T.textContent = t; T.classList.add('on'); setTimeout(function () { T.classList.remove('on'); }, 3200); }
+  var hinted = false;
+  function hint() { if (hinted) return; hinted = true; try { var d = localStorage.getItem('brio_voice_hint'), now = Date.now(); if (d && now - +d < 3 * 864e5) return; localStorage.setItem('brio_voice_hint', String(now)); } catch (e) {}
+    setTimeout(function () { toast('✨ Essaie la voix Brio HD : bouton 🎙️ dans le chat'); }, 1500); }
+  function mb(n) { return (n / 1048576).toFixed(0); }
+  var paintFns = [];
+  function paintAll() { paintFns.forEach(function (f) { try { f(); } catch (e) {} }); }
+
+  function open() {
+    css(); if (document.querySelector('.bv-ov')) return;
+    var ov = document.createElement('div'); ov.className = 'bv-ov';
+    ov.innerHTML = '<div class="bv" role="dialog" aria-modal="true" aria-label="La voix de Brio">'
+      + '<h3>🎙️ La voix de Brio <button class="bv-x" type="button" aria-label="Fermer">&times;</button></h3>'
+      + '<p class="bv-sub">Une voix de prof qui raconte : posée sur les définitions, plus vive sur les encouragements, une vraie respiration entre les idées.</p>'
+      + '<div class="bv-hd" id="bvHd"></div>'
+      + '<div class="bv-l">Timbre</div><div class="bv-seg" style="--n:2" data-k="g"><button type="button" data-v="female">👩‍🏫 Féminine<small>Siwis · claire et chaleureuse</small></button><button type="button" data-v="male">👨‍🏫 Masculine<small>Pierre · grave et posée</small></button></div>'
+      + '<div class="bv-l">Débit</div><div class="bv-seg" style="--n:3" data-k="r"><button type="button" data-v="0.9">🐢 Posé</button><button type="button" data-v="1">Normal</button><button type="button" data-v="1.1">⚡ Dynamique</button></div>'
+      + '<div class="bv-play"><button type="button" data-l="fr">▶ Écouter en français</button><button type="button" class="ar" data-l="ar">▶ استمع بالعربية</button></div>'
+      + '<div class="bv-note">La voix HD est générée <b>sur ton appareil</b> par une intelligence artificielle libre : aucune clé, aucun compte, et elle fonctionne même hors connexion une fois installée. En arabe, Brio garde la voix en ligne (meilleure prononciation) avec la même mise en scène.</div></div>';
+    document.body.appendChild(ov);
+    var hd = ov.querySelector('#bvHd'), busy = false;
+    function paintHd() {
+      var q = pref(), V = VOICES[q.g];
+      if (busy) return;
+      installed(q.g).then(function (ok) {
+        if (busy) return;
+        hd.className = 'bv-hd' + (ok && q.hd ? ' on' : '');
+        if (ok) hd.innerHTML = '<b>✓ Voix Brio HD installée — ' + V.name + '</b><span>Générée sur cet appareil, disponible hors connexion.' + (rtf != null ? ' Vitesse de synthèse : ' + (rtf < 0.8 ? 'excellente' : rtf < 1.2 ? 'bonne' : 'un peu lente — Brio prépare la phrase suivante en avance') + '.' : '') + '</span>'
+          + '<button type="button" class="bv-un" data-a="toggle">' + (q.hd ? 'Utiliser la voix en ligne à la place' : 'Réactiver la voix HD') + '</button> · <button type="button" class="bv-un" data-a="rm">Désinstaller (libérer l\'espace)</button>';
+        else hd.innerHTML = '<b>✨ Voix Brio HD — ' + V.name + '</b><span>Une voix neuronale naturelle, générée sur ton appareil. Téléchargement unique d\'environ ' + (V.mb + ENGINE_MB) + ' Mo (le Wi-Fi est conseillé), puis plus rien.</span><button type="button" class="bv-go" data-a="inst">Installer la voix HD</button>';
+      });
+    }
+    paintFns.push(paintHd);
+    function paintSeg() { var q = pref(); ov.querySelectorAll('.bv-seg').forEach(function (sg) { var k = sg.dataset.k; sg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === q[k]); }); }); }
+    paintSeg(); paintHd();
+    hd.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
+      if (a === 'inst') {
+        busy = true; var q = pref(), V = VOICES[q.g]; b.disabled = true; b.textContent = 'Préparation…';
+        var bar = document.createElement('div'); bar.className = 'bv-bar'; bar.innerHTML = '<i></i>'; hd.appendChild(bar);
+        var seen = {}, totalMB = (V.mb + ENGINE_MB) * 1048576;
+        install(q.g, function (p) { seen[p.label + (p.total || '')] = p.got; var got = 0; for (var k in seen) got += seen[k];
+          bar.firstChild.style.width = Math.min(99, got / totalMB * 100).toFixed(1) + '%'; b.textContent = 'Téléchargement… ' + mb(got) + ' / ' + (V.mb + ENGINE_MB) + ' Mo'; })
+          .then(function () { busy = false; bar.firstChild.style.width = '100%'; toast('✓ Voix Brio HD installée'); paintHd(); play('fr', ov.querySelector('.bv-play button[data-l="fr"]')); })
+          .catch(function (err) { busy = false; toast('Installation interrompue — vérifie ta connexion et réessaie.'); paintHd(); });
+      } else if (a === 'toggle') { var q2 = pref(); q2.hd = !q2.hd; save(q2); paintHd(); }
+      else if (a === 'rm') { uninstall().then(function () { toast('Voix HD désinstallée.'); paintHd(); }); }
+    });
+    ov.querySelectorAll('.bv-seg').forEach(function (sg) { sg.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var q = pref(); q[sg.dataset.k] = b.dataset.v; save(q); paintSeg(); paintHd(); stop(); resetBtns(); }); });
+    function resetBtns() { ov.querySelectorAll('.bv-play button').forEach(function (b) { b.disabled = false; b.textContent = b.dataset.l === 'ar' ? '▶ استمع بالعربية' : '▶ Écouter en français'; b._on = false; }); }
+    function play(l, btn) {
+      if (btn._on) { stop(); resetBtns(); return; }
+      resetBtns(); btn.disabled = true; btn.textContent = l === 'ar' ? '… جارٍ التحضير' : '… préparation';
+      try { if (window.__brioV && window.__brioV.hush) window.__brioV.hush(); } catch (e) {}
+      speak(SAMPLE[l], l, 'motiv', { onChunk: function (t) { if (t != null && !btn._on) { btn._on = true; btn.disabled = false; btn.textContent = l === 'ar' ? '■ إيقاف' : '■ Stop'; } },
+        onDone: resetBtns, onFail: function () { resetBtns(); toast('Voix indisponible pour le moment.'); } });
+    }
+    ov.querySelectorAll('.bv-play button').forEach(function (b) { b.addEventListener('click', function () { play(b.dataset.l, b); }); });
+    function close() { stop(); paintFns = paintFns.filter(function (f) { return f !== paintHd; }); ov.remove(); document.removeEventListener('keydown', onKey); }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.bv-x')) close(); });
+  }
+  function mount() {
+    css();
+    ['chatExpand', 'cfReduce'].forEach(function (id) {
+      var ref = document.getElementById(id); if (!ref || ref.parentNode.querySelector('.bv-hb')) return;
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'cp-ic bv-hb'; b.title = 'La voix de Brio'; b.textContent = '🎙️';
+      b.addEventListener('click', function (e) { e.stopPropagation(); open(); });
+      ref.parentNode.insertBefore(b, ref);
+    });
+  }
+
+  window.BrioVoice = {
+    pref: pref, set: function (p) { var q = pref(); for (var k in p) q[k] = p[k]; save(q); }, url: url,
+    speak: speak, stop: stop, pause: pause, resume: resume, render: render, wav: wav, open: open,
+    installed: installed, install: install, uninstall: uninstall, plan: plan,
+    _dsp: { trim: trim, resample: resample, master: master }, _files: FILES, _voices: VOICES, _hf: HF
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();

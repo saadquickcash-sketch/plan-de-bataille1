@@ -880,9 +880,12 @@
     for (var i = 0; i < C.length; i++) { try { if (MediaRecorder.isTypeSupported(C[i])) return C[i]; } catch (e) {} } return ''; }
   function decode(ac, ab) { return new Promise(function (res, rej) { try { var p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }); }
   function silence(ac, text) { var secs = clamp(Math.round(String(text || '').split(/\s+/).filter(Boolean).length / 2.6) + 1, 2, 14); return ac.createBuffer(1, Math.ceil(ac.sampleRate * secs), ac.sampleRate); }
-  async function tts(ac, text, lang, gender, rate) {
+  async function tts(ac, text, lang, gender, rate, ctx) {
     var c = cleanSay(text) || text; c = String(c).slice(0, 1450);
-    var r = await fetch('/api/tts?lang=' + encodeURIComponent(lang) + (gender ? '&g=' + gender : '') + (rate && rate !== 1 ? '&r=' + rate : '') + '&text=' + encodeURIComponent(c));
+    /* LA VOIX DE BRIO (mise en scène + voix neuronale locale) ; repli : voix serveur brute */
+    if (window.BrioVoice && window.BrioVoice.render) { try { var v = await window.BrioVoice.render(c, lang, ctx || 'lesson', { gender: gender, rate: rate, sampleRate: ac.sampleRate });
+      if (v && v.pcm.length) { var b = ac.createBuffer(1, v.pcm.length, v.sr); b.getChannelData(0).set(v.pcm); return b; } } catch (e) {} }
+    var r = await fetch('/api/tts?lang=' + encodeURIComponent(lang) + '&ctx=' + (ctx || 'lesson') + (gender === 'male' ? '&g=male' : '') + (rate && rate !== 1 ? '&r=' + rate : '') + '&text=' + encodeURIComponent(c));
     if (!r || !r.ok) throw new Error('tts_' + (r ? r.status : 'net'));
     return decode(ac, await r.arrayBuffer());
   }
@@ -910,7 +913,7 @@
     var jobs = []; scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { if (!sg.buf) jobs.push(sg); }); });
     var done = 0, total = jobs.length || 1;
     await pool(jobs, 4, async function (sg) {
-      try { sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate); }
+      try { sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate, o.ctx); }
       catch (e) { if (!o.silentOnFail) throw e; sg.buf = silence(ac, sg.say); }
       done++; if (o.onProg) o.onProg(0.02 + 0.3 * done / total, 'voice');
     });
@@ -1723,7 +1726,7 @@
       if (hid) { var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'bv-reveal'; rb.textContent = ar ? 'إظهار الجواب' : 'Voir la réponse'; var tgt = rich.lastElementChild || rich; tgt.appendChild(document.createTextNode(' ')); tgt.appendChild(rb);
         rb.addEventListener('click', function () { var sp = document.createElement('span'); sp.className = 'bv-revealed'; sp.textContent = '✓ ' + hid; rb.replaceWith(sp); }); }
       try { r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
-      if (speakOn && HP().speak) HP().speak(show2, ar ? 'ar' : 'fr');
+      if (speakOn && HP().speak) HP().speak(show2, ar ? 'ar' : 'fr', null, 'lesson');
       var item = { t: +w.t.toFixed(1), q: q, a: ans, ctx: w.chap }; hist.push(item);
       if (key && HP().patch) { var md = HP().media ? HP().media(key) : null; HP().patch(key, { qa: ((md && md.qa) || []).concat([item]).slice(-12) }); }
       try { if (window.PB_award) window.PB_award(3, 'question posée pendant la vidéo'); } catch (e) {}
@@ -1744,7 +1747,7 @@
     var say = slides.map(function (s) { return s.say || ((s.t || '') + '. ' + (s.p || []).join('. ')); }).join(' ');
     if (!supported() && !fastCapable()) { unsupported(el, head, say, lang, title); return; }
     var pref = {}; try { pref = JSON.parse(localStorage.getItem('brio_video_pref') || '{}') || {}; } catch (e) {}
-    var state = { fmt: opts.fmt === 'v' ? 'v' : (opts.fmt === 'h' ? 'h' : (pref.fmt || 'h')), mus: pref.mus !== false, voice: pref.voice || 'f', rate: pref.rate || '1', sl: lang === 'ar' ? 'ar' : (pref.sl && pref.sl !== 'ar' ? pref.sl : 'fr') };
+    var state = { fmt: opts.fmt === 'v' ? 'v' : (opts.fmt === 'h' ? 'h' : (pref.fmt || 'h')), mus: pref.mus !== false, voice: pref.voice || (window.BrioVoice && BrioVoice.pref().g === 'male' ? 'm' : 'f'), rate: pref.rate || '1', sl: lang === 'ar' ? 'ar' : (pref.sl && pref.sl !== 'ar' ? pref.sl : 'fr') };
     function savePref() { try { localStorage.setItem('brio_video_pref', JSON.stringify({ fmt: state.fmt, mus: state.mus, voice: state.voice, rate: state.rate, sl: state.sl === 'none' ? 'none' : 'fr' })); } catch (e) {} }
     function idle() {
       var sc = lessonScenes(slides, lang, title), nG = slides.filter(function (s) { return s.g || s.v; }).length, other = lang === 'ar' ? 'fr' : 'ar';

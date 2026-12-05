@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v175 — La voix de Brio, construite dans le navigateur (sans API)
+  - brio-voice.js : voix neuronale libre (Piper/VITS) générée sur l'appareil de l'élève,
+    installée une fois (bouton 🎙️ du chat), puis hors connexion. Timbres : Siwis (féminine),
+    Pierre (masculine). Exécutée dans un Worker : l'interface reste fluide.
+  - Le « réalisateur » de prosodie : groupes de souffle, rôle de chaque phrase (ouverture,
+    question, idée-clé, encouragement, énumération, conclusion) → tempo, hauteur (sans changer
+    la durée), expressivité, silences dosés, déclinaison et micro-variations anti-monotonie.
+  - Mastering : passe-haut, chaleur, présence 3 kHz, sifflantes adoucies, compression, volume constant.
+  - Lecture enchaînée sans couture (synthèse en avance) ; MP3/WAV et vidéos de cours utilisent la même voix.
+  - Arabe : voix en ligne (prononciation fiable) avec la même mise en scène et le même son.
+  - /api/tts simplifié : plus aucun moteur à clé, seulement la voix gratuite de repli.
+
 v173 — Onglets instantanés
   - Chaque page de la version installée est servie immédiatement depuis l'appareil, puis rafraîchie
     en arrière-plan (une nouvelle mise en ligne s'applique dès que le service worker est mis à jour).
