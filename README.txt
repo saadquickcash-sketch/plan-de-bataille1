@@ -74,6 +74,14 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v172 — Correctif navigation entre les onglets
+  - Plus de rechargement automatique quand une nouvelle version s'installe (il pouvait annuler
+    le clic sur un onglet juste après une mise en ligne).
+  - Service worker compatible avec les adresses « jolies » de Cloudflare (revision.html → /revision) :
+    pages rangées sous des clés propres, plus aucune réponse « redirigée » servie au navigateur
+    (cause d'onglets qui ne s'ouvraient pas hors-ligne ou sur connexion instable).
+  - Détection de page compatible avec /revision, /qcm… (liens du coach, actions de l'IA).
+
 v171 — Comprendre avant de calculer (pédagogie inspirée des éditions Mir)
   - Les 28 cours de maths et de physique-chimie commencent par un bloc « 🧭 Comprendre avant
     de calculer » : la question de départ (phénomène réel), l'intuition (image, expérience de

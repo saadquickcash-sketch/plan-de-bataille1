@@ -1,13 +1,31 @@
-var CACHE='pb-v171';
+var CACHE='pb-v172';
 var ASSETS=['./','index.html','revision.html','qcm.html','flashcards.html','outils.html','progres.html','examens.html','youssef.html','echecs.html','code.html','premium.html','checkout.html','cashplus.png','code-editor.js','premium.js','chess-lib.js','chess-app.js','chess-academy.js','chess-puzzles.js','chess-tactics.js','notify.js','streak.js','social.js','coach.js','brio-ai.js','brio-figures.js','annot.js','katex/katex.min.js','katex/katex.min.css','sync.js','brio-video.js','mp4-muxer.min.js','promo/defi.jpg','promo/atelier.jpg','promo/ligue.jpg','atelier.js','oeuvres-cards.js','push-config.js','coran-learn.js','sf.js','styles.css','app.js','data.js','examens.js','examens-sciences.js','exos_maths.js','exos_pc.js','oeuvres.js','auth.js','analytics.js','firebase-config.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/brio.svg','icons/favicon-32.png','icons/favicon-16.png','promo/accueil.jpg','promo/tuteur.jpg','promo/cours.jpg','promo/qcm.jpg','promo/cartes.jpg','promo/outils.jpg','promo/examens.jpg','promo/progres.jpg','promo/premium.jpg'];
-self.addEventListener('install',function(e){ e.waitUntil(caches.open(CACHE).then(function(c){ return Promise.all(ASSETS.map(function(u){return c.add(u).catch(function(){});})); }).then(function(){return self.skipWaiting();})); });
-self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){if(k!==CACHE)return caches.delete(k);}));}).then(function(){return self.clients.claim();})); });
+/* Pages : Cloudflare sert « revision » pour « revision.html » (redirection 308). On range donc chaque page
+   sous une clé normalisée, sans redirection enregistrée — sinon le navigateur refuse la page servie hors-ligne. */
+function pageKey(url){ var u=new URL(url, self.registration.scope); var p=u.pathname.replace(/\/index(\.html)?$/,'/').replace(/\.html$/,''); return u.origin+p; }
+function isPage(u){ return /\.html$/.test(u) || u==='./' || u==='/'; }
+function cleanResp(res){ if(!res || !res.redirected) return Promise.resolve(res); return res.blob().then(function(b){ return new Response(b,{status:res.status,statusText:res.statusText,headers:res.headers}); }); }
+self.addEventListener('install',function(e){ e.waitUntil(caches.open(CACHE).then(function(c){
+    return Promise.all(ASSETS.map(function(u){
+      if(isPage(u)) return fetch(u,{cache:'no-cache'}).then(function(r){ if(!r.ok) return; return cleanResp(r).then(function(cr){ return c.put(pageKey(u), cr); }); }).catch(function(){});
+      return c.add(u).catch(function(){}); }));
+  }).then(function(){return self.skipWaiting();})); });
+self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){if(k!==CACHE && k!=='brio-meta')return caches.delete(k);}));}).then(function(){return self.clients.claim();})); });
 self.addEventListener('message',function(e){ if(e.data==='skipWaiting') self.skipWaiting(); });
 // Réseau d'abord : toujours la dernière version en ligne ; le cache ne sert qu'hors-ligne.
 self.addEventListener('fetch',function(e){ if(e.request.method!=='GET')return; var u=new URL(e.request.url); if(u.origin!==location.origin)return;
   if(u.pathname.indexOf('/api/')===0) return; // API (TTS, chat, recherche) : réseau direct + cache edge Cloudflare, jamais mis en cache par le SW
-  e.respondWith( fetch(e.request).then(function(res){ var rc=res.clone(); caches.open(CACHE).then(function(c){c.put(e.request,rc);}); return res; })
-    .catch(function(){ return caches.match(e.request).then(function(r){ return r || caches.match('index.html'); }); }) ); });
+  if(e.request.headers.has('range')) return;  // lecture vidéo/audio par morceaux : laissée au navigateur
+  if(e.request.mode==='navigate'){
+    /* navigation : le réseau répond tel quel (y compris la redirection .html → page) ; copie propre pour le hors-ligne */
+    e.respondWith(fetch(e.request).then(function(res){
+        if(res && res.ok && res.type==='basic'){ var rc=res.clone(); caches.open(CACHE).then(function(c){ return cleanResp(rc).then(function(cr){ return c.put(pageKey(e.request.url), cr); }); }).catch(function(){}); }
+        return res; })
+      .catch(function(){ return caches.open(CACHE).then(function(c){ return c.match(pageKey(e.request.url)).then(function(r){ return r || c.match(pageKey('./')); }); })
+        .then(function(r){ return r ? cleanResp(r) : Response.error(); }); }));
+    return; }
+  e.respondWith( fetch(e.request).then(function(res){ if(res && res.ok && res.type==='basic' && !res.redirected){ var rc=res.clone(); caches.open(CACHE).then(function(c){c.put(e.request,rc);}).catch(function(){}); } return res; })
+    .catch(function(){ return caches.match(e.request).then(function(r){ return r || caches.match(e.request,{ignoreSearch:true}); }).then(function(r){ return r || Response.error(); }); }) ); });
 
 /* ===== Rappels quotidiens motivants (best-effort : Periodic Background Sync) ===== */
 var BRIO_MSGS=[

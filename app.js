@@ -1845,7 +1845,7 @@ function agApplyHash(){
       setTimeout(function(){ try{ sb.click(); var ar=document.getElementById('qzArea'); if(ar) ar.scrollIntoView({block:'start'}); }catch(e){} },200); } }
   if(/[#&]moy/.test(h)){ var mb=document.getElementById('moyBtn'); if(mb){ try{ mb.scrollIntoView({block:'center'}); }catch(e){} } }
 }
-function agHere(file){ try{ return location.pathname.split('/').pop().toLowerCase()===file; }catch(e){ return false; } }
+function agHere(file){ try{ var p=location.pathname.split('/').pop().toLowerCase().replace(/\.html$/,''), f=String(file).toLowerCase().replace(/\.html$/,''); return p===f || (p===''&&f==='index'); }catch(e){ return false; } }
 function agGo(args){ args=args||{};
   var file=agPageFile(args.page||args.destination||args.cible||'');
   var subj=agSubjKey(args.matiere||args.subject||args.subj||args.matière||'');
@@ -3157,9 +3157,9 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
     navigator.serviceWorker.register('sw.js').then(function(reg){ try{reg.update();}catch(e){}
       reg.addEventListener('updatefound',function(){ var nw=reg.installing; if(!nw)return; nw.addEventListener('statechange',function(){ if(nw.state==='installed' && navigator.serviceWorker.controller){ try{nw.postMessage('skipWaiting');}catch(e){} } }); });
     }).catch(function(){});
-    /* recharger seulement lors d'une MISE À JOUR (pas à la toute première installation : on perdrait ce que l'élève fait) */
-    var hadCtrl=!!navigator.serviceWorker.controller;
-    var refreshing=false; navigator.serviceWorker.addEventListener('controllerchange',function(){ if(refreshing||!hadCtrl)return; refreshing=true; window.location.reload(); });
+    /* Pas de rechargement forcé quand une nouvelle version s'installe : un rechargement surprise annulait
+       parfois le clic de l'élève sur un onglet. Les pages sont servies « réseau d'abord » : la page suivante
+       est automatiquement à jour. */
   }); }
 })();
 /* ---- gamification : XP, niveaux, badges ---- */

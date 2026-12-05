@@ -80,7 +80,7 @@
   /* ---------------- liens profonds (qcm.html?coach=…, flashcards.html?coach=1) ---------------- */
   function deepLinks() {
     var q = new URLSearchParams(location.search), co = q.get('coach'); if (!co) return;
-    if (/qcm\.html/.test(location.pathname) && window.BrioQCM) {
+    if (/\/qcm(\.html)?$/.test(location.pathname) && window.BrioQCM) {
       var Q = window.BrioQCM.Q || window.EDU_QUIZ || {}, keys = [];
       if (co === 'srs') keys = dueSrs().slice(0, 12);
       else if (co === 'weak') { var k = q.get('k'), ch = +q.get('ch'); (Q[k] || []).forEach(function (x, i) { if (x.ch === ch) keys.push(k + '#' + i); }); keys.sort(function () { return Math.random() - .5; }); keys = keys.slice(0, 5); }
@@ -89,7 +89,7 @@
         var box = document.getElementById('qzDaily'); if (box) box.insertAdjacentHTML('beforebegin', '<div class="co-banner">🎯 <b>Programme du jour</b> — ' + (co === 'srs' ? 'tes erreurs reviennent : montre que tu les as comprises !' : '5 questions sur ton chapitre à renforcer.') + '</div>');
         try { history.replaceState(null, '', location.pathname); } catch (e) {} }, 250);
     }
-    if (/flashcards\.html/.test(location.pathname)) setTimeout(function () {
+    if (/\/flashcards(\.html)?$/.test(location.pathname)) setTimeout(function () {
       var cards = dueCards(), best = Object.keys(cards.by).sort(function (a, b) { return cards.by[b] - cards.by[a]; })[0], sel = document.getElementById('fcSubj');
       if (sel && best) { sel.value = best; sel.dispatchEvent(new Event('change')); }
       var b = document.getElementById('fcStart'); if (b) b.click(); try { history.replaceState(null, '', location.pathname); } catch (e) {} }, 300);
