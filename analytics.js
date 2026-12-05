@@ -15,6 +15,8 @@
  * Tout est enveloppé dans des try/catch : en cas de souci, la page
  * continue de fonctionner normalement (et hors-ligne).
  * -----------------------------------------------------------------------*/
+/* page pré-chargée en arrière-plan (navigation instantanée) : on ne compte la visite qu'au moment où l'élève l'ouvre vraiment */
+function __pbAnalytics() {
 (function () {
   'use strict';
   try {
@@ -283,3 +285,6 @@
     };
   } catch (e) { /* analytics ne doit jamais casser le site */ }
 })();
+
+}
+if (document.prerendering) document.addEventListener('prerenderingchange', __pbAnalytics, { once: true }); else __pbAnalytics();

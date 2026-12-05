@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v173 — Onglets instantanés
+  - Chaque page de la version installée est servie immédiatement depuis l'appareil, puis rafraîchie
+    en arrière-plan (une nouvelle mise en ligne s'applique dès que le service worker est mis à jour).
+  - Scripts et styles versionnés (?v=NNN) servis directement depuis le cache : plus de ~20 allers-retours
+    réseau à chaque changement d'onglet. « revision.html » est demandée directement en « /revision »
+    (plus de redirection Cloudflare).
+  - Chrome pré-charge l'onglet survolé (règles de spéculation) : le changement d'onglet est quasi
+    immédiat. La mesure d'audience ne compte la visite qu'à l'ouverture réelle.
+  - Mesure locale (150 ms de latence par requête) : ~0,9-1 s → 0,13-0,4 s par changement d'onglet.
+
 v172 — Correctif navigation entre les onglets
   - Plus de rechargement automatique quand une nouvelle version s'installe (il pouvait annuler
     le clic sur un onglet juste après une mise en ligne).
