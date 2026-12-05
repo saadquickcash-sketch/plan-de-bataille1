@@ -1082,3 +1082,24 @@ details.khbox .khatta{border:0;border-radius:0;margin:0;box-shadow:none;backgrou
   .chap-row .pill{font-size:.68rem;padding:3px 8px}
   .chap-row .pill.none{display:none}          /* le numéro gris suffit : le titre garde toute la place */
 }
+
+/* ===== « Comprendre avant de calculer » — origine des notions (pédagogie inspirée des éditions Mir) ===== */
+.kori{margin:16px 0 22px;padding:18px 18px 14px;border-radius:18px;border:1px solid color-mix(in srgb,var(--royal) 26%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--royal-soft) 55%,var(--surface)),var(--surface) 70%);box-shadow:var(--shadow-sm);position:relative;overflow:hidden}
+.kori::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);pointer-events:none}
+.kori-h{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.kori-ic{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:1.35rem;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.kori-h b{display:block;font-family:Newsreader,Georgia,serif;font-size:1.18rem;letter-spacing:.01em}
+.kori-h small{display:block;color:var(--muted);font-size:.8rem;margin-top:1px}
+.kori-q{margin:8px 0 12px;padding:12px 14px;border-radius:12px;background:var(--surface);border-left:4px solid var(--accent);font-size:.97rem;line-height:1.62}
+.kori-t{display:flex;align-items:center;gap:9px;margin:16px 0 6px;font-size:.98rem;font-weight:800;color:var(--text)}
+.kori-t span{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:.78rem;background:var(--royal);color:#fff}
+:root[data-theme="dark"] .kori-t span{color:#141019}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kori-t span{color:#141019}}
+.kori p{line-height:1.66;margin:6px 0}
+.kori-steps{counter-reset:ks;list-style:none;margin:6px 0;padding:0;display:grid;gap:8px}
+.kori-steps li{counter-increment:ks;position:relative;padding:10px 12px 10px 44px;border-radius:12px;background:var(--surface);border:1px solid var(--border);line-height:1.6}
+.kori-steps li::before{content:counter(ks);position:absolute;left:12px;top:10px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:.75rem;font-weight:800;background:color-mix(in srgb,var(--royal) 14%,var(--surface));color:var(--royal)}
+.kori-res{margin:14px 0 4px;padding:10px 14px 4px;border-radius:14px;border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent-soft) 40%,var(--surface));overflow-x:auto}
+.kori-res>.kori-lab{display:block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}.kori-res .katex-display{margin:.5em 0}
+.kori-sens{margin:6px 0;padding-left:20px}.kori-sens li{margin:5px 0;line-height:1.6}
+.kori-trap{margin:12px 0 2px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--warn-soft) 55%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);font-size:.93rem;line-height:1.6}
+@media(max-width:520px){.kori{padding:14px 12px 10px;border-radius:14px}.kori-steps li{padding:9px 10px 9px 40px}.kori-h b{font-size:1.06rem}}

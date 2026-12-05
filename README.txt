@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v171 — Comprendre avant de calculer (pédagogie inspirée des éditions Mir)
+  - Les 28 cours de maths et de physique-chimie commencent par un bloc « 🧭 Comprendre avant
+    de calculer » : la question de départ (phénomène réel), l'intuition (image, expérience de
+    pensée), la construction pas à pas de la relation, la relation encadrée, ce qu'elle dit
+    (cas limites, exemple réel chiffré) et le piège de compréhension.
+  - L'IA Brio (chat, vidéos de cours, vidéos express, correction en vidéo, « lever la main »)
+    suit la même démarche : origine → intuition → construction → relation → sens → piège ;
+    jamais une formule « tombée du ciel ». Les vidéos reprennent le cheminement du cours.
+  - Formules des cours rendues avec le KaTeX embarqué (hors-ligne), CDN en secours.
+
 v170 — « Lever la main » pendant la vidéo
   - L'élève met la vidéo en pause : « ✋ Une question sur ce passage ? » apparaît sur l'image
     (ou bouton « Lever la main » sous la vidéo). Brio connaît le moment exact, le chapitre,
