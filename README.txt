@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v176 — Voix de Brio : prononciation corrigée
+  - Bug majeur : les phonèmes étaient séparés par des espaces (le modèle entendait une frontière de mot
+    entre chaque son) → mots déformés. Corrigé.
+  - Le module phonétique s'épuisait après ~120 phrases (la voix HD tombait en panne) : renouvelé automatiquement.
+  - Lecteur mathématique : =, ≠, ≤, ≥, <, >, ±, ×, ·, /, √, ², ³, 10⁻³, indices, f(x), f′(x), f⁻¹, ‖u‖, |x|,
+    ∈, ∪, ∩, ⇒, ⇔, ∀, ∃, ¬, ∞, lettres grecques, sin², ln, lim… dits en français.
+  - Unités dites en toutes lettres (9,8 N → 9,8 newtons ; m/s, m·s⁻², mol·L⁻¹, °C…), y compris « en m/s ».
+  - Mots lus « à l'anglaise » par le phonétiseur (algorithme, arithmétique, rythme, éthanol, Pythagore,
+    newton, maths…) : règle « th » → « t » + petit dictionnaire de prononciation. Vérifié sur les 4 268 phrases des cours.
+  - Texte des leçons extrait proprement (plus de mots collés « L'intuitionImagine », tableaux, figures SVG ignorées,
+    formules KaTeX relues depuis leur source).
+
 v175 — La voix de Brio, construite dans le navigateur (sans API)
   - brio-voice.js : voix neuronale libre (Piper/VITS) générée sur l'appareil de l'élève,
     installée une fois (bouton 🎙️ du chat), puis hors connexion. Timbres : Siwis (féminine),

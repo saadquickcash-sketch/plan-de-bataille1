@@ -78,9 +78,10 @@
   function nSay(n, next) {
     if (!n) return '';
     if (n.t === 'txt') return ' ' + n.v + ' ';
-    if (n.t === 'ch') { if (CH_SAY[n.c] != null) return CH_SAY[n.c]; if (n.c === '.') return ','; if (/[a-zA-Z]/.test(n.c)) return ' ' + n.c + ' '; return n.c; }
+    if (n.t === 'ch') { if (/^[fghuvwPQ]$/.test(n.c) && next && next.t === 'ch' && next.c === '(') return ' ' + n.c + ' de ';   /* f(x) → « f de x » */
+      if (CH_SAY[n.c] != null) return CH_SAY[n.c]; if (n.c === '.') return ','; if (/[a-zA-Z]/.test(n.c)) return ' ' + n.c + ' '; return n.c; }
     if (n.t === 'grp') return rSay(n.seq);
-    if (n.t === 'prime') return nSay(n.base) + ' prime ';
+    if (n.t === 'prime') return nSay(n.base) + ' prime ' + (next && next.t === 'ch' && next.c === '(' ? 'de ' : '');
     if (n.t === 'pow') { var e = plainOf(n.x).replace(/\s+/g, ''), b = nSay(n.base); if (n.base.t === 'cmd' && /^(sin|cos|tan)$/.test(n.base.name)) return b + ' puissance ' + rSay([n.x]) + ' ';
       if (e === '2') return b + ' au carré '; if (e === '3') return b + ' au cube '; if (e === '-1' || e === '−1') return b + ' puissance moins un '; return b + ' puissance ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ' '; }
     if (n.t === 'sub') { if (n.base.t === 'cmd' && n.base.name === 'lim') return ' limite quand ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ', de '; if (n.base.t === 'cmd' && /sum|prod|int/.test(n.base.name)) return nSay(n.base) + ' pour ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ' ';
@@ -149,7 +150,10 @@
     return t;
   }
   function mathSay(text, lang) {
-    var ar = lang === 'ar'; var s = mathChunks(text, function (tex) { try { return ' ' + rSay(texParse(tex)) + ' '; } catch (e) { return ' '; } });
+    var ar = lang === 'ar'; var s = mathChunks(text, function (tex) { try {
+      if (!ar) tex = String(tex).replace(/\\\|\s*([\s\S]+?)\s*\\\|/g, ' \\text{la norme de } {$1} ').replace(/\\lVert\s*([\s\S]+?)\s*\\rVert/g, ' \\text{la norme de } {$1} ')
+        .replace(/\\left\|([\s\S]+?)\\right\|/g, ' \\text{valeur absolue de } {$1} ').replace(/(^|[^\\])\|([^|]{1,14})\|/g, '$1 \\text{valeur absolue de } {$2} ');
+      return ' ' + rSay(texParse(tex)) + ' '; } catch (e) { return ' '; } });
     if (!ar) s = plainSay(s); else s = s.replace(/\s*=\s*/g, ' يساوي ').replace(/\s*[×]\s*/g, ' ضرب ').replace(/²/g, ' مربع ');
     return s.replace(/[\\{}^_$|]/g, ' ').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
   }

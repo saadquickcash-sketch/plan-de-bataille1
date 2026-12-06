@@ -94,15 +94,134 @@
   };
   var WOBBLE = [0, 0.25, -0.15, 0.3, -0.2, 0.1];   /* micro-variations : jamais deux phrases sur la même note */
 
+  /* ---------- LECTEUR MATHÉMATIQUE : le moteur phonétique ne connaît pas la notation
+     scientifique (il saute « = », « ≤ », « √ », lit « − » en anglais, « 5 J » comme « ji »…).
+     On transforme donc toute la notation en français parlé AVANT la synthèse. ---------- */
+  var SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '\u00b9': '1', '\u00b2': '2', '\u00b3': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', 'ⁿ': 'n', 'ˣ': 'x', 'ᵖ': 'p', 'ᵏ': 'k' };
+  var SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-', 'ₙ': 'n', 'ₖ': 'k', 'ᵢ': 'i', 'ₚ': 'p' };
+  var GREEK_FR = { 'α': 'alpha', 'β': 'bêta', 'γ': 'gamma', 'δ': 'delta', 'Δ': 'delta', 'ε': 'epsilon', 'θ': 'têta', 'λ': 'lambda', 'μ': 'mu', 'π': 'pi', 'ρ': 'rhô', 'σ': 'sigma', 'Σ': 'somme', 'τ': 'tau', 'φ': 'phi', 'ω': 'oméga', 'Ω': 'ohm' };
+  var UNITS_FR = [   /* nombre + unité → unité dite en toutes lettres */
+    [/m\s*[\/·.]\s*s\s*(?:\^?2|²)|m\s*·?\s*s\s*(?:\^?-2|⁻²)/, 'mètres par seconde au carré'], [/km\s*\/\s*h|km\s*·?\s*h\s*⁻¹/, 'kilomètres par heure'],
+    [/m\s*\/\s*s|m\s*·?\s*s\s*⁻¹/, 'mètres par seconde'], [/rad\s*\/\s*s|rad\s*·?\s*s\s*⁻¹/, 'radians par seconde'], [/N\s*\/\s*m|N\s*·?\s*m\s*⁻¹/, 'newtons par mètre'],
+    [/N\s*·\s*m|N\.m/, 'newtons mètres'], [/kg\s*\/\s*m\s*(?:3|³)|kg\s*·?\s*m\s*⁻³/, 'kilogrammes par mètre cube'], [/g\s*\/\s*mol|g\s*·?\s*mol\s*⁻¹/, 'grammes par mole'],
+    [/mol\s*\/\s*L|mol\s*·?\s*L\s*⁻¹/, 'moles par litre'], [/m\s*(?:3|³)/, 'mètres cubes'], [/m\s*(?:2|²)/, 'mètres carrés'], [/cm\s*(?:3|³)/, 'centimètres cubes'], [/cm\s*(?:2|²)/, 'centimètres carrés'],
+    [/°\s*C/, 'degrés Celsius'], [/kJ/, 'kilojoules'], [/MJ/, 'mégajoules'], [/J/, 'joules'], [/kW/, 'kilowatts'], [/W/, 'watts'], [/kN/, 'kilonewtons'], [/N/, 'newtons'],
+    [/mV/, 'millivolts'], [/kV/, 'kilovolts'], [/V/, 'volts'], [/mA/, 'milliampères'], [/kA/, 'kiloampères'], [/kΩ/, 'kilohms'], [/Ω/, 'ohms'], [/kHz/, 'kilohertz'], [/Hz/, 'hertz'],
+    [/kPa/, 'kilopascals'], [/hPa/, 'hectopascals'], [/Pa/, 'pascals'], [/mol/, 'moles'], [/mL/, 'millilitres'], [/km/, 'kilomètres'], [/cm/, 'centimètres'], [/mm/, 'millimètres'],
+    [/nm/, 'nanomètres'], [/µm|μm/, 'micromètres'], [/m/, 'mètres'], [/kg/, 'kilogrammes'], [/mg/, 'milligrammes'], [/g/, 'grammes'], [/ms/, 'millisecondes'], [/min/, 'minutes'], [/s/, 'secondes'],
+    [/h/, 'heures'], [/eV/, 'électronvolts'], [/rad/, 'radians'], [/°/, 'degrés'], [/mF|µF|μF/, 'microfarads']
+  ];
+  var KEEP2 = /^(Le|La|Les|Un|Une|On|Il|Et|En|Du|De|Au|Je|Tu|Ce|Ne|Se|Si|Ou|Où|Ma|Ta|Sa|Me|Te|Ok|Oh|Ah|Eh|Ex|Va|As|Es|Ni|Ça|Là|Lu|Vu|Mi|Ré|Do|Fa|Sol|Mr|Dr|Pr|St)$/;
+  var ORD = ['zéro', 'premier', 'deux'];
+  function supRun(r) {   /* exposant : ² → au carré, ³ → au cube, ⁻¹ → puissance moins un */
+    var v = r.split('').map(function (c) { return SUP[c] || c; }).join('');
+    if (v === '2') return ' au carré '; if (v === '3') return ' au cube '; if (v === '-1') return ' puissance moins un ';
+    return ' puissance ' + v.replace(/^-/, 'moins ').replace(/^\+/, '') + ' ';
+  }
+  function unitWord(n, w) { if (/^[01]$/.test(n)) { var parts = w.split(' '); parts[0] = parts[0].replace(/s$/, ''); return parts.join(' '); } return w; }
+  /* le phonétiseur prend pour de l'ANGLAIS les mots en « th », « oo »… (« algorithme » → /ˈalɡəɹɪθm/) :
+     en français « th » se dit toujours /t/, et quelques mots sont réécrits comme ils se prononcent */
+  var SAY_FR = [[/\bnewtons?\b/gi, function (m) { return /s$/i.test(m) ? 'nioutones' : 'nioutone'; }], [/\bFaraday\b/g, 'Faradé'], [/\bcoachs?\b/gi, 'kotche'], [/\bfeedbacks?\b/gi, 'fidbak'],
+    [/\bGoogle\b/g, 'Gougueule'], [/\bweek-?ends?\b/gi, 'ouikènde'], [/\bplannings?\b/gi, 'planing'], [/\bWikip[ée]dia\b/g, 'Ouikipédia'], [/\bWatson\b/g, 'Ouatsonne'], [/\bFehling\b/g, 'Féling'],
+    [/\bStahl\b/g, 'Stal'], [/\bexpress\b/gi, 'exprèsse'], [/\bstreaks?\b/gi, 'strik'], [/\be-?mails?\b/gi, 'imèle'], [/\bcool\b/gi, 'coule'], [/\bOK\b/g, 'okay'], [/\bquiz\b/gi, 'kouiz'],
+    [/\bBoole(an)?\b/g, 'Boule'], [/\bGriffith\b/g, 'Grifite'], [/\bMohammed\b/g, 'Mohamed'], [/\bchallenge\b/gi, 'tchalènje'], [/\btop\b/gi, 'tope'], [/\bscore\b/gi, 'score'], [/\b([a-z])-uplets?\b/g, '$1 huplé'], [/\buplets?\b/gi, 'huplé'], [/\bmoy\b/g, 'moyenne']];
+  function sayFR(t) {
+    SAY_FR.forEach(function (r) { t = t.replace(r[0], r[1]); });
+    return t.replace(/th/g, 't').replace(/T[hH]/g, 'T');
+  }
+  function spokenFR(t) {
+    t = sayFR(t);
+    t = t.replace(/[½]/g, ' un demi ').replace(/[¼]/g, ' un quart ').replace(/[¾]/g, ' trois quarts ')
+      .replace(/\b([A-Z])['’](?=[A-Z\s,.;:)]|$)/g, '$1 prime ')                         /* A', B'C' */
+      .replace(/(\)|\b[a-z]{1,2})['’](?![a-zà-ÿ])/g, '$1 prime ')                       /* (uv)', f' */
+      .replace(/\b([abefghikopqruvwxyz])['’](?=[a-z])/g, '$1 prime ')                          /* u'v (pas l', d', j', m', n', s', t', c') */
+      .replace(/\b([a-zA-Z]|\d+)!(?=[\s,.;:)]|$)/g, 'factorielle $1');
+    t = t.replace(/[\u2009\u202f\u00a0]/g, ' ').replace(/[′']{2}|″/g, ' seconde ').replace(/\b([a-zA-Z])\s*[′']\s*\(\s*([^()]{1,14}?)\s*\)/g, '$1 prime de $2 ').replace(/(\w)\s*′/g, '$1 prime ').replace(/\b([a-zA-Z])'(?=\()/g, '$1 prime ')
+      .replace(/([A-Za-zα-ω])([₀-₉₊₋ₙₖᵢₚ]+)/g, function (m, a, b) { return a + ' ' + b.split('').map(function (c) { return SUB[c]; }).join('').replace(/\+/g, ' plus ').replace(/-/g, ' moins ') + ' '; });
+    /* fractions simples (avant les unités : « 1/2 m v² ») */
+    t = t.replace(/(^|[^\w\/])1\s*\/\s*2(?![\d\/])/g, '$1un demi').replace(/(^|[^\w\/])1\s*\/\s*3(?![\d\/])/g, '$1un tiers').replace(/(^|[^\w\/])1\s*\/\s*4(?![\d\/])/g, '$1un quart')
+      .replace(/(^|[^\w\/])3\s*\/\s*4(?![\d\/])/g, '$1trois quarts').replace(/\bet\s*\/\s*ou\b/g, 'et ou');
+    /* unités après un nombre (pas quand une autre variable suit : « 2 m v ») */
+    t = t.replace(/(\d+(?:[.,]\d+)?[⁰-⁹⁻⁺\u00b9\u00b2\u00b3]*)\s*(°\s*C|[A-Za-zµμΩ°][A-Za-zµμΩ°]*(?:\s*[\/·.]\s*[A-Za-z]+)?(?:\s*(?:\^?-?\d|[⁻²³¹]+))?)(?![\wàâçéèêëîïôûùüÿœ'’(])(?!\s+[a-zA-Z]\b(?!['’]))/g, function (m, n, u) {
+      for (var i = 0; i < UNITS_FR.length; i++) { var re = new RegExp('^(?:' + UNITS_FR[i][0].source + ')$'); if (re.test(u.trim())) return n + ' ' + unitWord(n, UNITS_FR[i][1]); }
+      return m; });
+    /* unité seule après « en » / « par » : « v en m/s », « F en N » */
+    t = t.replace(/\b(en|par)\s+(m\s*\/\s*s²?|m\s*\/\s*s\^?2|km\s*\/\s*h|kg|g|J|kJ|N|W|kW|V|s|ms|m|cm|mm|km|mol|Pa|hPa|Hz|°C|min|rad\s*\/\s*s|rad)(?![\wàâçéèêëîïôûùüÿœ'’(\/])/g, function (m, p, u) {
+      for (var i = 0; i < UNITS_FR.length; i++) { var re = new RegExp('^(?:' + UNITS_FR[i][0].source + ')$'); if (re.test(u.replace(/\s/g, ''))) return p + ' ' + UNITS_FR[i][1]; } return m; });
+    var U1 = { mol: 'mole', g: 'gramme', kg: 'kilogramme', m: 'mètre', s: 'seconde', L: 'litre', J: 'joule', K: 'kelvin', h: 'heure', W: 'watt', N: 'nioutone', cm: 'centimètre', km: 'kilomètre', rad: 'radian' };
+    t = t.replace(/\b(mol|kg|g|m|J|W|N|km|cm|rad)\s*[·.]\s*(L|m|s|h|K|kg|mol)\s*(?:⁻¹|\^\s*-1)/g, function (m, a, b) { return U1[a] + ' par ' + U1[b]; })
+      .replace(/\b(mol|kg|g|m|J|W|N|km|cm|rad)\s*[·.]\s*(m|s|cm)\s*(?:⁻²|\^\s*-2)/g, function (m, a, b) { return U1[a] + ' par ' + U1[b] + ' carré'; })
+      .replace(/\b([fgh])\s*(?:⁻¹|\^\s*\(?-1\)?)/g, '$1 moins un')                             /* f⁻¹ : « f moins un » (réciproque) */
+      .replace(/\b(sin|cos|tan)\s*(?:²|\^2)\s*/g, function (m, f) { return { sin: 'sinus carré de ', cos: 'cosinus carré de ', tan: 'tangente carrée de ' }[f]; });
+    t = t.replace(/(\d)([.,]\d+)?\s*[×x·]\s*10\s*([⁻⁺]?[⁰-⁹\u00b9\u00b2\u00b3]+)/g, function (m, a, b, e) { return a + (b || '') + ' fois dix' + supRun(e); })
+      .replace(/([⁰-⁹⁻⁺ⁿˣᵖᵏ\u00b9\u00b2\u00b3]+)/g, function (m) { return supRun(m); })
+      .replace(/\^\s*\(?\s*(-?\s*[\w.,]+)\s*\)?/g, function (m, e) { e = e.replace(/\s/g, ''); return e === '2' ? ' au carré ' : e === '3' ? ' au cube ' : ' puissance ' + e.replace(/^-/, 'moins ') + ' '; });
+    /* fonctions usuelles */
+    t = t.replace(/\bln\s*\(/g, 'logarithme népérien de (').replace(/\bln\s+(?=\w)/g, 'logarithme népérien de ').replace(/\bexp\s*\(/g, 'exponentielle de (')
+      .replace(/\b(sin|cos|tan)(?![a-zà-ÿ])\s*\(?(?=\s*[\wα-ω])/g, function (m, f) { return { sin: 'sinus de ', cos: 'cosinus de ', tan: 'tangente de ' }[f] + (/\($/.test(m) ? '(' : ''); })
+      .replace(/\blim\b/g, 'limite').replace(/\bmax\b/g, 'maximum').replace(/\bmin\b(?!\s*utes)/g, 'minimum')
+      .replace(/(?<![A-Za-z])([fghuvwPQFGH])\(\s*([^()]{1,14}?)\s*\)/g, function (m, f, x) { return f + ' de ' + x; })   /* f(x), u(n) — mais n(n+1) reste un produit */
+      .replace(/‖\s*([^‖]{1,20}?)\s*‖/g, ' la norme de $1 ').replace(/\|\s*([^|\n]{1,16}?)\s*\|/g, ' valeur absolue de $1 ');
+    /* symboles et opérateurs */
+    var OPS = [[/\s*⟺|\s*⇔/g, ' équivaut à '], [/\s*⟹|\s*⇒/g, ' implique '], [/\s*⇐/g, ' est impliqué par '], [/\s*↦/g, ' associe '], [/\s*(?:→|->)\s*/g, ' tend vers '],
+      [/\s*≠\s*/g, ' différent de '], [/\s*≈\s*/g, ' environ égal à '], [/\s*≃\s*/g, ' environ égal à '], [/\s*≡\s*/g, ' congru à '], [/\s*≢\s*/g, ' non congru à '], [/\s*≤\s*|\s*<=\s*/g, ' inférieur ou égal à '], [/\s*≥\s*|\s*>=\s*/g, ' supérieur ou égal à '],
+      [/\s*≪\s*/g, ' très inférieur à '], [/\s*≫\s*/g, ' très supérieur à '], [/\s*<\s*/g, ' inférieur à '], [/\s*>\s*/g, ' supérieur à '], [/\s*=\s*/g, ' égale '],
+      [/\s*±\s*/g, ' plus ou moins '], [/\s*[×∗]\s*/g, ' fois '], [/(\w)\s*·\s*(?=\w)/g, '$1 fois '], [/\s*÷\s*/g, ' divisé par '], [/√\s*\(/g, ' racine carrée de ('], [/√\s*/g, ' racine carrée de '],
+      [/∞/g, ' l\'infini '], [/\s*∉\s*/g, ' n\'appartient pas à '], [/\s*∈\s*/g, ' appartient à '], [/\s*⊄\s*/g, ' n\'est pas inclus dans '], [/\s*⊂\s*|\s*⊆\s*/g, ' est inclus dans '],
+      [/\s*∪\s*/g, ' union '], [/\s*∩\s*/g, ' inter '], [/∅/g, ' l\'ensemble vide '], [/\s*∖\s*/g, ' privé de '], [/∁/g, ' le complémentaire de '], [/∀\s*/g, ' pour tout '], [/∃\s*!\s*/g, ' il existe un unique '], [/∃\s*/g, ' il existe '],
+      [/¬\s*|⌐\s*/g, ' non '], [/\s*∧\s*/g, ' et '], [/\s*∨\s*/g, ' ou '], [/\s*∘\s*/g, ' rond '], [/\s*⊥\s*/g, ' perpendiculaire à '], [/\s*∥\s*|\s*\/\/\s*/g, ' parallèle à '], [/∑/g, ' somme '], [/∫/g, ' intégrale '],
+      [/ℝ/g, ' R '], [/ℕ/g, ' N '], [/ℤ/g, ' Z '], [/ℚ/g, ' Q '], [/ℂ/g, ' C '], [/\s*−\s*/g, ' moins ']];
+    OPS.forEach(function (o) { t = t.replace(o[0], o[1]); });
+    t = t.replace(/[αβγδΔεθλμπρσΣτφωΩ]/g, function (c) { return ' ' + GREEK_FR[c] + ' '; })
+      .replace(/(^|[\s(=,;])-\s*(?=\d)/g, '$1moins ')                                   /* -3 → moins 3 */
+      .replace(/(\b[a-zA-Z0-9]|\))\s*-\s*(?!t-(?:il|elle|on|ils|elles)\b)(?=\d|\b[a-zA-Z]\b|\()/g, '$1 moins ')            /* n-1, x - y, (a)-(b) */
+      .replace(/(\w|\))\s*\+\s*(?=[\w(])/g, '$1 plus ')
+      .replace(/(\b[\w)])\s*\/\s*(?=[\w(])/g, '$1 sur ')
+      .replace(/(\d+)\s*°(?!\s*C)/g, '$1 degrés')
+      .replace(/\b([A-Z])([A-Z])([A-Z])?\b/g, function (m, a, b, c) { return /^(QCM|SVT|PC|SM|IA|XP|OK|BAC|USA|PDF|ADN|ATP)$/.test(m) ? m : ' ' + a + ' ' + b + (c ? ' ' + c : '') + ' '; })   /* AB, ABC : on épelle */
+      .replace(/\b([A-Z])([a-z])\b/g, function (m, a, b) { return KEEP2.test(m) ? m : a + ' ' + b; })        /* Ec, Ep, Em : on épelle */
+      .replace(/[\[\]{}]/g, ' ')
+      .replace(/°\s*C\b/g, ' degrés Celsius ').replace(/(^|[\s(\/·])kg(?=[\s)·.,;]|$)/g, '$1kilogramme')
+      .replace(/\b(joules|watts|mètres|grammes|kilogrammes|kilogramme|moles|newtons|volts|ampères|litres|secondes|degrés|kilomètres)\s*\/\s*/g, '$1 par ')
+      .replace(/\+\s*…\s*\+/g, ' plus, et ainsi de suite, plus ').replace(/\s*\+\s*/g, ' plus ').replace(/\s*·\s*/g, ' fois ').replace(/\s*\/\s*/g, ' sur ').replace(/\s*%/g, ' pour cent').replace(/′/g, ' prime ').replace(/\s*↔\s*/g, ' correspond à ');
+    return sayFR(t);   /* une 2e fois : les mots produits ci-dessus (« newtons », « logarithme ») */
+  }
+  var OPS_AR = [[/\s*⇔\s*/g, ' يكافئ '], [/\s*⇒\s*/g, ' يستلزم '], [/\s*≠\s*/g, ' يخالف '], [/\s*≈\s*/g, ' تقريبًا '], [/\s*≤\s*/g, ' أصغر من أو يساوي '], [/\s*≥\s*/g, ' أكبر من أو يساوي '],
+    [/\s*<\s*/g, ' أصغر من '], [/\s*>\s*/g, ' أكبر من '], [/\s*=\s*/g, ' يساوي '], [/\s*[×·∗]\s*/g, ' ضرب '], [/\s*÷\s*/g, ' قسمة '], [/\s*[−]\s*/g, ' ناقص '], [/(\w)\s*\+\s*/g, '$1 زائد '],
+    [/√\s*/g, ' جذر '], [/∞/g, ' ما لا نهاية '], [/\s*∈\s*/g, ' ينتمي إلى '], [/\s*∉\s*/g, ' لا ينتمي إلى '], [/∀\s*/g, ' لكل '], [/∃\s*/g, ' يوجد '], [/\s*∪\s*/g, ' اتحاد '], [/\s*∩\s*/g, ' تقاطع '],
+    [/²/g, ' مربع '], [/³/g, ' مكعب '], [/π/g, ' باي '], [/Δ/g, ' دلتا '], [/m\s*\/\s*s/g, ' متر في الثانية '], [/km\s*\/\s*h/g, ' كيلومتر في الساعة '], [/(\d)\s*kg\b/g, '$1 كيلوغرام '],
+    [/(\d)\s*N\b/g, '$1 نيوتن '], [/(\d)\s*J\b/g, '$1 جول '], [/(\d)\s*W\b/g, '$1 واط '], [/(\d)\s*V\b/g, '$1 فولت '], [/(\d)\s*m\b/g, '$1 متر '], [/(\d)\s*s\b/g, '$1 ثانية ']];
   function prep(t, lang) {
-    t = String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ').replace(/[*_#`>|~^]/g, ' ');
+    t = String(t || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ').replace(/[\ud800-\udfff]/g, ' ').replace(/^\s*>\s?/gm, '');
+    t = t.replace(/([!?;؟])(?=[A-Za-zÀ-ÿ\u0600-\u06FF«])/g, '$1 ').replace(/([a-zà-ÿ\)»])\.(?=[A-ZÀ-Ý«])/g, '$1. ').replace(/:(?=[A-Za-zÀ-ÿ«])/g, ': ');
+    /* mots collés par la mise en page (« IntuitionImagine », « Exercice 4Par ») et numéros de rubrique en début de phrase */
+    t = t.replace(/([a-zàâçéèêëîïôûùüÿœ]{3,})([A-ZÀÂÉÈÊÎÔ][a-zàâçéèêëîïôûùüÿœ])/g, '$1. $2').replace(/(\d)([A-ZÀÂÉÈÊ][a-zàâçéèêëîïôûùüÿœ]{2,})/g, '$1. $2')
+      .replace(/(^|[.!?:\n]\s*)\d{1,2}\s+(?=[A-ZÀÂÉÈÊ][a-zàâçéèêëîïôûùüÿœ’'])/g, '$1');
     if (lang === 'fr') {
-      t = t.replace(/\bQCM\b/g, 'Q.C.M.').replace(/\bSVT\b/g, 'S.V.T.').replace(/\bPC\b/g, 'physique-chimie').replace(/\bIA\b/g, 'I.A.')
+      t = t.replace(/\bQCM\b/g, 'Q C M').replace(/\bSVT\b/g, 'S V T').replace(/\bPC\b/g, 'physique-chimie').replace(/\bIA\b/g, 'I A')
            .replace(/\b1(?:ère|re|ʳᵉ)\s+[Bb]ac\b/g, 'première bac').replace(/\b2(?:ème|e|ᵉ)\s+[Bb]ac\b/g, 'deuxième bac').replace(/\bSM\b/g, 'sciences maths')
            .replace(/(\d)\s*%/g, '$1 pour cent').replace(/\s*&\s*/g, ' et ').replace(/\bXP\b/g, 'points d\'expérience').replace(/\bvs\.?\b/gi, 'contre')
-           .replace(/\s*\.\.\.\s*/g, '… ').replace(/\s*—\s*/g, ', ').replace(/\s*–\s*/g, ', ');
+           .replace(/\bp\.\s?ex\.(?=\s)/g, 'par exemple').replace(/\bcf\.\s*/gi, 'voir ').replace(/\betc\./gi, 'et cetera').replace(/\bi\.\s*e\./gi, 'c\'est-à-dire').replace(/\bn°\s*/g, 'numéro ')
+           .replace(/\s*\.\.\.\s*/g, '… ').replace(/\s+—\s+/g, ', ').replace(/\s+–\s+/g, ', ');
+      t = spokenFR(t);
+    } else {
+      OPS_AR.forEach(function (o) { t = t.replace(o[0], o[1]); });
     }
-    return t.replace(/[ \t ]+/g, ' ').replace(/ *\n+ */g, '\n').trim();
+    t = t.replace(/[*_#`|~^]/g, ' ').replace(/\(\s*\)/g, ' ');
+    return t.replace(/[ \t ]+/g, ' ').replace(/ +([,.;:!?])/g, '$1').replace(/ *\n+ */g, '\n').trim();
+  }
+  /* découpe en phrases sans casser « 3.5 », « M. Dupont » ni les sigles épelés */
+  function sentences(p) {
+    var out = [], cur = '', re = /([.!?…؟]+)(\s+|$)/g, last = 0, m;
+    while ((m = re.exec(p))) {
+      var seg = p.slice(last, m.index + m[1].length); last = m.index + m[0].length;
+      cur += (cur ? ' ' : '') + seg.trim();
+      var prev = seg.trim().slice(0, -m[1].length).split(/\s+/).pop() || '';
+      if (/^[A-Z]$/.test(prev) || /^(M|Mme|Dr|Pr|cf|ex|p|fig|éq|n°)$/i.test(prev)) continue;
+      out.push(cur); cur = '';
+    }
+    var rest = p.slice(last).trim(); if (rest) cur += (cur ? ' ' : '') + rest; if (cur) out.push(cur);
+    return out;
   }
   function splitLong(s, max, lang) {   /* coupe une phrase trop longue à un endroit naturel */
     var out = [];
@@ -120,9 +239,9 @@
     var paras = prep(text, lang).split('\n').filter(function (p) { return /[\wء-ي]/.test(p); });
     var units = [], w = 0;
     paras.forEach(function (p, pi) {
-      var sents = p.match(/[^.!?…؟]+(?:[.!?…؟]+|$)/g) || [p], k = 0;
+      var sents = sentences(p), k = 0;
       sents.forEach(function (s) { s = s.trim(); if (!s) return;
-        var parts = splitLong(s, units.length ? 150 : 95, lang);
+        var parts = splitLong(s, units.length ? 190 : 95, lang);
         parts.forEach(function (part, j) {
           if (!/[\wء-ي]/.test(part)) return;
           var last = j === parts.length - 1, role = 'norm', end = part.slice(-1);
@@ -154,7 +273,7 @@
      2) LE TIMBRE : modèle neuronal dans un Worker (l'interface reste fluide)
   ===================================================================== */
   function workerMain() {
-    var ort = null, phon = null, Q = [], S = {}, C = {}, STORE = 'brio-voice-v1';
+    var ort = null, phon = null, Q = [], S = {}, C = {}, STORE = 'brio-voice-v1', PW = null, PD = null, uses = 0;
     function post(m, tr) { self.postMessage(m, tr || []); }
     async function getBlob(url, id, label) {
       var c = null; try { c = await caches.open(STORE); var hit = await c.match(url); if (hit) { var hb = await hit.blob(); return /\.wasm$/.test(url) ? new Blob([hb], { type: 'application/wasm' }) : hb; } } catch (e) { c = null; }
@@ -172,6 +291,17 @@
       for (var i = 0; i < chars.length; i++) { var v = M[chars[i]]; if (!v) continue; for (var j = 0; j < v.length; j++) out.push(v[j]); for (j = 0; j < M['_'].length; j++) out.push(M['_'][j]); }
       return out.concat(M['$']);
     }
+    /* le module phonétique (eSpeak compilé) s'épuise après ~120 appels : on le renouvelle régulièrement */
+    async function newPhon() { phon = await self.createPiperPhonemize({ print: function (d) { try { Q.push(JSON.parse(d)); } catch (_) {} }, printErr: function () {}, locateFile: function (u) { return /\.wasm$/.test(u) ? PW : /\.data$/.test(u) ? PD : u; } }); uses = 0; }
+    async function phonemes(text, voice) {
+      if (uses >= 45) await newPhon();
+      for (var k = 0; k < 2; k++) {
+        try { Q.length = 0; uses++; phon.callMain(['-l', voice, '--input', JSON.stringify([{ text: text }]), '--espeak_data', '/espeak-ng-data']);
+          return Q.map(function (o) { var p = o.phonemes; return Array.isArray(p) ? p.join('') : String(p || ''); }).join(' '); }   /* phonèmes d'une phrase : SANS espace entre eux */
+        catch (err) { await newPhon(); }
+      }
+      throw new Error('phonemize');
+    }
     self.onmessage = async function (e) {
       var m = e.data, id = m.id;
       try {
@@ -181,8 +311,8 @@
             var w = URL.createObjectURL(await getBlob(F.ortWasm, id, 'moteur'));
             ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': w, 'ort-wasm.wasm': w }; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; }
           if (!phon) { importScripts(URL.createObjectURL(await getBlob(F.phonJs, id, 'phonétique')));
-            var pw = URL.createObjectURL(await getBlob(F.phonWasm, id, 'phonétique')), pd = URL.createObjectURL(await getBlob(F.phonData, id, 'phonétique'));
-            phon = await self.createPiperPhonemize({ print: function (d) { try { Q.push(JSON.parse(d)); } catch (_) {} }, printErr: function () {}, locateFile: function (u) { return /\.wasm$/.test(u) ? pw : /\.data$/.test(u) ? pd : u; } }); }
+            PW = URL.createObjectURL(await getBlob(F.phonWasm, id, 'phonétique')); PD = URL.createObjectURL(await getBlob(F.phonData, id, 'phonétique'));
+            await newPhon(); }
           post({ id: id, ok: 1 });
         } else if (m.t === 'load') {
           if (!S[m.key]) {
@@ -192,9 +322,7 @@
           }
           post({ id: id, ok: 1, sr: C[m.key].audio.sample_rate });
         } else if (m.t === 'synth') {
-          var cfg = C[m.key]; Q.length = 0;
-          phon.callMain(['-l', cfg.espeak.voice, '--input', JSON.stringify([{ text: m.text }]), '--espeak_data', '/espeak-ng-data']);
-          var ph = Q.map(function (o) { var p = o.phonemes; return Array.isArray(p) ? p.join(' ') : String(p || ''); }).join(' ');
+          var cfg = C[m.key], ph = await phonemes(m.text, cfg.espeak.voice);
           var I = ids(ph, cfg); if (I.length < 5) { post({ id: id, pcm: new Float32Array(0), sr: cfg.audio.sample_rate }); return; }
           var feeds = { input: new ort.Tensor('int64', BigInt64Array.from(I.map(BigInt)), [1, I.length]),
             input_lengths: new ort.Tensor('int64', BigInt64Array.from([BigInt(I.length)]), [1]),
@@ -460,7 +588,7 @@
     pref: pref, set: function (p) { var q = pref(); for (var k in p) q[k] = p[k]; save(q); }, url: url,
     speak: speak, stop: stop, pause: pause, resume: resume, render: render, wav: wav, open: open,
     installed: installed, install: install, uninstall: uninstall, plan: plan,
-    _dsp: { trim: trim, resample: resample, master: master }, _files: FILES, _voices: VOICES, _hf: HF
+    _dsp: { trim: trim, resample: resample, master: master }, prep: prep, _files: FILES, _voices: VOICES, _hf: HF
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

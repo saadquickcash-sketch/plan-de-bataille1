@@ -118,11 +118,7 @@
       e.stopPropagation();
       var el=document.getElementById(btn.getAttribute('data-target')); if(!el) return;
       var lang=btn.getAttribute('data-lang')||'fr-FR';
-      var clone=el.cloneNode(true);
-      var a=clone.querySelector('.lz-actions'); if(a)a.remove();
-      var fs=clone.querySelector('.fiche-src'); if(fs)fs.remove();
-      clone.querySelectorAll('details').forEach(function(d){ d.remove(); }); // ne lit pas les corrigés repliés
-      brioRead(clone.textContent||'', lang, btn, {ctx:'lesson'});
+      brioRead(brioLessonText(el), lang, btn, {ctx:'lesson'});
     });
   });
   // ===== Tuteur IA — chat intégré (compact + plein écran, multi-conversations) =====
@@ -910,7 +906,7 @@
        .replace(/&quot;|&laquo;|&raquo;/g,' ').replace(/&hellip;/g,'…').replace(/&lt;/g,' ').replace(/&gt;/g,' ')
        .replace(/&[a-z]+;/gi,' ').replace(/&#\d+;/g,' ');
     t=t.replace(/\\[a-zA-Z]+/g,' ').replace(/[{}\\^_~#>*`|•▸▾▶■◀⏸🔊👆🤖✓✔✅➜→←↦©]/g,' ');
-    t=t.replace(/\bp\.\s*ex\.?/gi,'par exemple').replace(/\bex\s*\.\s*:/gi,'exemple :')
+    t=t.replace(/\bp\.\s?ex\.(?=\s)/g,'par exemple').replace(/\bex\s*\.\s*:/gi,'exemple :')
        .replace(/\betc\./gi,'et cetera').replace(/\bcf\.?/gi,'voir').replace(/\bn°\s*/g,'numéro ')
        .replace(/\b1ʳᵉ\b|\b1ère\b|\b1re\b/g,'première').replace(/\b1er\b/g,'premier')
        .replace(/\b2ᵉ\b|\b2e\b|\b2ème\b/g,'deuxième').replace(/\b3ᵉ\b|\b3e\b|\b3ème\b/g,'troisième');
@@ -1009,6 +1005,17 @@
     brioSeqStart(c,lang,function(chunk){ if(chunk===null)return; if(cap && !opts.hideBar){ cap.textContent=chunk; cap.dir=(_seq.lang==='ar')?'rtl':'ltr'; } }, function(){ brioReadEnd(); }, opts.ctx||'chat');
   }
   try{ window.brioRead=brioRead; }catch(_){}
+  /* texte d'une leçon tel qu'on le DIT : formules KaTeX remises en $…$ (lues en français), une
+     respiration entre chaque bloc (sinon « L'intuitionImagine… »), cellules de tableau séparées */
+  function brioLessonText(el){ var c=el.cloneNode(true);
+    c.querySelectorAll('.katex').forEach(function(k){ var an=k.querySelector('annotation'), src=an?an.textContent:null;
+      k.replaceWith(document.createTextNode(src?(' $'+src+'$ '):(' '+((k.querySelector('.katex-html')||k).textContent)+' '))); });
+    c.querySelectorAll('.lz-actions,.fiche-src,details,script,style,button,.katex-mathml,svg,canvas,.no-read').forEach(function(x){ x.remove(); });
+    c.querySelectorAll('td,th').forEach(function(x){ x.appendChild(document.createTextNode(' ; ')); });
+    c.querySelectorAll('p,div,li,h1,h2,h3,h4,h5,h6,tr,section,small,dt,dd,blockquote,pre,figcaption,summary,ul,ol,table,.kori-lab').forEach(function(x){ x.appendChild(document.createTextNode('\n')); });
+    c.querySelectorAll('br').forEach(function(x){ x.replaceWith(document.createTextNode('\n')); });
+    return (c.textContent||'').replace(/[ \t]*\n[\s\n]*/g,'\n'); }
+  try{ window.__brioLessonText=brioLessonText; }catch(_){}
   try{ window.brioStop=brioReadEnd; }catch(_){}
 
   /* ================= BRIO MÉDIA : export MP3 + génération de VIDÉO de cours =================
