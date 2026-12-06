@@ -74,6 +74,17 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v177 — Carte vidéo élégante + voix automatique
+  - Bug : brio-voice.js et brio-video.js utilisaient le même identifiant de style (« bvCss ») → la carte
+    vidéo perdait toute sa mise en forme. Corrigé (bvoCss).
+  - Nouvelle carte vidéo : scène arrondie, barre d'actions (Télécharger · Autre version · Sous-titres ·
+    « Gardée dans ce chat »), deux outils en cartes (✋ Lever la main, 🧠 Vérifie que tu as compris),
+    sommaire des chapitres repliable sur deux colonnes avec chapitre en cours surligné.
+  - Voix : installation AUTOMATIQUE de la voix HD au premier usage (arrière-plan, pas en économie de données
+    ni réseau lent) ; Brio parle tout de suite avec la voix en ligne puis passe à la voix HD tout seul.
+  - Lecture des maths/physique complétée : toutes les lettres grecques (λ, θ, φ, ψ, χ, η, ν…), ∑ et ∫ avec
+    bornes, modulo, ∘ (rond) vs ° (degrés), m·s⁻² en LaTeX, ≡, ∖, ∅, ¬, ∧, ∨, ∝, ↦…
+
 v176 — Voix de Brio : prononciation corrigée
   - Bug majeur : les phonèmes étaient séparés par des espaces (le modèle entendait une frontière de mot
     entre chaque son) → mots déformés. Corrigé.

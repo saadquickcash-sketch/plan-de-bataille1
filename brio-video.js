@@ -36,11 +36,12 @@
   var SUPC = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '−': '⁻', 'n': 'ⁿ', 'i': 'ⁱ', 'x': 'ˣ', '(': '⁽', ')': '⁾' };
   var SUBC = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', 'a': 'ₐ', 'e': 'ₑ', 'h': 'ₕ', 'i': 'ᵢ', 'j': 'ⱼ', 'k': 'ₖ', 'l': 'ₗ', 'm': 'ₘ', 'n': 'ₙ', 'o': 'ₒ', 'p': 'ₚ', 'r': 'ᵣ', 's': 'ₛ', 't': 'ₜ', 'u': 'ᵤ', 'v': 'ᵥ', 'x': 'ₓ' };
   var GREEK = { alpha: ['α', 'alpha'], beta: ['β', 'bêta'], gamma: ['γ', 'gamma'], Gamma: ['Γ', 'gamma'], delta: ['δ', 'delta'], Delta: ['Δ', 'delta'], epsilon: ['ε', 'epsilon'], varepsilon: ['ε', 'epsilon'], theta: ['θ', 'thêta'], lambda: ['λ', 'lambda'], mu: ['μ', 'mu'],
-    pi: ['π', 'pi'], rho: ['ρ', 'rhô'], sigma: ['σ', 'sigma'], Sigma: ['Σ', 'sigma'], tau: ['τ', 'tau'], phi: ['φ', 'phi'], varphi: ['φ', 'phi'], omega: ['ω', 'oméga'], Omega: ['Ω', 'oméga'], eta: ['η', 'êta'] };
+    pi: ['π', 'pi'], rho: ['ρ', 'rhô'], sigma: ['σ', 'sigma'], Sigma: ['Σ', 'sigma'], tau: ['τ', 'tau'], phi: ['φ', 'phi'], varphi: ['φ', 'phi'], omega: ['ω', 'oméga'], Omega: ['Ω', 'oméga'], eta: ['η', 'êta'],
+    Lambda: ['Λ', 'lambda'], Theta: ['Θ', 'thêta'], vartheta: ['ϑ', 'thêta'], Phi: ['Φ', 'phi'], Psi: ['Ψ', 'psi'], psi: ['ψ', 'psi'], chi: ['χ', 'khi'], xi: ['ξ', 'ksi'], Xi: ['Ξ', 'ksi'], zeta: ['ζ', 'dzêta'], kappa: ['κ', 'kappa'], nu: ['ν', 'nu'], iota: ['ι', 'iota'], upsilon: ['υ', 'upsilon'], Pi: ['Π', 'pi'], varrho: ['ϱ', 'rhô'], varpi: ['ϖ', 'pi'], Upsilon: ['Υ', 'upsilon'], ell: ['ℓ', 'l'], hbar: ['ħ', 'h barre'] };
   var OPS = { times: ['×', ' fois '], cdot: ['·', ' fois '], div: ['÷', ' divisé par '], pm: ['±', ' plus ou moins '], mp: ['∓', ' moins ou plus '], leq: ['≤', ' inférieur ou égal à '], le: ['≤', ' inférieur ou égal à '], geq: ['≥', ' supérieur ou égal à '], ge: ['≥', ' supérieur ou égal à '],
     neq: ['≠', ' différent de '], ne: ['≠', ' différent de '], approx: ['≈', ' environ '], simeq: ['≃', ' environ '], to: ['→', ' tend vers '], rightarrow: ['→', ' donne '], longrightarrow: ['→', ' donne '], Rightarrow: ['⇒', ' donc '], implies: ['⇒', ' donc '], Leftrightarrow: ['⇔', ' équivaut à '], iff: ['⇔', ' équivaut à '],
     infty: ['∞', ' l’infini '], in: ['∈', ' appartient à '], notin: ['∉', ' n’appartient pas à '], subset: ['⊂', ' inclus dans '], cup: ['∪', ' union '], cap: ['∩', ' inter '], forall: ['∀', ' pour tout '], exists: ['∃', ' il existe '], perp: ['⊥', ' orthogonal à '], parallel: ['∥', ' parallèle à '],
-    sum: ['∑', ' la somme de '], int: ['∫', ' l’intégrale de '], prod: ['∏', ' le produit de '], partial: ['∂', ' d rond '], nabla: ['∇', ' nabla '], degree: ['°', ' degrés '], circ: ['°', ' degrés '], ldots: ['…', ' '], cdots: ['…', ' '], dots: ['…', ' '], prime: ['′', ' prime '], cos: ['cos', ' cosinus '], sin: ['sin', ' sinus '], tan: ['tan', ' tangente '],
+    sum: ['∑', ' la somme de '], int: ['∫', ' l’intégrale de '], prod: ['∏', ' le produit de '], partial: ['∂', ' d rond '], nabla: ['∇', ' nabla '], degree: ['°', ' degrés '], circ: ['∘', ' rond '], mapsto: ['↦', ' associe '], neg: ['¬', ' non '], lnot: ['¬', ' non '], land: ['∧', ' et '], wedge: ['∧', ' et '], lor: ['∨', ' ou '], vee: ['∨', ' ou '], equiv: ['≡', ' congru à '], mid: ['|', ' divise '], setminus: ['∖', ' privé de '], emptyset: ['∅', ' l’ensemble vide '], varnothing: ['∅', ' l’ensemble vide '], subseteq: ['⊆', ' inclus dans '], supset: ['⊃', ' contient '], leqslant: ['≤', ' inférieur ou égal à '], geqslant: ['≥', ' supérieur ou égal à '], ll: ['≪', ' très inférieur à '], gg: ['≫', ' très supérieur à '], propto: ['∝', ' proportionnel à '], Longrightarrow: ['⟹', ' implique '], Longleftrightarrow: ['⟺', ' équivaut à '], Leftarrow: ['⇐', ' est impliqué par '], angle: ['∠', ' angle '], triangle: ['△', ' triangle '], cong: ['≅', ' isométrique à '], sim: ['∼', ' équivalent à '], ldots: ['…', ' '], cdots: ['…', ' '], dots: ['…', ' '], prime: ['′', ' prime '], cos: ['cos', ' cosinus '], sin: ['sin', ' sinus '], tan: ['tan', ' tangente '],
     ln: ['ln', ' logarithme népérien de '], log: ['log', ' logarithme de '], exp: ['exp', ' exponentielle de '], lim: ['lim', ' limite '], max: ['max', ' maximum '], min: ['min', ' minimum '], det: ['det', ' déterminant '] };
   var FRAC_G = { '1/2': ['½', 'un demi'], '1/3': ['⅓', 'un tiers'], '2/3': ['⅔', 'deux tiers'], '1/4': ['¼', 'un quart'], '3/4': ['¾', 'trois quarts'], '1/5': ['⅕', 'un cinquième'], '1/6': ['⅙', 'un sixième'], '1/8': ['⅛', 'un huitième'], '1/10': ['1/10', 'un dixième'] };
   var ARITY = { frac: 2, dfrac: 2, tfrac: 2, cfrac: 2, binom: 2, sqrt: 1, vec: 1, overrightarrow: 1, overline: 1, bar: 1, hat: 1, widehat: 1, tilde: 1, text: 1, textrm: 1, textbf: 1, mathrm: 1, mathbf: 1, mathit: 1, mathbb: 1, operatorname: 1, boldsymbol: 1, mbox: 1, underline: 1, displaystyle: 0, textstyle: 0 };
@@ -82,7 +83,10 @@
       if (CH_SAY[n.c] != null) return CH_SAY[n.c]; if (n.c === '.') return ','; if (/[a-zA-Z]/.test(n.c)) return ' ' + n.c + ' '; return n.c; }
     if (n.t === 'grp') return rSay(n.seq);
     if (n.t === 'prime') return nSay(n.base) + ' prime ' + (next && next.t === 'ch' && next.c === '(' ? 'de ' : '');
-    if (n.t === 'pow') { var e = plainOf(n.x).replace(/\s+/g, ''), b = nSay(n.base); if (n.base.t === 'cmd' && /^(sin|cos|tan)$/.test(n.base.name)) return b + ' puissance ' + rSay([n.x]) + ' ';
+    if (n.t === 'pow' && n.base && n.base.t === 'sub' && n.base.base && n.base.base.t === 'cmd' && /^(sum|prod|int)$/.test(n.base.base.name)) {   /* ∑ de k=1 à n, ∫ de a à b */
+      var lo = rSay(n.base.x.t === 'grp' ? n.base.x.seq : [n.base.x]), hi = rSay(n.x.t === 'grp' ? n.x.seq : [n.x]), nmb = n.base.base.name;
+      return nmb === 'int' ? ' l’intégrale de ' + lo + ' à ' + hi + ' de ' : (nmb === 'sum' ? ' la somme, pour ' : ' le produit, pour ') + lo + ' jusqu’à ' + hi + ', de '; }
+    if (n.t === 'pow') { var e = plainOf(n.x).replace(/\s+/g, ''), b = nSay(n.base); if (/^(°|∘|\\circ)$/.test(e) || (n.x && n.x.t === 'cmd' && n.x.name === 'circ')) return b + ' degrés '; if (n.base.t === 'cmd' && /^(sin|cos|tan)$/.test(n.base.name)) return b + ' puissance ' + rSay([n.x]) + ' ';
       if (e === '2') return b + ' au carré '; if (e === '3') return b + ' au cube '; if (e === '-1' || e === '−1') return b + ' puissance moins un '; return b + ' puissance ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ' '; }
     if (n.t === 'sub') { if (n.base.t === 'cmd' && n.base.name === 'lim') return ' limite quand ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ', de '; if (n.base.t === 'cmd' && /sum|prod|int/.test(n.base.name)) return nSay(n.base) + ' pour ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ' ';
       var ix = plainOf(n.x); return nSay(n.base) + ' ' + (/^\d$/.test(ix) ? numWord(ix) : ix.split('').join(' ')) + ' '; }
@@ -110,7 +114,7 @@
     if (n.t === 'ch') { if (CH_SHOW[n.c] != null) return CH_SHOW[n.c]; if (n.c === '=' || n.c === '<' || n.c === '>' || n.c === '+') return ' ' + n.c + ' '; return n.c; }
     if (n.t === 'grp') return rShow(n.seq);
     if (n.t === 'prime') return nShow(n.base) + '′';
-    if (n.t === 'pow') { var e = rShow(n.x.t === 'grp' ? n.x.seq : [n.x]).replace(/\s+/g, ''), sp = supStr(e.replace(/−/g, '-')); var b = nShow(n.base); if (n.base.t === 'grp' && n.base.seq.length > 1) b = wrapP(b); return b + (sp != null ? sp : '^(' + e + ')'); }
+    if (n.t === 'pow') { var e = rShow(n.x.t === 'grp' ? n.x.seq : [n.x]).replace(/\s+/g, ''), sp = supStr(e.replace(/−/g, '-')); var b = nShow(n.base); if (e === '∘' || e === '°') return b + '°'; if (n.base.t === 'grp' && n.base.seq.length > 1) b = wrapP(b); return b + (sp != null ? sp : '^(' + e + ')'); }
     if (n.t === 'sub') { var ix = rShow(n.x.t === 'grp' ? n.x.seq : [n.x]).replace(/\s+/g, ''); if (n.base.t === 'cmd' && n.base.name === 'lim') return 'lim(' + ix + ') '; var sb = subStr(ix); return nShow(n.base) + (sb != null ? sb : ix); }
     if (n.t === 'cmd') { var nm = n.name, A = n.args;
       if (/^[dtc]?frac$/.test(nm)) { var key = plainOf(A[0]).trim() + '/' + plainOf(A[1]).trim(); if (FRAC_G[key]) return FRAC_G[key][0]; return wrapP(nShow(A[0])) + '/' + wrapP(nShow(A[1])); }
@@ -151,7 +155,7 @@
   }
   function mathSay(text, lang) {
     var ar = lang === 'ar'; var s = mathChunks(text, function (tex) { try {
-      if (!ar) tex = String(tex).replace(/\\\|\s*([\s\S]+?)\s*\\\|/g, ' \\text{la norme de } {$1} ').replace(/\\lVert\s*([\s\S]+?)\s*\\rVert/g, ' \\text{la norme de } {$1} ')
+      if (!ar) tex = String(tex).replace(/\\pmod\s*\{([^}]*)\}/g, ' \\text{modulo } {$1} ').replace(/\\bmod/g, ' \\text{ modulo } ').replace(/\\\|\s*([\s\S]+?)\s*\\\|/g, ' \\text{la norme de } {$1} ').replace(/\\lVert\s*([\s\S]+?)\s*\\rVert/g, ' \\text{la norme de } {$1} ')
         .replace(/\\left\|([\s\S]+?)\\right\|/g, ' \\text{valeur absolue de } {$1} ').replace(/(^|[^\\])\|([^|]{1,14})\|/g, '$1 \\text{valeur absolue de } {$2} ');
       return ' ' + rSay(texParse(tex)) + ' '; } catch (e) { return ' '; } });
     if (!ar) s = plainSay(s); else s = s.replace(/\s*=\s*/g, ' يساوي ').replace(/\s*[×]\s*/g, ' ضرب ').replace(/²/g, ' مربع ');
@@ -1524,11 +1528,31 @@
     + '.bv-dots{display:inline-flex;gap:3px;vertical-align:middle}.bv-dots i{width:6px;height:6px;border-radius:50%;background:var(--royal,#4b3fa7);animation:bvDot 1s infinite}.bv-dots i:nth-child(2){animation-delay:.15s}.bv-dots i:nth-child(3){animation-delay:.3s}@keyframes bvDot{50%{opacity:.25;transform:translateY(-3px)}}'
     + '.bv-ask-foot{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.bv-ask-vo{margin-left:auto;font-size:.78rem;color:var(--muted);display:flex;gap:5px;align-items:center;cursor:pointer}'
     + '.bv-asked{display:flex;gap:6px;overflow-x:auto;align-items:center}.bv-asked:empty{display:none}.bv-asked>span{font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}.bv-asked button{flex:0 0 auto;font:inherit;font-size:.78rem;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer}.bv-asked button b{color:#e0a100;margin-right:4px}'
-    + '.bv-extra{margin-top:8px;display:grid;gap:8px}.bv-chap{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;align-items:center}.bv-chap>span{font-size:.78rem;font-weight:800;color:var(--muted);white-space:nowrap}'
-    + '.bv-chap button{flex:0 0 auto;font:inherit;font-size:.78rem;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:6px 10px;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bv-chap button b{color:var(--royal,#4b3fa7);margin-right:4px;font-variant-numeric:tabular-nums}'
-    + '.bv-chap button.on{border-color:var(--royal,#4b3fa7);background:color-mix(in srgb,var(--royal,#4b3fa7) 10%,var(--surface))}.bv-row2{display:flex;flex-wrap:wrap;gap:6px}.bv-qz{border-color:var(--royal,#4b3fa7)!important;font-weight:800!important}.bv-quizw{margin:4px 0 0!important;max-width:100%!important}'
+    + '.bv-extra{margin-top:8px;display:grid;gap:8px}'
+    + ''
+    + '.bv-row2{display:flex;flex-wrap:wrap;gap:6px}.bv-qz{border-color:var(--royal,#4b3fa7)!important;font-weight:800!important}.bv-quizw{margin:4px 0 0!important;max-width:100%!important}'
     + '.bv-vers{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.8rem;font-weight:700;color:var(--muted)}.bv-saved{font-size:.78rem;margin-top:6px;color:var(--good,#1e8266)!important}.bv-opts{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}.bv-o{font:inherit;font-size:.8rem;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;cursor:pointer}'
     + '.bv-o.on{background:var(--royal,#4b3fa7);border-color:var(--royal,#4b3fa7);color:#fff}.bv-sep{width:100%;height:0}.bv-lab{font-size:.74rem;color:var(--muted,#888);width:100%;margin-top:2px}'
+    /* ---- carte vidéo : scène, barre d'actions, outils, sommaire ---- */
+    + '.bv-stage{position:relative;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 12px 34px rgba(20,16,50,.22);margin:2px 0 0}.bv-stage video.bm-video{margin:0;border-radius:0}.bv-stage .bv-vwrap{position:static}'
+    + '.bv-bar2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}.bv-bar2 .bm-dl{border-radius:999px;padding:0 18px;height:40px;box-shadow:0 6px 16px rgba(75,63,167,.28)}'
+    + '.bv-bar2 .bm-dl small{font-size:.7rem;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.2)}'
+    + '.bv-ic{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;transition:border-color .15s,transform .15s}'
+    + '.bv-ic:hover{border-color:var(--royal,#4b3fa7);transform:translateY(-1px)}.bv-ic .e{font-size:1rem;line-height:1}'
+    + '.bv-saved2{margin-left:auto;font-size:.76rem;font-weight:700;color:var(--good,#1e8266);display:inline-flex;align-items:center;gap:5px;white-space:nowrap}'
+    + '.bv-extra{margin-top:12px;display:grid;gap:10px}.bv-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}'
+    + '.bv-tool{display:flex;align-items:center;gap:11px;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}'
+    + '.bv-tool:hover{border-color:var(--royal,#4b3fa7);box-shadow:0 6px 18px rgba(31,26,70,.08)}.bv-tool>i{font-style:normal;width:36px;height:36px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:1.1rem;background:var(--surface-2)}'
+    + '.bv-tool b{display:block;font-size:.87rem;font-weight:800}.bv-tool small{display:block;font-size:.74rem;color:var(--muted);line-height:1.3;margin-top:1px}'
+    + '.bv-tool.bv-hand>i{background:color-mix(in srgb,#ffd36b 35%,transparent)}.bv-tool.bv-qz>i{background:color-mix(in srgb,var(--royal,#4b3fa7) 15%,transparent)}'
+    + '.bv-toc{border:1px solid var(--border);border-radius:14px;background:var(--surface);overflow:hidden}.bv-toc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;font-weight:800;font-size:.88rem;user-select:none}'
+    + '.bv-toc>summary::-webkit-details-marker{display:none}.bv-toc>summary .n{font-size:.72rem;font-weight:800;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:2px 8px}'
+    + '.bv-toc>summary .now{margin-left:auto;font-size:.76rem;font-weight:700;color:var(--royal,#4b3fa7);max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bv-toc>summary::after{content:"▾";color:var(--muted);transition:transform .2s}.bv-toc:not([open])>summary::after{transform:rotate(-90deg)}'
+    + '.bv-chap{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:2px 10px;padding:0 8px 10px;max-height:300px;overflow:auto;scrollbar-width:thin;border-top:1px solid var(--border)}'
+    + '.bv-chap button{position:relative;display:flex;align-items:baseline;gap:10px;width:100%;text-align:left;border:0;background:none;color:var(--text);font:inherit;font-size:.85rem;line-height:1.35;padding:8px 10px;border-radius:10px;cursor:pointer}'
+    + '.bv-chap button time{flex:none;min-width:36px;font-variant-numeric:tabular-nums;font-weight:800;font-size:.76rem;color:var(--royal,#4b3fa7)}.bv-chap button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'
+    + '.bv-chap button:hover{background:var(--surface-2)}.bv-chap button.on{background:color-mix(in srgb,var(--royal,#4b3fa7) 11%,transparent);font-weight:700}.bv-chap button.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--royal,#4b3fa7)}'
+    + '.bv-chap button.past time{opacity:.55}'
     + '.bmedia video.bm-video.bv-vert{max-height:70vh;width:auto;max-width:100%;margin-left:auto;margin-right:auto}'
     + '.bv-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bv-ghost{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;border-radius:12px;padding:8px 13px;font-weight:700;font-size:.88rem;cursor:pointer}';
   function css() { if (document.getElementById('bvCss')) return; var s = document.createElement('style'); s.id = 'bvCss'; s.textContent = CSS; document.head.appendChild(s); }
@@ -1552,9 +1576,11 @@
   function resultUI(el, head, out, name, vert, again, versions, pick) {
     var url = out.url || (out.url = URL.createObjectURL(out.blob)), ext = String(out.mime || out.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm', fn = name + '.' + ext;
     var vrow = versions && versions.length > 1 ? '<div class="bv-vers"><span>🎞️ Versions enregistrées :</span>' + versions.map(function (v, i) { return '<button type="button" class="bv-o' + (v === out ? ' on' : '') + '" data-ver="' + i + '">' + esc(v.label || (v.vert ? '📱 9:16' : '🖥️ 16:9')) + '</button>'; }).join('') + '</div>' : '';
-    el.innerHTML = head + vrow + '<video class="bm-video' + (vert ? ' bv-vert' : '') + '" controls playsinline preload="metadata" src="' + url + '"></video><div class="bv-row"><button class="bm-dl" type="button">⬇ Télécharger (' + ext.toUpperCase() + ')</button>'
-      + (navigator.canShare ? '<button class="bv-ghost" type="button" data-sh>📤 Partager</button>' : '') + '<button class="bv-ghost" type="button" data-again>＋ Autre version</button></div>'
-      + (out.saved ? '<div class="bm-note bv-saved">' + (out.cloud ? '☁️ Vidéo synchronisée depuis ton compte.' : out.url2 ? '✓ Enregistrée et synchronisée sur tous tes appareils ☁️' : '✓ Enregistrée dans ce chat sur cet appareil — elle reste disponible même après d’autres messages.') + '</div>' : '');
+    var savedTxt = out.cloud ? '☁️ Synchronisée depuis ton compte' : out.url2 ? '☁️ Sur tous tes appareils' : '✓ Gardée dans ce chat', savedTip = out.cloud ? 'Vidéo synchronisée depuis ton compte.' : out.url2 ? 'Enregistrée et synchronisée sur tous tes appareils.' : 'Enregistrée dans ce chat sur cet appareil : elle reste disponible même après d’autres messages.';
+    el.innerHTML = head + vrow + '<div class="bv-stage"><video class="bm-video' + (vert ? ' bv-vert' : '') + '" controls playsinline preload="metadata" src="' + url + '"></video></div>'
+      + '<div class="bv-bar2 bv-row"><button class="bm-dl" type="button">⬇ Télécharger <small>' + ext.toUpperCase() + '</small></button>'
+      + (navigator.canShare ? '<button class="bv-ic" type="button" data-sh><span class="e">📤</span>Partager</button>' : '') + '<button class="bv-ic" type="button" data-again><span class="e">＋</span>Autre version</button>'
+      + (out.saved ? '<span class="bv-saved2 bv-saved" title="' + savedTip + '">' + savedTxt + '</span>' : '') + '</div>';
     if (pick) el.querySelectorAll('[data-ver]').forEach(function (b) { b.addEventListener('click', function () { pick(versions[+b.getAttribute('data-ver')]); }); });
     el.querySelector('.bm-dl').addEventListener('click', function () {
       if (!out.blob && out.url) { fetch(out.url).then(function (r) { return r.blob(); }).then(function (b) { out.blob = b; (HP().dl || function () {})(b, fn); }).catch(function () { window.open(out.url, '_blank'); }); return; }
@@ -1617,7 +1643,7 @@
       done: function (out, meta) { delete BUSY[key]; var v = { blob: out.blob, mime: out.mime, name: meta.name, vert: meta.vert, label: meta.label, t: Date.now(), chapters: out.chapters, cues: out.cues, noBurn: out.noBurn, subLang: out.subLang };
         var list = (MEM[key] || []).filter(function (x) { return x.label !== meta.label; }); list.push(v); MEM[key] = list; v.saved = true;
         mput(key, list).catch(function () {}); try { window.dispatchEvent(new CustomEvent('brio-media-saved', { detail: { key: key } })); } catch (e) {}
-        if (window.PB_VIDEO_CLOUD) cloudUp(key, v, function () { mput(key, MEM[key] || list).catch(function () {}); var n = el.querySelector('.bv-saved'); if (n) n.textContent = '✓ Enregistrée et synchronisée sur tous tes appareils ☁️'; });
+        if (window.PB_VIDEO_CLOUD) cloudUp(key, v, function () { mput(key, MEM[key] || list).catch(function () {}); var n = el.querySelector('.bv-saved'); if (n) n.textContent = '☁️ Sur tous tes appareils'; });
         return { v: v, list: list }; }
     };
   }
@@ -1644,14 +1670,21 @@
   function extras(el, v, ctx) {
     var box = document.createElement('div'); box.className = 'bv-extra'; var vid = el.querySelector('video');
     var ch = (v.chapters || []).filter(function (c) { return c.kind !== 'outro'; });
-    if (ch.length > 2) box.innerHTML += '<div class="bv-chap"><span>📑 Chapitres</span>' + ch.map(function (c, i) { return '<button type="button" data-t="' + c.t + '"><b>' + fmtT(c.t) + '</b> ' + esc(c.title) + '</button>'; }).join('') + '</div>';
-    var row = '<div class="bv-row2">';
-    if (v.cues && v.cues.length) row += '<button type="button" class="bv-ghost" data-srt>📝 Sous-titres (.srt)</button>';
-    if (ctx && ctx.quiz) row += '<button type="button" class="bv-ghost bv-qz" data-qz>🧠 Vérifie que tu as compris</button>';
-    box.innerHTML += row + '</div>'; el.appendChild(box);
+    var AR = ctx && ctx.ask && ctx.ask.lang === 'ar';
+    var row = '<div class="bv-tools bv-row2">';
+    if (ctx && ctx.quiz) row += '<button type="button" class="bv-tool bv-qz" data-qz><i>🧠</i><span><b>' + (AR ? 'تحقق من فهمك' : 'Vérifie que tu as compris') + '</b><small>' + (AR ? '3 أسئلة سريعة مصححة' : '3 questions rapides, corrigées') + '</small></span></button>';
+    box.innerHTML += row + '</div>';
+    if (ch.length > 2) box.innerHTML += '<details class="bv-toc" open><summary>📑 ' + (AR ? 'الفصول' : 'Chapitres') + ' <span class="n">' + ch.length + '</span><span class="now"></span></summary><div class="bv-chap">'
+      + ch.map(function (c) { return '<button type="button" data-t="' + c.t + '"><time>' + fmtT(c.t) + '</time><span>' + esc(c.title) + '</span></button>'; }).join('') + '</div></details>';
+    el.appendChild(box);
+    var bar = el.querySelector('.bv-bar2');
+    if (v.cues && v.cues.length && bar) { var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'bv-ic'; sb.setAttribute('data-srt', ''); sb.title = AR ? 'تحميل الترجمة (.srt)' : 'Télécharger les sous-titres (.srt)'; sb.innerHTML = '<span class="e">📝</span>' + (AR ? 'الترجمة' : 'Sous-titres'); var sv = bar.querySelector('.bv-saved2'); bar.insertBefore(sb, sv || null); }
     box.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { if (!vid) return; try { vid.currentTime = +b.getAttribute('data-t') + .05; vid.play().catch(function () {}); } catch (e) {} box.querySelectorAll('[data-t]').forEach(function (x) { x.classList.toggle('on', x === b); }); }); });
     if (vid && ch.length > 2) vid.addEventListener('timeupdate', function () { var t = vid.currentTime, on = null; box.querySelectorAll('[data-t]').forEach(function (b) { if (+b.getAttribute('data-t') <= t + .1) on = b; }); box.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b === on); }); });
-    var srt = box.querySelector('[data-srt]'); if (srt) srt.addEventListener('click', function () { try { (HP().dl || function () {})(new Blob([srtOf(v.cues)], { type: 'application/x-subrip' }), (v.name || 'brio-video') + '.srt'); } catch (e) {} });
+    var now = box.querySelector('.bv-toc .now');
+    if (vid && ch.length > 2) vid.addEventListener('timeupdate', function () { var on = box.querySelector('.bv-chap button.on'); if (now) now.textContent = on ? on.querySelector('span').textContent : '';
+      box.querySelectorAll('.bv-chap button').forEach(function (b) { b.classList.toggle('past', +b.getAttribute('data-t') < vid.currentTime && !b.classList.contains('on')); }); });
+    var srt = el.querySelector('[data-srt]'); if (srt) srt.addEventListener('click', function () { try { (HP().dl || function () {})(new Blob([srtOf(v.cues)], { type: 'application/x-subrip' }), (v.name || 'brio-video') + '.srt'); } catch (e) {} });
     /* vidéo sans sous-titres incrustés : sous-titres activables dans le lecteur */
     if (vid && v.cues && v.cues.length && v.noBurn) { try { var tr = document.createElement('track'); tr.kind = 'subtitles'; tr.label = v.subLang === 'ar' ? 'العربية' : 'Français'; tr.srclang = v.subLang || 'fr'; tr.src = URL.createObjectURL(new Blob([vttOf(v.cues)], { type: 'text/vtt' })); vid.appendChild(tr); } catch (e) {} }
     var qz = box.querySelector('[data-qz]'); if (qz) qz.addEventListener('click', function () { ctx.quiz(box, qz); });
@@ -1672,8 +1705,8 @@
     try { speakOn = localStorage.getItem('brio_ask_voice') !== '0'; } catch (e) {}
     var wrap = document.createElement('div'); wrap.className = 'bv-vwrap'; vid.parentNode.insertBefore(wrap, vid); wrap.appendChild(vid);
     var chip = document.createElement('button'); chip.type = 'button'; chip.className = 'bv-askchip'; chip.innerHTML = ar ? '✋ سؤال عن هذا الجزء؟' : '✋ Une question sur ce passage ?'; wrap.appendChild(chip);
-    var hand = document.createElement('button'); hand.type = 'button'; hand.className = 'bv-ghost bv-hand'; hand.innerHTML = ar ? '✋ اطرح سؤالاً على Brio' : '✋ Lever la main — poser une question'; box.querySelector('.bv-row2').prepend(hand);
-    var panel = document.createElement('div'); panel.className = 'bv-ask'; panel.hidden = true; box.appendChild(panel);
+    var hand = document.createElement('button'); hand.type = 'button'; hand.className = 'bv-tool bv-hand'; hand.innerHTML = ar ? '<i>✋</i><span><b>اطرح سؤالاً على Brio</b><small>يوقف الفيديو ويشرح لك هذا الجزء</small></span>' : '<i>✋</i><span><b>Lever la main</b><small>Brio met en pause et réexplique ce passage</small></span>'; box.querySelector('.bv-row2').prepend(hand);
+    var panel = document.createElement('div'); panel.className = 'bv-ask'; panel.hidden = true; box.querySelector('.bv-row2').after(panel);
     vid.addEventListener('pause', function () { if (!vid.ended && vid.currentTime > .4 && panel.hidden) chip.classList.add('on'); });
     vid.addEventListener('play', function () { chip.classList.remove('on'); try { HP().hush && HP().hush(); } catch (e) {} });
     chip.addEventListener('click', function () { open(); }); hand.addEventListener('click', function () { open(); });

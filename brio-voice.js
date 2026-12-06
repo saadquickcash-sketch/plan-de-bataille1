@@ -57,7 +57,7 @@
   /* ---------------- préférences élève ---------------- */
   var K = 'brio_voice', RATES = ['0.9', '1', '1.1'];
   function pref() { var p = {}; try { p = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {}
-    return { g: p.g === 'male' ? 'male' : 'female', r: RATES.indexOf(String(p.r)) >= 0 ? String(p.r) : '1', hd: p.hd !== false }; }
+    return { g: p.g === 'male' ? 'male' : 'female', r: RATES.indexOf(String(p.r)) >= 0 ? String(p.r) : '1', hd: p.hd !== false, auto: p.auto !== false }; }
   function save(p) { try { localStorage.setItem(K, JSON.stringify(p)); } catch (e) {} }
   function url(text, lang, ctx) {   /* voix serveur (repli + arabe) */
     lang = /^ar/i.test(lang || '') ? 'ar' : 'fr';
@@ -99,7 +99,7 @@
      On transforme donc toute la notation en français parlé AVANT la synthèse. ---------- */
   var SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '\u00b9': '1', '\u00b2': '2', '\u00b3': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+', 'ⁿ': 'n', 'ˣ': 'x', 'ᵖ': 'p', 'ᵏ': 'k' };
   var SUB = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', '₊': '+', '₋': '-', 'ₙ': 'n', 'ₖ': 'k', 'ᵢ': 'i', 'ₚ': 'p' };
-  var GREEK_FR = { 'α': 'alpha', 'β': 'bêta', 'γ': 'gamma', 'δ': 'delta', 'Δ': 'delta', 'ε': 'epsilon', 'θ': 'têta', 'λ': 'lambda', 'μ': 'mu', 'π': 'pi', 'ρ': 'rhô', 'σ': 'sigma', 'Σ': 'somme', 'τ': 'tau', 'φ': 'phi', 'ω': 'oméga', 'Ω': 'ohm' };
+  var GREEK_FR = { 'α': 'alpha', 'β': 'bêta', 'γ': 'gamma', 'δ': 'delta', 'Δ': 'delta', 'ε': 'epsilon', 'θ': 'têta', 'λ': 'lambda', 'μ': 'mu', 'π': 'pi', 'ρ': 'rhô', 'σ': 'sigma', 'Σ': 'somme', 'τ': 'tau', 'φ': 'phi', 'ω': 'oméga', 'Ω': 'ohm', 'η': 'êta', 'ν': 'nu', 'ψ': 'psi', 'Ψ': 'psi', 'χ': 'khi', 'ξ': 'ksi', 'ζ': 'dzêta', 'κ': 'kappa', 'Φ': 'phi', 'ϕ': 'phi', 'Λ': 'lambda', 'Θ': 'têta', 'ϑ': 'têta', 'Γ': 'gamma', 'Π': 'pi', 'ϵ': 'epsilon', 'ℓ': 'l', 'ħ': 'h barre', 'ι': 'iota', 'υ': 'upsilon' };
   var UNITS_FR = [   /* nombre + unité → unité dite en toutes lettres */
     [/m\s*[\/·.]\s*s\s*(?:\^?2|²)|m\s*·?\s*s\s*(?:\^?-2|⁻²)/, 'mètres par seconde au carré'], [/km\s*\/\s*h|km\s*·?\s*h\s*⁻¹/, 'kilomètres par heure'],
     [/m\s*\/\s*s|m\s*·?\s*s\s*⁻¹/, 'mètres par seconde'], [/rad\s*\/\s*s|rad\s*·?\s*s\s*⁻¹/, 'radians par seconde'], [/N\s*\/\s*m|N\s*·?\s*m\s*⁻¹/, 'newtons par mètre'],
@@ -172,7 +172,7 @@
       [/¬\s*|⌐\s*/g, ' non '], [/\s*∧\s*/g, ' et '], [/\s*∨\s*/g, ' ou '], [/\s*∘\s*/g, ' rond '], [/\s*⊥\s*/g, ' perpendiculaire à '], [/\s*∥\s*|\s*\/\/\s*/g, ' parallèle à '], [/∑/g, ' somme '], [/∫/g, ' intégrale '],
       [/ℝ/g, ' R '], [/ℕ/g, ' N '], [/ℤ/g, ' Z '], [/ℚ/g, ' Q '], [/ℂ/g, ' C '], [/\s*−\s*/g, ' moins ']];
     OPS.forEach(function (o) { t = t.replace(o[0], o[1]); });
-    t = t.replace(/[αβγδΔεθλμπρσΣτφωΩ]/g, function (c) { return ' ' + GREEK_FR[c] + ' '; })
+    t = t.replace(/[αβγδΔεθλμπρσΣτφωΩηνψΨχξζκΦϕΛΘϑΓΠϵℓħιυ]/g, function (c) { return ' ' + GREEK_FR[c] + ' '; })
       .replace(/(^|[\s(=,;])-\s*(?=\d)/g, '$1moins ')                                   /* -3 → moins 3 */
       .replace(/(\b[a-zA-Z0-9]|\))\s*-\s*(?!t-(?:il|elle|on|ils|elles)\b)(?=\d|\b[a-zA-Z]\b|\()/g, '$1 moins ')            /* n-1, x - y, (a)-(b) */
       .replace(/(\w|\))\s*\+\s*(?=[\w(])/g, '$1 plus ')
@@ -183,6 +183,9 @@
       .replace(/[\[\]{}]/g, ' ')
       .replace(/°\s*C\b/g, ' degrés Celsius ').replace(/(^|[\s(\/·])kg(?=[\s)·.,;]|$)/g, '$1kilogramme')
       .replace(/\b(joules|watts|mètres|grammes|kilogrammes|kilogramme|moles|newtons|volts|ampères|litres|secondes|degrés|kilomètres)\s*\/\s*/g, '$1 par ')
+      .replace(/\b(mètres?|m|kilomètres?|km|moles?|mol|kilogrammes?|kg|grammes?|g|joules?|J|nioutones?|N|radians?|rad)\s+(?:fois\s+)?(s|L|m|kg|h|K|mol)\s+puissance\s+moins\s+(un|1|2|deux|3|trois)\b/g, function (m, a, b, e) {
+        var A = { m: 'mètres', km: 'kilomètres', mol: 'moles', kg: 'kilogrammes', g: 'grammes', J: 'joules', N: 'nioutones', rad: 'radians' }[a] || a, B = { s: 'seconde', L: 'litre', m: 'mètre', kg: 'kilogramme', h: 'heure', K: 'kelvin', mol: 'mole' }[b];
+        return A + ' par ' + B + (/^(2|deux)$/.test(e) ? ' au carré' : /^(3|trois)$/.test(e) ? ' cube' : ''); })
       .replace(/\+\s*…\s*\+/g, ' plus, et ainsi de suite, plus ').replace(/\s*\+\s*/g, ' plus ').replace(/\s*·\s*/g, ' fois ').replace(/\s*\/\s*/g, ' sur ').replace(/\s*%/g, ' pour cent').replace(/′/g, ' prime ').replace(/\s*↔\s*/g, ' correspond à ');
     return sayFR(t);   /* une 2e fois : les mots produits ci-dessus (« newtons », « logarithme ») */
   }
@@ -362,6 +365,19 @@
     return caches.open(STORE).then(function (c) { return Promise.all([c.match(HF + V.file), c.match(FILES.phonData), c.match(FILES.ortWasm)]); })
       .then(function (a) { return (instCache[V.key] = !!(a[0] && a[1] && a[2])); }).catch(function () { return false; });
   }
+  /* INSTALLATION AUTOMATIQUE : dès que Brio parle pour la première fois, la voix HD se télécharge
+     en arrière-plan (sauf « économie de données » ou réseau lent) ; la lecture continue en voix en
+     ligne et la voix HD prend le relais dès qu'elle est prête — l'élève n'a rien à faire. */
+  var auto = { on: false, got: 0, total: 0, done: false };
+  function goodNet() { try { var c = navigator.connection; if (!c) return true; if (c.saveData) return false; return !/(^|-)2g|3g/.test(String(c.effectiveType || '')); } catch (e) { return true; } }
+  function autoInstall(g) {
+    var p = pref(); if (!p.auto || !p.hd || auto.on || !window.caches || !goodNet()) return false;
+    auto.on = true; auto.got = 0; auto.total = (VOICES[g].mb + ENGINE_MB) * 1048576; var seen = {};
+    install(g, function (pr) { seen[pr.label + (pr.total || '')] = pr.got; var s2 = 0; for (var k in seen) s2 += seen[k]; auto.got = s2; paintAll(); })
+      .then(function () { auto.on = false; auto.done = true; paintAll(); toast('✨ Voix Brio HD prête : elle prend le relais dès la prochaine phrase.'); })
+      .catch(function () { auto.on = false; paintAll(); });
+    return true;
+  }
   function install(g, prog) { g = g || pref().g; return loadVoice(g, prog).then(function () { instCache[VOICES[g].key] = true; var p = pref(); p.hd = true; save(p); paintAll(); return true; }); }
   function uninstall() {
     try { if (WK) WK.terminate(); } catch (e) {} WK = null; wkInit = null; loaded = {}; loading = {}; instCache = {};
@@ -443,10 +459,11 @@
       for (var i = R.fired + 1; i < R.sched.length; i++) { if (R.sched[i].start <= t + 0.03) { R.fired = i; if (cb.onChunk) try { cb.onChunk(R.sched[i].text, i); } catch (e) {} } else break; }
       if (R.all && R.fired >= R.sched.length - 1 && t >= R.end - 0.02) { clearInterval(R.tick); run = null; gen++; if (cb.onChunk) try { cb.onChunk(null, -1); } catch (e) {} if (cb.onDone) try { cb.onDone(); } catch (e) {} } }, 70);
     chooseEngine(lang, g).then(async function (engine) {
-      if (engine === 'srv' && lang === 'fr' && p.hd) hint();
+      if (engine === 'srv' && lang === 'fr' && p.hd && !autoInstall(g) && !auto.on) hint();
       var end = 0;
       for (var i = 0; i < units.length; i++) {
         if (my !== gen) return; var u = units[i], r = null;
+        if (engine === 'srv' && lang === 'fr' && loaded[VOICES[g].key] && i > 0 && units[i - 1].pause >= 600) engine = 'hd';   /* la voix HD vient d'arriver : relais à la prochaine idée */
         try { r = await renderUnit(u, lang, engine, g); }
         catch (e) { if (engine === 'hd') { engine = 'srv'; try { r = await renderUnit(u, lang, 'srv', g); } catch (e2) { r = null; } } }
         if (my !== gen) return;
@@ -470,7 +487,7 @@
   /* ---------- rendu complet (vidéos de cours, MP3) ---------- */
   async function render(text, lang, ctx, o) {
     o = o || {}; lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = o.gender === 'male' ? 'male' : o.gender === 'female' ? 'female' : p.g;
-    var units = plan(text, lang, ctx || 'lesson', +(o.rate || p.r) || 1), engine = await chooseEngine(lang, g), SR = o.sampleRate || 24000, parts = [], total = 0;
+    var units = plan(text, lang, ctx || 'lesson', +(o.rate || p.r) || 1), engine = await chooseEngine(lang, g), SR = o.sampleRate || 24000, ai = (engine === 'srv' && lang === 'fr' && p.hd) ? autoInstall(g) : false, parts = [], total = 0;
     for (var i = 0; i < units.length; i++) { var u = units[i], r;
       try { r = await renderUnit(u, lang, engine, g); } catch (e) { if (engine !== 'hd') throw e; engine = 'srv'; r = await renderUnit(u, lang, 'srv', g); }
       var pcm = toRate(r.pcm, r.sr, SR), gap = Math.round(SR * ((i < units.length - 1 ? u.pause : 0) + (units[i + 1] && units[i + 1].before || 0)) / 1000);
@@ -510,7 +527,7 @@
     + '.bv-play button.ar{font-family:Amiri,serif;font-size:1rem}.bv-play button[disabled]{opacity:.6;cursor:wait}'
     + '.bv-note{margin-top:12px;font-size:.76rem;color:var(--muted);line-height:1.5}.bv-hb{font-size:1rem}'
     + ':root[data-theme="dark"] .bv-hd .bv-go{color:#141019}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bv-hd .bv-go{color:#141019}}';
-  function css() { if (document.getElementById('bvCss')) return; var s = document.createElement('style'); s.id = 'bvCss'; s.textContent = CSS; document.head.appendChild(s); }
+  function css() { if (document.getElementById('bvoCss')) return; var s = document.createElement('style'); s.id = 'bvoCss'; s.textContent = CSS; document.head.appendChild(s); }
   function toast(t) { var T = document.getElementById('toast'); if (!T) return; T.textContent = t; T.classList.add('on'); setTimeout(function () { T.classList.remove('on'); }, 3200); }
   var hinted = false;
   function hint() { if (hinted) return; hinted = true; try { var d = localStorage.getItem('brio_voice_hint'), now = Date.now(); if (d && now - +d < 3 * 864e5) return; localStorage.setItem('brio_voice_hint', String(now)); } catch (e) {}
@@ -540,7 +557,9 @@
         hd.className = 'bv-hd' + (ok && q.hd ? ' on' : '');
         if (ok) hd.innerHTML = '<b>✓ Voix Brio HD installée — ' + V.name + '</b><span>Générée sur cet appareil, disponible hors connexion.' + (rtf != null ? ' Vitesse de synthèse : ' + (rtf < 0.8 ? 'excellente' : rtf < 1.2 ? 'bonne' : 'un peu lente — Brio prépare la phrase suivante en avance') + '.' : '') + '</span>'
           + '<button type="button" class="bv-un" data-a="toggle">' + (q.hd ? 'Utiliser la voix en ligne à la place' : 'Réactiver la voix HD') + '</button> · <button type="button" class="bv-un" data-a="rm">Désinstaller (libérer l\'espace)</button>';
-        else hd.innerHTML = '<b>✨ Voix Brio HD — ' + V.name + '</b><span>Une voix neuronale naturelle, générée sur ton appareil. Téléchargement unique d\'environ ' + (V.mb + ENGINE_MB) + ' Mo (le Wi-Fi est conseillé), puis plus rien.</span><button type="button" class="bv-go" data-a="inst">Installer la voix HD</button>';
+        else if (auto.on) hd.innerHTML = '<b>⏳ La voix Brio HD s\'installe toute seule…</b><span>Tu peux continuer : Brio parle avec la voix en ligne en attendant, puis passe à la voix HD automatiquement.</span><div class="bv-bar"><i style="width:' + Math.min(99, auto.got / Math.max(1, auto.total) * 100).toFixed(1) + '%"></i></div><span>' + mb(auto.got) + ' / ' + mb(auto.total) + ' Mo</span>';
+        else hd.innerHTML = '<b>✨ Voix Brio HD — ' + V.name + '</b><span>Une voix neuronale naturelle, générée sur ton appareil. ' + (q.auto ? 'Elle s\'installe <b>toute seule</b> la première fois que Brio parle (≈ ' + (V.mb + ENGINE_MB) + ' Mo, une seule fois, pas en mode économie de données). Tu peux aussi l\'installer maintenant :' : 'Téléchargement unique d\'environ ' + (V.mb + ENGINE_MB) + ' Mo (le Wi-Fi est conseillé).') + '</span><button type="button" class="bv-go" data-a="inst">Installer la voix HD maintenant</button>'
+          + '<button type="button" class="bv-un" data-a="auto">' + (q.auto ? 'Désactiver l\'installation automatique' : 'Activer l\'installation automatique') + '</button>';
       });
     }
     paintFns.push(paintHd);
@@ -548,7 +567,7 @@
     paintSeg(); paintHd();
     hd.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
-      if (a === 'inst') {
+      if (a === 'inst') { if (auto.on) { toast('Installation déjà en cours…'); return; }
         busy = true; var q = pref(), V = VOICES[q.g]; b.disabled = true; b.textContent = 'Préparation…';
         var bar = document.createElement('div'); bar.className = 'bv-bar'; bar.innerHTML = '<i></i>'; hd.appendChild(bar);
         var seen = {}, totalMB = (V.mb + ENGINE_MB) * 1048576;
@@ -556,7 +575,8 @@
           bar.firstChild.style.width = Math.min(99, got / totalMB * 100).toFixed(1) + '%'; b.textContent = 'Téléchargement… ' + mb(got) + ' / ' + (V.mb + ENGINE_MB) + ' Mo'; })
           .then(function () { busy = false; bar.firstChild.style.width = '100%'; toast('✓ Voix Brio HD installée'); paintHd(); play('fr', ov.querySelector('.bv-play button[data-l="fr"]')); })
           .catch(function (err) { busy = false; toast('Installation interrompue — vérifie ta connexion et réessaie.'); paintHd(); });
-      } else if (a === 'toggle') { var q2 = pref(); q2.hd = !q2.hd; save(q2); paintHd(); }
+      } else if (a === 'auto') { var q3 = pref(); q3.auto = !q3.auto; save(q3); paintHd(); }
+      else if (a === 'toggle') { var q2 = pref(); q2.hd = !q2.hd; save(q2); paintHd(); }
       else if (a === 'rm') { uninstall().then(function () { toast('Voix HD désinstallée.'); paintHd(); }); }
     });
     ov.querySelectorAll('.bv-seg').forEach(function (sg) { sg.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var q = pref(); q[sg.dataset.k] = b.dataset.v; save(q); paintSeg(); paintHd(); stop(); resetBtns(); }); });
