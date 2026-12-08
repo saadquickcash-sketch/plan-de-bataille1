@@ -920,6 +920,9 @@
   async function loadTTS(o, ac, scenes) {
     var jobs = []; scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { if (!sg.buf) jobs.push(sg); }); });
     var done = 0, total = jobs.length || 1;
+    /* la 1re fois : on installe d'abord la voix choisie (ex. la voix de Saad) au lieu de prendre la voix en ligne */
+    if (jobs.length && window.BrioVoice && BrioVoice.ensure && !/^ar/i.test(o.lang || 'fr')) {
+      try { await BrioVoice.ensure(o.gender, function (f) { if (o.onProg) o.onProg(0.02, 'inst:' + Math.round(f * 100)); }); } catch (e) { try { console.warn('[Brio] voix HD indisponible :', e && e.message); } catch (_) {} } }
     await pool(jobs, 4, async function (sg) {
       try { sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate, o.ctx); }
       catch (e) { if (!o.silentOnFail) throw e; sg.buf = silence(ac, sg.say); }
@@ -1571,7 +1574,7 @@
   function progressUI(el, head) { el.innerHTML = head + '<div class="bm-stat"><span class="bm-spin"></span> <span class="bm-msg">Préparation de la voix…</span></div><div class="bm-bar"><i></i></div><div class="bm-note">Garde cet onglet <b>ouvert et au premier plan</b> : la vidéo s’enregistre en temps réel.</div>';
     var bar = el.querySelector('.bm-bar>i'), msg = el.querySelector('.bm-msg');
     var note = el.querySelector('.bm-note');
-    return function (p, ph) { if (bar) bar.style.width = Math.round(p * 100) + '%'; if (msg) msg.textContent = ph === 'voice' ? 'L’IA Brio prépare la voix…' : ph === 'img' ? 'Chargement des vraies pages…' : ph === 'mix' ? 'Mixage de la voix et de la musique…' : ph === 'enc' ? '⚡ Rendu rapide de la vidéo… ' + Math.round(p * 100) + ' %' : 'Enregistrement de la vidéo… ' + Math.round(p * 100) + ' %';
+    return function (p, ph) { if (bar) bar.style.width = Math.round(p * 100) + '%'; if (msg) msg.textContent = /^inst/.test(ph || '') ? '🎙️ Installation de la voix de Brio (une seule fois)… ' + (String(ph).split(':')[1] || 0) + ' %' : ph === 'voice' ? 'L’IA Brio prépare la voix…' : ph === 'img' ? 'Chargement des vraies pages…' : ph === 'mix' ? 'Mixage de la voix et de la musique…' : ph === 'enc' ? '⚡ Rendu rapide de la vidéo… ' + Math.round(p * 100) + ' %' : 'Enregistrement de la vidéo… ' + Math.round(p * 100) + ' %';
       if (note && ph === 'enc' && !note.__f) { note.__f = 1; note.innerHTML = '⚡ <b>Rendu rapide</b> : la vidéo se fabrique plus vite que sa durée — tu peux continuer à utiliser le chat.'; } }; }
   function resultUI(el, head, out, name, vert, again, versions, pick) {
     var url = out.url || (out.url = URL.createObjectURL(out.blob)), ext = String(out.mime || out.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm', fn = name + '.' + ext;

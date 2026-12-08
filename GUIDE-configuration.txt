@@ -530,6 +530,7 @@ clé, aucun compte et aucune API payante :
 
 Sans la voix HD (ou en arabe), Brio utilise la voix en ligne gratuite du
 site (/api/tts) mais avec la même mise en scène et le même traitement.
-Fichiers chargés au premier usage (puis gardés sur l'appareil) :
-cdnjs.cloudflare.com (moteur ONNX), cdn.jsdelivr.net (phonétique eSpeak),
+Fichiers chargés au premier usage (puis gardés sur l'appareil) : le site lui-même
+(voix/moteur/ : moteur ONNX + phonétique eSpeak ; voix/ : voix de Saad), avec en secours
+cdnjs.cloudflare.com et cdn.jsdelivr.net,
 huggingface.co (voix Siwis/Pierre seulement ; la voix de Saad vient du site).

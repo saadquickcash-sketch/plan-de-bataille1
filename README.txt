@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v181 — Voix de Saad dans les vidéos : solution fiable
+  - Cause trouvée sur le Chrome de Saad : le moteur vocal venait de jsDelivr à ~250 Ko/s depuis le Maroc,
+    l'installation n'aboutissait jamais à temps et la vidéo prenait la voix en ligne.
+  - Le moteur est maintenant servi par le site : voix/moteur/ (ONNX Runtime Web 1.18, MIT ; piper-phonemize +
+    données eSpeak NG, GPL-3). Les CDN ne servent plus que de secours. Installation complète mesurée : ~70 s, une fois.
+  - Téléchargements fiables : 3 essais par fichier puis CDN de secours.
+  - Vidéos : la voix choisie est installée AVANT de parler, avec la progression « 🎙️ Installation de la voix
+    de Brio (une seule fois)… X % », sans limite de temps ; la voix en ligne seulement si l'installation échoue.
+  - BrioVoice.ensure(gender, cb) ajouté.
+
 v180 — Les vidéos parlent avec la voix de Saad
   - Bug : les réglages de la vidéo (👩/👨) étaient mémorisés à part et pouvaient garder « Masculine » ;
     et tant que la voix HD n'était pas installée, la vidéo prenait la voix en ligne.

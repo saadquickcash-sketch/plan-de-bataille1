@@ -40,13 +40,17 @@
   /* ---------------- ressources (CDN publics, mises en cache sur l'appareil) ---------------- */
   var STORE = 'brio-voice-v1';
   var HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/';
-  var FILES = {
+  /* Le moteur est servi PAR LE SITE (voix/moteur/, rapide via Cloudflare) ; les CDN publics ne servent que de secours
+     (jsDelivr était très lent depuis le Maroc : la voix HD n'avait jamais le temps de s'installer). */
+  var CDN = {
     ortJs: 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.wasm.min.js',
     ortWasm: 'https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort-wasm-simd.wasm',
     phonJs: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js',
     phonWasm: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm',
     phonData: 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data'
   };
+  var ME = location.origin + '/voix/moteur/', FILES = { ortJs: ME + 'ort.wasm.min.js', ortWasm: ME + 'ort-wasm-simd.wasm', phonJs: ME + 'piper_phonemize.js', phonWasm: ME + 'piper_phonemize.wasm', phonData: ME + 'piper_phonemize.data', alt: {} };
+  for (var ck in CDN) FILES.alt[FILES[ck]] = CDN[ck];
   var ENGINE_MB = 29;
   /* deux timbres français : Siwis (féminine, claire et chaleureuse) ; Pierre (masculine, posée) */
   var VOICES = {
@@ -289,11 +293,16 @@
      2) LE TIMBRE : modèle neuronal dans un Worker (l'interface reste fluide)
   ===================================================================== */
   function workerMain() {
-    var ort = null, phon = null, Q = [], S = {}, C = {}, STORE = 'brio-voice-v1', PW = null, PD = null, uses = 0;
+    var ort = null, phon = null, Q = [], S = {}, C = {}, STORE = 'brio-voice-v1', PW = null, PD = null, uses = 0, ALT = {};
+    /* téléchargement fiable : 3 essais, puis le CDN de secours */
+    async function fetchOk(url) { var last = null;
+      for (var k = 0; k < 3; k++) { try { var r = await fetch(url, { cache: 'no-cache' }); if (r.ok) return r; last = new Error('http_' + r.status); } catch (e) { last = e; } await new Promise(function (z) { setTimeout(z, 800 * (k + 1)); }); }
+      if (ALT[url]) { var r2 = await fetch(ALT[url]); if (r2.ok) return r2; }
+      throw last || new Error('reseau'); }
     function post(m, tr) { self.postMessage(m, tr || []); }
     async function getBlob(url, id, label) {
       var c = null; try { c = await caches.open(STORE); var hit = await c.match(url); if (hit) { var hb = await hit.blob(); return /\.wasm$/.test(url) ? new Blob([hb], { type: 'application/wasm' }) : hb; } } catch (e) { c = null; }
-      var r = await fetch(url); if (!r.ok) throw new Error('http_' + r.status);
+      var r = await fetchOk(url);
       var total = +(r.headers.get('Content-Length') || 0), got = 0, parts = [], rd = r.body && r.body.getReader(), lastT = 0;
       if (rd) { for (;;) { var x = await rd.read(); if (x.done) break; parts.push(x.value); got += x.value.length;
         var now = Date.now(); if (id != null && now - lastT > 150) { lastT = now; post({ id: id, prog: { label: label, got: got, total: total } }); } } }
@@ -306,7 +315,7 @@
     async function getParts(key, parts, id) {
       var c = null; try { c = await caches.open(STORE); var hit = await c.match(key); if (hit) return await hit.blob(); } catch (e) { c = null; }
       var blobs = [];
-      for (var i = 0; i < parts.length; i++) { var r = await fetch(parts[i], { cache: 'no-store' }); if (!r.ok) throw new Error('http_' + r.status);
+      for (var i = 0; i < parts.length; i++) { var r = await fetchOk(parts[i]);
         var total = +(r.headers.get('Content-Length') || 0), got = 0, rd = r.body && r.body.getReader(), chunks = [], lastT = 0;
         if (rd) { for (;;) { var x = await rd.read(); if (x.done) break; chunks.push(x.value); got += x.value.length; var now = Date.now(); if (now - lastT > 150) { lastT = now; post({ id: id, prog: { label: 'voix' + i, got: got, total: total } }); } } }
         else chunks.push(new Uint8Array(await r.arrayBuffer()));
@@ -335,7 +344,7 @@
       var m = e.data, id = m.id;
       try {
         if (m.t === 'init') {
-          var F = m.files;
+          var F = m.files; ALT = F.alt || {};
           if (!ort) { importScripts(URL.createObjectURL(await getBlob(F.ortJs, id, 'moteur'))); ort = self.ort;
             var w = URL.createObjectURL(await getBlob(F.ortWasm, id, 'moteur'));
             ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': w, 'ort-wasm.wasm': w }; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; }
@@ -404,7 +413,17 @@
       .catch(function () { auto.on = false; paintAll(); });
     return true;
   }
-  function install(g, prog) { g = g || pref().g; return loadVoice(g, prog).then(function () { instCache[VOICES[g].key] = true; var p = pref(); p.hd = true; save(p); paintAll(); return true; }); }
+  var instP = {};   /* progression de l'installation, partagée par tous ceux qui l'attendent */
+  function install(g, prog) { g = g || pref().g; var V = VOICES[g], st = instP[V.key] || (instP[V.key] = { seen: {}, got: 0 });
+    return loadVoice(g, function (pr) { st.seen[pr.label + (pr.total || '')] = pr.got; var s2 = 0; for (var k in st.seen) s2 += st.seen[k]; st.got = s2; if (prog) prog(pr); })
+      .then(function () { instCache[V.key] = true; var p = pref(); p.hd = true; save(p); paintAll(); return true; }); }
+  function gOf(gender) { var p = pref(); return gender === 'male' ? 'male' : gender === 'female' ? 'female' : (gender === 'own' && VOICES.own) ? 'own' : p.g; }
+  /* vidéos / MP3 : s'assurer que la voix choisie est installée AVANT de parler (cb reçoit 0…1) */
+  function ensure(gender, cb) { var p = pref(), g = gOf(gender), V = VOICES[g];
+    if (!p.hd || !window.caches || !V) return Promise.resolve(false);
+    return installed(g).then(function (ok) { if (ok) return true;
+      var tot = (V.mb + ENGINE_MB) * 1048576, iv = setInterval(function () { var st = instP[V.key]; if (st && cb) cb(Math.min(0.99, st.got / tot)); }, 400);
+      return install(g).then(function () { clearInterval(iv); if (cb) cb(1); return true; }, function (e) { clearInterval(iv); throw e; }); }); }
   function uninstall() {
     try { if (WK) WK.terminate(); } catch (e) {} WK = null; wkInit = null; loaded = {}; loading = {}; instCache = {};
     return (window.caches ? caches.delete(STORE) : Promise.resolve()).then(function () { paintAll(); });
@@ -512,11 +531,11 @@
 
   /* ---------- rendu complet (vidéos de cours, MP3) ---------- */
   async function render(text, lang, ctx, o) {
-    o = o || {}; lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = o.gender === 'male' ? 'male' : o.gender === 'female' ? 'female' : (o.gender === 'own' && VOICES.own) ? 'own' : p.g;
+    o = o || {}; lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = gOf(o.gender);
     var units = plan(text, lang, ctx || 'lesson', +(o.rate || p.r) || 1), engine = await chooseEngine(lang, g), SR = o.sampleRate || 24000, parts = [], total = 0;
     /* vidéo / MP3 : on ATTEND la voix HD (celle choisie, ex. la voix de Saad) plutôt que de basculer sur la voix en ligne */
     if (engine === 'srv' && lang === 'fr' && p.hd && o.waitHd && window.caches) {
-      try { await Promise.race([install(g, o.onInstall), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('lent')); }, o.waitHd > 1 ? o.waitHd : 180000); })]); engine = 'hd'; } catch (e) {}
+      try { await install(g); engine = 'hd'; } catch (e) {}
     }
     if (engine === 'srv' && lang === 'fr' && p.hd) autoInstall(g);
     for (var i = 0; i < units.length; i++) { var u = units[i], r;
@@ -640,7 +659,7 @@
     pref: pref, set: function (p) { var q = pref(); for (var k in p) q[k] = p[k]; save(q); }, url: url,
     speak: speak, stop: stop, pause: pause, resume: resume, render: render, wav: wav, open: open,
     installed: installed, install: install, uninstall: uninstall, plan: plan,
-    _dsp: { trim: trim, resample: resample, master: master }, prep: prep, _files: FILES, _voices: VOICES, _hf: HF
+    _dsp: { trim: trim, resample: resample, master: master }, prep: prep, _files: FILES, _voices: VOICES, ensure: ensure, _hf: HF
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
