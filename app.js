@@ -3195,6 +3195,12 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
     navigator.serviceWorker.register('sw.js').then(function(reg){ try{reg.update();}catch(e){}
       reg.addEventListener('updatefound',function(){ var nw=reg.installing; if(!nw)return; nw.addEventListener('statechange',function(){ if(nw.state==='installed' && navigator.serviceWorker.controller){ try{nw.postMessage('skipWaiting');}catch(e){} } }); });
     }).catch(function(){});
+    /* Nouvelle version installée pendant que la page est ouverte : petit bandeau « Mettre à jour » (jamais de rechargement surprise). */
+    var hadCtrl=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',function(){ if(!hadCtrl){ hadCtrl=true; return; } if(document.getElementById('pbUpd')) return;
+      var b=document.createElement('button'); b.id='pbUpd'; b.type='button'; b.textContent='✨ Nouvelle version de Brio — toucher pour mettre à jour';
+      b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10060;border:0;border-radius:999px;padding:10px 18px;background:#4b3fa7;color:#fff;font:600 .9rem system-ui,sans-serif;box-shadow:0 8px 24px rgba(20,16,50,.35);cursor:pointer';
+      b.onclick=function(){ location.reload(); }; document.body.appendChild(b); });
     /* Pas de rechargement forcé quand une nouvelle version s'installe : un rechargement surprise annulait
        parfois le clic de l'élève sur un onglet. Les pages sont servies « réseau d'abord » : la page suivante
        est automatiquement à jour. */

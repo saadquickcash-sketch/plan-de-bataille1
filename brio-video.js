@@ -19,7 +19,8 @@
   function ease(x) { x = clamp(x, 0, 1); return 1 - Math.pow(1 - x, 3); }
   function easeIO(x) { x = clamp(x, 0, 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
   function back(x) { x = clamp(x, 0, 1); var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
-  function math(s) { try { return HP().math ? HP().math(s) : String(s || ''); } catch (e) { return String(s || ''); } }
+  /* affichage des maths dans les vidéos : notre convertisseur complet (ℝ∖{3}, ∀x ∈ ℝ, {x ∈ ℝ | x > 0}…) */
+  function math(s) { s = String(s == null ? '' : s); try { var t = /\$/.test(s) ? s : (/\\[a-zA-Z{}|]|[\^_]\{/.test(s) ? '$' + s + '$' : s); var r = mathShow(t); return r || (HP().math ? HP().math(s) : s); } catch (e) { try { return HP().math ? HP().math(s) : s; } catch (e2) { return s; } } }
   function cleanSay(s) { try { return (HP().clean ? HP().clean(s) : s) || ''; } catch (e) { return String(s || ''); } }
   function rr(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function wrap(ctx, text, maxW) { var words = String(text || '').split(/\s+/).filter(Boolean), lines = [], cur = '';
@@ -53,7 +54,7 @@
       if (c === '\\') { var m = s.slice(i + 1).match(/^([a-zA-Z]+|.)/); var nm = m ? m[1] : ''; i += 1 + nm.length;
         if (nm === 'left' || nm === 'right' || nm === 'big' || nm === 'Big' || nm === 'bigl' || nm === 'bigr') { while (s[i] === ' ') i++; var dl = s[i]; if (dl === '\\') { var m2 = s.slice(i + 1).match(/^([a-zA-Z]+|.)/); i += 1 + (m2 ? m2[1].length : 0); return { t: 'ch', c: m2 && m2[1] === '{' ? '(' : m2 && m2[1] === '}' ? ')' : m2 && m2[1] === '|' ? '|' : '' }; } i++; return { t: 'ch', c: dl === '.' ? '' : dl === '[' ? '(' : dl === ']' ? ')' : dl || '' }; }
         if (/^[,;:! ]$/.test(nm) || nm === 'quad' || nm === 'qquad') return { t: 'ch', c: ' ' };
-        if (nm === '{' || nm === '}') return { t: 'ch', c: nm === '{' ? '{' : '}' }; if (nm === '%' || nm === '$' || nm === '&' || nm === '_') return { t: 'ch', c: nm };
+        if (nm === '{' || nm === '}') return { t: 'ch', c: nm === '{' ? '\u0005' : '\u0006' };   /* accolades d'ensemble \{3\} : gardées */ if (nm === '%' || nm === '$' || nm === '&' || nm === '_') return { t: 'ch', c: nm };
         if (/^(text|textrm|mbox|operatorname|textbf|mathrm)$/.test(nm) && s[i] === '{') { var dep = 0, st0 = i; for (; i < s.length; i++) { if (s[i] === '{') dep++; else if (s[i] === '}') { dep--; if (!dep) break; } } var raw = s.slice(st0 + 1, i); i++; return { t: 'txt', v: raw.replace(/\\[a-zA-Z]+/g, ' ').replace(/[{}]/g, '') }; }
         var n = ARITY[nm] || 0, args = [], opt = null; if (nm === 'sqrt' && s[i] === '[') { var j = s.indexOf(']', i); opt = s.slice(i + 1, j); i = j + 1; }
         for (var k = 0; k < n; k++) { var a = atom(); args.push(a || { t: 'grp', seq: [] }); }
@@ -154,17 +155,21 @@
     return t;
   }
   function mathSay(text, lang) {
+    text = setFix(text);
     var ar = lang === 'ar'; var s = mathChunks(text, function (tex) { try {
+      if (!ar && /\\\{/.test(tex)) tex = String(tex).replace(/\\mid|\\vert|\|/g, ' \\text{ tel que } ').replace(/\\\{\s*([a-zA-Z])\s*\\in/g, ' \\text{ l’ensemble des } $1 \\in');
       if (!ar) tex = String(tex).replace(/\\pmod\s*\{([^}]*)\}/g, ' \\text{modulo } {$1} ').replace(/\\bmod/g, ' \\text{ modulo } ').replace(/\\\|\s*([\s\S]+?)\s*\\\|/g, ' \\text{la norme de } {$1} ').replace(/\\lVert\s*([\s\S]+?)\s*\\rVert/g, ' \\text{la norme de } {$1} ')
         .replace(/\\left\|([\s\S]+?)\\right\|/g, ' \\text{valeur absolue de } {$1} ').replace(/(^|[^\\])\|([^|]{1,14})\|/g, '$1 \\text{valeur absolue de } {$2} ');
       return ' ' + rSay(texParse(tex)) + ' '; } catch (e) { return ' '; } });
     if (!ar) s = plainSay(s); else s = s.replace(/\s*=\s*/g, ' يساوي ').replace(/\s*[×]\s*/g, ' ضرب ').replace(/²/g, ' مربع ');
-    return s.replace(/[\\{}^_$|]/g, ' ').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    return s.replace(/[\\{}^_$|\u0005\u0006]/g, ' ').replace(/l’ensemble des (\w+) appartient à/g, 'l’ensemble des $1 de').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
   }
+  function setFix(t) { return String(t || '').replace(/([ℝℕℤℚℂ])\s*\\\s*\{([^{}$]*)\}/g, function (m, r, x) { return '$\\mathbb{' + ({ 'ℝ': 'R', 'ℕ': 'N', 'ℤ': 'Z', 'ℚ': 'Q', 'ℂ': 'C' })[r] + '}\\setminus\\{' + x + '\\}$'; }); }
   function mathShow(text) {
+    text = setFix(text);
     var s = mathChunks(text, function (tex) { try { return rShow(texParse(tex)).replace(/\s{2,}/g, ' ').trim(); } catch (e) { return ''; } });
     s = s.replace(/(\S)\s*\^\s*(?:\(\s*([0-9n+\-−]+)\s*\)|([0-9n]+|[-−][0-9]+))/g, function (m, b, e1, e2) { var sp = supStr(String(e1 || e2).replace(/−/g, '-')); return sp ? b + sp : m; }).replace(/sqrt\s*\(/g, '√(').replace(/\s\*\s/g, ' × ');
-    return s.replace(/[\\{}$]/g, '').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    return s.replace(/[\\{}$]/g, '').replace(/\u0005\s*/g, '{').replace(/\s*\u0006/g, '}').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
   }
   window.BrioSpeak = { say: mathSay, show: mathShow };
 
@@ -942,8 +947,13 @@
         idx: idx, total: scenes.length, time: tt, vert: H > W, voiceEnd: sc.voiceEnd, scenes: scenes };
       if (idx !== lastIdx) { if (lastIdx >= 0) { sctx.clearRect(0, 0, W, H); sctx.drawImage(cv, 0, 0); } transAt = tt; lastIdx = idx; }
       ctx.save(); try { o.draw(ctx, W, H, sc, st, o.assets); } catch (e) {} ctx.restore();
-      var tx = tt - transAt; if (idx > 0 && tx < 0.55) { var x = easeIO(tx / 0.55); ctx.save(); ctx.globalAlpha = 1 - x; ctx.translate(W / 2, H / 2); ctx.scale(1 + 0.04 * x, 1 + 0.04 * x); ctx.drawImage(snap, -W / 2, -H / 2); ctx.restore(); }
-      if (o.subtitles && sg && !sc.bigText) drawSubs(ctx, W, H, sg, st, o);
+      /* transition « fondu au noir » : l'ancienne diapo s'efface PUIS la nouvelle apparaît — jamais deux textes superposés */
+      var tx = tt - transAt, TR = 0.6, hold = false;
+      if (idx > 0 && tx < TR) { var x = tx / TR; ctx.save();
+        if (x < 0.5) { ctx.drawImage(snap, 0, 0); ctx.fillStyle = 'rgba(10,9,26,' + (0.92 * easeIO(x * 2)).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); hold = true; }
+        else { ctx.fillStyle = 'rgba(10,9,26,' + (0.92 * (1 - easeIO((x - 0.5) * 2))).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+        ctx.restore(); }
+      if (o.subtitles && sg && !sc.bigText && !hold) drawSubs(ctx, W, H, sg, st, o);
     } };
   }
   /* ---------- moteur RAPIDE : WebCodecs + MP4 (bien plus vite que le temps réel) ---------- */
@@ -1111,7 +1121,12 @@
       (s.rel || []).slice(0, 4).forEach(function (x) { if (!String(x).trim()) return; var sp = splitTex(x); items.push({ type: 'rel', tex: sp.tex, cap: sp.cap, text: math(sp.tex) }); });
       (s.steps || []).slice(0, 6).forEach(function (x) { if (!String(x).trim()) return; if (isTex(x)) { var sp = splitTex(x); items.push({ type: 'step', tex: sp.tex, cap: sp.cap, text: math(sp.tex) + (sp.cap ? ' — ' + sp.cap : '') }); } else items.push({ type: 'step', text: String(x) }); });
       if (s.f && String(s.f).trim()) { var ft = String(s.f); if (isTex(ft)) items.push({ type: 'f', tex: splitTex(ft).tex, text: math(splitTex(ft).tex) }); else items.push({ type: 'f', text: HP().fml ? HP().fml(ft) : ft }); }
-      var vis = s.v ? parseVis(s.v) : null, g = (!vis && s.g) ? parseGraph(s.g) : null; if (g) items.push({ type: 'g', g: g });
+      var vis = s.v ? parseVis(s.v) : null, g = (!vis && s.g) ? parseGraph(s.g) : null;
+      /* garde-fou : l'IA demande parfois le cercle trigo pour la PARITÉ → on montre la bonne courbe (x² paire, x³ impaire) */
+      var txt0 = deacc([s.t].concat(s.p || []).join(' ') + ' ' + (s.v || ''));
+      if (vis && vis.type === 'trigo' && /pair|impair|parite/.test(txt0) && !/\b(cos|sin|tan|cosinus|sinus|trigo|radian|angle)/.test(deacc([s.t].concat(s.p || []).join(' ')))) {
+        vis = null; g = parseGraph(/impair/.test(deacc(String(s.t || '') + ' ' + (s.v || ''))) && !/\bpaire?s?\b.*\bimpaire|\bimpaire.*\bpaire/.test(deacc(String(s.t || ''))) ? 'f(x)=x^3 ; [-2;2]' : 'f(x)=x^2 ; [-3;3]'); }
+      if (g) items.unshift({ type: 'g', g: g });   /* la courbe se trace dès le début de la diapo (pas à la dernière phrase) */
       if (vis) items.unshift({ type: 'v', v: vis });   /* le visuel apparaît dès la 2ᵉ phrase et vit pendant toute la diapo */
       if (kind === 'intro' || kind === 'outro') items = [];
       var say = String(s.say || '').trim() || [s.t].concat(s.p || []).join('. ');
@@ -1128,7 +1143,7 @@
       segs.forEach(function (x) { var raw = x.say; x.show = mathShow(raw); x.say = mathSay(raw, lang) || x.show; });
       if (!segs.length) segs = [{ say: s.t || '…', reveal: items.map(function (_, i) { return i; }) }];
       items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; });
-      return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis ? 10 : 0, bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
+      return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis ? 8 : 0, bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
     });
   }
 

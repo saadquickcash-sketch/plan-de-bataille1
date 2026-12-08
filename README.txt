@@ -74,6 +74,17 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v182 — Version finale voix + vidéos
+  - CAUSE RÉELLE « toujours la voix en ligne » (vérifiée sur le Chrome de Saad) : le service worker servait les
+    pages depuis son cache AVANT de regarder le réseau → ce Chrome tournait encore en v177 (sans la voix de Saad).
+    Les pages sont maintenant servies RÉSEAU D'ABORD (cache seulement hors-ligne ou après 4 s sans réponse),
+    + bandeau « ✨ Nouvelle version de Brio — toucher pour mettre à jour » si une version sort pendant que la page est ouverte.
+  - Vidéos : transition « fondu au noir » (fini les titres superposés pendant les changements de diapo).
+  - Vidéos : l'IA demandait parfois le cercle trigonométrique pour la parité → remplacé par la bonne courbe (x² / x³).
+  - Vidéos : la courbe se trace dès le début de la diapo ; animations à durée minimale 8 s (au lieu de 10 s de vide).
+  - Maths affichées : ℝ∖{3}, {x ∈ ℝ | x > 0}, S = {1;2} (les accolades disparaissaient : « ℝ \3 ») ;
+    lues « R privé de 3 », « l'ensemble des x de R tel que… ».
+
 v181 — Voix de Saad dans les vidéos : solution fiable
   - Cause trouvée sur le Chrome de Saad : le moteur vocal venait de jsDelivr à ~250 Ko/s depuis le Maroc,
     l'installation n'aboutissait jamais à temps et la vidéo prenait la voix en ligne.
