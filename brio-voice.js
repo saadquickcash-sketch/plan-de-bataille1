@@ -512,8 +512,13 @@
 
   /* ---------- rendu complet (vidéos de cours, MP3) ---------- */
   async function render(text, lang, ctx, o) {
-    o = o || {}; lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = o.gender === 'male' ? 'male' : o.gender === 'female' ? (p.g === 'own' ? 'own' : 'female') : p.g;   /* « voix par défaut » de la vidéo = la voix choisie */
-    var units = plan(text, lang, ctx || 'lesson', +(o.rate || p.r) || 1), engine = await chooseEngine(lang, g), SR = o.sampleRate || 24000, ai = (engine === 'srv' && lang === 'fr' && p.hd) ? autoInstall(g) : false, parts = [], total = 0;
+    o = o || {}; lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = o.gender === 'male' ? 'male' : o.gender === 'female' ? 'female' : (o.gender === 'own' && VOICES.own) ? 'own' : p.g;
+    var units = plan(text, lang, ctx || 'lesson', +(o.rate || p.r) || 1), engine = await chooseEngine(lang, g), SR = o.sampleRate || 24000, parts = [], total = 0;
+    /* vidéo / MP3 : on ATTEND la voix HD (celle choisie, ex. la voix de Saad) plutôt que de basculer sur la voix en ligne */
+    if (engine === 'srv' && lang === 'fr' && p.hd && o.waitHd && window.caches) {
+      try { await Promise.race([install(g, o.onInstall), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('lent')); }, o.waitHd > 1 ? o.waitHd : 180000); })]); engine = 'hd'; } catch (e) {}
+    }
+    if (engine === 'srv' && lang === 'fr' && p.hd) autoInstall(g);
     for (var i = 0; i < units.length; i++) { var u = units[i], r;
       try { r = await renderUnit(u, lang, engine, g); } catch (e) { if (engine !== 'hd') throw e; engine = 'srv'; r = await renderUnit(u, lang, 'srv', g); }
       var pcm = toRate(r.pcm, r.sr, SR), gap = Math.round(SR * ((i < units.length - 1 ? u.pause : 0) + (units[i + 1] && units[i + 1].before || 0)) / 1000);

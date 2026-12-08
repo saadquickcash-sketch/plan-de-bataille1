@@ -891,7 +891,7 @@
   async function tts(ac, text, lang, gender, rate, ctx) {
     var c = cleanSay(text) || text; c = String(c).slice(0, 1450);
     /* LA VOIX DE BRIO (mise en scène + voix neuronale locale) ; repli : voix serveur brute */
-    if (window.BrioVoice && window.BrioVoice.render) { try { var v = await window.BrioVoice.render(c, lang, ctx || 'lesson', { gender: gender, rate: rate, sampleRate: ac.sampleRate });
+    if (window.BrioVoice && window.BrioVoice.render) { try { var v = await window.BrioVoice.render(c, lang, ctx || 'lesson', { gender: gender, rate: rate, sampleRate: ac.sampleRate, waitHd: 1 });
       if (v && v.pcm.length) { var b = ac.createBuffer(1, v.pcm.length, v.sr); b.getChannelData(0).set(v.pcm); return b; } } catch (e) {} }
     var r = await fetch('/api/tts?lang=' + encodeURIComponent(lang) + '&ctx=' + (ctx || 'lesson') + (gender === 'male' ? '&g=male' : '') + (rate && rate !== 1 ? '&r=' + rate : '') + '&text=' + encodeURIComponent(c));
     if (!r || !r.ok) throw new Error('tts_' + (r ? r.status : 'net'));
@@ -1784,13 +1784,13 @@
     var say = slides.map(function (s) { return s.say || ((s.t || '') + '. ' + (s.p || []).join('. ')); }).join(' ');
     if (!supported() && !fastCapable()) { unsupported(el, head, say, lang, title); return; }
     var pref = {}; try { pref = JSON.parse(localStorage.getItem('brio_video_pref') || '{}') || {}; } catch (e) {}
-    var state = { fmt: opts.fmt === 'v' ? 'v' : (opts.fmt === 'h' ? 'h' : (pref.fmt || 'h')), mus: pref.mus !== false, voice: pref.voice || (window.BrioVoice && BrioVoice.pref().g === 'male' ? 'm' : 'f'), rate: pref.rate || '1', sl: lang === 'ar' ? 'ar' : (pref.sl && pref.sl !== 'ar' ? pref.sl : 'fr') };
-    function savePref() { try { localStorage.setItem('brio_video_pref', JSON.stringify({ fmt: state.fmt, mus: state.mus, voice: state.voice, rate: state.rate, sl: state.sl === 'none' ? 'none' : 'fr' })); } catch (e) {} }
+    var state = { fmt: opts.fmt === 'v' ? 'v' : (opts.fmt === 'h' ? 'h' : (pref.fmt || 'h')), mus: pref.mus !== false, voice: (function () { var own = !!(window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own), g = window.BrioVoice ? BrioVoice.pref().g : 'female', v = g === 'own' && own ? 'o' : g === 'male' ? 'm' : g === 'female' ? 'f' : 'o';   /* toujours la voix choisie dans 🎙️ */ return v === 'o' && !own ? 'f' : v; })(), rate: pref.rate || '1', sl: lang === 'ar' ? 'ar' : (pref.sl && pref.sl !== 'ar' ? pref.sl : 'fr') };
+    function savePref() { try { localStorage.setItem('brio_video_pref', JSON.stringify({ fmt: state.fmt, mus: state.mus, rate: state.rate, sl: state.sl === 'none' ? 'none' : 'fr' })); } catch (e) {} }
     function idle() {
       var sc = lessonScenes(slides, lang, title), nG = slides.filter(function (s) { return s.g || s.v; }).length, other = lang === 'ar' ? 'fr' : 'ar';
       el.innerHTML = head + '<div class="bm-note">' + slides.length + ' diapositives expliquées par l’IA Brio · durée ' + estimate(sc, 0.9) + (nG ? ' · ' + nG + ' animation' + (nG > 1 ? 's' : '') + ' en direct (courbes, figures, expériences)' : '') + '. Chaque point apparaît au moment où la voix l’explique.</div>'
         + optsHTML([{ label: 'Format', k: 'fmt', items: [{ t: '🖥️ Horizontal 16:9', v: 'h' }, { t: '📱 Vertical 9:16', v: 'v' }] },
-          { label: 'Voix', k: 'voice', items: [{ t: '👩 Féminine', v: 'f' }, { t: '👨 Masculine', v: 'm' }] },
+          { label: 'Voix', k: 'voice', items: (window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own ? [{ t: '✨ ' + BrioVoice._voices.own.name, v: 'o' }] : []).concat([{ t: '👩 Féminine', v: 'f' }, { t: '👨 Masculine', v: 'm' }]) },
           { label: 'Débit', k: 'rate', items: [{ t: '🐢 Posé', v: '0.88' }, { t: 'Normal', v: '1' }, { t: '⚡ Rapide', v: '1.12' }] },
           { label: 'Sous-titres', k: 'sl', items: [{ t: lang === 'ar' ? 'العربية' : 'Français', v: lang === 'ar' ? 'ar' : 'fr' }, { t: other === 'ar' ? 'العربية' : 'Français', v: other }, { t: 'Aucun', v: 'none' }] },
           { label: 'Options', multi: true, items: [{ t: 'Musique douce', k: 'mus' }] }], state)
@@ -1823,7 +1823,7 @@
         if (sl !== 'none' && sl !== (lang === 'ar' ? 'ar' : 'fr')) { if (msg0) msg0.textContent = sl === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'; if (!(await translateSubs(scenes, sl))) { sl = lang === 'ar' ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } }
         if (msg0) msg0.textContent = 'Mise en forme des formules (KaTeX)…';
         try { await prepareLesson(scenes, vert); } catch (e) {}
-        var out = await record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, scenes: scenes, lang: lang, subLang: sl, gender: state.voice === 'm' ? 'male' : 'female', rate: +state.rate || 1,
+        var out = await record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, scenes: scenes, lang: lang, subLang: sl, gender: state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : 'female', rate: +state.rate || 1,
           draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none' }); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
         var nm = fname + (vert ? '-vertical' : ''), lab = (vert ? '📱 9:16' : '🖥️ 16:9') + (sl === 'none' ? ' · sans sous-titres' : sl !== (lang === 'ar' ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (state.voice === 'm' ? ' · voix ♂' : '');
         out.noBurn = sl === 'none'; out.subLang = sl === 'none' ? (lang === 'ar' ? 'ar' : 'fr') : sl;

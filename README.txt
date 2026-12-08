@@ -74,6 +74,12 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v180 — Les vidéos parlent avec la voix de Saad
+  - Bug : les réglages de la vidéo (👩/👨) étaient mémorisés à part et pouvaient garder « Masculine » ;
+    et tant que la voix HD n'était pas installée, la vidéo prenait la voix en ligne.
+  - Réglages vidéo : nouveau choix « ✨ Saad » (premier), qui suit toujours la voix choisie dans 🎙️.
+  - La vidéo ATTEND maintenant que la voix choisie soit installée (1re fois) au lieu de basculer sur la voix en ligne.
+
 v179 — La voix principale porte le nom de Saad
   - Panneau 🎙️ : premier timbre « ✨ Saad — voix principale de Brio », sélectionné par défaut.
   - Modèle de voix découpé en 6 morceaux de 10,6 Mo (l'envoi par le site GitHub refusait les gros fichiers).
