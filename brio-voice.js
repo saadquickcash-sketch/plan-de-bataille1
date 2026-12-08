@@ -71,9 +71,12 @@
   /* ---------------- préférences élève ---------------- */
   var K = 'brio_voice', RATES = ['0.9', '1', '1.1'];
   function pref() { var p = {}; try { p = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {}
+    /* migration (v183) : les réglages enregistrés AVANT la voix de Saad contenaient « female » par défaut (et parfois
+       « voix en ligne ») → la voix de femme restait choisie. Ils passent à la voix de Saad, en HD. */
+    if (p.v !== 2) { if (VOICES.own && p.g !== 'male') p.g = 'own'; p.hd = true; p.v = 2; save(p); }
     var g = p.g === 'male' ? 'male' : p.g === 'female' ? 'female' : (VOICES.own ? 'own' : 'female');
     if (g === 'own' && !VOICES.own) g = 'female';
-    return { g: g, r: RATES.indexOf(String(p.r)) >= 0 ? String(p.r) : '1', hd: p.hd !== false, auto: p.auto !== false }; }
+    return { g: g, r: RATES.indexOf(String(p.r)) >= 0 ? String(p.r) : '1', hd: p.hd !== false, auto: p.auto !== false, v: 2 }; }
   function save(p) { try { localStorage.setItem(K, JSON.stringify(p)); } catch (e) {} }
   function url(text, lang, ctx) {   /* voix serveur (repli + arabe) */
     lang = /^ar/i.test(lang || '') ? 'ar' : 'fr';
@@ -504,7 +507,14 @@
       for (var i = R.fired + 1; i < R.sched.length; i++) { if (R.sched[i].start <= t + 0.03) { R.fired = i; if (cb.onChunk) try { cb.onChunk(R.sched[i].text, i); } catch (e) {} } else break; }
       if (R.all && R.fired >= R.sched.length - 1 && t >= R.end - 0.02) { clearInterval(R.tick); run = null; gen++; if (cb.onChunk) try { cb.onChunk(null, -1); } catch (e) {} if (cb.onDone) try { cb.onDone(); } catch (e) {} } }, 70);
     chooseEngine(lang, g).then(async function (engine) {
-      if (engine === 'srv' && lang === 'fr' && p.hd && !autoInstall(g) && !auto.on) hint();
+      /* 1re lecture : on installe la voix choisie (≈ 15 s depuis le site) au lieu de parler avec la voix en ligne */
+      if (engine === 'srv' && lang === 'fr' && p.hd && window.caches) {
+        var lastPct = -1, okHd = await Promise.race([
+          ensure(g, function (f) { var pc = Math.floor(f * 10) * 10; if (pc !== lastPct && pc < 100) { lastPct = pc; toast('🎙️ Installation de la voix de Brio (une seule fois)… ' + pc + ' %'); } }).then(function (x) { return !!x; }, function () { return false; }),
+          new Promise(function (z) { setTimeout(function () { z(false); }, 45000); })]);
+        if (my !== gen) return;
+        if (okHd) engine = 'hd'; else if (!auto.on) autoInstall(g);
+      }
       var end = 0;
       for (var i = 0; i < units.length; i++) {
         if (my !== gen) return; var u = units[i], r = null;

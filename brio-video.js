@@ -35,7 +35,7 @@
        • mathShow → affichage propre : « ½ × 2 × 3² = 9 »
   =================================================================== */
   var SUPC = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '−': '⁻', 'n': 'ⁿ', 'i': 'ⁱ', 'x': 'ˣ', '(': '⁽', ')': '⁾' };
-  var SUBC = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', 'a': 'ₐ', 'e': 'ₑ', 'h': 'ₕ', 'i': 'ᵢ', 'j': 'ⱼ', 'k': 'ₖ', 'l': 'ₗ', 'm': 'ₘ', 'n': 'ₙ', 'o': 'ₒ', 'p': 'ₚ', 'r': 'ᵣ', 's': 'ₛ', 't': 'ₜ', 'u': 'ᵤ', 'v': 'ᵥ', 'x': 'ₓ' };
+  var SUBC = { '=': '₌', '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', 'a': 'ₐ', 'e': 'ₑ', 'h': 'ₕ', 'i': 'ᵢ', 'j': 'ⱼ', 'k': 'ₖ', 'l': 'ₗ', 'm': 'ₘ', 'n': 'ₙ', 'o': 'ₒ', 'p': 'ₚ', 'r': 'ᵣ', 's': 'ₛ', 't': 'ₜ', 'u': 'ᵤ', 'v': 'ᵥ', 'x': 'ₓ' };
   var GREEK = { alpha: ['α', 'alpha'], beta: ['β', 'bêta'], gamma: ['γ', 'gamma'], Gamma: ['Γ', 'gamma'], delta: ['δ', 'delta'], Delta: ['Δ', 'delta'], epsilon: ['ε', 'epsilon'], varepsilon: ['ε', 'epsilon'], theta: ['θ', 'thêta'], lambda: ['λ', 'lambda'], mu: ['μ', 'mu'],
     pi: ['π', 'pi'], rho: ['ρ', 'rhô'], sigma: ['σ', 'sigma'], Sigma: ['Σ', 'sigma'], tau: ['τ', 'tau'], phi: ['φ', 'phi'], varphi: ['φ', 'phi'], omega: ['ω', 'oméga'], Omega: ['Ω', 'oméga'], eta: ['η', 'êta'],
     Lambda: ['Λ', 'lambda'], Theta: ['Θ', 'thêta'], vartheta: ['ϑ', 'thêta'], Phi: ['Φ', 'phi'], Psi: ['Ψ', 'psi'], psi: ['ψ', 'psi'], chi: ['χ', 'khi'], xi: ['ξ', 'ksi'], Xi: ['Ξ', 'ksi'], zeta: ['ζ', 'dzêta'], kappa: ['κ', 'kappa'], nu: ['ν', 'nu'], iota: ['ι', 'iota'], upsilon: ['υ', 'upsilon'], Pi: ['Π', 'pi'], varrho: ['ϱ', 'rhô'], varpi: ['ϖ', 'pi'], Upsilon: ['Υ', 'upsilon'], ell: ['ℓ', 'l'], hbar: ['ħ', 'h barre'] };
@@ -87,7 +87,7 @@
     if (n.t === 'pow' && n.base && n.base.t === 'sub' && n.base.base && n.base.base.t === 'cmd' && /^(sum|prod|int)$/.test(n.base.base.name)) {   /* ∑ de k=1 à n, ∫ de a à b */
       var lo = rSay(n.base.x.t === 'grp' ? n.base.x.seq : [n.base.x]), hi = rSay(n.x.t === 'grp' ? n.x.seq : [n.x]), nmb = n.base.base.name;
       return nmb === 'int' ? ' l’intégrale de ' + lo + ' à ' + hi + ' de ' : (nmb === 'sum' ? ' la somme, pour ' : ' le produit, pour ') + lo + ' jusqu’à ' + hi + ', de '; }
-    if (n.t === 'pow') { var e = plainOf(n.x).replace(/\s+/g, ''), b = nSay(n.base); if (/^(°|∘|\\circ)$/.test(e) || (n.x && n.x.t === 'cmd' && n.x.name === 'circ')) return b + ' degrés '; if (n.base.t === 'cmd' && /^(sin|cos|tan)$/.test(n.base.name)) return b + ' puissance ' + rSay([n.x]) + ' ';
+    if (n.t === 'pow') { var e = plainOf(n.x).replace(/\s+/g, ''), b = nSay(n.base); if (/^(°|∘|\\circ)$/.test(e) || (n.x && n.x.t === 'cmd' && n.x.name === 'circ')) return b + ' degrés '; if (n.base.t === 'cmd' && /^(sin|cos|tan)$/.test(n.base.name)) return e === '2' ? b + ' carré de ' : b + ' puissance ' + rSay([n.x]) + ' de ';
       if (e === '2') return b + ' au carré '; if (e === '3') return b + ' au cube '; if (e === '-1' || e === '−1') return b + ' puissance moins un '; return b + ' puissance ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ' '; }
     if (n.t === 'sub') { if (n.base.t === 'cmd' && n.base.name === 'lim') return ' limite quand ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ', de '; if (n.base.t === 'cmd' && /sum|prod|int/.test(n.base.name)) return nSay(n.base) + ' pour ' + rSay(n.x.t === 'grp' ? n.x.seq : [n.x]) + ' ';
       var ix = plainOf(n.x); return nSay(n.base) + ' ' + (/^\d$/.test(ix) ? numWord(ix) : ix.split('').join(' ')) + ' '; }
@@ -115,7 +115,7 @@
     if (n.t === 'ch') { if (CH_SHOW[n.c] != null) return CH_SHOW[n.c]; if (n.c === '=' || n.c === '<' || n.c === '>' || n.c === '+') return ' ' + n.c + ' '; return n.c; }
     if (n.t === 'grp') return rShow(n.seq);
     if (n.t === 'prime') return nShow(n.base) + '′';
-    if (n.t === 'pow') { var e = rShow(n.x.t === 'grp' ? n.x.seq : [n.x]).replace(/\s+/g, ''), sp = supStr(e.replace(/−/g, '-')); var b = nShow(n.base); if (e === '∘' || e === '°') return b + '°'; if (n.base.t === 'grp' && n.base.seq.length > 1) b = wrapP(b); return b + (sp != null ? sp : '^(' + e + ')'); }
+    if (n.t === 'pow') { var e = rShow(n.x.t === 'grp' ? n.x.seq : [n.x]).replace(/\s+/g, ''), sp = supStr(e.replace(/−/g, '-')); var b = nShow(n.base); if (e === '×' || e === '*') return b + '*'; if (e === '∘' || e === '°') return b + '°'; if (n.base.t === 'grp' && n.base.seq.length > 1) b = wrapP(b); return b + (sp != null ? sp : '^(' + e + ')'); }
     if (n.t === 'sub') { var ix = rShow(n.x.t === 'grp' ? n.x.seq : [n.x]).replace(/\s+/g, ''); if (n.base.t === 'cmd' && n.base.name === 'lim') return 'lim(' + ix + ') '; var sb = subStr(ix); return nShow(n.base) + (sb != null ? sb : ix); }
     if (n.t === 'cmd') { var nm = n.name, A = n.args;
       if (/^[dtc]?frac$/.test(nm)) { var key = plainOf(A[0]).trim() + '/' + plainOf(A[1]).trim(); if (FRAC_G[key]) return FRAC_G[key][0]; return wrapP(nShow(A[0])) + '/' + wrapP(nShow(A[1])); }
@@ -124,7 +124,7 @@
       if (nm === 'mathbb') { var c = plainOf(A[0]); return { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' }[c] || c; }
       if (nm === 'binom') return 'C(' + nShow(A[0]) + ', ' + nShow(A[1]) + ')';
       if (ARITY[nm] === 1) return A.map(nShow).join('');
-      if (GREEK[nm]) return GREEK[nm][0]; if (OPS[nm]) { var g = OPS[nm][0]; return /^[a-z]+$/.test(g) ? g + ' ' : (/[×·÷±=≤≥≠≈→⇒⇔∈⊂∪∩⊥]/.test(g) ? ' ' + g + ' ' : g); } return ''; }
+      if (GREEK[nm]) return GREEK[nm][0]; if (OPS[nm]) { var g = OPS[nm][0]; return /^[a-z]+$/.test(g) ? g + ' ' : (/[×·÷±=≤≥≠≈→⇒⇔∈⊂∪∩⊥≡↦∉⊆]/.test(g) ? ' ' + g + ' ' : g); } return ''; }
     return '';
   }
   var UNITS = [[/(\d)\s*km\s*\/\s*h\b/g, '$1 kilomètres par heure'], [/(\d)\s*m\s*[\/.]\s*s\s*(?:\^?\s*\{?-?2\}?|²|-2)/g, '$1 mètres par seconde carrée'], [/(\d)\s*m\s*\/\s*s\b/g, '$1 mètres par seconde'], [/(\d)\s*m\s*\.\s*s\s*\^?\{?-1\}?/g, '$1 mètres par seconde'],
@@ -156,19 +156,31 @@
   }
   function mathSay(text, lang) {
     text = setFix(text);
-    var ar = lang === 'ar'; var s = mathChunks(text, function (tex) { try {
+    var ar = lang === 'ar'; var s = mathChunks(text, function (tex) { try { if (!ar) tex = texPre(tex, true);
       if (!ar && /\\\{/.test(tex)) tex = String(tex).replace(/\\mid|\\vert|\|/g, ' \\text{ tel que } ').replace(/\\\{\s*([a-zA-Z])\s*\\in/g, ' \\text{ l’ensemble des } $1 \\in');
       if (!ar) tex = String(tex).replace(/\\pmod\s*\{([^}]*)\}/g, ' \\text{modulo } {$1} ').replace(/\\bmod/g, ' \\text{ modulo } ').replace(/\\\|\s*([\s\S]+?)\s*\\\|/g, ' \\text{la norme de } {$1} ').replace(/\\lVert\s*([\s\S]+?)\s*\\rVert/g, ' \\text{la norme de } {$1} ')
         .replace(/\\left\|([\s\S]+?)\\right\|/g, ' \\text{valeur absolue de } {$1} ').replace(/(^|[^\\])\|([^|]{1,14})\|/g, '$1 \\text{valeur absolue de } {$2} ');
       return ' ' + rSay(texParse(tex)) + ' '; } catch (e) { return ' '; } });
     if (!ar) s = plainSay(s); else s = s.replace(/\s*=\s*/g, ' يساوي ').replace(/\s*[×]\s*/g, ' ضرب ').replace(/²/g, ' مربع ');
-    return s.replace(/[\\{}^_$|\u0005\u0006]/g, ' ').replace(/l’ensemble des (\w+) appartient à/g, 'l’ensemble des $1 de').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    return s.replace(/[\\{}^_$|\u0005\u0006]/g, ' ').replace(/l’ensemble des\s+(\w+)\s+appartient\s+à/g, 'l’ensemble des $1 de').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
   }
+  /* pré-traitements TeX communs : intervalles, unités, ∃!, modulo, ℝ* */
+  function texPre(tex, forSay) { tex = String(tex || '');
+    tex = tex.replace(/\\text\s*\{\s*m\s*\.\s*s\s*\}\s*\^\s*\{?\s*-\s*2\s*\}?/g, forSay ? '\\text{ mètres par seconde carrée}' : '\\text{m·s⁻²}')
+      .replace(/\\text\s*\{\s*m\s*\.\s*s\s*\}\s*\^\s*\{?\s*-\s*1\s*\}?/g, forSay ? '\\text{ mètres par seconde}' : '\\text{m·s⁻¹}');
+    if (forSay) {
+      tex = tex.replace(/\\exists\s*!/g, '\\text{ il existe un unique }').replace(/\^\s*\{?\s*\*\s*\}?/g, '\\text{ étoile }')
+        .replace(/(^|(?<!\\(?:left|right|bigl?|bigr?|Bigl?|Bigr?)))([\[\]])\s*([^\[\];]{1,24}?)\s*;\s*([^\[\];]{1,24}?)\s*([\[\]])/g, function (m, pre, l, a, b, r) {
+          var lc = l === '[', rc = r === ']', w = lc && rc ? 'l’intervalle fermé de ' : !lc && !rc ? 'l’intervalle ouvert de ' : 'l’intervalle de ';
+          return pre + '\\text{ ' + w + '}{' + a + '}\\text{ ' + (lc === rc ? '' : (lc ? 'inclus ' : 'exclu ')) + 'à }{' + b + '}\\text{' + (lc === rc ? '' : (rc ? ' inclus' : ' exclu')) + ' }'; });
+    } else tex = tex.replace(/\\pmod\s*\{([^}]*)\}/g, '\\text{ (mod $1)}').replace(/\\bmod/g, '\\text{ mod }');
+    return tex; }
   function setFix(t) { return String(t || '').replace(/([ℝℕℤℚℂ])\s*\\\s*\{([^{}$]*)\}/g, function (m, r, x) { return '$\\mathbb{' + ({ 'ℝ': 'R', 'ℕ': 'N', 'ℤ': 'Z', 'ℚ': 'Q', 'ℂ': 'C' })[r] + '}\\setminus\\{' + x + '\\}$'; }); }
   function mathShow(text) {
     text = setFix(text);
-    var s = mathChunks(text, function (tex) { try { return rShow(texParse(tex)).replace(/\s{2,}/g, ' ').trim(); } catch (e) { return ''; } });
+    var s = mathChunks(text, function (tex) { try { return rShow(texParse(texPre(tex, false))).replace(/\s{2,}/g, ' ').trim(); } catch (e) { return ''; } });
     s = s.replace(/(\S)\s*\^\s*(?:\(\s*([0-9n+\-−]+)\s*\)|([0-9n]+|[-−][0-9]+))/g, function (m, b, e1, e2) { var sp = supStr(String(e1 || e2).replace(/−/g, '-')); return sp ? b + sp : m; }).replace(/sqrt\s*\(/g, '√(').replace(/\s\*\s/g, ' × ');
+    s = s.replace(/\b(cos|sin|tan) ([²³])\s*/g, '$1$2 ').replace(/([;\[\]]) \+ ∞/g, '$1+∞').replace(/= ([+−]) ∞/g, '= $1∞').replace(/∑([ₖᵢⱼₙ]?₌?[₀-₉]?)ⁿ/g, '∑$1ⁿ ');
     return s.replace(/[\\{}$]/g, '').replace(/\u0005\s*/g, '{').replace(/\s*\u0006/g, '}').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
   }
   window.BrioSpeak = { say: mathSay, show: mathShow };
@@ -1142,8 +1154,8 @@
       segs = segs.filter(function (x) { return x.say && x.say.trim(); });
       segs.forEach(function (x) { var raw = x.say; x.show = mathShow(raw); x.say = mathSay(raw, lang) || x.show; });
       if (!segs.length) segs = [{ say: s.t || '…', reveal: items.map(function (_, i) { return i; }) }];
-      items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; });
-      return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis ? 8 : 0, bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
+      items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; if (it.type === 'v' || it.type === 'g') it.seg = 0; });   /* figure / courbe visibles dès la 1re phrase */
+      return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis ? 6 : 0, bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
     });
   }
 

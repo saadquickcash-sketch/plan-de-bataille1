@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v183 — Voix de Saad partout + audit complet des vidéos
+  - CAUSE « voix de femme » : (1) les réglages enregistrés avant la voix de Saad contenaient « female »
+    (ou « voix en ligne ») → migration automatique vers la voix de Saad en HD ; (2) à la 1re lecture,
+    Brio parlait avec la voix en ligne (féminine) pendant l'installation → il installe maintenant d'abord
+    la voix (≈ 15 s, progression affichée) puis parle avec elle. Vérifié sur le Chrome de Saad : vidéo
+    générée avec sa voix (hauteur moyenne 151 Hz, voix masculine), 0 appel à la voix en ligne.
+  - Vidéos : figures et courbes visibles dès la 1re phrase de la diapo ; durée mini des animations 6 s
+    (fini les longs silences) ; lecture des maths : intervalles (« l'intervalle ouvert de 0 à 1 »),
+    « il existe un unique », « cosinus carré de x », m·s⁻², ℝ*, (mod n), ensembles {x ∈ ℝ | …}.
+  - Nouveau test de bout en bout : 4 vidéos (maths 16:9 et 9:16, physique, arabe) — format, aucun silence
+    > 3 s, voix présente, 100 % voix de Saad en français.
+
 v182 — Version finale voix + vidéos
   - CAUSE RÉELLE « toujours la voix en ligne » (vérifiée sur le Chrome de Saad) : le service worker servait les
     pages depuis son cache AVANT de regarder le réseau → ce Chrome tournait encore en v177 (sans la voix de Saad).
