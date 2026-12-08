@@ -74,6 +74,21 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v179 — La voix principale porte le nom de Saad
+  - Panneau 🎙️ : premier timbre « ✨ Saad — voix principale de Brio », sélectionné par défaut.
+  - Modèle de voix découpé en 6 morceaux de 10,6 Mo (l'envoi par le site GitHub refusait les gros fichiers).
+
+v178 — LA VOIX DE SAAD devient la voix de Brio
+  - Nouveau dossier voix/ : modèle Piper entraîné sur les 368 phrases enregistrées par Saad
+    (329 époques sur Colab, base Siwis). Découpé en 6 morceaux de 11 Mo (envoi par le site GitHub limité à 25 Mo par fichier)
+    + voix/brio.onnx.json. Servi par le site lui-même, recollé et gardé sur l'appareil (hors connexion).
+  - C'est désormais la voix par défaut (timbre « ✨ Saad — voix principale de Brio ») pour le chat, les cours,
+    les vidéos, les MP3 et les échecs ; Siwis et Pierre restent au choix. Arabe : voix en ligne.
+  - sw.js ne met pas voix/ en double dans son cache.
+  - Prononciation : « Très » (et autres mots courts en majuscule) n'est plus épelé ; « d'Ohm », « L'ADN »
+    ne sont plus lus « prime » ; f'(x) → « f prime de x ».
+  - Pour remplacer la voix plus tard : remplacer les fichiers de voix/ et augmenter ver dans brio-voice.js.
+
 v177 — Carte vidéo élégante + voix automatique
   - Bug : brio-voice.js et brio-video.js utilisaient le même identifiant de style (« bvCss ») → la carte
     vidéo perdait toute sa mise en forme. Corrigé (bvoCss).

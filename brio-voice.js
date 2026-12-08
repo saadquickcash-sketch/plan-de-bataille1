@@ -53,11 +53,23 @@
     female: { key: 'siwis', file: 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx', mb: 63, sid: 0, name: 'Siwis' },
     male: { key: 'upmc', file: 'fr/fr_FR/upmc/medium/fr_FR-upmc-medium.onnx', mb: 77, sid: 1, name: 'Pierre' }
   };
+  /* LA VOIX PROPRE DE BRIO (entraînée sur les enregistrements du créateur du site).
+     Le modèle est servi par le site lui-même, découpé en morceaux de moins de 25 Mo
+     (limite de GitHub) : voix/brio.onnx.part1 … partN + voix/brio.onnx.json.
+     Il suffit de renseigner OWN quand les fichiers sont en ligne. */
+  /* voix/ : modèle entraîné le 8/12/2026 (329 époques, 368 phrases enregistrées). PB_BRIO_VOICE = false la désactive. */
+  var OWN = window.PB_BRIO_VOICE === false ? null : (window.PB_BRIO_VOICE || { parts: 6, mb: 64, name: 'Saad', ver: 1 });
+  if (OWN) VOICES.own = { key: 'own' + (OWN.ver || 1), own: true, parts: OWN.parts, mb: OWN.mb || 61, sid: 0, name: OWN.name || 'Brio' };
+  function modelUrl(V) { return V.own ? location.origin + '/voix/brio.onnx?v=' + (OWN.ver || 1) : HF + V.file; }
+  function cfgUrl(V) { return V.own ? location.origin + '/voix/brio.onnx.json?v=' + (OWN.ver || 1) : HF + V.file + '.json'; }
+  function partUrls(V) { var a = []; for (var i = 1; i <= (V.parts || 0); i++) a.push(location.origin + '/voix/brio.onnx.part' + i + '?v=' + (OWN.ver || 1)); return a; }
 
   /* ---------------- préférences élève ---------------- */
   var K = 'brio_voice', RATES = ['0.9', '1', '1.1'];
   function pref() { var p = {}; try { p = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) {}
-    return { g: p.g === 'male' ? 'male' : 'female', r: RATES.indexOf(String(p.r)) >= 0 ? String(p.r) : '1', hd: p.hd !== false, auto: p.auto !== false }; }
+    var g = p.g === 'male' ? 'male' : p.g === 'female' ? 'female' : (VOICES.own ? 'own' : 'female');
+    if (g === 'own' && !VOICES.own) g = 'female';
+    return { g: g, r: RATES.indexOf(String(p.r)) >= 0 ? String(p.r) : '1', hd: p.hd !== false, auto: p.auto !== false }; }
   function save(p) { try { localStorage.setItem(K, JSON.stringify(p)); } catch (e) {} }
   function url(text, lang, ctx) {   /* voix serveur (repli + arabe) */
     lang = /^ar/i.test(lang || '') ? 'ar' : 'fr';
@@ -132,8 +144,9 @@
   function spokenFR(t) {
     t = sayFR(t);
     t = t.replace(/[½]/g, ' un demi ').replace(/[¼]/g, ' un quart ').replace(/[¾]/g, ' trois quarts ')
-      .replace(/\b([A-Z])['’](?=[A-Z\s,.;:)]|$)/g, '$1 prime ')                         /* A', B'C' */
-      .replace(/(\)|\b[a-z]{1,2})['’](?![a-zà-ÿ])/g, '$1 prime ')                       /* (uv)', f' */
+      .replace(/\b([fghuvwPQFGH])['’′]\s*\(\s*([^()]{1,14}?)\s*\)/g, '$1 prime de $2 ')                    /* f'(x) */
+      .replace(/\b([A-Z])['’](?=[A-Z](?![A-Za-zÀ-ÿ])|[\s,.;:)]|$)/g, '$1 prime ')   /* A', A'B'C' — mais L'ADN, D'Alembert = élisions */                         /* A', B'C' */
+      .replace(/(\)|\b[a-z]{1,2})['’](?![A-Za-zÀ-ÿ])/g, '$1 prime ')                       /* (uv)', f' */
       .replace(/\b([abefghikopqruvwxyz])['’](?=[a-z])/g, '$1 prime ')                          /* u'v (pas l', d', j', m', n', s', t', c') */
       .replace(/\b([a-zA-Z]|\d+)!(?=[\s,.;:)]|$)/g, 'factorielle $1');
     t = t.replace(/[\u2009\u202f\u00a0]/g, ' ').replace(/[′']{2}|″/g, ' seconde ').replace(/\b([a-zA-Z])\s*[′']\s*\(\s*([^()]{1,14}?)\s*\)/g, '$1 prime de $2 ').replace(/(\w)\s*′/g, '$1 prime ').replace(/\b([a-zA-Z])'(?=\()/g, '$1 prime ')
@@ -178,8 +191,8 @@
       .replace(/(\w|\))\s*\+\s*(?=[\w(])/g, '$1 plus ')
       .replace(/(\b[\w)])\s*\/\s*(?=[\w(])/g, '$1 sur ')
       .replace(/(\d+)\s*°(?!\s*C)/g, '$1 degrés')
-      .replace(/\b([A-Z])([A-Z])([A-Z])?\b/g, function (m, a, b, c) { return /^(QCM|SVT|PC|SM|IA|XP|OK|BAC|USA|PDF|ADN|ATP)$/.test(m) ? m : ' ' + a + ' ' + b + (c ? ' ' + c : '') + ' '; })   /* AB, ABC : on épelle */
-      .replace(/\b([A-Z])([a-z])\b/g, function (m, a, b) { return KEEP2.test(m) ? m : a + ' ' + b; })        /* Ec, Ep, Em : on épelle */
+      .replace(/(?<![A-Za-zÀ-ÿ])([A-Z])([A-Z])([A-Z])?(?![A-Za-zÀ-ÿ])/g, function (m, a, b, c) { return /^(QCM|SVT|PC|SM|IA|XP|OK|BAC|USA|PDF|ADN|ATP)$/.test(m) ? m : ' ' + a + ' ' + b + (c ? ' ' + c : '') + ' '; })   /* AB, ABC : on épelle */
+      .replace(/(?<![A-Za-zÀ-ÿ'’])([A-Z])([a-z])(?![A-Za-zÀ-ÿ'’])/g, function (m, a, b) { return KEEP2.test(m) ? m : a + ' ' + b; })        /* Ec, Ep, Em : on épelle */
       .replace(/[\[\]{}]/g, ' ')
       .replace(/°\s*C\b/g, ' degrés Celsius ').replace(/(^|[\s(\/·])kg(?=[\s)·.,;]|$)/g, '$1kilogramme')
       .replace(/\b(joules|watts|mètres|grammes|kilogrammes|kilogramme|moles|newtons|volts|ampères|litres|secondes|degrés|kilomètres)\s*\/\s*/g, '$1 par ')
@@ -289,6 +302,19 @@
       if (c) { try { await c.put(url, new Response(b, { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) {} }
       return b;
     }
+    /* modèle découpé en morceaux : téléchargés l'un après l'autre, recollés, puis gardés en un seul bloc */
+    async function getParts(key, parts, id) {
+      var c = null; try { c = await caches.open(STORE); var hit = await c.match(key); if (hit) return await hit.blob(); } catch (e) { c = null; }
+      var blobs = [];
+      for (var i = 0; i < parts.length; i++) { var r = await fetch(parts[i], { cache: 'no-store' }); if (!r.ok) throw new Error('http_' + r.status);
+        var total = +(r.headers.get('Content-Length') || 0), got = 0, rd = r.body && r.body.getReader(), chunks = [], lastT = 0;
+        if (rd) { for (;;) { var x = await rd.read(); if (x.done) break; chunks.push(x.value); got += x.value.length; var now = Date.now(); if (now - lastT > 150) { lastT = now; post({ id: id, prog: { label: 'voix' + i, got: got, total: total } }); } } }
+        else chunks.push(new Uint8Array(await r.arrayBuffer()));
+        blobs.push(new Blob(chunks)); }
+      var b = new Blob(blobs);
+      if (c) { try { await c.put(key, new Response(b, { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) {} }
+      return b;
+    }
     function ids(ph, cfg) {
       var M = cfg.phoneme_id_map, out = [].concat(M['^'], M['_']), chars = Array.from(String(ph).normalize('NFD'));
       for (var i = 0; i < chars.length; i++) { var v = M[chars[i]]; if (!v) continue; for (var j = 0; j < v.length; j++) out.push(v[j]); for (j = 0; j < M['_'].length; j++) out.push(M['_'][j]); }
@@ -319,8 +345,8 @@
           post({ id: id, ok: 1 });
         } else if (m.t === 'load') {
           if (!S[m.key]) {
-            C[m.key] = JSON.parse(await (await getBlob(m.url + '.json', null, 'voix')).text());
-            var mb = await getBlob(m.url, id, 'voix');
+            C[m.key] = JSON.parse(await (await getBlob(m.cfg || (m.url + '.json'), null, 'voix')).text());
+            var mb = m.parts && m.parts.length ? await getParts(m.url, m.parts, id) : await getBlob(m.url, id, 'voix');
             S[m.key] = await ort.InferenceSession.create(new Uint8Array(await mb.arrayBuffer()), { executionProviders: ['wasm'] });
           }
           post({ id: id, ok: 1, sr: C[m.key].audio.sample_rate });
@@ -353,7 +379,7 @@
   function initEngine(prog) { if (!wkInit) wkInit = call({ t: 'init', files: FILES }, prog).catch(function (e) { wkInit = null; throw e; }); return wkInit; }
   function loadVoice(g, prog) {
     var V = VOICES[g]; if (loaded[V.key]) return Promise.resolve(loaded[V.key]);
-    if (!loading[V.key]) loading[V.key] = initEngine(prog).then(function () { return call({ t: 'load', key: V.key, url: HF + V.file }, prog); })
+    if (!loading[V.key]) loading[V.key] = initEngine(prog).then(function () { return call({ t: 'load', key: V.key, url: modelUrl(V), cfg: cfgUrl(V), parts: V.own ? partUrls(V) : null }, prog); })
       .then(function (r) { loaded[V.key] = r.sr; delete loading[V.key]; return r.sr; }, function (e) { delete loading[V.key]; throw e; });
     return loading[V.key];
   }
@@ -362,7 +388,7 @@
   function installed(g) {
     var V = VOICES[g || pref().g]; if (instCache[V.key] != null) return Promise.resolve(instCache[V.key]);
     if (!window.caches) return Promise.resolve(false);
-    return caches.open(STORE).then(function (c) { return Promise.all([c.match(HF + V.file), c.match(FILES.phonData), c.match(FILES.ortWasm)]); })
+    return caches.open(STORE).then(function (c) { return Promise.all([c.match(modelUrl(V)), c.match(FILES.phonData), c.match(FILES.ortWasm)]); })
       .then(function (a) { return (instCache[V.key] = !!(a[0] && a[1] && a[2])); }).catch(function () { return false; });
   }
   /* INSTALLATION AUTOMATIQUE : dès que Brio parle pour la première fois, la voix HD se télécharge
@@ -486,7 +512,7 @@
 
   /* ---------- rendu complet (vidéos de cours, MP3) ---------- */
   async function render(text, lang, ctx, o) {
-    o = o || {}; lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = o.gender === 'male' ? 'male' : o.gender === 'female' ? 'female' : p.g;
+    o = o || {}; lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = o.gender === 'male' ? 'male' : o.gender === 'female' ? (p.g === 'own' ? 'own' : 'female') : p.g;   /* « voix par défaut » de la vidéo = la voix choisie */
     var units = plan(text, lang, ctx || 'lesson', +(o.rate || p.r) || 1), engine = await chooseEngine(lang, g), SR = o.sampleRate || 24000, ai = (engine === 'srv' && lang === 'fr' && p.hd) ? autoInstall(g) : false, parts = [], total = 0;
     for (var i = 0; i < units.length; i++) { var u = units[i], r;
       try { r = await renderUnit(u, lang, engine, g); } catch (e) { if (engine !== 'hd') throw e; engine = 'srv'; r = await renderUnit(u, lang, 'srv', g); }
@@ -532,6 +558,7 @@
   var hinted = false;
   function hint() { if (hinted) return; hinted = true; try { var d = localStorage.getItem('brio_voice_hint'), now = Date.now(); if (d && now - +d < 3 * 864e5) return; localStorage.setItem('brio_voice_hint', String(now)); } catch (e) {}
     setTimeout(function () { toast('✨ Essaie la voix Brio HD : bouton 🎙️ dans le chat'); }, 1500); }
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function mb(n) { return (n / 1048576).toFixed(0); }
   var paintFns = [];
   function paintAll() { paintFns.forEach(function (f) { try { f(); } catch (e) {} }); }
@@ -543,7 +570,7 @@
       + '<h3>🎙️ La voix de Brio <button class="bv-x" type="button" aria-label="Fermer">&times;</button></h3>'
       + '<p class="bv-sub">Une voix de prof qui raconte : posée sur les définitions, plus vive sur les encouragements, une vraie respiration entre les idées.</p>'
       + '<div class="bv-hd" id="bvHd"></div>'
-      + '<div class="bv-l">Timbre</div><div class="bv-seg" style="--n:2" data-k="g"><button type="button" data-v="female">👩‍🏫 Féminine<small>Siwis · claire et chaleureuse</small></button><button type="button" data-v="male">👨‍🏫 Masculine<small>Pierre · grave et posée</small></button></div>'
+      + '<div class="bv-l">Timbre</div><div class="bv-seg" style="--n:' + (VOICES.own ? 3 : 2) + '" data-k="g">' + (VOICES.own ? '<button type="button" data-v="own">✨ ' + esc(VOICES.own.name) + '<small>voix principale de Brio</small></button>' : '') + '<button type="button" data-v="female">👩‍🏫 Féminine<small>Siwis · claire et chaleureuse</small></button><button type="button" data-v="male">👨‍🏫 Masculine<small>Pierre · grave et posée</small></button></div>'
       + '<div class="bv-l">Débit</div><div class="bv-seg" style="--n:3" data-k="r"><button type="button" data-v="0.9">🐢 Posé</button><button type="button" data-v="1">Normal</button><button type="button" data-v="1.1">⚡ Dynamique</button></div>'
       + '<div class="bv-play"><button type="button" data-l="fr">▶ Écouter en français</button><button type="button" class="ar" data-l="ar">▶ استمع بالعربية</button></div>'
       + '<div class="bv-note">La voix HD est générée <b>sur ton appareil</b> par une intelligence artificielle libre : aucune clé, aucun compte, et elle fonctionne même hors connexion une fois installée. En arabe, Brio garde la voix en ligne (meilleure prononciation) avec la même mise en scène.</div></div>';

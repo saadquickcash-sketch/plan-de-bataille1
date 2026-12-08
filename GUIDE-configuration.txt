@@ -517,9 +517,12 @@ La voix de Brio est construite DANS LE NAVIGATEUR de l'élève, sans aucune
 clé, aucun compte et aucune API payante :
 
   • Timbre : un modèle neuronal libre (Piper/VITS, licence MIT) qui génère
-    la voix sur l'appareil. L'élève l'installe une fois depuis le chat ->
-    bouton 🎙️ -> « Installer la voix HD » (≈ 92 Mo voix féminine, ≈ 106 Mo
-    voix masculine, Wi-Fi conseillé). Ensuite elle marche hors connexion.
+    la voix sur l'appareil. Par défaut c'est LA VOIX DE SAAD, entraînée
+    sur ses propres enregistrements (dossier voix/ du site : 6 morceaux
+    brio.onnx.part1..6 + brio.onnx.json — ne pas les supprimer). Elle
+    s'installe toute seule au premier usage (≈ 93 Mo avec le moteur, Wi-Fi),
+    ou depuis le chat -> bouton 🎙️. Ensuite elle marche hors connexion.
+    Siwis (féminine) et Pierre (masculine) restent proposées dans le panneau.
   • Mise en scène : brio-voice.js découpe le texte en groupes de souffle,
     reconnaît questions / idées-clés / encouragements / conclusions et règle
     tempo, hauteur, expressivité et silences pour chacun.
@@ -529,4 +532,4 @@ Sans la voix HD (ou en arabe), Brio utilise la voix en ligne gratuite du
 site (/api/tts) mais avec la même mise en scène et le même traitement.
 Fichiers chargés au premier usage (puis gardés sur l'appareil) :
 cdnjs.cloudflare.com (moteur ONNX), cdn.jsdelivr.net (phonétique eSpeak),
-huggingface.co (le modèle de voix).
+huggingface.co (voix Siwis/Pierre seulement ; la voix de Saad vient du site).
