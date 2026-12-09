@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v186 — Voix Studio (ElevenLabs) pour les comptes Premium
+  - Voix principale : toujours la voix de Saad (locale, gratuite). Voix secondaire « 🎙️ Voix Studio » (ElevenLabs,
+    voix 2Kq7CyAYFCD4htNaglDX) réservée aux comptes Premium : panneau 🎙️, vidéos, lecture du chat, FR et arabe.
+  - SÉCURITÉ : la clé reste dans le coffre Cloudflare (secret ELEVENLABS_API_KEY) ; le serveur /api/studio vérifie
+    l'origine, la signature du jeton Firebase, le compte Premium, la voix autorisée, la longueur du texte et un
+    quota par élève et par jour (ELEVEN_DAILY_CHARS, 6000 par défaut) ; cache : un texte déjà lu ne coûte rien.
+  - Économie de crédits : modèle Flash v2.5 par défaut (ELEVENLABS_MODEL pour changer), phrases regroupées.
+  - Crédits épuisés, quota du jour atteint ou panne : bascule automatique sur la voix de Saad, avec un message.
+  - Ajouter une voix : une ligne dans VOICES (functions/api/studio.js) + un bouton dans brio-voice.js.
+
 v185 — Vidéos qui s'adaptent, méthode Feynman, rappels espacés, mode examen, copie annotée, mode classe
   - VIDÉO ADAPTATIVE : une mauvaise réponse à « À toi de jouer » déclenche, sur le moment, une mini-explication
     différente (3-4 étapes dites avec la voix de Brio) + une question de vérification, puis la vidéo reprend.

@@ -575,3 +575,17 @@ Ce qui est stocké : le nom de la classe, le prénom des élèves, les vidéos e
 (diapositives), et pour chaque élève : % vu, réponses aux questions (1er essai),
 passages revus. Chaque élève n'écrit QUE ses propres résultats ; seul le
 professeur de la classe peut lire les résultats de tous.
+
+
+========================================================================
+9. VOIX STUDIO (ElevenLabs) — comptes Premium
+========================================================================
+• La clé ElevenLabs est un SECRET Cloudflare : Workers & Pages → plan-de-bataille1 → Settings →
+  Variables and secrets → ELEVENLABS_API_KEY (type Secret). Jamais dans le code ni sur GitHub.
+• Sur ElevenLabs, la clé est restreinte (Text to Speech + lecture des voix) avec une limite de crédits.
+• Réglages facultatifs (Variables and secrets, type Texte) :
+    ELEVEN_DAILY_CHARS = 6000              (caractères par élève et par jour)
+    ELEVENLABS_MODEL   = eleven_flash_v2_5 (½ crédit par caractère ; eleven_multilingual_v2 = meilleure
+                                            qualité, 1 crédit par caractère)
+• Clé volée ou douteuse : ElevenLabs → Clés API → supprimer, en créer une nouvelle, la remettre dans
+  Cloudflare, puis redéployer.
