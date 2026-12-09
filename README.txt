@@ -74,6 +74,24 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v184 — Vidéos de leçons « niveau prof » (toutes les idées appliquées)
+  - RELECTEUR avant fabrication : contrôles automatiques (figure hors sujet, graphe annoncé mais absent,
+    diapo vide, LaTeX dans la voix, doublons) + relecture par l'IA (maths justes, cohérence voix ↔ écran) ;
+    corrections appliquées seulement si elles sont valides ; détail affiché sous la vidéo (« 🔎 Relue par Brio »).
+  - TABLEAU DU PROF : lignes « Calcul: $…$ — justification » écrites à la craie, ligne par ligne, sur un tableau
+    noir ; « Variations: … » et « Signes: … » → tableaux de variations / de signes qui se remplissent case par case
+    (flèches ↗ ↘ animées, valeurs interdites ||) ; le terme dont parle la voix est éclairé dans la formule.
+  - « À TOI DE JOUER » : sections QUESTION (Q:, A) à D), Réponse:, Explication:) → dans la vidéo : 4 cartes,
+    anneau de réflexion, puis la bonne réponse ; dans le lecteur : la vidéo S'ARRÊTE, l'élève répond, Brio corrige
+    (+5 XP), puis la vidéo reprend. Le relecteur en ajoute une si la leçon n'en a pas.
+  - NOUVELLES FIGURES : droite des réels (intervalles, intersection), barycentre, avancement (réactif limitant),
+    dipôle RC (charge/décharge, τ).
+  - VERSIONS : ⚡ Express (~2 min), Standard, 🔬 Approfondie (l'IA ajoute exemple au tableau, exercice, question).
+  - PLAN MODIFIABLE avant le rendu : réordonner, retirer, renommer, changer la voix d'une diapo ; « Plan d'origine ».
+  - SOUS-TITRES BILINGUES : FR + عربي affichés ensemble.
+  - REPRISE « ⏯ Reprendre à 2:31 » et SÉRIE du chapitre (tes autres vidéos sur le sujet, avec % vu).
+  - VIDÉO PERSONNALISÉE : l'IA insiste sur les points faibles mémorisés de l'élève s'ils concernent le chapitre.
+
 v183 — Voix de Saad partout + audit complet des vidéos
   - CAUSE « voix de femme » : (1) les réglages enregistrés avant la voix de Saad contenaient « female »
     (ou « voix en ligne ») → migration automatique vers la voix de Saad en HD ; (2) à la 1re lecture,
