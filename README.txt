@@ -74,6 +74,23 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v185 — Vidéos qui s'adaptent, méthode Feynman, rappels espacés, mode examen, copie annotée, mode classe
+  - VIDÉO ADAPTATIVE : une mauvaise réponse à « À toi de jouer » déclenche, sur le moment, une mini-explication
+    différente (3-4 étapes dites avec la voix de Brio) + une question de vérification, puis la vidéo reprend.
+  - « 🎤 EXPLIQUE-LE À BRIO » (Feynman) : l'élève explique à voix haute ou par écrit ; Brio note sa compréhension
+    /100, liste ce qui est compris, flou, faux, mémorise les points faibles et crée une mini-vidéo ciblée dans le chat.
+  - ANIMATIONS DE CONSTRUCTION : sécante → tangente (h → 0), limite (zoom), transformations de courbes
+    (f(x+a), f(x)+b, k·f(x)), intégrale (rectangles de plus en plus fins → aire).
+  - TA COPIE CORRIGÉE EN VIDÉO : photo de la copie annotée à l'encre rouge (cercles tracés à la main, ✓, notes
+    dans la marge, points, note finale entourée). Photo gardée sur l'appareil (IndexedDB), pas dans le cloud.
+  - RAPPELS ESPACÉS : vidéo vue à 80 % → rappels de 30 s à J+1, J+3, J+7 (l'essentiel lu par la voix + une
+    question) ; erreur → on recommence à J+1. Carte « 🔁 Rappel de 30 s » sur le site + notification du jour.
+  - MODE EXAMEN : « Barème: », « Temps: », « Correcteur: » (cases cochées), « Piège: » ; bouton
+    « 🎓 Corrigé d'examen en vidéo » dans le chat.
+  - MODE CLASSE (page 🏫 Classe, brio-classe.js) : le prof crée une classe et envoie des vidéos ; les élèves
+    rejoignent avec un code ; tableau de bord : % vu, réussite par question, passages les plus revus, tableau
+    des élèves. À activer une fois : règles Firestore, GUIDE partie 8.
+
 v184 — Vidéos de leçons « niveau prof » (toutes les idées appliquées)
   - RELECTEUR avant fabrication : contrôles automatiques (figure hors sujet, graphe annoncé mais absent,
     diapo vide, LaTeX dans la voix, doublons) + relecture par l'IA (maths justes, cohérence voix ↔ écran) ;

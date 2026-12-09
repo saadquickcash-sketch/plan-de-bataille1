@@ -47,7 +47,8 @@
       var errs = ls('errors', []).filter(function (e) { return e && !e.done; }).length;
       var bs = ls('brio_streak_v1', null);
       var snap = { day: localDay(), act: bs ? (bs.last || '') : undefined, t: Date.now(), streak: stk.n || 0, weak: weak.slice(0, 6),
-                   chess: rated ? rated.r : 0, tz: new Date().getTimezoneOffset(), hours: hours(), todo: weak.length + errs, coach: coach };
+                   chess: rated ? rated.r : 0, tz: new Date().getTimezoneOffset(), hours: hours(), todo: weak.length + errs, coach: coach,
+                   rev: (ls('brio_rappels', []) || []).filter(function (r) { return r && r.due <= Date.now() + 12 * 36e5; }).length, revT: ((ls('brio_rappels', []) || []).filter(function (r) { return r && r.due <= Date.now() + 12 * 36e5; })[0] || {}).title || '' };
       /* pastille sur l'icône de l'appli : ce qu'il reste à revoir (marche aussi sur iPhone, appli installée) */
       try { if (perm() === 'granted' && navigator.setAppBadge) { if (snap.todo > 0) navigator.setAppBadge(Math.min(99, snap.todo)); else navigator.clearAppBadge(); } } catch (e) {}
       if ('caches' in window) caches.open('brio-meta').then(function (c) {
