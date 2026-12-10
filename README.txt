@@ -74,6 +74,11 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v190 — Relais vocal 4G/5G gratuit sans carte bancaire
+  - functions/api/turn.js : prend en charge Open Relay / Metered (secrets
+    METERED_APP + METERED_API_KEY, 20 Go/mois gratuits) ; Cloudflare Realtime reste possible.
+  - GUIDE partie 10 mise à jour.
+
 v189 — Classe EN DIRECT + salle vocale
   - Chaque classe devient un espace vivant (Firestore en temps réel, sans recharger) :
     📣 Fil (messages, questions « Résolue », annonces épinglées, vidéos annoncées,
@@ -86,6 +91,8 @@ v189 — Classe EN DIRECT + salle vocale
   - Nouveau : brio-salle.js, functions/api/turn.js (relais TURN Cloudflare, optionnel),
     firestore.rules (RÈGLES COMPLÈTES à coller dans Firebase).
   - GUIDE : partie 8 (règles) et partie 10 (TURN).
+  - Relais TURN gratuit SANS carte bancaire : Open Relay / Metered (secrets
+    METERED_APP + METERED_API_KEY), ou Cloudflare Realtime (TURN_KEY_ID + TURN_KEY_API_TOKEN).
 
 v188 — Son de la leçon à télécharger
   - Sous chaque vidéo : bouton « 🎧 Son de la leçon » = toute l'explication

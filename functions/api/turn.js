@@ -5,10 +5,14 @@
  *   → { iceServers: [...], turn: true|false }
  *
  * Sans configuration : STUN seulement (marche sur la plupart des Wi-Fi).
- * Avec Cloudflare Realtime TURN (recommandé : 4G/5G, réseaux d'école, NAT strict) :
- * deux variables SECRÈTES Cloudflare Pages (jamais dans le code) :
- *   TURN_KEY_ID          = identifiant de la clé TURN
- *   TURN_KEY_API_TOKEN   = jeton API de cette clé
+ * Relais TURN (4G/5G, réseaux d'école, NAT strict) — variables SECRÈTES
+ * Cloudflare Pages (jamais dans le code). Au choix :
+ *  A. Open Relay / Metered (gratuit 20 Go/mois, SANS carte bancaire) :
+ *       METERED_APP      = nom de l'appli (ex. « brio » pour brio.metered.live)
+ *       METERED_API_KEY  = clé API de l'identifiant TURN
+ *  B. Cloudflare Realtime TURN (1000 Go/mois, carte bancaire demandée) :
+ *       TURN_KEY_ID          = identifiant de la clé TURN
+ *       TURN_KEY_API_TOKEN   = jeton API de cette clé
  * Identifiants TURN temporaires (4 h), seulement pour un compte Brio connecté
  * et depuis le site lui-même.
  */
@@ -44,6 +48,18 @@ export async function onRequestPost(context) {
   if (!srcHost || (srcHost !== self && extra.indexOf(srcHost) < 0)) return out({ error: 'origine' }, 403);
   const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   let who = null; try { who = await verifyToken(tok); } catch (e) { who = null; } if (!who) return out({ error: 'auth' }, 401);
+  const hasTurn = l => l.some(x => [].concat(x.urls || []).some(u => /^turns?:/.test(u)));
+  const clean = l => (l || []).map(x => Object.assign({}, x, { urls: [].concat(x.urls || []).filter(u => !/:53(\?|$)/.test(u)) })).filter(x => x.urls.length);
+  /* A. Open Relay / Metered */
+  if (env.METERED_APP && env.METERED_API_KEY && !(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN)) {
+    try {
+      const app = String(env.METERED_APP).trim().replace(/^https?:\/\//, '').replace(/\.metered\.live.*$/, '').replace(/[^a-z0-9-]/gi, '');
+      const r = await fetch('https://' + app + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(String(env.METERED_API_KEY).trim()));
+      if (!r.ok) return out({ iceServers: STUN, turn: false, status: r.status });
+      let ice = await r.json(); if (ice && !Array.isArray(ice)) ice = ice.iceServers || [ice]; ice = clean(ice);
+      return out({ iceServers: ice.length ? STUN.concat(ice) : STUN, turn: hasTurn(ice) });
+    } catch (e) { return out({ iceServers: STUN, turn: false }); }
+  }
   if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return out({ iceServers: STUN, turn: false });
   try {
     const r = await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/' + env.TURN_KEY_ID + '/credentials/generate-ice-servers', {

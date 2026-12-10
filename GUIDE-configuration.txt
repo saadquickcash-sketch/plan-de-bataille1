@@ -582,19 +582,26 @@ par paire de participants).
 10. SALLE VOCALE : RELAIS TURN (recommandé pour la 4G/5G) — ~5 minutes
 ========================================================================
 
-Sans rien faire, la salle vocale marche sur la plupart des Wi-Fi. Mais sur
-4G/5G ou certains réseaux (école, entreprise), deux téléphones ne peuvent pas
-se joindre directement : il faut un « relais » TURN. Cloudflare en fournit un
-(Cloudflare Realtime, gros quota gratuit). La clé reste secrète côté serveur.
+Sans rien faire, la salle vocale marche sur la plupart des Wi-Fi. Sur 4G/5G
+ou certains réseaux (école, entreprise), il faut un « relais » TURN.
 
-1. https://dash.cloudflare.com → menu « Realtime » (ou « Calls ») → « TURN Server »
-   → « Create » (nom : brio). Copie le « Turn Token ID » et l'« API Token ».
-2. Cloudflare → Workers & Pages → plan-de-bataille1 → Settings →
+OPTION A — Open Relay (Metered) : GRATUIT, SANS carte bancaire, 20 Go/mois
+(≈ des centaines d'heures d'appel audio relayé : largement assez pour une classe).
+1. https://www.metered.ca/tools/openrelay/ → « Sign up » (compte gratuit),
+   choisis le plan Free si on te le demande.
+2. Dashboard : note le NOM de ton appli (ex. « brio » si l'adresse est
+   brio.metered.live).
+3. Menu « TURN Server » → « Credentials » → « Add Credential » (nom : brio)
+   → sur la ligne créée : « Show API Key » → copie la clé.
+4. Cloudflare → Workers & Pages → plan-de-bataille1 → Settings →
    Variables and secrets → « Add » (type Secret), deux fois :
-      TURN_KEY_ID          = le Turn Token ID
-      TURN_KEY_API_TOKEN   = l'API Token
-3. Redéploie (Deployments → … → Retry deployment, ou envoie un nouveau ZIP).
+      METERED_APP       = le nom de l'appli (ex. brio)
+      METERED_API_KEY   = la clé copiée
+5. Deployments → … → Retry deployment.
+
+OPTION B — Cloudflare Realtime TURN (1000 Go/mois, demande une carte bancaire) :
+Realtime → TURN Server → Create, puis deux secrets TURN_KEY_ID et
+TURN_KEY_API_TOKEN, puis Retry deployment. (Si B est configuré, il est prioritaire.)
 
 Vérification : dans la salle, le professeur ne voit plus l'astuce « active le
 relais TURN », et une personne en 4G affiche « connecté · relais ».
-
