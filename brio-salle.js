@@ -13,10 +13,19 @@
 (function () {
   'use strict';
   if (window.BrioSalle) return;
-  var MAX = 8, BEAT = 30000, STALE = 150000, GATHER = 3000;
+  var MAX = 8, BEAT = 25000, STALE = 150000, GATHER = 6000, SKEW = 900000;
   var S = null, subs = [];
   function db() { return firebase.firestore(); }
   function room(code) { return db().collection('classes').doc(code); }
+  /* « encore là ? » sans se fier à l'horloge des appareils (téléphone et PC peuvent être
+     décalés de plusieurs minutes, voire d'une heure) : on regarde si le battement change. */
+  function Fresh() { var seen = {}, first = true;
+    return function (snap) { var now = Date.now(), out = [];
+      snap.forEach(function (x) { var d = x.data(), k = x.id, m = seen[k];
+        if (!m) m = seen[k] = { t: d.t, at: first ? (Math.abs(now - (d.t || 0)) < SKEW ? now - Math.max(0, now - (d.t || 0)) : 0) : now };
+        else if (m.t !== d.t) { m.t = d.t; m.at = now; }
+        if (m.at && now - m.at < STALE) { d.uid = k; out.push(d); } });
+      first = false; return out; }; }
   function rid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
   function emit() { var st = API.state(); subs.forEach(function (f) { try { f(st); } catch (e) {} }); }
   function log() { try { if (window.__brioSalleDebug) console.log.apply(console, ['[Salle]'].concat([].slice.call(arguments))); } catch (e) {} }
@@ -30,10 +39,16 @@
       if (!r.ok) return fall; var j = await r.json(); return j && j.iceServers && j.iceServers.length ? j : fall;
     } catch (e) { return fall; }
   }
+  /* pas de « trickle » : on attend les candidats, et surtout le candidat RELAIS (4G/5G) */
   function gathered(pc) {
     return new Promise(function (res) {
       if (pc.iceGatheringState === 'complete') return res();
-      var t = setTimeout(res, GATHER); pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+      var done = false, relay = false, srflx = false, fin = function () { if (!done) { done = true; clearTimeout(t); clearTimeout(t2); res(); } };
+      var t = setTimeout(fin, GATHER), t2 = null;
+      pc.addEventListener('icecandidate', function (e) { var c = e.candidate && e.candidate.candidate || '';
+        if (/ typ relay /.test(c) && !relay) { relay = true; clearTimeout(t2); t2 = setTimeout(fin, 400); }
+        else if (/ typ srflx /.test(c) && !srflx && !(S && S.ice && S.ice.turn)) { srflx = true; t2 = setTimeout(fin, 900); } });
+      pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') fin(); });
     });
   }
 
@@ -54,6 +69,10 @@
   }
 
   /* ---------- pairs ---------- */
+  function playAll() { if (!S) return; var any = false;
+    Object.keys(S.peers).forEach(function (u) { var a = S.peers[u].audio; if (a && a.srcObject) { any = true; var pr = a.play(); if (pr && pr.catch) pr.then(function () { if (S && S.blocked) { S.blocked = false; emit(); } }).catch(function () { if (S && !S.blocked) { S.blocked = true; emit(); } }); } });
+    try { if (S.ac && S.ac.state === 'suspended') S.ac.resume(); } catch (e) {} return any; }
+  function unlock() { playAll(); }
   function closePeer(uid) {
     var p = S && S.peers[uid]; if (!p) return;
     try { p.pc.close(); } catch (e) {} try { if (p.audio) { p.audio.srcObject = null; p.audio.remove(); } } catch (e) {}
@@ -63,23 +82,52 @@
   function newPeer(uid, rsess, offerer) {
     closePeer(uid);
     var pc = new RTCPeerConnection({ iceServers: S.ice.iceServers, bundlePolicy: 'max-bundle' });
-    var p = S.peers[uid] = { pc: pc, rsess: rsess, offerer: offerer, conn: 'connexion', tries: (S.tries[uid] || 0) };
+    var p = S.peers[uid] = { pc: pc, rsess: rsess, offerer: offerer, conn: 'connexion', since: Date.now() };
     if (S.stream) S.stream.getAudioTracks().forEach(function (t) { pc.addTrack(t, S.stream); });
     else pc.addTransceiver('audio', { direction: 'recvonly' });
+    /* 2 canaux vidéo négociés dès le départ (0 = écran, 1 = caméra) : partager / arrêter
+       ensuite sans renégocier (replaceTrack). Vides tant que personne ne partage. */
+    if (offerer) { pc.addTransceiver('video', { direction: 'sendrecv' }); pc.addTransceiver('video', { direction: 'sendrecv' }); applyShare(p); }
     pc.ontrack = function (ev) {
+      if (ev.track.kind === 'video') { var i = vtx(pc).indexOf(ev.transceiver); if (i < 0) i = (p.v || []).length; p.v = p.v || []; p.v[i] = ev.track;
+        ev.track.onunmute = ev.track.onmute = ev.track.onended = function () { emit(); }; emit(); return; }
       var st = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
       if (!p.audio) { p.audio = document.createElement('audio'); p.audio.autoplay = true; p.audio.setAttribute('playsinline', ''); p.audio.style.display = 'none'; document.body.appendChild(p.audio); }
-      p.audio.srcObject = st; p.audio.play().catch(function () { S.blocked = true; emit(); });
+      p.audio.srcObject = st; p.audio.muted = false; p.audio.volume = 1; playAll();
       meter(st, uid);
     };
     pc.onconnectionstatechange = function () {
       if (!S || S.peers[uid] !== p) return; var c = pc.connectionState;
       p.conn = c === 'connected' ? 'ok' : c === 'failed' ? 'echec' : c === 'disconnected' ? 'instable' : 'connexion';
-      if (c === 'connected') { S.tries[uid] = 0; pc.getStats().then(function (r) { r.forEach(function (x) { if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded') { var lc = r.get(x.localCandidateId); if (lc && lc.candidateType === 'relay') { p.relay = true; emit(); } } }); }).catch(function () {}); }
+      if (c === 'connected') { S.tries[uid] = 0; playAll(); pc.getStats().then(function (r) { r.forEach(function (x) { if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded') { var lc = r.get(x.localCandidateId); if (lc && lc.candidateType === 'relay') { p.relay = true; emit(); } } }); }).catch(function () {}); }
       if (c === 'failed' && p.offerer && (S.tries[uid] || 0) < 3) { S.tries[uid] = (S.tries[uid] || 0) + 1; setTimeout(function () { if (S && S.peers[uid] === p) offer(uid, p.rsess); }, 1500 * S.tries[uid]); }
       emit();
     };
     return p;
+  }
+  function vtx(pc) { try { return pc.getTransceivers().filter(function (t) { return t.receiver && t.receiver.track && t.receiver.track.kind === 'video'; }); } catch (e) { return []; } }
+  /* met (ou retire) mes partages écran / caméra sur une liaison */
+  function applyShare(p, answering) {
+    vtx(p.pc).slice(0, 2).forEach(function (t, i) {
+      try { if (answering && t.direction !== 'sendrecv') t.direction = 'sendrecv'; } catch (e) {}
+      var tr = S.share ? S.share[i] : null;
+      try { t.sender.replaceTrack(tr || null).catch(function () {}); } catch (e) {}
+      if (tr) { try { var pr = t.sender.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}]; pr.encodings[0].maxBitrate = i === 0 ? 1200000 : 450000; if (i === 0) pr.degradationPreference = 'maintain-resolution'; t.sender.setParameters(pr).catch(function () {}); } catch (e) {} }
+    });
+  }
+  function shareAll() { Object.keys(S.peers).forEach(function (u) { applyShare(S.peers[u]); }); }
+  async function startShare(i) {
+    if (!S) return; var tr;
+    if (i === 0) { if (!navigator.mediaDevices.getDisplayMedia) throw { code: 'ecran' }; var ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 20 } }, audio: false }); tr = ds.getVideoTracks()[0]; try { tr.contentHint = 'detail'; } catch (e) {} }
+    else { var cs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }, audio: false }); tr = cs.getVideoTracks()[0]; }
+    if (!S) { tr.stop(); return; }
+    if (S.share[i]) try { S.share[i].stop(); } catch (e) {}
+    S.share[i] = tr; tr.onended = function () { if (S && S.share[i] === tr) stopShare(i); };
+    shareAll(); var d = {}; d[i === 0 ? 'screen' : 'cam'] = true; room(S.code).collection('salle').doc(S.me.uid).set(d, { merge: true }).catch(function () {}); emit();
+  }
+  function stopShare(i) {
+    if (!S || !S.share[i]) return; try { S.share[i].stop(); } catch (e) {} S.share[i] = null; shareAll();
+    var d = {}; d[i === 0 ? 'screen' : 'cam'] = false; room(S.code).collection('salle').doc(S.me.uid).set(d, { merge: true }).catch(function () {}); emit();
   }
   async function offer(uid, rsess) {
     var p = newPeer(uid, rsess, true), pc = p.pc;
@@ -98,6 +146,7 @@
       p = newPeer(uid, d.fs, false); p.gotOffer = d.t; var pc = p.pc;
       try {
         await pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
+        applyShare(p, true);
         await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
         if (!S || S.peers[uid] !== p) return;
         await room(S.code).collection('sig').doc(S.me.uid + '__' + uid).set({ from: S.me.uid, to: uid, fs: S.sess, ts: d.fs, type: 'answer', sdp: pc.localDescription.sdp, t: Date.now() });
@@ -109,10 +158,17 @@
     }
   }
   function onRoom(snap) {
-    if (!S) return; var now = Date.now(), seen = {}, mine = null;
-    snap.forEach(function (x) { var d = x.data(); d.uid = x.id; if (d.uid === S.me.uid) { mine = d; return; } if (now - (d.t || 0) > STALE && !(S.peers[d.uid] && S.peers[d.uid].conn === 'ok')) return; seen[d.uid] = d; });
+    if (!S) return; var now = Date.now(), seen = {}, mine = null, fresh = S.fresh(snap);
+    snap.forEach(function (x) { if (x.id === S.me.uid) { mine = x.data(); } });
+    fresh.forEach(function (d) { if (d.uid !== S.me.uid) seen[d.uid] = d; });
+    /* présent mais battement pas encore vu (horloge décalée) : on garde une liaison établie ou toute récente */
+    snap.forEach(function (x) { var p = S.peers[x.id]; if (x.id !== S.me.uid && !seen[x.id] && p && (p.conn === 'ok' || now - p.since < 60000)) { var d = x.data(); d.uid = x.id; seen[x.id] = d; } });
     if (!mine && now - S.joinedAt > 4000) { API.leave(true); toast('La salle a été fermée par le professeur.'); return; }
-    if (mine) { if (mine.mute && mine.mute > (S.muteSeen || 0)) { S.muteSeen = mine.mute; if (S.mic) { setMic(false); toast('🔇 Ton professeur a coupé ton micro.'); } } }
+    if (mine) { if (mine.st && mine.st.toMillis && mine.t) S.skew = mine.t - mine.st.toMillis();
+      if (S.muteSeen == null) S.muteSeen = mine.mute || 0;
+      else if (mine.mute && mine.mute !== S.muteSeen) { S.muteSeen = mine.mute; if (S.mic) { setMic(false); toast('🔇 Ton professeur a coupé ton micro.'); } } }
+    /* un nouveau venu : on « bat » tout de suite pour qu'il nous voie sans attendre (horloges décalées) */
+    if (Object.keys(seen).some(function (u) { return !S.people[u]; }) && !S.kick) { S.kick = setTimeout(function () { if (S) { S.kick = null; beat(); } }, 600); }
     S.people = seen;
     Object.keys(seen).forEach(function (uid) { var d = seen[uid], p = S.peers[uid];
       if (p && p.rsess === d.sess) return;
@@ -127,7 +183,8 @@
     if (S.stream) S.stream.getAudioTracks().forEach(function (t) { t.enabled = S.mic; });
     room(S.code).collection('salle').doc(S.me.uid).set({ mic: S.mic }, { merge: true }).catch(function () {}); emit();
   }
-  function beat() { if (!S) return; room(S.code).collection('salle').doc(S.me.uid).set({ t: Date.now() }, { merge: true }).catch(function () {}); }
+  function sts() { try { return firebase.firestore.FieldValue.serverTimestamp(); } catch (e) { return null; } }
+  function beat() { if (!S) return; var d = { t: Date.now() }, st = sts(); if (st) d.st = st; room(S.code).collection('salle').doc(S.me.uid).set(d, { merge: true }).catch(function () {}); }
 
   var API = {
     on: function (f) { subs.push(f); return function () { subs = subs.filter(function (x) { return x !== f; }); }; },
@@ -136,36 +193,42 @@
     state: function () {
       if (!S) return { active: false };
       var people = Object.keys(S.people || {}).map(function (uid) { var d = S.people[uid], p = S.peers[uid], m = S.meters[uid];
-        return { uid: uid, name: d.name || 'Élève', prof: !!d.prof, mic: d.mic !== false, hand: d.hand || 0, conn: p ? p.conn : 'connexion', relay: !!(p && p.relay), talk: !!(m && m.on && d.mic !== false) }; });
-      return { active: true, code: S.code, me: S.me, mic: S.mic, hand: S.hand, listenOnly: !S.stream, turn: !!S.ice.turn, blocked: !!S.blocked, talk: !!(S.meters[S.me.uid] && S.meters[S.me.uid].on), people: people };
+        return { uid: uid, screen: !!d.screen, cam: !!d.cam, name: d.name || 'Élève', prof: !!d.prof, mic: d.mic !== false, hand: d.hand || 0, conn: p ? p.conn : 'connexion', relay: !!(p && p.relay), talk: !!(m && m.on && d.mic !== false) }; });
+      return { active: true, myScreen: !!S.share[0], myCam: !!S.share[1], canScreen: !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia), skew: S.skew != null ? Math.round(S.skew / 1000) : null, code: S.code, me: S.me, mic: S.mic, hand: S.hand, listenOnly: !S.stream, turn: !!S.ice.turn, blocked: !!S.blocked, talk: !!(S.meters[S.me.uid] && S.meters[S.me.uid].on), people: people };
     },
     /* rejoindre : appelé depuis un clic (autorisation micro + lecture audio) */
     join: async function (code, me, opt) {
       opt = opt || {}; if (S && S.code === code) return API.state(); if (S) await API.leave(true);
       if (!API.supported()) throw { code: 'support' };
       var list = await room(code).collection('salle').get(), now = Date.now(), n = 0, anyone = false;
-      list.forEach(function (x) { var d = x.data(); if (x.id !== me.uid && now - (d.t || 0) < STALE) { n++; anyone = true; } });
+      list.forEach(function (x) { var d = x.data(); if (x.id !== me.uid && Math.abs(now - (d.t || 0)) < SKEW) { n++; anyone = true; } });
       if (n >= MAX) throw { code: 'pleine' };
       var stream = null, micErr = null;
       if (!opt.listenOnly) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { micErr = e; } }
       if (!stream && !opt.listenOnly) throw { code: 'micro', name: micErr && micErr.name };
       var ice = await iceServers();
-      S = { code: code, me: me, sess: rid(), stream: stream, mic: !!stream, hand: 0, peers: {}, tries: {}, meters: {}, people: {}, ice: ice, unsub: [] };
+      S = { code: code, me: me, sess: rid(), stream: stream, mic: !!stream, hand: 0, peers: {}, tries: {}, meters: {}, people: {}, ice: ice, unsub: [], fresh: Fresh(), muteSeen: null, share: [null, null] };
       if (stream) meter(stream, me.uid);
-      await room(code).collection('salle').doc(me.uid).set({ name: me.name, prof: !!me.prof, sess: S.sess, mic: S.mic, hand: 0, t: Date.now(), mute: 0 });
+      var d0 = { name: me.name, prof: !!me.prof, sess: S.sess, mic: S.mic, hand: 0, t: Date.now(), mute: 0 }, st0 = sts(); if (st0) d0.st = st0;
+      await room(code).collection('salle').doc(me.uid).set(d0);
       S.joinedAt = Date.now();
       S.unsub.push(room(code).collection('sig').where('to', '==', me.uid).onSnapshot(function (s) { s.forEach(function (x) { onSignal(x.data()); }); }, function (e) { log('sig', e); }));
       S.unsub.push(room(code).collection('salle').onSnapshot(onRoom, function (e) { log('salle', e); }));
       S.timer = setInterval(beat, BEAT); S.mt = setInterval(readMeters, 180);
+      S.wd = setInterval(function () { if (!S) return; Object.keys(S.peers).forEach(function (uid) { var p = S.peers[uid];
+        if (p.conn !== 'ok' && p.offerer && Date.now() - p.since > 20000 && (S.tries[uid] || 0) < 6 && S.people[uid]) { S.tries[uid] = (S.tries[uid] || 0) + 1; log('relance', uid); offer(uid, p.rsess); } }); }, 5000);
+      ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
       window.addEventListener('pagehide', API._bye);
       emit(); return { first: !anyone, state: API.state() };
     },
     _bye: function () { if (S) API.leave(true); },
     leave: async function (quiet) {
       if (!S) return; var s = S;
-      s.unsub.forEach(function (u) { try { u(); } catch (e) {} }); clearInterval(s.timer); clearInterval(s.mt);
+      s.unsub.forEach(function (u) { try { u(); } catch (e) {} }); clearInterval(s.timer); clearInterval(s.mt); clearInterval(s.wd);
+      ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.removeEventListener(ev, unlock, true); });
       Object.keys(s.peers).forEach(closePeer);
       if (s.stream) s.stream.getTracks().forEach(function (t) { t.stop(); });
+      (s.share || []).forEach(function (t) { try { if (t) t.stop(); } catch (e) {} });
       try { if (s.ac) s.ac.close(); } catch (e) {}
       window.removeEventListener('pagehide', API._bye);
       S = null; emit();
@@ -176,7 +239,30 @@
     },
     toggleMic: function () { if (!S) return; if (!S.stream) { toast('Tu es en écoute seule (pas de micro).'); return; } setMic(!S.mic); },
     hand: function () { if (!S) return; S.hand = S.hand ? 0 : Date.now(); room(S.code).collection('salle').doc(S.me.uid).set({ hand: S.hand }, { merge: true }).catch(function () {}); emit(); },
-    unblock: function () { if (!S) return; S.blocked = false; Object.keys(S.peers).forEach(function (u) { var p = S.peers[u]; if (p.audio) p.audio.play().catch(function () {}); }); try { if (S.ac) S.ac.resume(); } catch (e) {} emit(); },
+    unblock: function () { if (!S) return; S.blocked = false; playAll(); emit(); },
+    /* diagnostic : état réel de chaque liaison (pour comprendre « je n'entends rien ») */
+    diag: async function () {
+      if (!S) return null; var r = { turn: !!S.ice.turn, skewSec: S.skew != null ? Math.round(S.skew / 1000) : null, mic: S.mic, micLive: !!(S.stream && S.stream.getAudioTracks().some(function (t) { return t.readyState === 'live' && t.enabled && !t.muted; })), blocked: !!S.blocked, ac: S.ac ? S.ac.state : '', peers: [] };
+      for (var uid in S.peers) { var p = S.peers[uid], d = { uid: uid, name: (S.people[uid] || {}).name || '?', conn: p.pc.connectionState, ice: p.pc.iceConnectionState, sig: p.pc.signalingState, path: '', rtt: null, inKb: 0, outKb: 0, playing: !!(p.audio && !p.audio.paused), lvl: S.meters[uid] && S.meters[uid].on ? 1 : 0 };
+        try { var st = await p.pc.getStats(); st.forEach(function (x) {
+          if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded') { var l = st.get(x.localCandidateId), rm = st.get(x.remoteCandidateId); d.path = (l ? l.candidateType : '?') + '→' + (rm ? rm.candidateType : '?'); d.rtt = x.currentRoundTripTime != null ? Math.round(x.currentRoundTripTime * 1000) : null; }
+          if (x.type === 'inbound-rtp' && x.kind === 'audio') d.inKb = Math.round((x.bytesReceived || 0) / 1024);
+          if (x.type === 'outbound-rtp' && x.kind === 'audio') d.outKb = Math.round((x.bytesSent || 0) / 1024); }); } catch (e) {}
+        r.peers.push(d); }
+      return r;
+    },
+    /* partage d'écran / caméra (boutons réservés au professeur dans l'interface) */
+    shareScreen: function () { return startShare(0); }, shareCam: function () { return startShare(1); },
+    stopScreen: function () { stopShare(0); }, stopCam: function () { stopShare(1); },
+    /* vidéos à afficher : mes partages (aperçu) + ceux des autres, quand ils sont actifs */
+    videos: function () {
+      if (!S) return []; var out = [];
+      if (S.share[0]) out.push({ key: 'me-0', uid: S.me.uid, name: S.me.name, kind: 'screen', track: S.share[0], local: true });
+      if (S.share[1]) out.push({ key: 'me-1', uid: S.me.uid, name: S.me.name, kind: 'cam', track: S.share[1], local: true });
+      Object.keys(S.peers).forEach(function (uid) { var p = S.peers[uid], d = S.people[uid] || {};
+        [['screen', 0], ['cam', 1]].forEach(function (k) { var tr = p.v && p.v[k[1]]; if (d[k[0]] && tr && tr.readyState === 'live') out.push({ key: uid + '-' + k[1], uid: uid, name: d.name || '', kind: k[0], track: tr, local: false }); }); });
+      return out;
+    },
     /* professeur */
     muteUser: function (uid) { if (!S) return; return room(S.code).collection('salle').doc(uid).set({ mute: Date.now() }, { merge: true }); },
     lowerHand: function (uid) { if (!S) return; return room(S.code).collection('salle').doc(uid).set({ hand: 0 }, { merge: true }); },
@@ -185,7 +271,7 @@
       s.forEach(function (x) { if (!S || x.id !== S.me.uid) ps.push(x.ref ? x.ref.delete() : room(c).collection('salle').doc(x.id).delete()); }); await Promise.all(ps.map(function (p) { return p.catch(function () {}); })); if (S) await API.leave(true); },
     /* qui est dans la salle (sans y entrer) : pour la bannière « appel en cours » */
     watch: function (code, fn) {
-      return room(code).collection('salle').onSnapshot(function (s) { var now = Date.now(), a = []; s.forEach(function (x) { var d = x.data(); if (now - (d.t || 0) < STALE) { d.uid = x.id; a.push(d); } }); fn(a); }, function () { fn([]); });
+      var fr = Fresh(); return room(code).collection('salle').onSnapshot(function (s) { fn(fr(s)); }, function () { fn([]); });
     }
   };
   window.BrioSalle = API;

@@ -42,7 +42,7 @@
     sfCur._to=setTimeout(function(){ if(sfCur){ var c=sfCur; sfCur=null; c.res(null); pump(); } }, sfCur.tmo||6000); }
   function initSF(){ try{ sf=new Worker('sf.js'); sf.onmessage=function(e){ onSF((typeof e.data==='string')?e.data:(e.data&&e.data.data)||''); }; sf.onerror=function(){ sfReady=false; sf=null; }; sf.postMessage('uci'); }catch(e){ sf=null; sfReady=false; } }
   function sfGo(fen,go,skill,tmo){ return new Promise(function(res){ if(!sfReady||!sf){ res(null); return; } sfQueue.push({fen:fen,go:go,skill:skill,tmo:tmo,res:res}); pump(); }); }
-  function sfMove(fen,opt){ return sfGo(fen,'movetime '+opt.mt,opt.skill,opt.mt+4000).then(function(r){ return r? r.best: null; }); }
+  function sfMove(fen,opt){ return sfGo(fen,opt.go?(opt.go+' movetime '+opt.mt):('movetime '+opt.mt),opt.skill,opt.mt+4000).then(function(r){ return r? r.best: null; }); }
   function cpFromScore(score,turn){ if(!score) return null; var cp=(score.type==='mate')?(score.val>0?100000-Math.abs(score.val):-100000+Math.abs(score.val)):score.val; return turn==='w'? cp : -cp; }
   function sfEval(fen){ return sfGo(fen,'depth 12',null,5000).then(function(r){ if(!r||!r.score) return null; return cpFromScore(r.score,(fen.split(' ')[1]||'w')); }); }
   /* Analyse d'UNE position pour le bilan : renvoie {best (uci), cp (pov Blancs), mate} */
@@ -64,7 +64,9 @@
   function sfAnalyseMulti(fen,depth,n){ n=n||3; return sfGoMulti(fen,'depth '+(depth||16),n,15000).then(function(r){ if(!r||!r.lines||!r.lines.length) return null; var turn=(fen.split(' ')[1]||'w'); return r.lines.map(function(l){ return { uci:l.uci, pv:l.pv, cpW: cpFromScore(l.score,turn), mate:(l.score&&l.score.type==='mate')?(turn==='w'?l.score.val:-l.score.val):null, depth:l.depth }; }); }); }
   initSF();
 
-  var LEVELS={'1':{skill:2,mt:200,depth:1},'2':{skill:8,mt:500,depth:2},'3':{skill:14,mt:900,depth:2},'4':{skill:20,mt:1400,depth:3}};
+  var LEVELS={'1':{skill:2,mt:200,depth:1},'2':{skill:8,mt:500,depth:2},'3':{skill:14,mt:900,depth:2},'4':{skill:20,mt:1400,depth:3},
+    /* 5 niveaux au-dessus de « Maître » : force maximale + temps de réflexion croissant (plus de profondeur) */
+    '5':{skill:20,mt:2500,depth:3},'6':{skill:20,mt:4000,depth:3},'7':{skill:20,mt:6000,depth:3},'8':{skill:20,mt:9000,depth:3},'9':{skill:20,mt:13000,depth:3,go:'depth 26'}};
   var GLY={ classic:{w:{p:'♙',n:'♘',b:'♗',r:'♖',q:'♕',k:'♔'},b:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'}},
             plein:{w:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'},b:{p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'}} };
   function pref(){ try{ return JSON.parse(localStorage.getItem('pb_chess_pref'))||{}; }catch(e){ return {}; } }
@@ -114,8 +116,8 @@
       '.acc-card .who{font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}',
       '.acc-card .val{font:800 1.7rem/1.1 Newsreader,serif;margin-top:2px}',
       '.acc-w .val{color:#111}.acc-b .val{color:#111}',
-      ':root[data-theme="dark"] .acc-w .val,:root:not([data-theme="light"]) .acc-w .val{color:#f4f2ff}',
-      ':root[data-theme="dark"] .acc-b .val,:root:not([data-theme="light"]) .acc-b .val{color:#f4f2ff}',
+      ':root[data-theme="dark"] .acc-w .val{color:#f4f2ff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .acc-w .val{color:#f4f2ff}}',
+      ':root[data-theme="dark"] .acc-b .val{color:#f4f2ff}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .acc-b .val{color:#f4f2ff}}',
       '.rev-graph{height:74px;padding:6px 10px}',
       '.rev-graph svg{width:100%;height:100%;overflow:visible}',
       '.rev-nav{display:flex;gap:6px;justify-content:center;align-items:center;padding:8px}',
@@ -128,7 +130,7 @@
       '.rev-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;color:#fff;font-size:.8rem;font-weight:700}',
       '.rev-comment{font-size:.95rem;line-height:1.55;background:var(--surface,var(--card));border:1px solid var(--border);border-left:3px solid var(--royal);border-radius:0 10px 10px 0;padding:10px 13px}',
       '.rev-comment .best{color:var(--royal);font-weight:700}',
-      ':root[data-theme="dark"] .rev-comment .best,:root:not([data-theme="light"]) .rev-comment .best{color:var(--accent)}',
+      ':root[data-theme="dark"] .rev-comment .best{color:var(--accent)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rev-comment .best{color:var(--accent)}}',
       '.rev-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}',
       '.rev-actions button{font-size:.82rem;padding:7px 12px;border-radius:9px;border:1px solid var(--border);background:var(--surface,var(--card));color:inherit;cursor:pointer}',
       '.rev-actions .spk.on{background:var(--royal);color:#fff;border-color:var(--royal)}',
@@ -275,7 +277,7 @@
     else if(g.in_stalemate()){ over=true; s='Pat — partie nulle.'; }
     else if(g.insufficient_material()){ over=true; s='Nulle (matériel insuffisant).'; }
     else if(g.in_draw()){ over=true; s='Partie nulle.'; }
-    else { over=false; s=(g.turn()===human?('À toi de jouer'+(g.in_check()?' — échec !':'')):('L\'ordinateur réfléchit'+(sfReady?' (Stockfish)':'')+'…')); }
+    else { over=false; s=(g.turn()===human?('À toi de jouer'+(g.in_check()?' — échec !':'')):('L\'ordinateur réfléchit'+(sfReady?' (Stockfish'+(+lvl>=5?' · niveau expert, jusqu’à '+Math.round((LEVELS[lvl]||{}).mt/1000)+' s':'')+')':'')+'…')); }
     if(st) st.textContent=s; renderMoves();
     if(over && g.history().length>=2) offerReview();
   }
@@ -289,7 +291,7 @@
   var bN=document.getElementById('chessNew'); if(bN) bN.addEventListener('click',newGame);
   var bU=document.getElementById('chessUndo'); if(bU) bU.addEventListener('click',function(){ if(thinking||reviewMode)return; g.undo(); if(g.turn()!==human){ g.undo(); } over=false; sel=null; lastMove=null; render(); });
   var bF=document.getElementById('chessFlip'); if(bF) bF.addEventListener('click',function(){ flip=!flip; render(); });
-  var dL=document.getElementById('chessDiff'); if(dL) dL.addEventListener('change',function(){ lvl=dL.value||'4'; });
+  var dL=document.getElementById('chessDiff'); if(dL){ try{ var sv=localStorage.getItem('brio_chess_lvl'); if(sv&&LEVELS[sv]){ lvl=sv; dL.value=sv; } }catch(e){} dL.addEventListener('change',function(){ lvl=dL.value||'4'; try{ localStorage.setItem('brio_chess_lvl',lvl); }catch(e){} }); }
   var cC=document.getElementById('chessColor'); if(cC) cC.addEventListener('change',function(){ human=cC.value; flip=(human==='b'); newGame(); });
   var tS=document.getElementById('chessTheme'); if(tS){ tS.value=theme; tS.addEventListener('change',function(){ theme=tS.value; var o=pref(); o.theme=theme; savePref(o); render(); }); }
   var pS=document.getElementById('chessPieces'); if(pS){ pS.value=pcs; pS.addEventListener('change',function(){ pcs=pS.value; var o=pref(); o.pcs=pcs; savePref(o); render(); }); }

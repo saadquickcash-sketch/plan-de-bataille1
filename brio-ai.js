@@ -25,7 +25,7 @@
   var CHIPS = [{ t: '💡 Un indice', s: 'Donne-moi un indice, sans la solution.' }, { t: '✅ Vérifie ma réponse', fill: 'Voici ma réponse : ' }, { t: '👁 Voir la solution', s: 'Je donne ma langue au chat : montre-moi la solution complète, étape par étape.' }];
 
   var CSS = '.bg-btn{position:relative}.bg-btn.on{background:var(--royal,#4b3fa7)!important;color:#fff!important;border-color:var(--royal,#4b3fa7)!important}'
-    + ':root[data-theme="dark"] .bg-btn.on,:root:not([data-theme="light"]) .bg-btn.on{color:#141019!important}'
+    + ':root[data-theme="dark"] .bg-btn.on{color:#141019!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bg-btn.on{color:#141019!important}}'
     + '.bg-pill{display:none;align-items:center;gap:6px;margin:0 10px 6px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--royal,#4b3fa7) 12%,transparent);font-size:.8rem;font-weight:700;color:var(--text)}'
     + '.bg-pill.on{display:flex}.bg-pill button{margin-left:auto;border:0;background:none;color:var(--muted);font:inherit;font-size:.78rem;cursor:pointer;text-decoration:underline}'
     + '.bg-chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.bg-chips button{font:inherit;font-size:.82rem;font-weight:700;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:7px 12px;cursor:pointer}'

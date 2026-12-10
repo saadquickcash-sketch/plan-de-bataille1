@@ -74,6 +74,20 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v192 — Classe pro : écran & caméra du prof, sondages, nouveau design ; échecs +5 niveaux
+  - Salle vocale : le prof partage son ÉCRAN (ordinateur) et sa CAMÉRA AVANT (PC/téléphone) ;
+    grande scène + vignette, plein écran, arrivées en retard servies, sans renégociation.
+  - Fil : 📊 sondages en direct (prof), vote modifiable, résultats après vote, clôture.
+  - Design : nouvelle page Classe (bandeau, sélecteur Élève/Prof, cartes de classes, bandeau de
+    classe coloré, onglets collants), mode « focus » dans une classe, PC + téléphone + sombre.
+  - Correctif global : en thème automatique clair, plusieurs boutons violets avaient un texte
+    noir illisible (bouton Brio, « Rejoindre », envoyer…) → corrigé partout.
+  - Menu : Échecs et Code ne disparaissent plus sur téléphone (cadenas 🔒 si pas Premium).
+  - Échecs : 5 niveaux experts (Grand Maître, Champion, Légende, Titan, Stockfish ultime), niveau mémorisé.
+  - Salle vocale robuste : horloges décalées, attente du relais 4G, son débloqué au toucher,
+    relance auto, panneau 🔧 Diagnostic.
+  - firestore.rules mis à jour (sondages) : À RECOLLER dans Firebase.
+
 v191 — Relais vocal ExpressTURN (gratuit, sans carte)
   - turn.js accepte un relais TURN fixe : secrets TURN_SERVER + TURN_USERNAME +
     TURN_PASSWORD (ExpressTURN : 1000 Go/mois gratuits). GUIDE partie 10, option 0.

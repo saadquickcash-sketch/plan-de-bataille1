@@ -3468,7 +3468,7 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
       'html,body{max-width:100%}body{overflow-x:clip}',
       /* Bouton recherche web (état actif) */
       '.io-btn.web-btn.on{color:#fff;border-color:var(--royal);background:var(--royal)}',
-      ':root[data-theme="dark"] .io-btn.web-btn.on,:root:not([data-theme="light"]) .io-btn.web-btn.on{color:#141019}',
+      ':root[data-theme="dark"] .io-btn.web-btn.on{color:#141019}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .io-btn.web-btn.on{color:#141019}}',
       /* Tableaux Markdown dans les réponses */
       '.cb-tablewrap{overflow-x:auto;margin:12px 0;border-radius:10px}',
       '.cb-table{border-collapse:collapse;width:100%;font-size:.9em}',
@@ -3489,12 +3489,12 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
       '.img-add:hover{border-color:var(--royal);color:var(--royal)}',
       /* Bouton « Fiche IA » (génération de fiche par le tuteur) */
       '.btn.fbtn-ai{border-color:color-mix(in srgb,var(--royal) 45%,var(--border));color:var(--royal);font-weight:700}',
-      ':root[data-theme="dark"] .btn.fbtn-ai,:root:not([data-theme="light"]) .btn.fbtn-ai{color:var(--accent)}',
+      ':root[data-theme="dark"] .btn.fbtn-ai{color:var(--accent)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn.fbtn-ai{color:var(--accent)}}',
       '.btn.fbtn-ai:hover{background:color-mix(in srgb,var(--royal) 12%,transparent);border-color:var(--royal)}',
 
       /* ===== Message de l'ÉLÈVE : toujours bien lisible (corrige le texte sombre sur fond sombre) ===== */
       '.cf-msgs .cp-msg.user{color:var(--text);border-radius:16px 16px 4px 16px}',
-      ':root[data-theme="dark"] .cf-msgs .cp-msg.user,:root:not([data-theme="light"]) .cf-msgs .cp-msg.user{color:#f4f2ff;background:color-mix(in srgb,var(--royal) 26%,#241f38);border:1px solid color-mix(in srgb,var(--royal) 45%,transparent)}',
+      ':root[data-theme="dark"] .cf-msgs .cp-msg.user{color:#f4f2ff;background:color-mix(in srgb,var(--royal) 26%,#241f38);border:1px solid color-mix(in srgb,var(--royal) 45%,transparent)}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cf-msgs .cp-msg.user{color:#f4f2ff;background:color-mix(in srgb,var(--royal) 26%,#241f38);border:1px solid color-mix(in srgb,var(--royal) 45%,transparent)}}',
       ':root[data-theme="light"] .cf-msgs .cp-msg.user{color:#1a1533;background:color-mix(in srgb,var(--royal) 12%,#fff);border:1px solid color-mix(in srgb,var(--royal) 24%,var(--border))}',
       /* bulle compacte : coin/tail plus doux */
       '.cp-msg.user{border-radius:15px 15px 4px 15px}',

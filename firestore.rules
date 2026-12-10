@@ -80,12 +80,15 @@ service cloud.firestore {
                       && texte(request.resource.data.text, 1000)
                       && request.resource.data.prof == estProf(code)
                       && (request.resource.data.kind in ['msg', 'question', 'appel']
-                          || (request.resource.data.kind in ['annonce', 'video'] && estProf(code)))
+                          || (request.resource.data.kind in ['annonce', 'video', 'sondage'] && estProf(code)))
                       && (!('pin' in request.resource.data) || estProf(code));
-        // le prof épingle / marque résolue ; l'auteur peut marquer sa question résolue
+        // le prof épingle / clôt ; l'auteur marque sa question résolue ; chacun vote (seulement pour lui-même)
         allow update: if estProf(code)
                       || (connecte() && resource.data.uid == request.auth.uid
-                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']));
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']))
+                      || (dansClasse(code) && resource.data.kind == 'sondage' && resource.data.get('closed', false) != true
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
+                          && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.auth.uid]));
         allow delete: if estProf(code) || (connecte() && resource.data.uid == request.auth.uid);
       }
 
@@ -119,15 +122,16 @@ service cloud.firestore {
         allow read: if connecte() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
         allow create, update: if dansClasse(code) && request.resource.data.from == request.auth.uid
                               && sid == request.auth.uid + '__' + request.resource.data.to
-                              && request.resource.data.sdp is string && request.resource.data.sdp.size() < 20000;
+                              && request.resource.data.sdp is string && request.resource.data.sdp.size() < 60000;
         allow delete: if connecte() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
       }
 
       // atelier commun : tableau partagé + minuteur
       match /atelier/{doc} {
         allow read: if dansClasse(code);
-        allow write: if dansClasse(code)
+        allow create, update: if dansClasse(code)
                      && (!('pad' in request.resource.data) || request.resource.data.pad.size() <= 4000);
+        allow delete: if estProf(code);
       }
     }
   }

@@ -170,7 +170,9 @@
   function removeLock(){ var d=document.getElementById('pbLockOv'); if(d) d.remove(); }
   window.PB_applyLocks=function(){
     var ok=isToolAllowed();
-    try{ Array.prototype.forEach.call(document.querySelectorAll('a[href="echecs.html"],a[href="code.html"]'),function(a){ a.style.display = ok?'':'none'; }); }catch(e){}
+    /* les onglets restent TOUJOURS visibles (PC et téléphone) ; sans Premium : petit cadenas, la page explique comment débloquer */
+    try{ Array.prototype.forEach.call(document.querySelectorAll('.sitenav a[href="echecs.html"],.sitenav a[href="code.html"]'),function(a){ a.style.display=''; a.classList.toggle('pb-locked',!ok); a.title = ok ? '' : 'Réservé aux membres Premium'; }); }catch(e){}
+    try{ if(!document.getElementById('pbLockNavCss')){ var st=document.createElement('style'); st.id='pbLockNavCss'; st.textContent='.sitenav a.lnk.pb-locked::after{content:"\\1F512";font-size:.72em;margin-left:5px;opacity:.75;vertical-align:1px}'; document.head.appendChild(st); } }catch(e){}
     var pid=(window.PB_PAGE&&window.PB_PAGE.id)||'';
     if(pid==='echecs'||pid==='code'){ if(ok) removeLock(); else ensureLock(); }
   };
