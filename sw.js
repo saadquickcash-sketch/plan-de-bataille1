@@ -1,8 +1,8 @@
-var CACHE='pb-v187';
+var CACHE='pb-v188';
 var ASSETS=['./','index.html','revision.html','qcm.html','flashcards.html','outils.html','progres.html','examens.html','youssef.html','echecs.html','code.html','classe.html','premium.html','checkout.html','cashplus.png','code-editor.js','premium.js','chess-lib.js','chess-app.js','chess-academy.js','chess-puzzles.js','chess-tactics.js','notify.js','streak.js','social.js','coach.js','brio-ai.js','brio-voice.js','brio-classe.js','brio-figures.js','annot.js','katex/katex.min.js','katex/katex.min.css','sync.js','brio-video.js','mp4-muxer.min.js','promo/defi.jpg','promo/atelier.jpg','promo/ligue.jpg','atelier.js','oeuvres-cards.js','push-config.js','coran-learn.js','sf.js','styles.css','app.js','data.js','examens.js','examens-sciences.js','exos_maths.js','exos_pc.js','oeuvres.js','auth.js','analytics.js','firebase-config.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/brio.svg','icons/favicon-32.png','icons/favicon-16.png','promo/accueil.jpg','promo/tuteur.jpg','promo/cours.jpg','promo/qcm.jpg','promo/cartes.jpg','promo/outils.jpg','promo/examens.jpg','promo/progres.jpg','promo/premium.jpg'];
 /* Pages : Cloudflare sert « revision » pour « revision.html » (redirection 308). On range donc chaque page
    sous une clé normalisée, sans redirection enregistrée — sinon le navigateur refuse la page servie hors-ligne. */
-var VER=CACHE.replace('pb-v',''), PLAIN=['mp4-muxer.min.js','sf.js'];
+var VER=CACHE.replace('pb-v',''), PLAIN=['mp4-muxer.min.js','lame.min.js','sf.js'];
 function pageKey(url){ var u=new URL(url, self.registration.scope); var p=u.pathname.replace(/\/index(\.html)?$/,'/').replace(/\.html$/,''); return u.origin+p; }
 function isPage(u){ return /\.html$/.test(u) || u==='./' || u==='/'; }
 function cleanResp(res){ if(!res || !res.redirected) return Promise.resolve(res); return res.blob().then(function(b){ return new Response(b,{status:res.status,statusText:res.statusText,headers:res.headers}); }); }

@@ -74,6 +74,13 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v188 — Son de la leçon à télécharger
+  - Sous chaque vidéo : bouton « 🎧 Son de la leçon » = toute l'explication
+    (ta voix + musique de fond, exactement le mixage de la vidéo).
+  - Format M4A (AAC) sur Chrome Windows/Mac/Android ; sinon MP3 léger
+    (≈ 0,5 Mo/minute, encodeur LAME auto-hébergé : lame.min.js, LGPL).
+  - Marche aussi pour les vidéos déjà enregistrées (son extrait du fichier).
+
 v187 — Sous-titres propres + diapositives vivantes
   - BUG sous-titres : la consigne « Visuel: sécante ; f=… ; titre=… » était LUE et sous-titrée (souvent écrite
     en gras **Visuel :** ou collée dans la VOIX), et un « $ » mal fermé transformait des phrases entières en

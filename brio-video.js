@@ -1623,6 +1623,52 @@
     var meta = videoMeta(scenes);
     return { blob: new Blob([target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', dur: total, chapters: meta.chapters, cues: meta.cues, checks: meta.checks, fast: true };
   }
+  /* SON DE LA LEÇON : piste audio complète de la vidéo (voix + musique de fond
+     déjà mixées), extraite du fichier vidéo puis réencodée en M4A (AAC, lisible
+     partout : iPhone, Android, WhatsApp) — repli WAV si l'encodeur manque. */
+  function wavOf(buf) {
+    var sr = 24000, n = Math.ceil(buf.duration * sr), c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, r = buf.sampleRate / sr;
+    var dv = new DataView(new ArrayBuffer(44 + n * 2)), w = function (o, s) { for (var i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) { var j = Math.min(c0.length - 1, Math.floor(i * r)), s = Math.max(-1, Math.min(1, (c0[j] + c1[j]) / 2)); dv.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+    return new Blob([dv.buffer], { type: 'audio/wav' });
+  }
+  var LAME = null;
+  function ensureLame() { if (window.lamejs) return Promise.resolve(true); if (LAME) return LAME;
+    LAME = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'lame.min.js'; sc.onload = function () { res(!!window.lamejs); }; sc.onerror = function () { LAME = null; res(false); }; document.head.appendChild(sc); }); return LAME; }
+  /* MP3 mono 24 kHz · 64 kb/s (≈ 0,5 Mo par minute) — encodeur LAME (LGPL, lame.sourceforge.net) */
+  async function mp3Of(buf) {
+    var sr = 24000, n = Math.ceil(buf.duration * sr), c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0, r = buf.sampleRate / sr, pcm = new Int16Array(n);
+    for (var i = 0; i < n; i++) { var j = Math.min(c0.length - 1, Math.floor(i * r)), s = Math.max(-1, Math.min(1, (c0[j] + c1[j]) / 2)); pcm[i] = s < 0 ? s * 0x8000 : s * 0x7FFF; }
+    var enc = new window.lamejs.Mp3Encoder(1, sr, 64), out = [], B = 1152;
+    for (var k = 0; k < n; k += B) { var m = enc.encodeBuffer(pcm.subarray(k, k + B)); if (m.length) out.push(new Uint8Array(m)); if (k % (B * 200) === 0) await tick(); }
+    var e = enc.flush(); if (e.length) out.push(new Uint8Array(e));
+    return new Blob(out, { type: 'audio/mpeg' });
+  }
+  async function lessonAudio(blob) {
+    var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), buf;
+    try { buf = await new Promise(function (res, rej) { blob.arrayBuffer().then(function (ab) { var p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); }, rej); }); }
+    finally { try { ac.close(); } catch (e) {} }
+    if (!buf || !buf.length) throw new Error('no_audio');
+    try {
+      if (typeof AudioEncoder === 'function' && typeof AudioData === 'function' && (await ensureMuxer())) {
+        var SR = buf.sampleRate, CHN = buf.numberOfChannels > 1 ? 2 : 1, cfg = { codec: 'mp4a.40.2', sampleRate: SR, numberOfChannels: CHN, bitrate: 128000 };
+        var ok = await AudioEncoder.isConfigSupported(cfg); if (!ok || !ok.supported) throw new Error('aac');
+        var M = window.Mp4Muxer, target = new M.ArrayBufferTarget(), err = null;
+        var muxer = new M.Muxer({ target: target, audio: { codec: 'aac', sampleRate: SR, numberOfChannels: CHN }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+        var ae = new AudioEncoder({ output: function (c, m) { muxer.addAudioChunk(c, m); }, error: function (e) { err = e; } }); ae.configure(cfg);
+        var N = buf.length, c0 = buf.getChannelData(0), c1 = CHN > 1 ? buf.getChannelData(1) : null, STEP = 4096;
+        for (var off = 0; off < N; off += STEP) { var n = Math.min(STEP, N - off), d = new Float32Array(n * CHN); d.set(c0.subarray(off, off + n), 0); if (c1) d.set(c1.subarray(off, off + n), n);
+          var ad = new AudioData({ format: 'f32-planar', sampleRate: SR, numberOfFrames: n, numberOfChannels: CHN, timestamp: Math.round(off / SR * 1e6), data: d }); ae.encode(ad); ad.close();
+          if (err) throw err; if (off % (STEP * 64) === 0) await tick(); }
+        await ae.flush(); if (err) throw err; muxer.finalize(); try { ae.close(); } catch (e) {}
+        return { blob: new Blob([target.buffer], { type: 'audio/mp4' }), ext: 'm4a', dur: buf.duration };
+      }
+    } catch (e) { try { console.warn('[Brio] M4A indisponible, essai MP3 :', e && e.message); } catch (_) {} }
+    try { if (await ensureLame()) return { blob: await mp3Of(buf), ext: 'mp3', dur: buf.duration }; } catch (e) { try { console.warn('[Brio] MP3 indisponible, son en WAV :', e && e.message); } catch (_) {} }
+    return { blob: wavOf(buf), ext: 'wav', dur: buf.duration };
+  }
   async function record(o) {
     if (!o.realtime && fastCapable()) {
       try { return await recordFast(o); } catch (e) { try { console.warn('[Brio] rendu rapide indisponible, passage en temps réel :', e && e.message); } catch (_) {} if (o.onProg) o.onProg(0.3, 'voice'); }
@@ -2316,6 +2362,7 @@
     var savedTxt = out.cloud ? '☁️ Synchronisée depuis ton compte' : out.url2 ? '☁️ Sur tous tes appareils' : '✓ Gardée dans ce chat', savedTip = out.cloud ? 'Vidéo synchronisée depuis ton compte.' : out.url2 ? 'Enregistrée et synchronisée sur tous tes appareils.' : 'Enregistrée dans ce chat sur cet appareil : elle reste disponible même après d’autres messages.';
     el.innerHTML = head + vrow + '<div class="bv-stage"><video class="bm-video' + (vert ? ' bv-vert' : '') + '" controls playsinline preload="metadata" src="' + url + '"></video></div>'
       + '<div class="bv-bar2 bv-row"><button class="bm-dl" type="button">⬇ Télécharger <small>' + ext.toUpperCase() + '</small></button>'
+      + '<button class="bv-ic" type="button" data-aud title="Télécharger le son de toute la leçon (voix + musique de fond)"><span class="e">🎧</span>Son de la leçon</button>'
       + (navigator.canShare ? '<button class="bv-ic" type="button" data-sh><span class="e">📤</span>Partager</button>' : '') + '<button class="bv-ic" type="button" data-again><span class="e">＋</span>Autre version</button>'
       + (out.saved ? '<span class="bv-saved2 bv-saved" title="' + savedTip + '">' + savedTxt + '</span>' : '') + '</div>';
     if (pick) el.querySelectorAll('[data-ver]').forEach(function (b) { b.addEventListener('click', function () { pick(versions[+b.getAttribute('data-ver')]); }); });
@@ -2323,6 +2370,16 @@
       if (!out.blob && out.url) { fetch(out.url).then(function (r) { return r.blob(); }).then(function (b) { out.blob = b; (HP().dl || function () {})(b, fn); }).catch(function () { window.open(out.url, '_blank'); }); return; }
       try { (HP().dl || function () {})(out.blob, fn); if (HP().toast) HP().toast('Vidéo enregistrée.'); } catch (e) {} });
     var sh = el.querySelector('[data-sh]'); if (sh) sh.addEventListener('click', function () { if (!out.blob) { if (out.url) window.open(out.url, '_blank'); return; } try { var f = new File([out.blob], fn, { type: out.blob.type }); if (navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: name }).catch(function () {}); else (HP().dl || function () {})(out.blob, fn); } catch (e) {} });
+    var aud = el.querySelector('[data-aud]'); if (aud) aud.addEventListener('click', function () {
+      if (aud.disabled) return; var lab = aud.innerHTML, toast = HP().toast || function () {};
+      var save = function (a) { (HP().dl || function () {})(a.blob, name + ' - son.' + a.ext); toast('🎧 Son de la leçon enregistré (' + a.ext.toUpperCase() + ').'); };
+      if (out.audio) { save(out.audio); return; }
+      aud.disabled = true; aud.innerHTML = '<span class="e">⏳</span>Préparation du son…';
+      (out.blob ? Promise.resolve(out.blob) : fetch(out.url).then(function (r) { return r.blob(); })).then(function (b) { out.blob = out.blob || b; return lessonAudio(b); })
+        .then(function (a) { out.audio = a; save(a); })
+        .catch(function () { toast('Impossible d’extraire le son de cette vidéo sur ce navigateur.'); })
+        .then(function () { aud.disabled = false; aud.innerHTML = lab; });
+    });
     el.querySelector('[data-again]').addEventListener('click', again);
   }
   function unsupported(el, head, fallbackSay, lang, title) {
@@ -2642,5 +2699,5 @@
   }
 
   window.BrioVideo = { parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,
-    drawLesson: drawLesson, drawPromo: drawPromo, measureList: measureList, prepareLesson: prepareLesson, ensureKatex: ensureKatex, texShape: texShape, drawShape: drawShape, putImg: putImg, parseTab: parseTab, reviewLesson: reviewLesson, promoSubPos: promoSubPos, parseGraph: parseGraph, compile: compile, splitSentences: splitSentences };
+    drawLesson: drawLesson, drawPromo: drawPromo, measureList: measureList, prepareLesson: prepareLesson, ensureKatex: ensureKatex, lessonAudio: lessonAudio, texShape: texShape, drawShape: drawShape, putImg: putImg, parseTab: parseTab, reviewLesson: reviewLesson, promoSubPos: promoSubPos, parseGraph: parseGraph, compile: compile, splitSentences: splitSentences };
 })();
