@@ -1,0 +1,134 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Chaque utilisateur gère SON document (conversations, plan, etc.)
+    // + le propriétaire peut LIRE tous les comptes (page « Audience »).
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read:        if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+    }
+
+    // Codes premium
+    match /premium_codes/{code} {
+      allow get: if request.auth != null;
+      allow list, create, delete:
+        if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+      allow update:
+        if (request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com')
+        || (request.auth != null
+            && resource.data.active == true
+            && request.resource.data.active == false
+            && request.resource.data.usedBy == request.auth.uid);
+    }
+
+    // Mesure d'audience (stats du site).
+    match /analytics_sessions/{id} {
+      allow create, update: if true;
+      allow read:   if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+      allow delete: if false;
+    }
+    match /analytics_visitors/{id} {
+      allow create, update: if true;
+      allow read:   if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+      allow delete: if false;
+    }
+
+    // ================= MODE CLASSE (page « 🏫 Classe ») =================
+    function connecte() { return request.auth != null; }
+    function classe(code) { return get(/databases/$(database)/documents/classes/$(code)).data; }
+    function estProf(code) { return connecte() && classe(code).owner == request.auth.uid; }
+    function estMembre(code) { return connecte() && exists(/databases/$(database)/documents/classes/$(code)/members/$(request.auth.uid)); }
+    function dansClasse(code) { return estMembre(code) || estProf(code); }
+    function texte(t, max) { return t is string && t.size() > 0 && t.size() <= max; }
+
+    match /classes/{code} {
+      allow get: if connecte();                                        // ouvrir une classe avec son code
+      allow list: if connecte() && resource.data.owner == request.auth.uid;   // le prof retrouve ses classes
+      allow create: if connecte() && request.resource.data.owner == request.auth.uid
+                    && texte(request.resource.data.name, 40);
+      allow update: if connecte() && resource.data.owner == request.auth.uid
+                    && request.resource.data.owner == resource.data.owner;
+      allow delete: if connecte() && resource.data.owner == request.auth.uid;
+
+      // élèves inscrits : chacun gère sa propre inscription ; le prof peut retirer un élève
+      match /members/{uid} {
+        allow read: if connecte();
+        allow create, update: if connecte() && request.auth.uid == uid;
+        allow delete: if connecte() && (request.auth.uid == uid || estProf(code));
+      }
+
+      // vidéos de la classe : seul le prof les publie
+      match /videos/{vid} {
+        allow read: if connecte();
+        allow write: if estProf(code);
+      }
+
+      // résultats : l'élève écrit les siens, le prof lit tout
+      match /results/{rid} {
+        allow create, update: if connecte() && request.resource.data.uid == request.auth.uid
+                              && rid.matches(request.auth.uid + '__.*');
+        allow get: if connecte() && rid.matches(request.auth.uid + '__.*');
+        allow read: if estProf(code);
+      }
+
+      // fil de classe : messages, questions, annonces (prof), vidéos (prof)
+      match /msgs/{id} {
+        allow read: if dansClasse(code);
+        allow create: if dansClasse(code)
+                      && request.resource.data.uid == request.auth.uid
+                      && texte(request.resource.data.text, 1000)
+                      && request.resource.data.prof == estProf(code)
+                      && (request.resource.data.kind in ['msg', 'question', 'appel']
+                          || (request.resource.data.kind in ['annonce', 'video'] && estProf(code)))
+                      && (!('pin' in request.resource.data) || estProf(code));
+        // le prof épingle / marque résolue ; l'auteur peut marquer sa question résolue
+        allow update: if estProf(code)
+                      || (connecte() && resource.data.uid == request.auth.uid
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']));
+        allow delete: if estProf(code) || (connecte() && resource.data.uid == request.auth.uid);
+      }
+
+      // messages privés élève ↔ prof (seuls l'élève concerné et le prof les voient)
+      match /prive/{uid} {
+        allow read: if connecte() && (request.auth.uid == uid || estProf(code));
+        allow write: if (connecte() && request.auth.uid == uid && estMembre(code)) || estProf(code);
+        match /m/{mid} {
+          allow read: if connecte() && (request.auth.uid == uid || estProf(code));
+          allow create: if ((connecte() && request.auth.uid == uid && estMembre(code)) || estProf(code))
+                        && request.resource.data.from == request.auth.uid
+                        && texte(request.resource.data.text, 1000);
+          allow delete: if connecte() && resource.data.from == request.auth.uid;
+        }
+      }
+
+      // salle vocale : qui est dans la salle (le prof peut couper un micro ou fermer la salle)
+      match /salle/{uid} {
+        allow read: if dansClasse(code);
+        allow create: if connecte() && request.auth.uid == uid
+                      && (estProf(code)
+                          || (estMembre(code)
+                              && (classe(code).get('voiceFree', true) != false
+                                  || exists(/databases/$(database)/documents/classes/$(code)/salle/$(classe(code).owner)))));
+        allow update: if (connecte() && request.auth.uid == uid && dansClasse(code)) || estProf(code);
+        allow delete: if (connecte() && request.auth.uid == uid) || estProf(code);
+      }
+
+      // signalisation des appels (offre / réponse WebRTC entre deux personnes)
+      match /sig/{sid} {
+        allow read: if connecte() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+        allow create, update: if dansClasse(code) && request.resource.data.from == request.auth.uid
+                              && sid == request.auth.uid + '__' + request.resource.data.to
+                              && request.resource.data.sdp is string && request.resource.data.sdp.size() < 20000;
+        allow delete: if connecte() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      }
+
+      // atelier commun : tableau partagé + minuteur
+      match /atelier/{doc} {
+        allow read: if dansClasse(code);
+        allow write: if dansClasse(code)
+                     && (!('pad' in request.resource.data) || request.resource.data.pad.size() <= 4000);
+      }
+    }
+  }
+}

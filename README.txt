@@ -74,6 +74,19 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v189 — Classe EN DIRECT + salle vocale
+  - Chaque classe devient un espace vivant (Firestore en temps réel, sans recharger) :
+    📣 Fil (messages, questions « Résolue », annonces épinglées, vidéos annoncées,
+    réponses citées, formules $x^2$), ✉️ messages privés élève ↔ prof,
+    👥 membres « en ligne / vu il y a… », badges non lus, présence.
+  - 🎙️ Salle vocale de groupe (WebRTC, jusqu'à 8) : micro, main levée, indicateur
+    « parle », écoute seule sans micro, prof : couper un micro / tout couper /
+    fermer la salle / salle libre ou seulement en sa présence ; barre d'appel
+    flottante ; 📝 tableau commun + ⏱️ minuteur partagés.
+  - Nouveau : brio-salle.js, functions/api/turn.js (relais TURN Cloudflare, optionnel),
+    firestore.rules (RÈGLES COMPLÈTES à coller dans Firebase).
+  - GUIDE : partie 8 (règles) et partie 10 (TURN).
+
 v188 — Son de la leçon à télécharger
   - Sous chaque vidéo : bouton « 🎧 Son de la leçon » = toute l'explication
     (ta voix + musique de fond, exactement le mixage de la vidéo).

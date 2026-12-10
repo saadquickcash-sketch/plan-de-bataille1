@@ -540,41 +540,28 @@ huggingface.co (voix Siwis/Pierre seulement ; la voix de Saad vient du site).
 8. MODE CLASSE (professeurs) — à activer une fois (~2 minutes)
 ========================================================================
 
-Page « 🏫 Classe » : le professeur crée une classe (code à 6 caractères),
-envoie des vidéos depuis le chat (bouton « 🏫 Envoyer à ma classe » sous une
-vidéo) ; les élèves rejoignent avec le code et regardent ; le professeur voit
-qui a regardé, la réussite à chaque question et les passages les plus revus.
+Page « 🏫 Classe » : chaque classe est un ESPACE EN DIRECT :
+  • 📣 Fil : messages, questions (marquées « Résolue »), annonces épinglées du
+    prof, nouvelles vidéos annoncées automatiquement, formules $x^2$ ;
+  • 🎬 Vidéos & suivi : qui a regardé, réussite aux questions, passages revus ;
+  • 🎙️ Salle vocale : appel audio de groupe (8 personnes), main levée, le prof
+    coupe un micro / tous les micros / ferme la salle ; tableau commun et
+    minuteur partagés ;
+  • ✉️ Messages privés élève ↔ prof ; 👥 Membres (en ligne / vu il y a…).
 
 1. https://console.firebase.google.com → ton projet → « Firestore Database » → « Règles ».
-2. Juste AVANT la dernière accolade de « match /databases/{db}/documents { … } », colle :
+2. Sélectionne TOUT (Ctrl+A), remplace par le contenu du fichier « firestore.rules »
+   (dans ce dossier), puis « Publier ». Rien d'autre : pas d'index à créer.
 
-      match /classes/{code} {
-        allow get: if request.auth != null;
-        allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
-                      && request.resource.data.name is string && request.resource.data.name.size() <= 40;
-        allow update, delete: if request.auth != null && resource.data.owner == request.auth.uid;
-        match /members/{uid} {
-          allow read: if request.auth != null;
-          allow write: if request.auth != null && request.auth.uid == uid;
-        }
-        match /videos/{vid} {
-          allow read: if request.auth != null;
-          allow write: if request.auth != null
-                       && get(/databases/$(db)/documents/classes/$(code)).data.owner == request.auth.uid;
-        }
-        match /results/{rid} {
-          allow create, update: if request.auth != null && request.resource.data.uid == request.auth.uid;
-          allow read: if request.auth != null && (resource.data.uid == request.auth.uid
-                       || get(/databases/$(db)/documents/classes/$(code)).data.owner == request.auth.uid);
-        }
-      }
-
-3. « Publier ». C'est tout.
-
-Ce qui est stocké : le nom de la classe, le prénom des élèves, les vidéos envoyées
-(diapositives), et pour chaque élève : % vu, réponses aux questions (1er essai),
-passages revus. Chaque élève n'écrit QUE ses propres résultats ; seul le
-professeur de la classe peut lire les résultats de tous.
+Sécurité (vérifiée par les règles, pas seulement par le site) :
+  - seuls les membres de la classe et le prof lisent le fil, la salle, l'atelier ;
+  - un message privé n'est visible que par l'élève concerné et le prof ;
+  - seul le prof publie annonces et vidéos, épingle, retire un élève, coupe un micro ;
+  - chacun n'écrit que SES messages, SES résultats, SA présence dans la salle ;
+  - messages ≤ 1000 caractères, tableau commun ≤ 4000.
+L'audio des appels ne passe PAS par Firebase : il va directement d'un appareil
+à l'autre (chiffré). Firebase ne sert qu'à « se trouver » (2 petits messages
+par paire de participants).
 
 
 ========================================================================
@@ -589,3 +576,25 @@ professeur de la classe peut lire les résultats de tous.
                                             qualité, 1 crédit par caractère)
 • Clé volée ou douteuse : ElevenLabs → Clés API → supprimer, en créer une nouvelle, la remettre dans
   Cloudflare, puis redéployer.
+
+
+========================================================================
+10. SALLE VOCALE : RELAIS TURN (recommandé pour la 4G/5G) — ~5 minutes
+========================================================================
+
+Sans rien faire, la salle vocale marche sur la plupart des Wi-Fi. Mais sur
+4G/5G ou certains réseaux (école, entreprise), deux téléphones ne peuvent pas
+se joindre directement : il faut un « relais » TURN. Cloudflare en fournit un
+(Cloudflare Realtime, gros quota gratuit). La clé reste secrète côté serveur.
+
+1. https://dash.cloudflare.com → menu « Realtime » (ou « Calls ») → « TURN Server »
+   → « Create » (nom : brio). Copie le « Turn Token ID » et l'« API Token ».
+2. Cloudflare → Workers & Pages → plan-de-bataille1 → Settings →
+   Variables and secrets → « Add » (type Secret), deux fois :
+      TURN_KEY_ID          = le Turn Token ID
+      TURN_KEY_API_TOKEN   = l'API Token
+3. Redéploie (Deployments → … → Retry deployment, ou envoie un nouveau ZIP).
+
+Vérification : dans la salle, le professeur ne voit plus l'astuce « active le
+relais TURN », et une personne en 4G affiche « connecté · relais ».
+
