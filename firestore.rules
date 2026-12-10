@@ -80,13 +80,13 @@ service cloud.firestore {
                       && texte(request.resource.data.text, 1000)
                       && request.resource.data.prof == estProf(code)
                       && (request.resource.data.kind in ['msg', 'question', 'appel']
-                          || (request.resource.data.kind in ['annonce', 'video', 'sondage'] && estProf(code)))
+                          || (request.resource.data.kind in ['annonce', 'video', 'sondage', 'quiz'] && estProf(code)))
                       && (!('pin' in request.resource.data) || estProf(code));
         // le prof épingle / clôt ; l'auteur marque sa question résolue ; chacun vote (seulement pour lui-même)
         allow update: if estProf(code)
                       || (connecte() && resource.data.uid == request.auth.uid
                           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done']))
-                      || (dansClasse(code) && resource.data.kind == 'sondage' && resource.data.get('closed', false) != true
+                      || (dansClasse(code) && resource.data.kind in ['sondage', 'quiz'] && resource.data.get('closed', false) != true
                           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
                           && request.resource.data.votes.diff(resource.data.votes).affectedKeys().hasOnly([request.auth.uid]));
         allow delete: if estProf(code) || (connecte() && resource.data.uid == request.auth.uid);
@@ -124,6 +124,26 @@ service cloud.firestore {
                               && sid == request.auth.uid + '__' + request.resource.data.to
                               && request.resource.data.sdp is string && request.resource.data.sdp.size() < 60000;
         allow delete: if connecte() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      }
+
+      // devoirs : publiés par le prof, lus par la classe
+      match /devoirs/{hid} {
+        allow read: if dansClasse(code);
+        allow write: if estProf(code);
+      }
+
+      // rendus de devoirs : l'élève dépose le sien (texte + photo), le prof corrige (retour + note)
+      match /rendus/{rid} {
+        allow get: if connecte() && rid.matches('.*__' + request.auth.uid);
+        allow read: if estProf(code);
+        allow create: if estMembre(code) && rid.matches('.*__' + request.auth.uid)
+                      && request.resource.data.uid == request.auth.uid
+                      && request.resource.data.keys().hasOnly(['uid', 'name', 'hid', 't', 'note', 'img'])
+                      && (!('img' in request.resource.data) || request.resource.data.img.size() < 400000);
+        allow update: if (estMembre(code) && resource.data.uid == request.auth.uid
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 't', 'note', 'img'])
+                          && (!('img' in request.resource.data) || request.resource.data.img.size() < 400000))
+                      || (estProf(code) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fb', 'grade', 'fbT']));
       }
 
       // atelier commun : tableau partagé + minuteur

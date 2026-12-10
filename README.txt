@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v193 — Menu structuré, Classe enrichie, 5 niveaux d'échecs « Légendes »
+  - Menu : Accueil · Apprendre ▾ (Cours, QCM, Cartes, Examens, Outils) · Progrès · Classe ·
+    Plus ▾ (Échecs, Code, Coran, Créations) · bouton Premium doré ; icônes, descriptions ;
+    sur téléphone : tiroir en sections (tuiles). Bouton « Brio » réduit en pastille au défilement.
+  - Classe : 📝 Devoirs (date limite, photo de la copie, note + retour, rappel aux retardataires),
+    🎯 Quiz chrono (bonne réponse secrète, points à la vitesse, révélation auto, podium),
+    🏆 classement des quiz, 🙈 questions anonymes, 📅 prochaine séance (compte à rebours, .ics).
+  - Échecs : niveaux 41 à 45 « Légendes » : positions RÉELLES (Morphy 1858, Anderssen 1851/1852,
+    Lasker–Thomas 1912, Réti 1910, Fischer 1956, Boden 1853, Rubinstein 1907, Légal, Greco),
+    prouvées par Stockfish + les problèmes les plus durs de la banque (mats en 5 à 7, coups calmes).
+  - firestore.rules : devoirs, rendus, quiz → À RECOLLER dans Firebase.
+
 v192 — Classe pro : écran & caméra du prof, sondages, nouveau design ; échecs +5 niveaux
   - Salle vocale : le prof partage son ÉCRAN (ordinateur) et sa CAMÉRA AVANT (PC/téléphone) ;
     grande scène + vignette, plein écran, arrivées en retard servies, sans renégociation.

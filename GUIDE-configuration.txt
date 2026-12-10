@@ -548,6 +548,10 @@ Page « 🏫 Classe » : chaque classe est un ESPACE EN DIRECT :
     coupe un micro / tous les micros / ferme la salle ; tableau commun et
     minuteur partagés ;
   • ✉️ Messages privés élève ↔ prof ; 👥 Membres (en ligne / vu il y a…).
+  • 📝 Devoirs : consigne + date limite, rendu avec photo de la copie, note et retour du prof ;
+  • 🎯 Quiz chrono (réponse secrète jusqu’à la fin, points selon la vitesse) + 🏆 classement ;
+  • 📊 Sondages ; 🙈 questions anonymes ; 📅 prochaine séance avec compte à rebours (.ics) ;
+  • 🖥️ partage d’écran et 📷 caméra du prof dans la salle vocale.
 
 1. https://console.firebase.google.com → ton projet → « Firestore Database » → « Règles ».
 2. Sélectionne TOUT (Ctrl+A), remplace par le contenu du fichier « firestore.rules »

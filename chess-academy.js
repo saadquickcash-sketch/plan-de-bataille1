@@ -1180,6 +1180,54 @@
     });
   })();
 
+  /* =====================================================================
+     NIVEAUX 41 à 45 — « LÉGENDES » : positions RÉELLES tirées de parties
+     historiques célèbres (chess-legends.js, solution = coup joué dans la
+     partie, prouvée par Stockfish) + les problèmes les plus durs de la banque.
+  ===================================================================== */
+  (function buildLegendLevels() {
+    var LG = window.BRIO_LEGENDS || []; if (!LG.length) return;
+    LG.forEach(function (p) { PZ_BY_ID[p.id] = p; });
+    var usedIds = {}; LEVELS.forEach(function (lv) { lv.lessons.forEach(function (ls) { if (ls.pid) usedIds[ls.pid] = 1; }); });
+    var bank = PZ.filter(function (p) { return p.m && !usedIds[p.id]; });
+    function take(list, n) { var out = []; for (var i = 0; i < list.length && out.length < n; i++) { if (usedIds[list[i].id]) continue; usedIds[list[i].id] = 1; out.push(list[i]); } return out; }
+    function legLesson(p, k, n) {
+      return { id: 'lg-' + p.id, pid: p.id, type: 'line', puzzle: true, orient: 'w', fen: p.fen, pm: p.m, pr: p.r,
+        title: '🏛️ ' + p.short + ' · ' + k + '/' + n,
+        intro: '<b>Position réelle</b> — ' + p.game + '.<br>' + p.ctx + (p.flip ? '<br><i>Couleurs inversées : tu joues le camp gagnant avec les Blancs.</i>' : '') + '<br>Difficulté estimée : <b>≈ ' + p.r + ' Elo</b>.',
+        task: 'Les Blancs jouent et <b>matent en ' + p.m + ' coups</b> — retrouve la combinaison de la partie.',
+        line: p.line, done: 'Bravo ! C’est exactement la combinaison de la partie — mat en ' + p.m + '.' };
+    }
+    var lvl = function (n) { return LG.filter(function (p) { return p.lvl === n; }).sort(function (a, b) { return a.m - b.m || a.r - b.r; }); };
+    var byGame = function (ids) { return LG.filter(function (p) { return ids.indexOf(p.g) >= 0; }).sort(function (a, b) { return b.m - a.m; }); };
+    var hard = function (f) { return bank.filter(f).sort(function (a, b) { return b.r - a.r; }); };
+    var defs = [
+      { id: 'l41', icon: '🏛️', title: 'Légendes I : Morphy & Anderssen', sub: 'Les combinaisons immortelles du XIXᵉ siècle, en positions réelles',
+        leg: lvl(41), bank: hard(function (p) { return p.m === 5; }), nb: 4,
+        info: { t: 'Jouer comme les légendes', i: 'Ces positions viennent de <b>vraies parties</b> devenues célèbres : l’Opéra (Morphy, 1858), l’Immortelle et la Toujours-Verte (Anderssen). Leur secret : <b>tout est forcé</b>. Chaque coup est un échec ou une menace imparable, et le sacrifice n’est jamais gratuit : il <b>ouvre</b> le Roi adverse. Cherche d’abord le coup le plus brutal, puis vérifie que l’adversaire n’a <b>aucune</b> défense.' } },
+      { id: 'l42', icon: '🏹', title: 'Légendes II : la chasse au Roi', sub: 'Lasker–Thomas 1912 : traîner le Roi d’un bout à l’autre de l’échiquier',
+        leg: lvl(42), bank: hard(function (p) { return p.m === 6; }), nb: 4,
+        info: { t: 'La chasse au Roi', i: 'En 1912, Edward Lasker sacrifie sa Dame en h7 et pourchasse le Roi noir de <b>h8 jusqu’en g1</b> ! Une chasse réussit quand <b>chaque échec</b> réduit les cases du Roi et rapproche une nouvelle pièce. Avant chaque coup, compte les cases de fuite : ton échec doit les fermer une à une.' } },
+      { id: 'l43', icon: '♛', title: 'Légendes III : les sacrifices de Dame', sub: 'Réti, Fischer, Boden : donner la pièce la plus forte pour mater',
+        leg: lvl(43), bank: hard(function (p) { return p.m >= 5 && p.t && p.t.s >= 1; }), nb: 4,
+        info: { t: 'Sacrifier la Dame', i: 'Réti contre Tartakower (1910), la « partie du siècle » de Fischer (1956)… Sacrifier sa <b>Dame</b> est le sommet de l’audace, mais c’est un <b>calcul</b>, pas un pari : après la prise, chaque coup doit rester forcé jusqu’au mat. Demande-toi : <b>quelle case</b> la Dame libère-t-elle, quelle pièce adverse <b>dévie</b>-t-elle ?' } },
+      { id: 'l44', icon: '🏆', title: 'Légendes IV : les immortelles', sub: 'Rubinstein 1907 : le coup calme qui conclut une Immortelle',
+        leg: lvl(44), bank: hard(function (p) { return p.m === 7; }), nb: 5,
+        info: { t: 'Voir loin', i: 'L’« Immortelle de Rubinstein » (1907) : après avoir sacrifié sa Dame, Rubinstein termine par un <b>coup calme</b> de Tour. Des combinaisons où la première idée paraît impossible. Les grands joueurs <b>visualisent la position finale</b> avant de jouer. Méthode : imagine le mat que tu veux donner, puis remonte coup par coup jusqu’à la position devant toi.' } },
+      { id: 'l45', icon: '🧠', title: 'Le sommet : niveau 2700+', sub: 'Coups calmes, mats en 7, sacrifices en cascade : le plus dur de Brio',
+        leg: lvl(45), bank: hard(function (p) { return p.m >= 6 && p.t && p.t.q; }).concat(hard(function (p) { return p.m === 7; })), nb: 7,
+        info: { t: 'Le dernier niveau', i: 'Ici, la clé est souvent un <b>coup calme</b> : pas d’échec, pas de prise, juste une menace imparable. Puis des séquences de <b>six ou sept coups</b> sans aucune erreur permise. Prends ton temps : un grand maître passe parfois vingt minutes sur une seule position. Si tu termines ce niveau, ton calcul est celui d’un joueur titré.' } }
+    ];
+    defs.forEach(function (d) {
+      var legs = d.leg.filter(function (p) { if (usedIds[p.id]) return false; usedIds[p.id] = 1; return true; }), extra = take(d.bank, d.nb);
+      var n = legs.length + extra.length; if (n < 3) return;
+      var lessons = [{ id: d.id + 'a', type: 'info', title: d.info.t, fen: (legs[0] || extra[0]).fen, intro: d.info.i }];
+      legs.forEach(function (p, k) { lessons.push(legLesson(p, k + 1, n)); });
+      extra.forEach(function (p, k) { lessons.push(pzLesson(p, 'Défi expert · ' + (legs.length + k + 1) + '/' + n)); });
+      LEVELS.push({ id: d.id, icon: d.icon, title: d.title, sub: d.sub, lessons: lessons });
+    });
+  })();
+
   /* ---------- Problèmes classés (série infinie adaptée au niveau, façon lichess) ---------- */
   var RATED = { id: 'rated', icon: '🎯', title: 'Problèmes classés', sub: '', lessons: [] };
   var RK = 'brio_echecs_rated_v1';
