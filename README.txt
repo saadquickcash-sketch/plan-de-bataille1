@@ -74,6 +74,10 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v191 — Relais vocal ExpressTURN (gratuit, sans carte)
+  - turn.js accepte un relais TURN fixe : secrets TURN_SERVER + TURN_USERNAME +
+    TURN_PASSWORD (ExpressTURN : 1000 Go/mois gratuits). GUIDE partie 10, option 0.
+
 v190 — Relais vocal 4G/5G gratuit sans carte bancaire
   - functions/api/turn.js : prend en charge Open Relay / Metered (secrets
     METERED_APP + METERED_API_KEY, 20 Go/mois gratuits) ; Cloudflare Realtime reste possible.

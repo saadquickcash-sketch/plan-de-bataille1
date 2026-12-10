@@ -585,7 +585,18 @@ par paire de participants).
 Sans rien faire, la salle vocale marche sur la plupart des Wi-Fi. Sur 4G/5G
 ou certains réseaux (école, entreprise), il faut un « relais » TURN.
 
-OPTION A — Open Relay (Metered) : GRATUIT, SANS carte bancaire, 20 Go/mois
+OPTION 0 (CONSEILLÉE) — ExpressTURN : GRATUIT, SANS carte bancaire, 1000 Go/mois
+1. https://expressturn.com → « Sign Up » (e-mail, mot de passe, site :
+   https://plan-de-bataille1.pages.dev) → confirme l'e-mail → « Sign In ».
+2. Dashboard → partie « TURN Servers » : copie l'adresse du serveur
+   (ex. relay1.expressturn.com:3478), le « Username » et le « Password ».
+3. Cloudflare → plan-de-bataille1 → Settings → Variables and secrets → 3 secrets :
+      TURN_SERVER    = l'adresse (ex. relay1.expressturn.com:3478)
+      TURN_USERNAME  = le Username
+      TURN_PASSWORD  = le Password
+4. Deployments → … → Retry deployment.
+
+OPTION A — Open Relay (Metered) : 20 Go/mois (demande maintenant une carte)
 (≈ des centaines d'heures d'appel audio relayé : largement assez pour une classe).
 1. https://www.metered.ca/tools/openrelay/ → « Sign up » (compte gratuit),
    choisis le plan Free si on te le demande.

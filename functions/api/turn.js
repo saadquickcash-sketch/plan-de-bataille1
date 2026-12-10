@@ -7,7 +7,11 @@
  * Sans configuration : STUN seulement (marche sur la plupart des Wi-Fi).
  * Relais TURN (4G/5G, réseaux d'école, NAT strict) — variables SECRÈTES
  * Cloudflare Pages (jamais dans le code). Au choix :
- *  A. Open Relay / Metered (gratuit 20 Go/mois, SANS carte bancaire) :
+ *  0. ExpressTURN (gratuit 1000 Go/mois, SANS carte bancaire) — ou tout serveur TURN fixe :
+ *       TURN_SERVER   = adresse du relais (ex. relay1.expressturn.com:3478)
+ *       TURN_USERNAME = nom d'utilisateur TURN
+ *       TURN_PASSWORD = mot de passe TURN
+ *  A. Open Relay / Metered (20 Go/mois) :
  *       METERED_APP      = nom de l'appli (ex. « brio » pour brio.metered.live)
  *       METERED_API_KEY  = clé API de l'identifiant TURN
  *  B. Cloudflare Realtime TURN (1000 Go/mois, carte bancaire demandée) :
@@ -50,8 +54,17 @@ export async function onRequestPost(context) {
   let who = null; try { who = await verifyToken(tok); } catch (e) { who = null; } if (!who) return out({ error: 'auth' }, 401);
   const hasTurn = l => l.some(x => [].concat(x.urls || []).some(u => /^turns?:/.test(u)));
   const clean = l => (l || []).map(x => Object.assign({}, x, { urls: [].concat(x.urls || []).filter(u => !/:53(\?|$)/.test(u)) })).filter(x => x.urls.length);
+  const cf = !!(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN);
+  /* 0. relais TURN fixe (ExpressTURN gratuit, ou autre) */
+  if (!cf && env.TURN_SERVER && env.TURN_USERNAME && env.TURN_PASSWORD) {
+    const list = String(env.TURN_SERVER).split(/[,\s]+/).map(x => x.trim()).filter(Boolean), urls = [];
+    list.forEach(x => { if (/^turns?:/i.test(x)) { urls.push(x); return; }
+      const h = x.replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, ''), hp = /:\d+$/.test(h) ? h : h + ':3478';
+      urls.push('turn:' + hp + '?transport=udp', 'turn:' + hp + '?transport=tcp'); });
+    if (urls.length) return out({ iceServers: STUN.concat([{ urls: urls, username: String(env.TURN_USERNAME).trim(), credential: String(env.TURN_PASSWORD).trim() }]), turn: true });
+  }
   /* A. Open Relay / Metered */
-  if (env.METERED_APP && env.METERED_API_KEY && !(env.TURN_KEY_ID && env.TURN_KEY_API_TOKEN)) {
+  if (env.METERED_APP && env.METERED_API_KEY && !cf) {
     try {
       const app = String(env.METERED_APP).trim().replace(/^https?:\/\//, '').replace(/\.metered\.live.*$/, '').replace(/[^a-z0-9-]/gi, '');
       const r = await fetch('https://' + app + '.metered.live/api/v1/turn/credentials?apiKey=' + encodeURIComponent(String(env.METERED_API_KEY).trim()));
