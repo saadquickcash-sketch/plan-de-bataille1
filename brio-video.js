@@ -74,7 +74,11 @@
   function simple(n) { var p = n && n.t === 'grp' ? n.seq : [n]; return p.length <= 1 || (p.every(function (x) { return x && x.t === 'ch' && /[\w.,]/.test(x.c); })); }
   function numWord(d) { return { '0': 'zéro', '1': 'un', '2': 'deux', '3': 'trois', '4': 'quatre', '5': 'cinq', '6': 'six', '7': 'sept', '8': 'huit', '9': 'neuf' }[d] || d; }
   function rSay(nodes) {
-    var out = ''; nodes.forEach(function (n, idx) { out += nSay(n, nodes[idx + 1]); }); return out;
+    var out = '', run = '';
+    function flush() { if (!run) return; out += run.length >= 4 ? ' ' + run + ' ' : run.split('').map(function (c) { return ' ' + c + ' '; }).join(''); run = ''; }
+    nodes.forEach(function (n, idx) { var nx = nodes[idx + 1];
+      if (n && n.t === 'ch' && /^[a-zA-Zà-ÿ]$/.test(n.c) && !(/^[fghuvwPQ]$/.test(n.c) && nx && nx.t === 'ch' && nx.c === '(')) { run += n.c; return; }
+      flush(); out += nSay(n, nx); }); flush(); return out;
   }
   var CH_SAY = { '+': ' plus ', '-': ' moins ', '−': ' moins ', '=': ' égale ', '<': ' inférieur à ', '>': ' supérieur à ', '*': ' fois ', '/': ' sur ', '(': ' ', ')': ' ', '[': ' ', ']': ' ', '|': ' ', '&': ' ', '~': ' ', '{': ' ', '}': ' ', ':': ' : ', ';': ' ; ' };
   function nSay(n, next) {
@@ -132,9 +136,13 @@
     [/(\d)\s*kJ\b/g, '$1 kilojoules'], [/(\d)\s*J\b/g, '$1 joules'], [/(\d)\s*kW\b/g, '$1 kilowatts'], [/(\d)\s*W\b/g, '$1 watts'], [/(\d)\s*N\b/g, '$1 newtons'], [/(\d)\s*kg\b/g, '$1 kilogrammes'], [/(\d)\s*mL\b/g, '$1 millilitres'], [/(\d)\s*cm\b/g, '$1 centimètres'], [/(\d)\s*mm\b/g, '$1 millimètres'], [/(\d)\s*km\b/g, '$1 kilomètres'],
     [/(\d)\s*m\b(?![a-zA-Zà-ÿ'’])/g, '$1 mètres'], [/(\d)\s*s\b(?![a-zA-Zà-ÿ'’])/g, '$1 secondes'], [/(\d)\s*g\b(?![a-zA-Zà-ÿ'’])/g, '$1 grammes'], [/(\d)\s*(?:Ω|\\Omega)/g, '$1 ohms'], [/(\d)\s*mA\b/g, '$1 milliampères'], [/(\d)\s*A\b(?![a-zA-Zà-ÿ'’])/g, '$1 ampères'], [/(\d)\s*V\b(?![a-zA-Zà-ÿ'’])/g, '$1 volts'], [/(\d)\s*T\b(?![a-zA-Zà-ÿ'’])/g, '$1 teslas'], [/(\d)\s*Hz\b/g, '$1 hertz'], [/(\d)\s*°\s*C\b/g, '$1 degrés Celsius'], [/(\d)\s*°/g, '$1 degrés']];
   /* repère les morceaux mathématiques : $…$, $$…$$, \(…\), \[…\] — et le LaTeX « nu » qui aurait échappé aux $ */
+  /* « $ » mal appariés : un morceau qui contient des MOTS (« sécante », « titre »…) n'est pas une formule →
+     on le laisse en texte (sinon les lettres étaient lues/affichées une par une, sans espaces) */
+  function looksMath(m) { m = String(m || ''); if (/\\[a-zA-Z]/.test(m)) return true; if (m.length > 90) return false; return !/[a-zà-ÿ]{3,}[\s,;:]+[a-zà-ÿ]{3,}/i.test(m) && !/[a-zà-ÿ]{5,}/i.test(m.replace(/\\[a-zA-Z]+/g, '')); }
   function mathChunks(text, fn) {
     var s = String(text || '');
-    s = s.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g, function (_, a, b, c, d) { return fn(a || b || c || d || ''); });
+    if ((s.match(/\$/g) || []).length % 2) s = s.replace(/\$(?![^$]*\$)/, ' ');   /* un « $ » orphelin */
+    s = s.replace(/\$\$([\s\S]+?)\$\$|\$([^$]+?)\$|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g, function (_, a, b, c, d) { var m = a || b || c || d || ''; return looksMath(m) ? fn(m) : ' ' + m + ' '; });
     s = s.replace(/\$/g, ' ');
     /* LaTeX orphelin (sans $) : séquence contenant au moins une commande \xxx ou un ^{…}/_{…} */
     s = s.replace(/[A-Za-z0-9()+\-=.,']*(?:\\[a-zA-Z]+|[\^_]\{)[^\s\u00a0]*(?:[ \t]*[=+\-×*\/][ \t]*[^\s]+)*/g, function (m) { return fn(m); });
@@ -1052,8 +1060,19 @@
   function lintSlides(slides, lang) {
     var notes = [], S = slides.map(function (s) { var o = {}; for (var k in s) o[k] = Array.isArray(s[k]) ? s[k].slice() : s[k]; return o; });
     S.forEach(function (s, i) { var kind = kindOf(s.kind || ''), all = deacc([s.t].concat(s.p || []).join(' ')), sayD = deacc(s.say || '');
+      /* consignes de mise en scène tombées dans la narration (« Visuel: … », « Graphe: … ») : retirées de la voix et rangées à leur place */
+      var DIR = /(^|[.!?]\s+|\s)[*_]{0,2}(visuels?|graphe|courbe|variations|signes|annotation|bar[èe]me|correcteur|calcul)[*_]{0,2}\s*:\s*[*_]{0,2}([^.!?\n]*?(?:[;=|][^.!?\n]*?)?)(?=\s*(?:[.!?](?:\s|$)|$|\s(?:visuels?|graphe|variations|signes)\s*:))/gi;
+      if (s.say && DIR.test(String(s.say))) { var said = String(s.say);
+        said = said.replace(DIR, function (m, pre, key, val) { key = deacc(key); val = String(val || '').trim(); var back = '';
+          /* « …titre=De la sécante à la tangente Regarde attentivement » : la narration reprend à la majuscule suivante */
+          var le = val.lastIndexOf('='); if (le >= 0) { var post = val.slice(le + 1), w1 = post.search(/\S\s/), cut = w1 >= 0 ? post.slice(w1 + 1).search(/\s[A-ZÀ-Ý][a-zà-ÿ]{2,}(\s|$)/) : -1; if (cut >= 0) { var at = le + 1 + w1 + 1 + cut; back = val.slice(at).trim(); val = val.slice(0, at).trim(); } }
+          if (!/[;=|]/.test(val) && !/^(visuel|graphe|variations|signes)/.test(key)) return m;   /* « le calcul : on dérive » reste dit */
+          if (/^visuel/.test(key) && !s.v && parseVis(val)) s.v = val; else if (/^(graphe|courbe)/.test(key) && !s.g && parseGraph(val)) s.g = val;
+          else if (/^variations/.test(key) && !s.tv) s.tv = val; else if (/^signes/.test(key) && !s.ts) s.ts = val;
+          return (pre && /[.!?]/.test(pre) ? pre : ' ') + (back ? back + ' ' : ''); }).replace(/\s{2,}/g, ' ').trim();
+        if (said !== s.say) { s.say = said; notes.push('Diapo ' + (i + 1) + ' : consigne d’animation retirée de la voix et des sous-titres.'); } }
       if (!String(s.say || '').trim() && kind !== 'question') { s.say = [s.t].concat(s.p || []).filter(Boolean).join('. '); notes.push('Diapo ' + (i + 1) + ' : narration manquante → lue depuis les points affichés.'); }
-      if (/\$|\\[a-z]+/.test(s.say || '')) { s.say = mathSay(s.say, lang); notes.push('Diapo ' + (i + 1) + ' : symboles LaTeX dans la voix → transformés en mots.'); }
+
       if (s.v) { var V = parseVis(s.v); if (!V) { notes.push('Diapo ' + (i + 1) + ' : animation « ' + String(s.v).slice(0, 30) + ' » inconnue → retirée.'); s.v = ''; }
         else if (V.type === 'trigo' && /pair|impair|parite/.test(all) && !/\b(cos|sin|tan|trigo|angle|radian)/.test(all)) { s.v = ''; s.g = s.g || (/impair/.test(deacc(s.t)) && !/\bpaire?s?\b/.test(deacc(s.t)) ? 'f(x)=x^3 ; [-2;2]' : 'f(x)=x^2 ; [-3;3]'); notes.push('Diapo ' + (i + 1) + ' : cercle trigonométrique hors sujet (parité) → remplacé par la bonne courbe.'); } }
       if (!s.g && !s.v && !s.tv && !s.ts && /\b(graphe|courbe|parabole|la droite d.equation|represent)/.test(sayD)) { var ex = fnIn([s.t].concat(s.p || [], [s.f || '']).join(' ; ')) || fnIn(s.say);
@@ -1066,7 +1085,7 @@
     if (typeof window.PB_rawAI !== 'function') return null;
     var brief = slides.map(function (s, i) { var o = { i: i, type: s.kind || '', t: s.t }; ['p', 'steps', 'rel', 'calc'].forEach(function (k) { if (s[k] && s[k].length) o[k] = s[k]; }); ['f', 'g', 'v', 'tv', 'ts'].forEach(function (k) { if (s[k]) o[k] = s[k]; }); if (s.q) o.q = s.q; o.voix = String(s.say || '').slice(0, 600); return o; });
     var hasQ = slides.some(function (s) { return s.q; });
-    var sys = 'Tu es RELECTEUR d’une leçon vidéo de 1ère Bac Sciences Maths (Maroc), avant sa fabrication. Vérifie : (1) les maths/physique sont JUSTES (calculs, formules, tableaux de variations/signes cohérents avec la fonction), (2) l’animation (champ v) ou la courbe (g) correspond bien au sujet de la diapo, (3) la VOIX ne parle pas d’un élément absent de l’écran (graphe, tableau…), (4) aucune diapo n’est vide ou incohérente. Ne réécris PAS le style ; corrige seulement les vraies erreurs (au plus 8). '
+    var sys = 'Tu es RELECTEUR d’une leçon vidéo de 1ère Bac Sciences Maths (Maroc), avant sa fabrication. Vérifie : (1) les maths/physique sont JUSTES (calculs, formules, tableaux de variations/signes cohérents avec la fonction), (2) l’animation (champ v) ou la courbe (g) correspond bien au sujet de la diapo, (3) la VOIX ne parle pas d’un élément absent de l’écran (graphe, tableau…), (4) aucune diapo n’est vide ou incohérente, (5) la VOIX ne contient AUCUNE consigne de mise en scène (« Visuel: », « Graphe: », « type ; clé=valeur », « titre= ») ni markdown (**), sinon réécris la voix sans elle, (6) CHAQUE diapo de type cours, exemple, méthode, correction a au moins un élément visuel animé : si elle n’en a pas, ajoute le plus parlant (g, v, calc, tv/ts, ou 2 à 3 puces p très courtes reprenant les mots-clés DANS L’ORDRE de la voix). Ne réécris PAS le style ; corrige seulement ce qui est nécessaire (au plus 12). '
       + 'Formats des champs : p, steps, rel, calc = listes de chaînes (calc/steps/rel en LaTeX entre $) ; f = formule LaTeX ; g = « f(x)=… ; [a;b] » ; v = « type ; clé=valeur ; … » (types : cercle, tangente, suite, vecteurs, droite, barycentre, avancement, rc, chute, projectile, plan, pendule, ressort, rotation, circuit, champ, laplace, lentille, dosage) ; tv = « x: a | b | c ; f\'(x): + | 0 | - ; f(x): v1 ↗ v2 ↘ v3 » ; ts = « x: … ; facteur: - | 0 | + ; … » ; voix = texte dit, SANS symboles ni LaTeX. '
       + (hasQ ? '' : 'La leçon n’a AUCUNE question « À toi de jouer » : propose-en UNE (compréhension, pas mémoire) placée après la diapo la plus importante. ')
       + 'Réponds UNIQUEMENT en JSON : {"corrections":[{"i":2,"champ":"say|t|p|f|g|v|steps|rel|calc|tv|ts","valeur":…,"raison":"courte"}],"supprimer":[],"question":' + (hasQ ? 'null' : '{"apres":3,"q":"…","choix":["…","…","…","…"],"bonne":0,"exp":"explication courte"}') + '}'
@@ -1077,7 +1096,7 @@
   }
   function applyReview(slides, J, lang) {
     var notes = [], S = slides.slice(), F = { say: 's', t: 's', f: 's', g: 's', v: 's', tv: 's', ts: 's', p: 'a', steps: 'a', rel: 'a', calc: 'a' };
-    (J.corrections || []).slice(0, 8).forEach(function (c) { var i = +c.i, f = String(c.champ || c.field || ''), v = c.valeur != null ? c.valeur : c.value; if (!(i >= 0 && i < S.length) || !F[f]) return;
+    (J.corrections || []).slice(0, 12).forEach(function (c) { var i = +c.i, f = String(c.champ || c.field || ''), v = c.valeur != null ? c.valeur : c.value; if (!(i >= 0 && i < S.length) || !F[f]) return;
       if (F[f] === 'a') { if (!Array.isArray(v)) v = typeof v === 'string' ? [v] : null; if (!v) return; v = v.map(String).filter(Boolean).slice(0, f === 'p' ? 4 : 7); }
       else { if (typeof v !== 'string') return; v = v.trim(); if (f === 'v' && v && !parseVis(v)) return; if (f === 'g' && v && !parseGraph(v)) return; if ((f === 'tv' || f === 'ts') && v && !parseTab(v, f === 'tv' ? 'var' : 'sign')) return; if (f === 'say') v = mathSay(v, lang) || v; }
       var o = {}; for (var k in S[i]) o[k] = S[i][k]; o[f] = v; S[i] = o; notes.push('Diapo ' + (i + 1) + ' (' + f + ') : ' + String(c.raison || c.reason || 'corrigé').slice(0, 120)); });
@@ -1537,6 +1556,7 @@
   function makeFramer(o, W, H, scenes, total) {
     var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var ctx = cv.getContext('2d');
     var snap = document.createElement('canvas'); snap.width = W; snap.height = H; var sctx = snap.getContext('2d'), lastIdx = -1, transAt = 0;
+    var tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; var tctx = tmp.getContext('2d'), rtlV = o.lang === 'ar';
     return { cv: cv, draw: function (tt) {
       var idx = scenes.length - 1; for (var q = 0; q < scenes.length; q++) { if (tt < scenes[q].start + scenes[q].dur) { idx = q; break; } }
       var sc = scenes[idx], lt = tt - sc.start, seg = -1;
@@ -1546,12 +1566,13 @@
         idx: idx, total: scenes.length, time: tt, vert: H > W, voiceEnd: sc.voiceEnd, scenes: scenes };
       if (idx !== lastIdx) { if (lastIdx >= 0) { sctx.clearRect(0, 0, W, H); sctx.drawImage(cv, 0, 0); } transAt = tt; lastIdx = idx; }
       ctx.save(); try { o.draw(ctx, W, H, sc, st, o.assets); } catch (e) {} ctx.restore();
-      /* transition « fondu au noir » : l'ancienne diapo s'efface PUIS la nouvelle apparaît — jamais deux textes superposés */
-      var tx = tt - transAt, TR = 0.6, hold = false;
-      if (idx > 0 && tx < TR) { var x = tx / TR; ctx.save();
-        if (x < 0.5) { ctx.drawImage(snap, 0, 0); ctx.fillStyle = 'rgba(10,9,26,' + (0.92 * easeIO(x * 2)).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); hold = true; }
-        else { ctx.fillStyle = 'rgba(10,9,26,' + (0.92 * (1 - easeIO((x - 0.5) * 2))).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
-        ctx.restore(); }
+      /* transition « page qui tourne » : la nouvelle diapo POUSSE l'ancienne (léger parallaxe + ombre) — jamais deux textes superposés */
+      var tx = tt - transAt, TR = 0.7, hold = false;
+      if (idx > 0 && tx < TR) { var x = easeIO(tx / TR), dir = rtlV ? -1 : 1; hold = x < .6;
+        tctx.clearRect(0, 0, W, H); tctx.drawImage(cv, 0, 0); ctx.save(); ctx.clearRect(0, 0, W, H);
+        ctx.globalAlpha = 1 - .35 * x; ctx.drawImage(snap, -dir * W * .35 * x, 0); ctx.globalAlpha = 1;   /* l'ancienne recule plus lentement (parallaxe) */
+        ctx.fillStyle = 'rgba(8,6,20,' + (.55 * x).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
+        var nx = dir * W * (1 - x); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetX = -dir * 12; ctx.drawImage(tmp, nx, 0); ctx.restore(); }
       if (o.subtitles && sg && !sc.bigText && !hold) drawSubs(ctx, W, H, sg, st, o);
     } };
   }
@@ -1720,6 +1741,7 @@
   function lessonScenes(slides, lang, title) {
     return slides.map(function (s, si) {
       var kind = kindOf(s.kind || (si === 0 ? 'intro' : si === slides.length - 1 ? 'outro' : 'cours'));
+      if (s.say && /(visuels?|graphe|variations|signes|annotation)\s*:/i.test(s.say)) { try { s = lintSlides([s], lang).slides[0] || s; } catch (e) {} }   /* jamais de consigne lue ni sous-titrée */
       /* « À toi de jouer » : question → temps de réflexion → réponse */
       if (kind === 'question' || s.q) { var q = s.q;
         if (q && q.q && q.choices && q.choices.length >= 2) { var ar = lang === 'ar', L4 = 'ABCD', qa = clamp(+q.ans || 0, 0, q.choices.length - 1);
@@ -1799,8 +1821,11 @@
     var sideV = !vert && sc.items.some(function (it) { return it.type === 'v' || it.type === 'copie'; }), TW = sideV ? (W - 2 * M) * .4 - 34 : W - 2 * M;
     var ta = ease(st.t * 2), tfs = vert ? 48 : (sideV ? 42 : 52); ctx.font = '800 ' + tfs + 'px ' + SANS; var tl = wrap(ctx, math(sc.title), TW);
     if (tl.length > 2) { tfs = vert ? 38 : (sideV ? 32 : 40); ctx.font = '800 ' + tfs + 'px ' + SANS; tl = wrap(ctx, math(sc.title), TW).slice(0, 3); }
-    ctx.save(); ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.textAlign = rtl ? 'right' : 'left';
-    tl.forEach(function (l) { y += tfs * 1.12; ctx.fillText(l, L + (1 - ta) * (rtl ? -20 : 20), y); }); ctx.restore();
+    /* titre : les mots montent un par un (révélation en cascade) */
+    ctx.save(); ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; var wk = 0;
+    tl.forEach(function (l) { y += tfs * 1.12; var ws = l.split(' '), x0 = L; ctx.textAlign = rtl ? 'right' : 'left';
+      ws.forEach(function (w, wi) { var wt = w + (wi < ws.length - 1 ? ' ' : ''), aw = ease((st.t - .05 - wk * .07) * 3.2); wk++; if (aw > 0) { ctx.globalAlpha = aw; ctx.fillText(wt, x0, y + (1 - aw) * 16); } x0 += (rtl ? -1 : 1) * ctx.measureText(wt).width; }); });
+    ctx.restore();
     var ul = ease((st.t - .3) * 2) * Math.min(TW, 160); ctx.fillStyle = acc; ctx.fillRect(rtl ? W - M - ul : M, y + 14, ul, 4); y += 40;
     /* zone de contenu */
     var bottom = H - (opt.subs === false ? 40 : (vert ? 230 : 150));
@@ -1837,7 +1862,8 @@
     for (var tries = 0; tries < 8; tries++) { layout = measureList(ctx, list, colW, fs); if (layout.h <= bottom - y || fs <= 17) break; fs -= 2; }
     /* en vertical, le contenu se place au centre de l'espace libre (au lieu de laisser un grand vide) */
     if (vert && !gBox) y += Math.min(Math.max(0, bottom - y - layout.h) * .38, 190);
-    var cy = y, calcDrawn = false;
+    var cy = y, calcDrawn = false, ptrY = null, spoken = null;
+    if (st.seg >= 0 && sc.segs[st.seg]) { var sw = String(sc.segs[st.seg].show || '').split(/\s+/), upto = Math.ceil(sw.length * clamp((st.segProg || 0) * 1.08, 0, 1)); spoken = {}; sw.slice(0, upto).forEach(function (w) { var k = deacc(w).replace(/[^a-z0-9]/g, ''); if (k.length >= 4) spoken[k] = 1; }); }
     list.forEach(function (it, n) {
       if (it.type === 'calc' && !calcDrawn && st.seg >= it.seg) { calcDrawn = true; var bh = 0, j = n; while (j < list.length && list[j].type === 'calc') { bh += layout.items[j].h + layout.gap; j++; }
         ctx.save(); ctx.globalAlpha = ease((st.t - (sc.segs[it.seg] ? sc.segs[it.seg].start : 0)) * 3); chalkBoard(ctx, colX - 20, cy - 16, colW + 40, bh - layout.gap + 28); ctx.restore(); }
@@ -1889,10 +1915,21 @@
         else if (it.type === 'step') { ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(mx + (rtl ? -17 : 17) + dx, cy + fs * 0.62, 17, 0, 7); ctx.fill(); ctx.fillStyle = '#141019'; ctx.font = '800 18px ' + SANS; ctx.textAlign = 'center'; ctx.fillText(String(lay.num), mx + (rtl ? -17 : 17) + dx, cy + fs * 0.62 + 6); }
         else { ctx.fillStyle = acc; ctx.beginPath(); ctx.arc(mx + (rtl ? -10 : 10) + dx, cy + fs * 0.58, 7, 0, 7); ctx.fill(); }
         ctx.fillStyle = '#fff'; ctx.font = (it.type === 'step' ? '600 ' : '500 ') + fs + 'px ' + (it.type === 'step' ? MATHF : SANS); ctx.textAlign = rtl ? 'right' : 'left';
-        lay.lines.forEach(function (l, j) { ctx.fillText(l, txx + dx, cy + fs * 0.95 + j * fs * 1.28); });
+        if (cur && it.type === 'p' && spoken) {   /* les mots que la voix vient de dire s'allument dans la puce */
+          lay.lines.forEach(function (l, j) { var ws = l.split(' '), xx = txx + dx, yy = cy + fs * 0.95 + j * fs * 1.28;
+            ws.forEach(function (w, wi) { var wt = w + (wi < ws.length - 1 ? ' ' : ''), key = deacc(w).replace(/[^a-z0-9]/g, ''), hot = key.length >= 4 && spoken[key];
+              ctx.fillStyle = hot ? '#ffd36b' : '#fff'; ctx.fillText(wt, xx, yy); var ww = ctx.measureText(wt).width;
+              if (hot) { ctx.fillStyle = 'rgba(255,211,107,.55)'; ctx.fillRect(rtl ? xx - ctx.measureText(w).width : xx, yy + 6, ctx.measureText(w).width, 2.5); }
+              xx += (rtl ? -1 : 1) * ww; }); }); }
+        else lay.lines.forEach(function (l, j) { ctx.fillText(l, txx + dx, cy + fs * 0.95 + j * fs * 1.28); });
       }
+      if (cur && (it.type === 'p' || it.type === 'step' || it.type === 'crit')) ptrY = cy + fs * .58;
       ctx.restore(); cy += lay.h + layout.gap;
     });
+    /* pointeur lumineux qui glisse d'une puce à l'autre, au rythme de l'explication */
+    if (ptrY != null && !vert) { sc._py = sc._py == null || Math.abs(sc._py - ptrY) > 400 ? ptrY : sc._py + (ptrY - sc._py) * .2; var px = rtl ? colX + colW + 34 : colX - 34, pul = .5 + .5 * Math.sin(st.time * 5);
+      ctx.save(); var gr = ctx.createRadialGradient(px, sc._py, 1, px, sc._py, 18); gr.addColorStop(0, 'rgba(255,211,107,.95)'); gr.addColorStop(1, 'rgba(255,211,107,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, sc._py, 14 + 4 * pul, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(px, sc._py, 4.5, 0, 7); ctx.fill(); ctx.restore(); }
     if (gIt && gBox && gIt.type === 'copie') { drawCopie(ctx, gBox, gIt.copie, sc, st, acc); }
     else if (gIt && gBox && gIt.type === 'v') { var rvv = st.seg >= gIt.seg, s0 = sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0, lastSg = sc.segs[sc.segs.length - 1], endT = sc.dur ? sc.dur - .35 : (lastSg ? (lastSg.start || 0) + (lastSg.dur || 3) : s0 + 6), Tv = Math.max(4, endT - s0), since = Math.max(0, st.t - s0);
       ctx.save(); ctx.globalAlpha = rvv ? ease(since * 3) : 0.3; drawVis(ctx, gBox, gIt.v, { p: rvv ? clamp(since / Tv, 0, 1) : 0, t: rvv ? since : 0, T: Tv, acc: acc, time: st.time, vert: vert }); ctx.restore(); }

@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v187 — Sous-titres propres + diapositives vivantes
+  - BUG sous-titres : la consigne « Visuel: sécante ; f=… ; titre=… » était LUE et sous-titrée (souvent écrite
+    en gras **Visuel :** ou collée dans la VOIX), et un « $ » mal fermé transformait des phrases entières en
+    formule (lettres espacées, mots collés : « D e l a s é c a n t e »). Corrigé à 4 niveaux :
+    lecture du texte de l'IA (gras/markdown, consigne dans la VOIX), nettoyage de la narration avant la vidéo
+    (la consigne est retirée et l'animation REMISE à sa place), « $ » orphelins / morceaux de texte jamais
+    traités comme des formules, mots ≥ 4 lettres lus comme des mots.
+  - Diapositives vivantes : transition « page qui pousse » avec parallaxe, titre révélé mot par mot,
+    pointeur lumineux qui glisse vers la puce expliquée, mots de la puce qui s'allument quand la voix les dit.
+  - L'IA doit mettre un élément visuel animé dans CHAQUE section ; le relecteur en ajoute s'il en manque
+    et retire toute consigne restée dans la voix.
+
 v186 — Voix Studio (ElevenLabs) pour les comptes Premium
   - Voix principale : toujours la voix de Saad (locale, gratuite). Voix secondaire « 🎙️ Voix Studio » (ElevenLabs,
     voix 2Kq7CyAYFCD4htNaglDX) réservée aux comptes Premium : panneau 🎙️, vidéos, lecture du chat, FR et arabe.
