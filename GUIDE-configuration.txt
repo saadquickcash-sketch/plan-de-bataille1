@@ -620,3 +620,28 @@ TURN_KEY_API_TOKEN, puis Retry deployment. (Si B est configuré, il est priorita
 
 Vérification : dans la salle, le professeur ne voit plus l'astuce « active le
 relais TURN », et une personne en 4G affiche « connecté · relais ».
+
+
+========================================================================
+11. NOTIFICATIONS DE CLASSE (messages, appels qui sonnent) — gratuit, ~5 min
+========================================================================
+
+Brio envoie lui-même des notifications « Web Push » (standard des navigateurs,
+gratuit, sans abonnement) : chaque message de la classe, annonces, devoirs, quiz,
+messages privés, devoir rendu / corrigé, et un APPEL qui sonne + vibre quand la
+salle vocale s'ouvre (pour ceux qui n'y sont pas).
+
+1. Ouvre https://plan-de-bataille1.pages.dev/cles-notifications.html
+   → « Générer mes clés » (fabriquées dans ton navigateur, envoyées nulle part).
+2. Cloudflare → Workers & Pages → plan-de-bataille1 → Settings → Variables and secrets
+   → « Add » (type Secret), deux fois :
+      VAPID_PUBLIC   = la 1re clé
+      VAPID_PRIVATE  = la 2e clé
+3. Deployments → … → Retry deployment.
+4. Firestore → Règles : coller firestore.rules (bloc « push »).
+5. Sur chaque appareil : page Classe → ouvrir la classe → 🔔 → « Activer ».
+
+iPhone : il faut iOS 16.4+ et Brio installé sur l'écran d'accueil (Partager →
+« Sur l'écran d'accueil »), puis activer depuis l'icône. Android / PC : direct.
+Chaque membre règle par classe : messages oui/non, appels oui/non.
+

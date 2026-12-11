@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Clés de notification — Brio</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f1ec;color:#1f1d2b;line-height:1.5}
+.w{max-width:720px;margin:0 auto;padding:28px 18px 60px}h1{font-size:1.6rem;margin:0 0 6px}p{margin:8px 0}
+.c{background:#fff;border:1px solid #e4e0ee;border-radius:18px;padding:18px;margin:16px 0;box-shadow:0 8px 24px rgba(30,20,60,.06)}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 18px;background:#4b3fa7;color:#fff;cursor:pointer}
+.k{margin:10px 0}.k b{display:block;font-size:.85rem;margin-bottom:4px}.row{display:flex;gap:8px}
+input{flex:1;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;border-radius:10px;border:1px solid #d9d4e6;background:#faf9fd;min-width:0}
+.cp{background:#ece9f8;color:#4b3fa7;padding:10px 14px}.ok{color:#1d8a52;font-weight:700}ol{padding-left:20px}.warn{background:#fff6e0;border-color:#f0d58a}
+</style></head><body><div class="w">
+<h1>🔔 Clés de notification de Brio</h1>
+<p>Cette page fabrique, <b>dans ton navigateur</b>, la paire de clés qui permet à Brio d’envoyer des notifications (messages de classe, appels, devoirs). Rien n’est envoyé nulle part.</p>
+<div class="c warn">À faire <b>une seule fois</b>. Si tu régénères des clés plus tard, chaque membre devra réactiver les notifications.</div>
+<div class="c"><button id="gen" type="button">Générer mes clés</button><div id="res" hidden>
+<div class="k"><b>VAPID_PUBLIC</b><div class="row"><input id="pub" readonly><button class="cp" type="button" data-c="pub">Copier</button></div></div>
+<div class="k"><b>VAPID_PRIVATE (secret : ne la montre à personne)</b><div class="row"><input id="priv" readonly><button class="cp" type="button" data-c="priv">Copier</button></div></div>
+<p class="ok" id="msg"></p></div></div>
+<div class="c"><b>Ensuite, dans Cloudflare :</b><ol>
+<li>Workers &amp; Pages → <b>plan-de-bataille1</b> → Settings → <b>Variables and secrets</b>.</li>
+<li><b>Add</b> → type <b>Secret</b> → nom <code>VAPID_PUBLIC</code> → colle la 1ʳᵉ clé → Save.</li>
+<li><b>Add</b> → type <b>Secret</b> → nom <code>VAPID_PRIVATE</code> → colle la 2ᵉ clé → Save.</li>
+<li>Deployments → ⋯ → <b>Retry deployment</b>.</li></ol></div>
+</div><script>
+function b64u(u){u=new Uint8Array(u);var s='';for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+document.getElementById('gen').onclick=async function(){
+  var k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  var pub=await crypto.subtle.exportKey('raw',k.publicKey), jwk=await crypto.subtle.exportKey('jwk',k.privateKey);
+  document.getElementById('pub').value=b64u(pub); document.getElementById('priv').value=jwk.d;
+  document.getElementById('res').hidden=false; this.textContent='Générer de nouvelles clés';
+};
+document.querySelectorAll('[data-c]').forEach(function(b){b.onclick=function(){var i=document.getElementById(b.getAttribute('data-c'));i.select();try{navigator.clipboard.writeText(i.value);}catch(e){document.execCommand('copy');}document.getElementById('msg').textContent='✓ Copiée.';};});
+</script></body></html>

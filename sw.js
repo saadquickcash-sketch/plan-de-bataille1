@@ -1,4 +1,4 @@
-var CACHE='pb-v193';
+var CACHE='pb-v194';
 var ASSETS=['./','index.html','revision.html','qcm.html','flashcards.html','outils.html','progres.html','examens.html','youssef.html','echecs.html','code.html','classe.html','premium.html','checkout.html','cashplus.png','code-editor.js','premium.js','chess-lib.js','chess-app.js','chess-academy.js','chess-puzzles.js','chess-tactics.js','chess-legends.js','notify.js','streak.js','social.js','coach.js','brio-ai.js','brio-voice.js','brio-classe.js','brio-salle.js','brio-figures.js','annot.js','katex/katex.min.js','katex/katex.min.css','sync.js','brio-video.js','mp4-muxer.min.js','promo/defi.jpg','promo/atelier.jpg','promo/ligue.jpg','atelier.js','oeuvres-cards.js','push-config.js','coran-learn.js','sf.js','styles.css','app.js','data.js','examens.js','examens-sciences.js','exos_maths.js','exos_pc.js','oeuvres.js','auth.js','analytics.js','firebase-config.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/brio.svg','icons/favicon-32.png','icons/favicon-16.png','promo/accueil.jpg','promo/tuteur.jpg','promo/cours.jpg','promo/qcm.jpg','promo/cartes.jpg','promo/outils.jpg','promo/examens.jpg','promo/progres.jpg','promo/premium.jpg'];
 /* Pages : Cloudflare sert « revision » pour « revision.html » (redirection 308). On range donc chaque page
    sous une clé normalisée, sans redirection enregistrée — sinon le navigateur refuse la page servie hors-ligne. */
@@ -109,8 +109,20 @@ async function brioShow(m){
 /* Push du serveur de rappels : un navigateur exige d'afficher une notification à chaque push. */
 self.addEventListener('push',function(e){
   e.waitUntil((async function(){
-    var m=null;
-    try{ if(e.data){ var d=e.data.json(); if(d && d.title) m={ title:d.title, body:d.body||'', url:d.url||'revision.html' }; } }catch(_){}
+    var m=null, d=null;
+    try{ if(e.data){ d=e.data.json(); } }catch(_){}
+    /* notifications de CLASSE (messages, appels, devoirs…) */
+    if(d && d.k && d.c){
+      var list=await clients.matchAll({type:'window',includeUncontrolled:true}), vis=list.filter(function(c){ return c.visibilityState==='visible'; });
+      if(vis.length){ vis.forEach(function(c){ try{ c.postMessage({type:'brio-cls',p:d}); }catch(_){} }); return; }   /* Brio est à l'écran : la page sonne / affiche elle-même */
+      var call=d.k==='appel';
+      try{ var n=+(await brioMeta('clsBadge')||0)+1; await brioMeta('clsBadge',n); if(self.navigator && self.navigator.setAppBadge) await self.navigator.setAppBadge(n); }catch(_){}
+      return self.registration.showNotification(d.t||'Brio',{ body:d.b||'', icon:'icons/icon-192.png', badge:'icons/favicon-32.png', tag:d.g||('cls-'+d.c), renotify:true,
+        vibrate: call?[500,250,500,250,500,250,900]:[180,90,180], requireInteraction:call, silent:false, timestamp:Date.now(),
+        actions: call?[{action:'join',title:'🎙️ Rejoindre l’appel'},{action:'later',title:'Plus tard'}]:[{action:'open',title:'Ouvrir'}],
+        data:{ url:d.u||('classe.html?classe='+d.c), cls:1 } });
+    }
+    if(d && d.title) m={ title:d.title, body:d.body||'', url:d.url||'revision.html' };
     if(!m){ var snap=await brioSnap(); m=brioPick(snap); }
     await brioShow(m); await brioMeta('notified', brioLocalDay());
   })());
@@ -148,7 +160,8 @@ async function brioDailyNudge(force){
   }catch(e){}
 }
 self.addEventListener('periodicsync',function(e){ if(e.tag==='brio-daily'){ e.waitUntil(brioDailyNudge(false)); } });
-self.addEventListener('notificationclick',function(e){ e.notification.close();
+self.addEventListener('notificationclick',function(e){ e.notification.close(); if(e.action==='later') return;
+  try{ if(e.notification.data && e.notification.data.cls){ brioMeta('clsBadge',0); if(self.navigator && self.navigator.clearAppBadge) self.navigator.clearAppBadge(); } }catch(_){}
   var url=(e.notification.data && e.notification.data.url) || 'revision.html';
   var target=new URL(url, self.registration.scope).href;
   e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){

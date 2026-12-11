@@ -74,6 +74,17 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v194 — Notifications de classe (gratuites) : messages, appels qui sonnent, devoirs
+  - Web Push standard (functions/api/push.js, chiffrement RFC 8291 + VAPID), sans service payant.
+  - Notification pour chaque message / annonce / sondage / quiz / vidéo de la classe, message
+    privé, devoir rendu (au prof) et corrigé (à l'élève).
+  - APPEL : quand la salle vocale s'ouvre, les autres reçoivent une notification qui sonne,
+    vibre longtemps, reste affichée, avec « Rejoindre l'appel » ; page ouverte → sonnerie + vibration.
+  - 🔔 dans chaque classe : activer, tester, couper messages et/ou appels par classe.
+  - Pastille (nombre) sur l'icône de l'appli ; clic sur une notification → bon onglet de la classe.
+  - Brio à l'écran : bannière dans la page au lieu d'une notification système.
+  - cles-notifications.html : génère les clés VAPID (GUIDE partie 11). firestore.rules : bloc push.
+
 v193 — Menu structuré, Classe enrichie, 5 niveaux d'échecs « Légendes »
   - Menu : Accueil · Apprendre ▾ (Cours, QCM, Cartes, Examens, Outils) · Progrès · Classe ·
     Plus ▾ (Échecs, Code, Coran, Créations) · bouton Premium doré ; icônes, descriptions ;
