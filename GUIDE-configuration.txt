@@ -645,3 +645,31 @@ iPhone : il faut iOS 16.4+ et Brio installé sur l'écran d'accueil (Partager �
 « Sur l'écran d'accueil »), puis activer depuis l'icône. Android / PC : direct.
 Chaque membre règle par classe : messages oui/non, appels oui/non.
 
+
+========================================================================
+12. E-MAILS AUTOMATIQUES (contact.brio.bac@gmail.com) — gratuit, ~10 min
+========================================================================
+
+Envoyés depuis contact.brio.bac@gmail.com par un script Google (Apps Script) :
+  • « Beaucoup de nouveautés » à tous les inscrits (campagne) ;
+  • bienvenue aux nouveaux inscrits ;
+  • relance quand un élève n'est pas venu depuis 5 jours (puis 12 et 26 jours au plus),
+    12 e-mails différents qui tournent, personnalisés (prénom, record de série…) ;
+  • rappel 3 jours avant la fin d'un Premium.
+Chaque e-mail : lien « ne plus recevoir », réponse possible vers contact.brio.bac.
+Limite Gmail gratuite : ~100 e-mails/jour (le reste part automatiquement le lendemain).
+
+1. Firebase (avec TON compte habituel) → ⚙️ Paramètres du projet → « Utilisateurs et
+   autorisations » → « Ajouter un membre » → contact.brio.bac@gmail.com → rôle « Éditeur ».
+2. Connecté à contact.brio.bac@gmail.com : https://script.google.com → « Nouveau projet »
+   → nomme-le « Brio E-mails ».
+3. ⚙️ Paramètres du projet → coche « Afficher le fichier manifeste appsscript.json ».
+4. Éditeur : remplace Code.gs par emails/Code.gs, et appsscript.json par emails/appsscript.json
+   → 💾 Enregistrer.
+5. Déployer → « Nouveau déploiement » → ⚙️ type « Application Web » → Exécuter en tant
+   que : moi ; Accès : tout le monde → Déployer (sert au lien de désabonnement).
+6. En haut, choisis la fonction « installer » → Exécuter → autoriser (Paramètres avancés
+   → « Accéder à Brio E-mails » → Autoriser).
+7. Fonction « apercu » → Exécuter : tu reçois un exemplaire de chaque e-mail.
+8. Fonction « envoyerNouveautes » → Exécuter : la campagne part (100/jour).
+

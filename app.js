@@ -3610,6 +3610,9 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
     function single(h){ var a=byHref[h]; return a ? item(a,h,false) : null; }
     [single('index.html'), group('learn','Apprendre','cours',['revision.html','qcm.html','flashcards.html','examens.html','outils.html']), single('progres.html'), single('classe.html'),
      group('more','Plus','more',['echecs.html','code.html','youssef.html','#'])].forEach(function(el){ if(el) drop.appendChild(el); });
+    /* contact : contact.brio.bac@gmail.com (dans « Plus ») */
+    (function(){ var mm=drop.querySelector('.pb-grp[data-g="more"] .pb-menu'); if(!mm) return; IC.mail='M4 6h16v12H4zM4 7l8 6 8-6'; var a=document.createElement('a'); a.className='lnk nitem'; a.href='mailto:contact.brio.bac@gmail.com?subject=Brio';
+      a.innerHTML=svg('mail')+'<span class="ntx"><b>Nous contacter</b><small>contact.brio.bac@gmail.com</small></span>'; mm.appendChild(a); })();
     var cta=byHref['premium.html']; if(cta){ cta.className='lnk pb-cta'+(cta.classList.contains('active')?' active':''); cta.innerHTML=svg('star')+'<span>Premium</span>'; if(anchor&&anchor.nextSibling) bar.insertBefore(cta, anchor.nextSibling); else bar.appendChild(cta); }
     if(cta){ var ctaM=cta.cloneNode(true); ctaM.classList.add('pb-cta-m'); ctaM.innerHTML=svg('star')+'<span class="ntx"><b>Passer à Premium</b><small>IA avancée, Échecs, Code, messages illimités</small></span>'; drop.appendChild(ctaM); }
     links.forEach(function(a){ if(!a.parentNode || a.parentNode===bar) { if(a!==cta && !drop.contains(a)) drop.appendChild(item(a,a.getAttribute('href')||'',false)); } });

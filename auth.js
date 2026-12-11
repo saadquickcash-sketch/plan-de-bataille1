@@ -93,6 +93,14 @@
       pbSetAv(document.getElementById('acctAv'),true);
       var lbl=document.getElementById('acctLabel'); if(lbl) lbl.textContent=nm.split(' ')[0];
       var cfu=document.getElementById('cfUser'); if(cfu) cfu.textContent=nm+' · connecté';
+      /* ✉️ e-mails de Brio (contact.brio.bac@gmail.com) : choix de les recevoir + nous écrire */
+      try{ var lo2=document.getElementById('authLogout');
+        if(lo2 && !document.getElementById('pbMailPref')){ var mp=document.createElement('div'); mp.id='pbMailPref'; mp.style.cssText='display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:14px;font-size:.86rem';
+          mp.innerHTML='<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="pbMailOk" checked> ✉️ Recevoir les e-mails de Brio <small style="color:var(--muted)">(nouveautés, rappels si tu t’absentes)</small></label><a href="mailto:contact.brio.bac@gmail.com?subject=Brio" style="color:var(--royal);font-weight:700;text-decoration:none">💬 Nous écrire : contact.brio.bac@gmail.com</a>';
+          lo2.parentNode.insertBefore(mp, lo2); }
+        var cb=document.getElementById('pbMailOk'); if(cb && !cb._b){ cb._b=1;
+          docRef(user.uid).get().then(function(x){ var m=x.exists&&x.data().mail; cb.checked=!(m&&m.optout); }).catch(function(){});
+          cb.addEventListener('change',function(){ docRef(user.uid).set({mail:{optout:!cb.checked}},{merge:true}).catch(function(){}); }); } }catch(e){}
       var isAdmin=(user.email||'').toLowerCase()===ADMIN_EMAIL;
       var adm=document.getElementById('authAdmin'); if(adm) adm.hidden=!isAdmin;
       // ▶ Lien « Audience & statistiques » (propriétaire uniquement)

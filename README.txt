@@ -74,6 +74,13 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v195 — E-mails automatiques depuis contact.brio.bac@gmail.com
+  - emails/Code.gs + emails/appsscript.json (Google Apps Script, gratuit) : campagne
+    « nouveautés », bienvenue, relances après 5 / 12 / 26 jours d'absence (12 modèles
+    différents, personnalisés), rappel fin de Premium, lien de désabonnement signé.
+  - Compte : case « Recevoir les e-mails de Brio » + « Nous écrire » ; menu Plus → Nous contacter.
+  - GUIDE partie 12.
+
 v194 — Notifications de classe (gratuites) : messages, appels qui sonnent, devoirs
   - Web Push standard (functions/api/push.js, chiffrement RFC 8291 + VAPID), sans service payant.
   - Notification pour chaque message / annonce / sondage / quiz / vidéo de la classe, message
