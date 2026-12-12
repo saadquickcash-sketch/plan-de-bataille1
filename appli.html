@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#292258"><title>Appli Android — Brio</title>
+<link rel="icon" type="image/svg+xml" href="icons/brio.svg"><link rel="manifest" href="manifest.json">
+<style>
+:root{--royal:#4b3fa7;--ink:#1f1d2b;--muted:#6b6880}
+body{margin:0;font-family:"Hanken Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f1ec;color:var(--ink);line-height:1.55}
+.hero{background:radial-gradient(120% 150% at 0% 0%,#7262ea 0%,#4b3fa7 42%,#241d62 100%);color:#fff;padding:34px 20px 70px;text-align:center}
+.hero img{width:84px;height:84px;border-radius:22px;box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.hero h1{font-family:Newsreader,Georgia,serif;font-weight:600;font-size:2rem;margin:14px 0 6px}.hero p{margin:0 auto;max-width:520px;color:rgba(255,255,255,.88)}
+.w{max-width:640px;margin:-46px auto 0;padding:0 16px 60px}
+.c{background:#fff;border:1px solid #e4e0ee;border-radius:22px;padding:20px;margin:0 0 16px;box-shadow:0 10px 30px rgba(30,20,60,.08)}
+.dl{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:1.1rem;text-decoration:none;color:#fff;background:var(--royal);border-radius:999px;padding:16px 22px}
+.dl[aria-disabled=true]{background:#b9b4d6;pointer-events:none}
+.s{color:var(--muted);font-size:.88rem;text-align:center;margin:10px 0 0}
+.f{display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:start}.f span{font-size:1.4rem}.f b{display:block}.f small{color:var(--muted)}
+ol{padding-left:22px;margin:8px 0}li{margin:8px 0}h2{font-size:1.1rem;margin:0 0 10px}
+.back{display:block;text-align:center;color:var(--royal);font-weight:700;text-decoration:none;margin-top:10px}
+.ok{background:#e8f6ee;border-color:#bfe5cf}
+</style></head><body>
+<header class="hero"><img src="icons/icon-192.png" alt=""><h1>Brio sur Android</h1><p>La même appli Brio, avec <b>sa propre sonnerie</b> : ton téléphone sonne comme un appel quand ta classe commence une séance — même écran éteint, même Brio fermé.</p></header>
+<div class="w">
+  <div class="c ok" id="inapp" hidden><b>✅ Tu utilises déjà l’appli Brio.</b> Pense à autoriser les notifications : onglet Classe → 🔔.</div>
+  <div class="c" id="dlc">
+    <a class="dl" id="dl" href="Brio.apk" download="Brio.apk">📲 Télécharger l’appli (Android)</a>
+    <p class="s" id="st">Fichier Brio.apk · environ 2 Mo · Android 5 ou plus récent</p>
+  </div>
+  <div class="c">
+    <h2>Ce que l’appli ajoute</h2>
+    <div class="f">
+      <span>📞</span><div><b>Sonnerie Brio pour les appels</b><small>Une vraie sonnerie qui se répète (45 s max) avec une vibration Brio reconnaissable.</small></div>
+      <span>🔔</span><div><b>Petit son Brio pour les messages</b><small>Messages, devoirs, quiz et rappels ont leur propre son.</small></div>
+      <span>⚡</span><div><b>Ouverture directe</b><small>Une icône Brio sur ton écran d’accueil, plein écran, sans barre d’adresse.</small></div>
+      <span>🔄</span><div><b>Toujours à jour</b><small>L’appli affiche le site Brio : chaque nouveauté arrive toute seule.</small></div>
+    </div>
+  </div>
+  <div class="c">
+    <h2>Installer en 1 minute</h2>
+    <ol>
+      <li>Touche <b>Télécharger l’appli</b>, puis ouvre le fichier <b>Brio.apk</b> (dans la notification ou dans « Téléchargements »).</li>
+      <li>Si Android le demande : <b>Paramètres</b> → active <b>« Autoriser cette source »</b> → reviens en arrière.</li>
+      <li>Touche <b>Installer</b>. Si « Play Protect » affiche un avertissement : <b>Plus de détails</b> → <b>Installer quand même</b> (l’appli ne vient pas du Play Store, c’est normal).</li>
+      <li>Ouvre <b>Brio</b>, connecte-toi, va dans <b>Classe</b> et <b>autorise les notifications</b>.</li>
+    </ol>
+    <p class="s">Astuce : dans Paramètres → Applis → Brio → Notifications, tu peux régler séparément « Appels de la classe » et « Messages ».</p>
+  </div>
+  <a class="back" href="index.html">← Retour à Brio</a>
+</div>
+<script>
+(function(){
+  try{ if(localStorage.getItem('brio_isapp')==='1'){ document.getElementById('inapp').hidden=false; } }catch(e){}
+  var a=document.getElementById('dl'), st=document.getElementById('st');
+  fetch('Brio.apk',{method:'HEAD',cache:'no-store'}).then(function(r){
+    if(!r.ok || /text\/html/.test(r.headers.get('content-type')||'')) throw 0;
+    var n=+r.headers.get('content-length'); if(n) st.textContent='Fichier Brio.apk · '+(n/1048576).toFixed(1)+' Mo · Android 5 ou plus récent';
+  }).catch(function(){ a.setAttribute('aria-disabled','true'); a.textContent='⏳ Appli bientôt disponible'; st.textContent='Le fichier est en cours de préparation. Reviens dans quelques minutes.'; });
+})();
+</script>
+</body></html>

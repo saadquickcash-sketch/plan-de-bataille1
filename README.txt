@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v197 — Appli Android Brio (sonnerie Brio même écran éteint)
+  - Dossier android/ : appli « Brio » (com.brio.bac) qui ouvre le site dans Chrome (TWA),
+    avec 2 canaux de notification : « Appels de la classe » (sonnerie Brio qui se répète 45 s)
+    et « Messages, devoirs et rappels » (petit son Brio).
+  - .github/workflows/android.yml : GitHub fabrique l'APK tout seul et publie Brio.apk sur le site.
+    Secrets GitHub nécessaires : BRIO_KEYSTORE et BRIO_KEY_PASS (ne JAMAIS mettre la clé dans le dépôt).
+  - .well-known/assetlinks.json : ajoute l'empreinte de la nouvelle appli (l'ancienne reste).
+  - appli.html : page de téléchargement + installation. Lien en bas de l'accueil et dans 🔔 (Android).
+  - Notifications de classe envoyées en priorité haute (arrivent même téléphone en veille).
+
 v196 — Classe complète : salle d'étude, enregistrement, partage sur téléphone
   - Salle d'étude (élèves seuls) : réunion sans le prof, tout le monde parle et partage caméra/écran.
   - Téléphone : « Montrer ma feuille » (caméra arrière) + « Partager une image » à la place de l'écran.

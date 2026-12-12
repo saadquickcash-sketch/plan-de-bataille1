@@ -130,7 +130,7 @@ export async function onRequestPost(context) {
   const isTest = kind === 'test' && to && to.length === 1 && to[0] === who.uid;
   const targets = subs.filter(s => (s.uid !== who.uid || isTest) && s.endpoint && s.keys && s.keys.p256dh && s.keys.auth && /^https:\/\//.test(s.endpoint)
     && (!to || to.indexOf(s.uid) >= 0) && except.indexOf(s.uid) < 0 && !(s.mute && s.mute[kind === 'appel' ? 'appel' : 'msg']));
-  const opt = { ttl: kind === 'appel' ? 120 : kind === 'seance' ? 3600 : 86400, urgency: kind === 'appel' ? 'high' : 'normal', topic: ('c' + code + kind).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), subject: 'https://' + self.host };
+  const opt = { ttl: kind === 'appel' ? 120 : kind === 'seance' ? 3600 : 86400, urgency: 'high', topic: ('c' + code + kind).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), subject: 'https://' + self.host };
   let sent = 0, gone = 0, failed = 0; const goneU = [];
   for (let i = 0; i < targets.length; i += 20) {
     const res = await Promise.allSettled(targets.slice(i, i + 20).map(s => sendOne(env, s, payload, opt)));

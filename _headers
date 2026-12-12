@@ -6,3 +6,11 @@
 # sans jamais avoir besoin de vider le cache manuellement.
 /*
   Cache-Control: no-cache, must-revalidate
+
+/Brio.apk
+  Content-Type: application/vnd.android.package-archive
+  Content-Disposition: attachment; filename="Brio.apk"
+
+/.well-known/assetlinks.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *

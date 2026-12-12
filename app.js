@@ -1,4 +1,6 @@
 
+/* appli Android Brio (Trusted Web Activity) : on la reconnaît une fois pour toutes */
+try{ if(/[?&]app=android/.test(location.search) || /^android-app:\/\/com\.brio\.bac/.test(document.referrer||'')) localStorage.setItem('brio_isapp','1'); }catch(e){}
 (function(){
   var root=document.documentElement;
   var STORE="planbataille_v1";
