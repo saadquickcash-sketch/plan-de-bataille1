@@ -1,0 +1,53 @@
+name: Voix Premium des oeuvres
+
+on:
+  workflow_dispatch:
+    inputs:
+      modele:
+        description: 'Modèle ElevenLabs (multilingual = meilleure qualité, flash = 2 fois moins de crédits)'
+        type: choice
+        options:
+          - eleven_multilingual_v2
+          - eleven_flash_v2_5
+        default: eleven_multilingual_v2
+      essai:
+        description: 'Essai : seulement compter les caractères (ne rien dépenser)'
+        type: boolean
+        default: false
+  push:
+    paths:
+      - 'oeuvres.js'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: voix-oeuvres
+  cancel-in-progress: false
+
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Fabriquer les MP3 manquants
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          MODEL: ${{ inputs.modele || 'eleven_multilingual_v2' }}
+          DRY: ${{ inputs.essai && '1' || '0' }}
+        run: node scripts/voix-oeuvres.mjs
+
+      - name: Enregistrer sur le site
+        if: always()
+        run: |
+          git config user.name "Brio bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add audio/oeuvres
+          git commit -m "Voix Premium des oeuvres : nouveaux fichiers audio" || exit 0
+          git pull --rebase
+          git push
