@@ -527,8 +527,8 @@
   function stop() { gen++; if (run) { run.srcs.forEach(function (s) { try { s.stop(); } catch (e) {} }); clearInterval(run.tick); run = null; } }
   function speak(text, lang, ctx, cb) {
     cb = cb || {}; stop(); var my = gen, c; try { c = ac(); if (c.state === 'suspended') c.resume(); } catch (e) { if (cb.onFail) cb.onFail(); return false; }
-    lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = resolveG(p.g);
-    var units = plan(text, lang, ctx, +p.r); if (g === 'studio') units = mergeUnits(units); if (!units.length) { if (cb.onDone) cb.onDone(); return false; }
+    lang = /^ar/i.test(lang || '') ? 'ar' : 'fr'; var p = pref(), g = resolveG(cb.voice && VOICES[cb.voice] && !VOICES[cb.voice].studio ? cb.voice : p.g);   /* cb.voice : timbre imposé (ex. « male » = Pierre, gratuit) */
+    var units = plan(text, lang, ctx, cb.rate ? +cb.rate : +p.r); if (g === 'studio') units = mergeUnits(units); if (!units.length) { if (cb.onDone) cb.onDone(); return false; }
     var R = run = { srcs: [], sched: [], next: 0, fired: -1, all: false, paused: false, okCount: 0, tick: 0 };
     R.tick = setInterval(function () { if (my !== gen) return; var t = c.currentTime;
       for (var i = R.fired + 1; i < R.sched.length; i++) { if (R.sched[i].start <= t + 0.03) { R.fired = i; if (cb.onChunk) try { cb.onChunk(R.sched[i].text, i); } catch (e) {} } else break; }

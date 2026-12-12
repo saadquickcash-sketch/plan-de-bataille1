@@ -337,6 +337,7 @@ try{ if(/[?&]app=android/.test(location.search) || /^android-app:\/\/com\.brio\.
     try{ if(_webCtx) base.push({role:'system',content:_webCtx}); }catch(e){}
     try{ var lastU=''; for(var i=c.msgs.length-1;i>=0;i--){ if(c.msgs[i].role==='user'){ lastU=c.msgs[i].content||''; break; } }
       var g=agRetrieve(lastU); if(g){ base.push({role:'system',content:g}); }
+      try{ var _oc=window.PB_oeuvreCtx&&window.PB_oeuvreCtx(lastU); if(_oc){ base.push({role:'system',content:_oc}); } }catch(_){}
       try{ if(window._pbTopChap&&window._pbTopChap.t){ agLogChapter(window._pbTopChap.t, window._pbTopChap.s); } }catch(_){}
       // Variété : jeton changeant pour éviter que les QCM/exercices/plannings se répètent
       try{ if(/qcm|quiz|test|planning|exercice|s[ée]rie|entra[iî]n|r[ée]vis/i.test(lastU)){ base.push({role:'system',content:'VARIÉTÉ (jeton '+Math.random().toString(36).slice(2,8)+') : propose des questions et exercices NOUVEAUX, différents des fois précédentes ; varie les énoncés, les nombres, l\'ordre et la difficulté. Ne répète jamais exactement le même contenu.'}); } }catch(_){}
@@ -723,7 +724,7 @@ try{ if(/[?&]app=android/.test(location.search) || /^android-app:\/\/com\.brio\.
   function hideSel(){ if(selAsk){ selAsk.hidden=true; selShown=false; } }
   function handleSel(){ if(!selAsk) return; var s=window.getSelection(); var t=s&&s.toString().trim();
     if(!t||t.length<3||t.length>2000){ hideSel(); return; }
-    var a=s.anchorNode; if(closestSel(a,'.chatpanel')||closestSel(a,'#chatFull')||closestSel(a,'.selask')||closestSel(a,'input')||closestSel(a,'textarea')||closestSel(a,'.qz-w')){ hideSel(); return; }
+    var a=s.anchorNode; if(closestSel(a,'.chatpanel')||closestSel(a,'#chatFull')||closestSel(a,'.selask')||closestSel(a,'input')||closestSel(a,'textarea')||closestSel(a,'.qz-w')||closestSel(a,'.doss-modal')){ hideSel(); return; }
     var r; try{ r=s.getRangeAt(0).getBoundingClientRect(); }catch(e){ hideSel(); return; }
     if(!r||(r.width===0&&r.height===0)){ hideSel(); return; }
     selAsk.setAttribute('data-txt',t); selAsk.hidden=false; selShown=true;

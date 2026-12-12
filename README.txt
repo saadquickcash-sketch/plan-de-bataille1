@@ -74,6 +74,25 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v199 — Écoute des œuvres avec la voix gratuite de Pierre
+  - Le dossier d'œuvre lit chaque partie avec la voix de Pierre (Piper, installée une fois, hors ligne,
+    aucun crédit ElevenLabs) ; tout est écoutable pour tous. Pause / reprise / vitesse / enchaînement.
+  - brio-voice.js : speak(..., { voice: 'male', rate }) impose un timbre (jamais la Voix Studio payante).
+  - La voix Premium ElevenLabs reste possible plus tard (scripts/voix-oeuvres.mjs, non activé).
+
+v198 — Œuvres : voix Premium, explication de passages, mémoire de Brio
+  - brio-oeuvres.js : dossier d'œuvre enrichi (8 onglets : Résumé, Repères, Personnages, Thèmes,
+    Citations, Méthode, Quiz, Questions). ▶ sur chaque partie + « Écouter tout le résumé » (lecteur,
+    vitesse, enchaînement). Gratuit : présentation + 1re partie ; Premium : tout.
+  - Sélection d'une phrase → « 📖 Expliquer ce passage » (situé dans l'œuvre, procédés, question d'examen).
+  - Onglet Questions : questions suggérées, question libre, explication d'un passage collé depuis le livre.
+  - Quiz de 10 questions fabriqué depuis le dossier (personnages, moments, thèmes, citations) + XP.
+  - Mémoire : le tuteur reçoit automatiquement la fiche complète de l'œuvre dont on parle
+    (titre, auteur ou personnage cité), sur toutes les pages.
+  - Audio fabriqué UNE SEULE FOIS : scripts/voix-oeuvres.mjs + .github/workflows/voix-oeuvres.yml
+    → audio/oeuvres/*.mp3 (secret GitHub ELEVENLABS_API_KEY). Ensuite 0 crédit par écoute.
+  - functions/api/chat.js : les consignes système sont gardées même dans une longue conversation.
+
 v197 — Appli Android Brio (sonnerie Brio même écran éteint)
   - Dossier android/ : appli « Brio » (com.brio.bac) qui ouvre le site dans Chrome (TWA),
     avec 2 canaux de notification : « Appels de la classe » (sonnerie Brio qui se répète 45 s)

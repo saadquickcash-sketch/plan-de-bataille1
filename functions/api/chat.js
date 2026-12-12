@@ -85,10 +85,13 @@ export async function onRequestPost(context) {
   if (!messages || !messages.length) return bad(400, 'Aucun message.');
 
   // borne la taille pour maîtriser le coût ; garde le contenu "vision" (tableau texte+image) tel quel
-  const trimmed = messages.slice(-18).map(m => {
+  // les consignes (system) sont toujours gardées, même dans une longue conversation ; on garde les 16 derniers échanges
+  const sysMsgs = messages.filter(m => m && m.role === 'system').slice(0, 10);
+  const convMsgs = messages.filter(m => m && m.role !== 'system').slice(-16);
+  const trimmed = sysMsgs.concat(convMsgs).map(m => {
     const role = (m.role === 'system' || m.role === 'assistant' || m.role === 'user') ? m.role : 'user';
     if (Array.isArray(m.content)) return { role, content: m.content }; // message avec image (vision)
-    return { role, content: String(m.content == null ? '' : m.content).slice(0, 8000) };
+    return { role, content: String(m.content == null ? '' : m.content).slice(0, role === 'system' ? 24000 : 8000) };
   });
 
   // Y a-t-il une image dans la requête ? (analyse de photo)
