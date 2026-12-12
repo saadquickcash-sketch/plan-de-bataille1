@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "662791460123",
+    "project_id": "plan-de-bataille-fffbd",
+    "storage_bucket": "plan-de-bataille-fffbd.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:662791460123:android:ae25b58db76423af3f2fbe",
+        "android_client_info": {
+          "package_name": "com.brio.bac"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "662791460123-l7cr63rn7b96rc0gnvbmekiu3a39hv5t.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJIry0qB1kh_sZBJ3-QY0hQfeUTsfS2WQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "662791460123-l7cr63rn7b96rc0gnvbmekiu3a39hv5t.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
