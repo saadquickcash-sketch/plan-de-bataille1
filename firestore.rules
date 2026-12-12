@@ -126,6 +126,35 @@ service cloud.firestore {
         allow delete: if connecte() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
       }
 
+      // salle d'étude : réunion entre élèves seulement (chacun peut partager caméra et écran)
+      match /etude/{uid} {
+        allow read: if estMembre(code);
+        allow create, update: if connecte() && request.auth.uid == uid && estMembre(code);
+        allow delete: if connecte() && (request.auth.uid == uid || estMembre(code));
+      }
+      match /etudesig/{sid} {
+        allow read: if connecte() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+        allow create, update: if estMembre(code) && request.resource.data.from == request.auth.uid
+                              && sid == request.auth.uid + '__' + request.resource.data.to
+                              && request.resource.data.sdp is string && request.resource.data.sdp.size() < 60000;
+        allow delete: if connecte() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      }
+
+      // séances enregistrées : la fiche + les morceaux du fichier (revus par toute la classe)
+      match /recs/{rid} {
+        allow read: if dansClasse(code);
+        allow create: if dansClasse(code) && request.resource.data.by == request.auth.uid
+                      && texte(request.resource.data.title, 120);
+        allow update: if connecte() && resource.data.by == request.auth.uid
+                      && request.resource.data.by == resource.data.by;
+        allow delete: if (connecte() && resource.data.by == request.auth.uid) || estProf(code);
+        match /c/{i} {
+          allow read: if dansClasse(code);
+          allow create: if connecte() && get(/databases/$(database)/documents/classes/$(code)/recs/$(rid)).data.by == request.auth.uid;
+          allow delete: if (connecte() && get(/databases/$(database)/documents/classes/$(code)/recs/$(rid)).data.by == request.auth.uid) || estProf(code);
+        }
+      }
+
       // devoirs : publiés par le prof, lus par la classe
       match /devoirs/{hid} {
         allow read: if dansClasse(code);

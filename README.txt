@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v196 — Classe complète : salle d'étude, enregistrement, partage sur téléphone
+  - Salle d'étude (élèves seuls) : réunion sans le prof, tout le monde parle et partage caméra/écran.
+  - Téléphone : « Montrer ma feuille » (caméra arrière) + « Partager une image » à la place de l'écran.
+  - Caméra : bouton Retourner (avant/arrière). Grille quand 3+ vidéos. Réactions 👍👏❤️😂🎉🤔.
+  - Enregistrement de séance (image+son ou son seul, 90 min max), chapitres auto,
+    revisionnage par toute la classe dans l'onglet Vidéos (+ téléchargement, suppression).
+  - Prof : interrupteur « Les élèves peuvent partager caméra et écran ».
+  - Sonnerie activée par défaut (en rejoignant/créant une classe) + fenêtre d'invitation sur nouvel appareil.
+  - Classes rejointes retrouvées sur tout appareil (compte). Carte « Classe » sur l'accueil.
+  - Plus aucun message technique « configurer Firebase » visible.
+  - Règles Firestore : blocs etude, etudesig, recs (à recoller).
+
 v195 — E-mails automatiques depuis contact.brio.bac@gmail.com
   - emails/Code.gs + emails/appsscript.json (Google Apps Script, gratuit) : campagne
     « nouveautés », bienvenue, relances après 5 / 12 / 26 jours d'absence (12 modèles

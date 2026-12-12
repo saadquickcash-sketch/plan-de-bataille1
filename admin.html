@@ -95,7 +95,7 @@ a{color:var(--accent)}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=195"></script>
+<script src="firebase-config.js?v=196"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -104,7 +104,7 @@ a{color:var(--accent)}
   var loginMsg=document.getElementById('loginMsg');
   if(!configured || typeof firebase==='undefined'){
     loginMsg.className='msg bad';
-    loginMsg.textContent="Firebase n'est pas encore configuré (ouvre GUIDE-configuration.txt (partie 1)). Cette page a besoin des comptes activés.";
+    loginMsg.textContent="Connexion aux comptes indisponible pour le moment : recharge la page.";
     return;
   }
   firebase.initializeApp(CFG);
@@ -166,7 +166,7 @@ a{color:var(--accent)}
       el('codeBox').textContent=disp.join('\n'); show('genResult',true); el('genBtn').disabled=false; loadList();
     }).catch(function(err){
       el('genBtn').disabled=false; genMsg.className='msg bad';
-      if((err&&err.code||'').indexOf('permission')>=0){ genMsg.innerHTML='⛔ Permission refusée par Firebase. Les règles Firestore ne sont pas encore publiées.<div class="warn">Va sur Firebase → Firestore Database → onglet « Règles », colle les règles fournies dans GUIDE-configuration.txt (partie 2) (elles contiennent déjà ton e-mail), puis clique « Publier ». Reviens ici et réessaie.</div>'; }
+      if((err&&err.code||'').indexOf('permission')>=0){ genMsg.innerHTML='⛔ Permission refusée par Firebase. Ton compte n’a pas l’autorisation de créer des codes.'; }
       else genMsg.textContent='Erreur : '+((err&&err.message)||'inconnue');
     });
   });
@@ -188,7 +188,7 @@ a{color:var(--accent)}
       rows+='</table>';
       holder.innerHTML='<p class="sub">'+nb+' code(s) — <b>'+avail+' disponible(s)</b> à vendre.</p>'+rows;
     }).catch(function(err){
-      if((err&&err.code||'').indexOf('permission')>=0){ listMsg.className='msg bad'; listMsg.innerHTML='⛔ Publie d’abord les règles Firestore (voir GUIDE-configuration.txt (partie 2)), puis rafraîchis.'; }
+      if((err&&err.code||'').indexOf('permission')>=0){ listMsg.className='msg bad'; listMsg.innerHTML='⛔ Accès refusé : connecte-toi avec le compte administrateur, puis rafraîchis.'; }
       else { listMsg.className='msg bad'; listMsg.textContent='Erreur : '+((err&&err.message)||'inconnue'); }
     });
   }

@@ -51,8 +51,8 @@
     if(c.indexOf('user-not-found')>=0) return "Aucun compte pour cet e-mail.";
     if(c.indexOf('too-many-requests')>=0) return "Trop d'essais. Réessaie dans un moment.";
     if(c.indexOf('popup-closed')>=0||c.indexOf('cancelled-popup')>=0) return "Fenêtre Google fermée avant la fin.";
-    if(c.indexOf('operation-not-allowed')>=0) return "Ce mode de connexion n'est pas activé dans Firebase (Authentication → Sign-in method).";
-    if(c.indexOf('unauthorized-domain')>=0) return "Domaine non autorisé : ajoute ton domaine Netlify dans Firebase (Authentication → Settings → Authorized domains).";
+    if(c.indexOf('operation-not-allowed')>=0) return "Ce mode de connexion n'est pas disponible pour le moment : utilise la connexion Google.";
+    if(c.indexOf('unauthorized-domain')>=0) return "Connexion impossible depuis cette adresse : ouvre Brio sur plan-de-bataille1.pages.dev.";
     return (e&&e.message)||"Une erreur est survenue.";
   }
   if(submit) submit.addEventListener('click', function(){
