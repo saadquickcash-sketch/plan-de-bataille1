@@ -15,6 +15,13 @@
     (o.personnages || []).forEach(function (p) { cards.push({ ch: ch, f: 'Qui est ' + p.nom + ' dans ' + T + ' ?', b: cut(p.role, 300) }); });
     (o.themes || []).forEach(function (t) { cards.push({ ch: ch, f: 'Thème de ' + T + ' : « ' + txt(t.t) + ' » — explique.', b: cut(t.d, 320) }); });
     (o.citations || []).forEach(function (c) { cards.push({ ch: ch, f: 'Dans ' + T + ' : ' + txt(c.c) + ' — que montre ce passage ?', b: cut(c.note, 300) }); });
+    var A = o.analyse || (window.PB_OEUVRES_ANALYSE || {})[Object.keys(O).filter(function (k) { return O[k] === o; })[0]];
+    if (A) {
+      (A.symboles || []).forEach(function (y) { cards.push({ ch: ch, f: 'Dans ' + T + ', que symbolise « ' + txt(y.t) + ' » ?', b: cut(y.d, 300) }); });
+      (A.ecriture || []).forEach(function (y) { cards.push({ ch: ch, f: 'Procédé d\'écriture de ' + T + ' : « ' + txt(y.t) + ' » — quel effet ?', b: cut(y.d, 300) }); });
+      (A.questions || []).forEach(function (y) { cards.push({ ch: ch, f: T + ' — ' + txt(y.q), b: cut(y.r, 340) }); });
+      if (A.structure) cards.push({ ch: ch, f: 'Comment est construite ' + T + ' ?', b: cut(A.structure, 340) });
+    }
     (o.resume || []).forEach(function (r) { cards.push({ ch: ch, f: T + ' — que se passe-t-il ' + (r.ch ? 'au chapitre ' + r.ch : 'dans cette partie') + ' (« ' + txt(r.titre) + ' ») ?', b: cut(r.texte, 340) }); });
   });
   window.EDU_SUBJECTS.oeuvres = { label: 'Œuvres — Régional français', chapters: chapters, lang: 'fr' };

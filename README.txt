@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v200 — Analyse complète des 3 œuvres
+  - oeuvres-analyse.js : pour chaque œuvre, l'essentiel, la structure, la narration, les registres,
+    les procédés d'écriture, les symboles, l'analyse des personnages, la portée, des questions types
+    du régional avec réponses et des sujets de production écrite avec plan ; + une analyse
+    (Enjeu / Procédés / À retenir) pour CHACUNE des 79 parties du résumé.
+  - Dossier : onglets « 🔬 Analyse » et « 📝 Examen » (voir la réponse, s'entraîner, correction par Brio),
+    bouton « 🔍 Analyse de ce passage » sous chaque partie, la voix de Pierre lit résumé + analyse.
+  - Quiz enrichi (symboles, registres), cartes mémoire (symboles, procédés, questions types),
+    et la mémoire du tuteur contient désormais l'analyse.
+
 v199 — Écoute des œuvres avec la voix gratuite de Pierre
   - Le dossier d'œuvre lit chaque partie avec la voix de Pierre (Piper, installée une fois, hors ligne,
     aucun crédit ElevenLabs) ; tout est écoutable pour tous. Pause / reprise / vitesse / enchaînement.

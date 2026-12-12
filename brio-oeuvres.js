@@ -32,13 +32,16 @@
 
   /* ---------- données : oeuvres.js est chargé à la demande sur toutes les pages ---------- */
   var dataP = null;
+  function script(src) { return new Promise(function (res) { var s = document.createElement('script'); s.src = src + (VER ? '?v=' + VER : ''); s.onload = function () { res(true); }; s.onerror = function () { res(false); }; document.head.appendChild(s); }); }
+  function attach() { var A = window.PB_OEUVRES_ANALYSE || {}, O = window.PB_OEUVRES || {}; for (var k in A) if (O[k] && !O[k].analyse) O[k].analyse = A[k]; }
   function loadData() {
-    if (window.PB_OEUVRES && Object.keys(window.PB_OEUVRES).length) return Promise.resolve(true);
+    var hasO = window.PB_OEUVRES && Object.keys(window.PB_OEUVRES).length, hasA = !!window.PB_OEUVRES_ANALYSE;
+    if (hasO && hasA) { attach(); return Promise.resolve(true); }
     if (dataP) return dataP;
-    dataP = new Promise(function (res) { var s = document.createElement('script'); s.src = 'oeuvres.js' + (VER ? '?v=' + VER : ''); s.onload = function () { IDX = null; res(true); }; s.onerror = function () { res(false); }; document.head.appendChild(s); });
+    dataP = (hasO ? Promise.resolve(true) : script('oeuvres.js')).then(function () { return hasA ? true : script('oeuvres-analyse.js'); }).then(function () { attach(); IDX = null; return true; });
     return dataP;
   }
-  function works() { var O = window.PB_OEUVRES || {}; return Object.keys(O).map(function (k) { return { key: k, D: O[k], slug: slug(O[k].titre || k) }; }); }
+  function works() { attach(); var O = window.PB_OEUVRES || {}; return Object.keys(O).map(function (k) { return { key: k, D: O[k], slug: slug(O[k].titre || k) }; }); }
 
   /* ---------- MÉMOIRE DE BRIO : la fiche complète de l'œuvre est donnée au tuteur IA ---------- */
   var IDX = null, COMMON = ['pere', 'mere', 'fils', 'fille', 'garde', 'gardes', 'chœur', 'choeur', 'narrateur', 'enfant', 'femme', 'homme', 'roi', 'prologue', 'messager', 'page', 'nourrice', 'pretre', 'avocat'];
@@ -61,19 +64,25 @@
     hits.sort(function (a, b) { return b.sc - a.sc; }); return hits.map(function (h) { return h.w; });
   }
   function fiche(D, max) {
-    max = max || 7600;
+    max = max || 11000;
     var head = 'Titre : ' + D.titre + ' — ' + D.auteur + ' (' + D.publication + '). Genre : ' + plain(D.genre) + '. Cadre : ' + plain(D.cadre) + '.\nNarration : ' + plain(D.narration) + (D.contexte ? '\nContexte : ' + plain(D.contexte) : '');
     var perso = '\nPERSONNAGES :\n' + (D.personnages || []).map(function (p) { return '- ' + plain(p.nom) + ' : ' + cut(plain(p.role), 220); }).join('\n');
     var them = '\nTHÈMES :\n' + (D.themes || []).map(function (t) { return '- ' + plain(t.t) + ' : ' + cut(plain(t.d), 200); }).join('\n');
     var cit = '\nCITATIONS CLÉS :\n' + (D.citations || []).map(function (c) { return '- ' + plain(c.c) + ' → ' + cut(plain(c.note), 160); }).join('\n');
-    var fixed = head.length + perso.length + them.length + cit.length + 60, R = D.resume || [], room = Math.max(1200, max - fixed);
-    var total = R.reduce(function (s, r) { return s + plain(r.texte).length; }, 0) || 1, k = Math.min(1, room / total);
-    var res = '\nRÉSUMÉ PARTIE PAR PARTIE :\n' + R.map(function (r, i) { return (r.ch || i + 1) + '. ' + plain(r.titre) + ' — ' + cut(plain(r.texte), Math.max(90, Math.floor(plain(r.texte).length * k))); }).join('\n');
-    return (head + res + perso + them + cit).slice(0, max);
+    var A = D.analyse, ana = '';
+    if (A) ana = '\nANALYSE :\nL\'essentiel : ' + plain(A.essentiel) + '\nStructure : ' + cut(plain(A.structure), 700) + '\nNarration : ' + cut(plain(A.narration), 450)
+      + '\nRegistres : ' + (A.registres || []).map(function (x) { return plain(x.t) + ' (' + cut(plain(x.d), 110) + ')'; }).join(' ; ')
+      + '\nProcédés d\'écriture : ' + (A.ecriture || []).map(function (x) { return plain(x.t) + ' : ' + cut(plain(x.d), 120); }).join(' ; ')
+      + '\nSymboles : ' + (A.symboles || []).map(function (x) { return plain(x.t) + ' = ' + cut(plain(x.d), 110); }).join(' ; ')
+      + '\nPortée : ' + cut(plain(A.portee), 420);
+    var fixed = head.length + perso.length + them.length + cit.length + ana.length + 60, R = D.resume || [], room = Math.max(1600, max - fixed);
+    var chA = (A && A.ch) || [], total = R.reduce(function (s, r, i) { return s + plain(r.texte).length + plain(chA[i] || '').length * 0.6; }, 0) || 1, k = Math.min(1, room / total);
+    var res = '\nRÉSUMÉ ET ANALYSE PARTIE PAR PARTIE :\n' + R.map(function (r, i) { var t = plain(r.texte), a = plain(chA[i] || ''); return (r.ch || i + 1) + '. ' + plain(r.titre) + ' — ' + cut(t, Math.max(90, Math.floor(t.length * k))) + (a ? ' [Analyse : ' + cut(a.replace(/^Enjeu\.\s*/, ''), Math.max(80, Math.floor(a.length * 0.6 * k))) + ']' : ''); }).join('\n');
+    return (head + ana + res + perso + them + cit).slice(0, max);
   }
   function ctxFor(ws) {
     if (!ws.length) return '';
-    var per = ws.length > 1 ? 3800 : 7600;
+    var per = ws.length > 1 ? 6000 : 11000;
     return 'ŒUVRE(S) DU PROGRAMME — FICHE DE RÉFÉRENCE BRIO (source fiable : réponds PRÉCISÉMENT en t\'appuyant dessus, situe les faits dans la bonne partie/le bon chapitre, cite les personnages exacts ; ne contredis jamais la fiche ; si une information n\'y figure pas, dis-le honnêtement au lieu d\'inventer). Ne recopie pas de longs extraits de l\'œuvre originale : explique avec tes mots.\n\n'
       + ws.slice(0, 2).map(function (w) { return '=== ' + w.D.titre + ' ===\n' + fiche(w.D, per); }).join('\n\n');
   }
@@ -110,7 +119,8 @@
   }
   function tracks(w) {   /* 0 = présentation, puis une piste par partie du résumé (même découpage que scripts/voix-oeuvres.mjs) */
     var D = w.D, t = [{ i: 0, titre: 'Présentation de l\'œuvre', text: D.titre + ', de ' + D.auteur + '. ' + plain(D.genre) + ', ' + D.publication + '. ' + plain(D.narration) }];
-    (D.resume || []).forEach(function (r, i) { t.push({ i: i + 1, titre: plain(r.titre), text: plain(r.titre) + '. ' + plain(r.texte) }); });
+    var chA = (D.analyse && D.analyse.ch) || [];
+    (D.resume || []).forEach(function (r, i) { t.push({ i: i + 1, titre: plain(r.titre), text: plain(r.titre) + '. ' + plain(r.texte) + (chA[i] ? ' Analyse. ' + plain(chA[i]).replace(/À retenir\./g, 'À retenir :').replace(/Procédés\./g, 'Procédés :').replace(/Enjeu\./g, 'Enjeu :') : '') }); });
     return t;
   }
   function srcOf(w, i) { var it = A.man && A.man[w.slug + '/' + pad(i)]; return it ? 'audio/oeuvres/' + it.f : ''; }
@@ -209,9 +219,15 @@
     + '.ow-bar{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(74,62,160,.12)}.ow-bar i{display:block;height:100%;width:0;background:var(--royal,#4A3EA0);transition:width .25s linear}'
     + '.ow-note{margin:0 16px 8px;padding:9px 12px;border-radius:10px;background:rgba(224,188,99,.16);font-size:.85rem}.ow-note a{color:var(--royal,#4A3EA0);font-weight:700}'
     + 'body.noscroll .toast{z-index:100003}'
+    + '.ow-anab{margin-top:10px;font:inherit;font-size:.8rem;font-weight:800;border:1px dashed rgba(74,62,160,.45);background:rgba(74,62,160,.05);color:var(--royal,#4A3EA0);border-radius:999px;padding:6px 12px;cursor:pointer}'
+    + '.ow-ana{margin-top:10px;padding:10px 13px;border-radius:10px;background:rgba(224,188,99,.13);border-left:3px solid #e0bc63;font-size:.9rem;line-height:1.6}.ow-ana b{color:#8a6a12}'
+    + '.ow-anaall{font:inherit;font-size:.8rem;font-weight:800;border:0;background:none;color:var(--royal,#4A3EA0);cursor:pointer;padding:0;margin-left:4px;text-decoration:underline}'
+    + '.ow-ess{background:linear-gradient(135deg,rgba(74,62,160,.08),rgba(224,188,99,.12));border-radius:14px;padding:14px 16px;margin-bottom:16px}.ow-ess b{font-family:Newsreader,serif;font-size:1.08rem;color:var(--royal,#4A3EA0)}.ow-ess p{margin:6px 0 0}'
+    + '.ow-sec{margin-bottom:18px}.ow-sec p{margin:0;font-size:.93rem}.ow-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.ow-card{border:1px solid var(--border,#eee);border-radius:12px;padding:11px 13px;display:grid;gap:4px}.ow-card b{color:var(--royal,#4A3EA0);font-size:.92rem}.ow-card span{font-size:.86rem;line-height:1.55}'
+    + '.ow-qa{border:1px solid var(--border,#eee);border-radius:14px;padding:12px 14px;margin-bottom:10px}.ow-qa .qh{display:flex;gap:10px;align-items:flex-start}.ow-qa .qn2{flex:none;width:26px;height:26px;border-radius:8px;background:var(--royal,#4A3EA0);color:#fff;display:grid;place-items:center;font-weight:800;font-size:.8rem}.ow-qa .ow-row{margin-top:8px}.ow-qa .ow-btn{padding:7px 12px;font-size:.82rem}.ow-rep{margin-top:10px;padding:10px 13px;border-radius:10px;background:rgba(29,138,82,.08);border-left:3px solid #1d8a52;font-size:.9rem}.ow-rep ol{margin:0;padding-left:20px}.ow-train{margin-top:10px}'
     + '.doss-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--border,#eee);flex:none}.doss-btn{padding:9px 16px;border-radius:10px;font-weight:600;font-size:.87rem;cursor:pointer;border:1px solid var(--border,#ccc);background:var(--surface-2,#f4f4f8);color:var(--text,#111);font-family:inherit}.doss-btn.p{background:var(--royal,#4A3EA0);color:#fff;border:0}'
     + '@media(max-width:640px){.doss-ov{padding:0}.doss-modal{border-radius:0;max-height:100vh;min-height:100vh}.doss-body{padding:14px}.doss-head{padding:14px 16px 12px}}'
-    + '@media print{body>*{display:none!important}#pbDossOv{display:block!important;position:static!important;background:#fff!important;padding:0!important}#pbDossOv .doss-modal{max-height:none!important;box-shadow:none}#pbDossOv .doss-x,#pbDossOv .doss-tabs,#pbDossOv .doss-foot,#pbDossOv .ow-hbtns,#pbDossOv .ow-play,#pbDossOv .ow-player,#pbDossOv [data-p=quiz],#pbDossOv [data-p=ask]{display:none!important}#pbDossOv .doss-body{max-height:none!important;overflow:visible!important}#pbDossOv .doss-tabpane{display:block!important;margin-bottom:20px}}';
+    + '@media print{body>*{display:none!important}#pbDossOv{display:block!important;position:static!important;background:#fff!important;padding:0!important}#pbDossOv .doss-modal{max-height:none!important;box-shadow:none}#pbDossOv .doss-x,#pbDossOv .doss-tabs,#pbDossOv .doss-foot,#pbDossOv .ow-hbtns,#pbDossOv .ow-play,#pbDossOv .ow-player,#pbDossOv [data-p=quiz],#pbDossOv [data-p=ask],#pbDossOv .ow-anab,#pbDossOv .ow-row,#pbDossOv .ow-train{display:none!important}#pbDossOv .ow-ana,#pbDossOv .ow-rep{display:block!important}#pbDossOv .doss-body{max-height:none!important;overflow:visible!important}#pbDossOv .doss-tabpane{display:block!important;margin-bottom:20px}}';
   function ensureCss() { if (document.getElementById('pbOwCss')) return; var s = document.createElement('style'); s.id = 'pbOwCss'; s.textContent = CSS; document.head.appendChild(s); }
   function hue(s) { var h = 0; s = String(s || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
 
@@ -229,9 +245,15 @@
       Q.push({ q: 'Quel thème de l\'œuvre est décrit ici ?', b: cut(plain(t.d), 200), o: opts(tt, TH.map(function (x) { return plain(x.t); })), r: tt, e: tt + ' : ' + cut(plain(t.d), 220) }); });
     shuffle(C).slice(0, 2).forEach(function (c) { if (C.length < 4) return; var nt = cut(plain(c.note), 140);
       Q.push({ q: 'Que montre cette citation ?', b: plain(c.c), o: opts(nt, C.map(function (x) { return cut(plain(x.note), 140); })), r: nt, e: nt }); });
+    var SY = (D.analyse && D.analyse.symboles) || [];
+    shuffle(SY).slice(0, 2).forEach(function (y) { if (SY.length < 4) return; var d = cut(plain(y.d), 140);
+      Q.push({ q: 'Que symbolise « ' + plain(y.t) + ' » dans l\'œuvre ?', o: opts(d, SY.map(function (x) { return cut(plain(x.d), 140); })), r: d, e: plain(y.t) + ' : ' + plain(y.d) }); });
+    var RG = (D.analyse && D.analyse.registres) || [];
+    shuffle(RG).slice(0, 1).forEach(function (y) { if (RG.length < 4) return; var t = plain(y.t);
+      Q.push({ q: 'Quel registre (tonalité) correspond à cette description ?', b: cut(plain(y.d), 180), o: opts(t, RG.map(function (x) { return plain(x.t); })), r: t, e: t + ' : ' + plain(y.d) }); });
     Q.push({ q: 'Qui a écrit « ' + D.titre + ' » et quand ?', o: shuffle([D.auteur + ' (' + D.publication + ')'].concat(works().filter(function (w) { return w.D.titre !== D.titre; }).map(function (w) { return w.D.auteur + ' (' + w.D.publication + ')'; })).concat([D.auteur + ' (' + (+D.publication + 12) + ')'])).slice(0, 4), r: D.auteur + ' (' + D.publication + ')', e: D.auteur + ', ' + D.publication + '. ' + plain(D.genre) + '.' });
     if (Q[Q.length - 1].o.indexOf(Q[Q.length - 1].r) < 0) Q[Q.length - 1].o[0] = Q[Q.length - 1].r;
-    return shuffle(Q).slice(0, 10);
+    return shuffle(Q).slice(0, 12);
   }
   function runQuiz(box, D) {
     var Q = quizQs(D), i = 0, score = 0;
@@ -254,11 +276,11 @@
 
   /* ---------- explications (passage sélectionné, passage collé, question libre) ---------- */
   function explain(D, passage, where) {
-    var sys = PROF + 'Voici la fiche de l\'œuvre :\n' + fiche(D, 7000) + '\n\nL\'élève veut comprendre un passage. Explique-le PRÉCISÉMENT selon CETTE œuvre, en 180 à 300 mots, avec ces parties : ### Où sommes-nous ? (moment de l\'œuvre, personnages présents) ### Ce que dit le passage (reformulation simple) ### Ce qu\'il faut comprendre (sens, enjeux, place dans l\'intrigue) ### Procédés et effets (2 ou 3, seulement si c\'est un extrait littéraire) ### Lien avec les thèmes ### Question possible à l\'examen (une question + éléments de réponse). N\'invente aucun fait absent de la fiche ; si le passage ne semble pas venir de cette œuvre, dis-le gentiment.';
+    var sys = PROF + 'Voici la fiche de l\'œuvre :\n' + fiche(D, 10000) + '\n\nL\'élève veut comprendre un passage. Explique-le PRÉCISÉMENT selon CETTE œuvre, en 180 à 300 mots, avec ces parties : ### Où sommes-nous ? (moment de l\'œuvre, personnages présents) ### Ce que dit le passage (reformulation simple) ### Ce qu\'il faut comprendre (sens, enjeux, place dans l\'intrigue) ### Procédés et effets (2 ou 3, seulement si c\'est un extrait littéraire) ### Lien avec les thèmes ### Question possible à l\'examen (une question + éléments de réponse). N\'invente aucun fait absent de la fiche ; si le passage ne semble pas venir de cette œuvre, dis-le gentiment.';
     return ai(sys, (where ? 'Contexte : ' + where + '.\n' : '') + 'Passage : « ' + passage.slice(0, 1800) + ' »');
   }
   function askWork(D, q) {
-    var sys = PROF + 'Voici la fiche de l\'œuvre « ' + D.titre + ' » :\n' + fiche(D, 7400) + '\n\nRéponds à la question de l\'élève PRÉCISÉMENT en t\'appuyant sur la fiche (indique la partie ou le chapitre concerné, les personnages exacts). Reste concis (120 à 280 mots sauf si on te demande un plan ou un sujet complet). Termine par une courte question pour vérifier qu\'il a compris. Si l\'information n\'est pas dans la fiche, dis-le au lieu d\'inventer.';
+    var sys = PROF + 'Voici la fiche de l\'œuvre « ' + D.titre + ' » :\n' + fiche(D, 11000) + '\n\nRéponds à la question de l\'élève PRÉCISÉMENT en t\'appuyant sur la fiche (indique la partie ou le chapitre concerné, les personnages exacts). Reste concis (120 à 280 mots sauf si on te demande un plan ou un sujet complet). Termine par une courte question pour vérifier qu\'il a compris. Si l\'information n\'est pas dans la fiche, dis-le au lieu d\'inventer.';
     return ai(sys, q);
   }
   function answerInto(box, p) {
@@ -274,11 +296,27 @@
     var w = works().filter(function (x) { return x.key === key; })[0]; CUR = w;
     var T = tracks(w), R = D.resume || [];
     var ov = document.createElement('div'); ov.id = 'pbDossOv'; ov.className = 'doss-ov'; w.ov = ov;
-    var tabs = [['resume', '📖 Résumé'], ['rep', '🧭 Repères'], ['persos', '👥 Personnages'], ['themes', '💡 Thèmes'], ['cits', '❝ Citations'], ['meth', '🧠 Méthode'], ['quiz', '🎯 Quiz'], ['ask', '🤖 Questions']];
+    var AN = D.analyse || null, chA = (AN && AN.ch) || [];
+    var tabs = [['resume', '📖 Résumé'], AN && ['ana', '🔬 Analyse'], ['rep', '🧭 Repères'], ['persos', '👥 Personnages'], ['themes', '💡 Thèmes'], ['cits', '❝ Citations'], ['meth', '🧠 Méthode'], AN && ['exam', '📝 Examen'], ['quiz', '🎯 Quiz'], ['ask', '🤖 Questions']].filter(Boolean);
     var resume = '<div class="doss-tabpane" data-p="resume"><div class="doss-meta">' + esc(plain(D.genre)) + ' · ' + esc(D.auteur) + ' (' + esc(D.publication) + ') · Cadre : ' + esc(plain(D.cadre)) + '</div>'
-      + '<p class="ow-tip">✍️ <b>Sélectionne</b> une phrase pour obtenir son explication · 🎧 touche ▶ pour l\'écouter avec la voix de Pierre.</p>'
+      + '<p class="ow-tip">✍️ <b>Sélectionne</b> une phrase pour obtenir son explication · 🎧 touche ▶ pour écouter le résumé et l\'analyse avec la voix de Pierre.' + (AN ? ' <button type="button" class="ow-anaall" data-anaall>🔍 Afficher toutes les analyses</button>' : '') + '</p>'
       + '<div class="ow-pres" data-i="0"><button class="ow-play" type="button" data-play="0">▶</button><b>Narration.</b> ' + D.narration + '</div>'
-      + R.map(function (r, i) { return '<div class="doss-ch" data-i="' + (i + 1) + '"><button class="ow-play" type="button" data-play="' + (i + 1) + '">▶</button><span class="cn">' + esc(r.ch || i + 1) + '</span><span class="ct">' + esc(plain(r.titre)) + '</span><p>' + r.texte + '</p></div>'; }).join('') + '</div>';
+      + R.map(function (r, i) { return '<div class="doss-ch" data-i="' + (i + 1) + '"><button class="ow-play" type="button" data-play="' + (i + 1) + '">▶</button><span class="cn">' + esc(r.ch || i + 1) + '</span><span class="ct">' + esc(plain(r.titre)) + '</span><p>' + r.texte + '</p>' + (chA[i] ? '<button type="button" class="ow-anab" data-ana>🔍 Analyse de ce passage</button><div class="ow-ana" hidden>' + chA[i] + '</div>' : '') + '</div>'; }).join('') + '</div>';
+    function sec(ic, t, body) { return '<div class="ow-sec"><h4 class="ow-h">' + ic + ' ' + t + '</h4>' + body + '</div>'; }
+    function cards(list) { return '<div class="ow-cards">' + (list || []).map(function (x) { return '<div class="ow-card"><b>' + esc(plain(x.t)) + '</b><span>' + x.d + '</span></div>'; }).join('') + '</div>'; }
+    var ana = AN ? '<div class="doss-tabpane" data-p="ana" hidden>'
+      + '<div class="ow-ess"><b>L\'essentiel</b><p>' + AN.essentiel + '</p></div>'
+      + sec('🏗️', 'Structure de l\'œuvre', '<p>' + AN.structure + '</p>')
+      + sec('🎙️', 'Narration et point de vue', '<p>' + AN.narration + '</p>')
+      + sec('🎭', 'Registres (tonalités)', cards(AN.registres))
+      + sec('✒️', 'Écriture et procédés', cards(AN.ecriture))
+      + sec('🔑', 'Symboles', cards(AN.symboles))
+      + sec('👥', 'Analyse des personnages', cards(AN.persos))
+      + sec('🌍', 'Portée et actualité', '<p>' + AN.portee + '</p>') + '</div>' : '';
+    var exam = AN ? '<div class="doss-tabpane" data-p="exam" hidden><p class="ow-tip">📝 Questions qui tombent souvent au régional : réfléchis, écris ta réponse, puis compare ou demande à Brio de la corriger.</p>'
+      + (AN.questions || []).map(function (q, k) { return '<div class="ow-qa" data-qa="' + k + '"><div class="qh"><span class="qn2">' + (k + 1) + '</span><b>' + esc(q.q) + '</b></div><div class="ow-row"><button type="button" class="ow-btn" data-rev>👁️ Voir la réponse</button><button type="button" class="ow-btn" data-train>✍️ M\'entraîner</button></div><div class="ow-rep" hidden>' + q.r + '</div><div class="ow-train" hidden><textarea class="ow-ta" placeholder="Écris ta réponse ici…"></textarea><div class="ow-row"><button type="button" class="ow-btn p" data-corr>Corriger ma réponse</button></div><div class="ow-ans"></div></div></div>'; }).join('')
+      + '<h4 class="ow-h" style="margin-top:20px">✍️ Sujets de production écrite</h4>'
+      + (AN.sujets || []).map(function (sj) { return '<div class="ow-qa"><div class="qh"><span class="qn2">✎</span><b>' + esc(sj.q) + '</b></div><div class="ow-row"><button type="button" class="ow-btn" data-rev>🧭 Voir un plan</button></div><div class="ow-rep" hidden><ol>' + sj.plan.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div></div>'; }).join('') + '</div>' : '';
     var rep = '<div class="doss-tabpane" data-p="rep" hidden><h4 class="ow-h">🪪 Carte d\'identité</h4><dl class="ow-id"><dt>Auteur</dt><dd>' + esc(D.auteur) + '</dd><dt>Publication</dt><dd>' + esc(D.publication) + '</dd><dt>Genre</dt><dd>' + esc(plain(D.genre)) + '</dd><dt>Cadre</dt><dd>' + esc(plain(D.cadre)) + '</dd><dt>Narration</dt><dd>' + esc(cut(plain(D.narration), 260)) + '</dd></dl>'
       + '<h4 class="ow-h">🧵 Le fil de l\'histoire <small class="doss-meta">(touche une étape pour la lire)</small></h4><div class="ow-tl">' + R.map(function (r, i) { return '<button type="button" data-go="' + (i + 1) + '"><small>' + esc(r.ch || i + 1) + '</small>' + esc(plain(r.titre)) + '</button>'; }).join('') + '</div>'
       + '<h4 class="ow-h">💡 L\'œuvre en idées clés</h4><div class="ow-chips">' + (D.themes || []).map(function (t) { return '<span>' + esc(plain(t.t)) + '</span>'; }).join('') + '</div>'
@@ -292,11 +330,11 @@
     var ask = '<div class="doss-tabpane" data-p="ask" hidden><h4 class="ow-h">🤖 Pose ta question sur « ' + esc(D.titre) + ' »</h4><p class="doss-meta">Brio connaît tout le dossier de l\'œuvre et te répond précisément.</p><div class="ow-chips">' + sugg.map(function (s) { return '<button type="button" data-sg>' + esc(s) + '</button>'; }).join('') + '</div>'
       + '<textarea class="ow-ta" data-q placeholder="Ex. : Pourquoi ' + esc(n1 || 'le héros') + ' agit-il ainsi ?"></textarea><div class="ow-row"><button class="ow-btn p" type="button" data-askgo>Demander à Brio</button></div><div class="ow-ans" data-ans></div>'
       + '<h4 class="ow-h" style="margin-top:22px">📖 Explique un passage de ton livre</h4><p class="doss-meta">Recopie ou colle un passage : Brio le situe dans l\'œuvre, l\'explique, montre les procédés et te propose une question d\'examen.</p><textarea class="ow-ta" data-ps placeholder="Colle ici le passage…" style="min-height:100px"></textarea><div class="ow-row"><button class="ow-btn p" type="button" data-psgo>Expliquer ce passage</button></div><div class="ow-ans" data-psans></div></div>';
-    var quiz = '<div class="doss-tabpane" data-p="quiz" hidden><div class="ow-q" style="text-align:center"><div style="font-size:2.2rem">🎯</div><div class="qq">10 questions sur « ' + esc(D.titre) + ' »</div><p class="doss-meta">Personnages, moments clés, thèmes et citations — un quiz différent à chaque fois.</p><div class="ow-row" style="justify-content:center"><button class="ow-btn p" type="button" data-qstart>Commencer</button></div></div></div>';
+    var quiz = '<div class="doss-tabpane" data-p="quiz" hidden><div class="ow-q" style="text-align:center"><div style="font-size:2.2rem">🎯</div><div class="qq">12 questions sur « ' + esc(D.titre) + ' »</div><p class="doss-meta">Personnages, moments clés, thèmes et citations — un quiz différent à chaque fois.</p><div class="ow-row" style="justify-content:center"><button class="ow-btn p" type="button" data-qstart>Commencer</button></div></div></div>';
     ov.innerHTML = '<div class="doss-modal" role="dialog" aria-label="' + esc(D.titre) + '"><div class="doss-head"><div><div class="dt">' + esc(D.titre) + '</div><div class="da">' + esc(D.auteur) + ' · Dossier de révision</div></div><button class="doss-x" type="button" aria-label="Fermer">&times;</button>'
       + '<div class="ow-hbtns"><button type="button" class="w" data-all>🎧 Écouter tout le résumé</button><button type="button" data-tabgo="quiz">🎯 Quiz</button><button type="button" data-tabgo="ask">🤖 Poser une question</button></div></div>'
       + '<div class="doss-tabs" role="tablist">' + tabs.map(function (t, i) { return '<button class="doss-tab' + (i ? '' : ' on') + '" type="button" data-t="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'
-      + '<div class="doss-body">' + resume + rep + persos + themes + cits + meth + quiz + ask + '</div>'
+      + '<div class="doss-body">' + resume + ana + rep + persos + themes + cits + meth + exam + quiz + ask + '</div>'
       + '<div class="ow-note" hidden></div>'
       + '<div class="ow-player" hidden style="position:relative"><div class="ow-bar"><i></i></div><button type="button" data-pp>⏸</button><span class="ow-pt"></span><button type="button" data-nx title="Partie suivante">⏭</button><button type="button" data-rate title="Vitesse">1×</button><button type="button" data-st title="Arrêter">✖</button></div>'
       + '<div class="doss-foot"><button class="doss-btn" type="button" data-print>🖨️ Imprimer</button><button class="doss-btn p" type="button" data-close>Fermer</button></div></div>';
@@ -317,6 +355,19 @@
     paintAudio(); manifest().then(paintAudio);
     /* quiz */
     ov.querySelector('[data-qstart]').addEventListener('click', function () { runQuiz(ov.querySelector('[data-p="quiz"]'), D); });
+    /* analyses par partie */
+    ov.querySelectorAll('[data-ana]').forEach(function (b) { b.addEventListener('click', function () { var a = b.nextElementSibling; a.hidden = !a.hidden; b.textContent = a.hidden ? '🔍 Analyse de ce passage' : '▲ Masquer l\'analyse'; }); });
+    var aa = ov.querySelector('[data-anaall]'); if (aa) aa.addEventListener('click', function () { var show = /Afficher/.test(aa.textContent);
+      ov.querySelectorAll('.ow-ana').forEach(function (a) { a.hidden = !show; a.previousElementSibling.textContent = show ? '▲ Masquer l\'analyse' : '🔍 Analyse de ce passage'; }); aa.textContent = show ? '🔍 Masquer les analyses' : '🔍 Afficher toutes les analyses'; });
+    /* examen */
+    ov.querySelectorAll('.ow-qa').forEach(function (box) {
+      var rv = box.querySelector('[data-rev]'); if (rv) rv.addEventListener('click', function () { var r = box.querySelector('.ow-rep'); r.hidden = !r.hidden; });
+      var tr = box.querySelector('[data-train]'); if (tr) tr.addEventListener('click', function () { var t = box.querySelector('.ow-train'); t.hidden = !t.hidden; if (!t.hidden) t.querySelector('textarea').focus(); });
+      var co = box.querySelector('[data-corr]'); if (co) co.addEventListener('click', function () {
+        var q = AN.questions[+box.getAttribute('data-qa')], mine = box.querySelector('textarea').value.trim(), out = box.querySelector('.ow-train .ow-ans');
+        if (mine.length < 10) { box.querySelector('textarea').focus(); return; } co.disabled = true;
+        var sys = PROF + 'Fiche de l\'œuvre :\n' + fiche(D, 8000) + '\n\nTu corriges la réponse d\'un élève à une question d\'examen régional. Réponse attendue (référence) : ' + plain(q.r) + '\nDonne : ### Note indicative (sur 2 ou sur 3 selon la question) ### Ce qui est juste ### Ce qui manque ou est faux ### Réponse améliorée (rédigée, courte). Sois bienveillant et précis, 150 à 250 mots.';
+        answerInto(out, ai(sys, 'Question : ' + q.q + '\nRéponse de l\'élève : ' + mine)).then(function () { co.disabled = false; var c = out.querySelector('[data-chat]'); if (c) c.remove(); }); }); });
     /* questions */
     var qta = ov.querySelector('[data-q]'), qans = ov.querySelector('[data-ans]');
     function doAsk(q) { q = (q || '').trim(); if (!q) { qta.focus(); return; } var btn = ov.querySelector('[data-askgo]'); btn.disabled = true;
@@ -337,7 +388,7 @@
       var card = el.closest('[data-i]'), pane = el.closest('[data-p]'), i = card ? +card.getAttribute('data-i') : -1;
       selWhere = i > 0 ? 'ce passage est tiré du résumé de la partie ' + (R[i - 1].ch || i) + ' « ' + plain(R[i - 1].titre) + ' » du dossier Brio' : pane ? 'passage sélectionné dans l\'onglet « ' + (ov.querySelector('.doss-tab[data-t="' + pane.getAttribute('data-p') + '"]') || {}).textContent + ' » du dossier' : '';
       selTxt = t; var r; try { r = s.getRangeAt(0).getBoundingClientRect(); } catch (e) { return; }
-      selBtn.hidden = false; var bw = selBtn.offsetWidth || 190, top = r.top - 46; if (top < 8) top = r.bottom + 10; selBtn.style.top = Math.min(top, innerHeight - 50) + 'px'; selBtn.style.left = Math.max(8, Math.min(r.left + r.width / 2 - bw / 2, innerWidth - bw - 8)) + 'px'; }
+      selBtn.hidden = false; var bw = selBtn.offsetWidth || 190, top = r.top - 46; if (top < 8) top = r.bottom + 10; selBtn.style.top = Math.max(8, Math.min(top, innerHeight - 50)) + 'px'; selBtn.style.left = Math.max(8, Math.min(r.left + r.width / 2 - bw / 2, innerWidth - bw - 8)) + 'px'; }
     var st; function sched() { clearTimeout(st); st = setTimeout(onSel, 250); }
     document.addEventListener('selectionchange', sched); body.addEventListener('scroll', function () { selBtn.hidden = true; });
     selBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
