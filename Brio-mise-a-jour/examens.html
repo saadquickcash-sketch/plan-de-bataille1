@@ -1,0 +1,754 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Vrais examens régionaux par région (AlloSchool) + examens blancs originaux avec corrigés."><meta name="theme-color" content="#1f3a5f"><title>Examens — 1ère Bac SM</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,500&family=Hanken+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Amiri:ital,wght@0,400;0,700;1,400&display=swap"><link rel="stylesheet" href="styles.css?v=197"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="icon" type="image/svg+xml" href="icons/brio.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png"><script src="data.js?v=197"></script><script src="examens.js?v=197"></script><script src="examens-sciences.js?v=197"></script><script type="speculationrules">{"prerender":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/api/*"}},{"not":{"selector_matches":"[download],[target=_blank],.no-prerender"}}]},"eagerness":"moderate"}]}</script></head><body><script>window.PB_PAGE={id:"exam",label:"Examens"};</script><nav class="sitenav"><div class="in"><a class="brand" href="index.html"><span class="m"><svg class="brio-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c.45 3.2 1.35 5.4 2.95 7 1.6 1.6 3.8 2.5 7 2.95-3.2.45-5.4 1.35-7 2.95-1.6 1.6-2.5 3.8-2.95 7-.45-3.2-1.35-5.4-2.95-7-1.6-1.6-3.8-2.5-7-2.95 3.2-.45 5.4-1.35 7-2.95 1.6-1.6 2.5-3.8 2.95-7z"/></svg></span><span class="t2">Brio</span></a><a class="lnk" href="index.html">Accueil</a><a class="lnk" href="revision.html">Cours</a><a class="lnk" href="qcm.html">QCM</a><a class="lnk" href="flashcards.html">Cartes</a><a class="lnk" href="outils.html">Outils</a><a class="lnk" href="progres.html">Progrès</a><a class="lnk active" href="examens.html">Examens</a><a class="lnk" href="echecs.html">&#9822; Échecs</a><a class="lnk" href="code.html">&#9001;/&#9002; Code</a><a class="lnk" href="classe.html">&#127979; Classe</a><a class="lnk" href="youssef.html">Coran</a><a class="lnk lnk-prem" href="premium.html" title="Compte Premium">&#9733; Premium</a><a class="lnk nav-pages" href="#" title="Pages créées par Brio">&#10022; Cr&eacute;ations <span class="nav-pages-badge"></span></a><span class="sp"></span><button class="theme-btn" id="themeBtn" aria-label="Thème"><span id="themeIcon">◐</span><span id="themeTxt">Thème</span></button><button class="acct-btn" id="acctBtn" aria-label="Compte"><span class="acct-av" id="acctAv">&#128100;</span><span id="acctLabel">Compte</span></button></div></nav><div class="auth-modal" id="authModal" hidden><div class="auth-in"><button class="auth-x" id="authClose" aria-label="Fermer">&times;</button><div class="auth-brand"><span class="m"><svg class="brio-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c.45 3.2 1.35 5.4 2.95 7 1.6 1.6 3.8 2.5 7 2.95-3.2.45-5.4 1.35-7 2.95-1.6 1.6-2.5 3.8-2.95 7-.45-3.2-1.35-5.4-2.95-7-1.6-1.6-3.8-2.5-7-2.95 3.2-.45 5.4-1.35 7-2.95 1.6-1.6 2.5-3.8 2.95-7z"/></svg></span> Brio</div><div id="authForms"><div class="auth-tabs"><button class="auth-tab on" data-tab="login">Se connecter</button><button class="auth-tab" data-tab="signup">S’inscrire</button></div><button class="auth-google" id="authGoogle"><span class="g-ic">G</span> Continuer avec Google</button><div class="auth-or"><span>ou</span></div><label class="auth-l" id="nameWrap" hidden>Nom (facultatif)<input type="text" id="authName" autocomplete="name"></label><label class="auth-l">Adresse e-mail<input type="email" id="authEmail" autocomplete="email" placeholder="ton@email.com"></label><label class="auth-l">Mot de passe<input type="password" id="authPass" autocomplete="current-password" placeholder="au moins 6 caractères"></label><button class="btn ask auth-submit" id="authSubmit">Se connecter</button><button class="auth-reset" id="authReset" hidden>Mot de passe oublié ?</button><div class="auth-msg" id="authMsg"></div></div><div id="authProfile" hidden><div class="auth-hi">Connecté</div><div class="auth-who"><span class="auth-avatar" id="profAv">S</span><div><div class="auth-name" id="profName"></div><div class="auth-email" id="profEmail"></div></div></div><a class="auth-prem" href="premium.html">&#9733; Passer à Premium — IA puissante & illimitée</a><a class="auth-admin" id="authAdmin" href="admin.html" hidden>&#127915; Générer des codes Premium</a><p class="auth-note">Tes conversations avec le tuteur IA sont enregistrées sur ton compte et te suivent sur tous tes appareils.</p><button class="btn auth-logout" id="authLogout">Se déconnecter</button></div><div class="auth-setup" id="authSetup" hidden>La connexion aux comptes est momentanément indisponible. Vérifie ta connexion Internet puis recharge la page.</div></div></div><header class="phero"><div class="in"><div class="eyebrow" style="color:var(--accent);font-family:JetBrains Mono,monospace;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase">Entraînement</div><h1>Examens &amp; devoirs surveillés</h1><p>Trois ressources : les <b>vrais examens régionaux</b> (français, arabe, islamique, histoire-géo), nos <b>examens blancs</b> au format officiel, et les <b>devoirs surveillés scientifiques</b> — <b>maths, physique-chimie et SVT</b> — au programme de la 1ère Bac Sciences Maths. Méthode : compose seul en temps limité, puis laisse Brio corriger ta copie et t'expliquer chaque erreur.</p></div></header><style>
+/* ===== Tableau de bord Examens ===== */
+.exam-dash{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin:2px 0 14px}
+.ed-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px 18px;box-sizing:border-box;min-width:0}
+.ed-hero{background:linear-gradient(135deg,var(--royal,#4a3ea0),#241c44);color:#fff;border:0;position:relative;overflow:hidden}
+.ed-lbl{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;opacity:.85;font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+.ed-moy{font-family:'JetBrains Mono',monospace;font-size:2.7rem;font-weight:800;line-height:1}
+.ed-moy small{font-size:1rem;opacity:.75;font-weight:600}
+.ed-obj{margin-top:14px}
+.ed-obj .lab{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:5px;opacity:.95}
+.ed-barw{height:10px;border-radius:99px;background:rgba(255,255,255,.2);overflow:hidden}
+.ed-barw>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd36b,#86e3ad);width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.ed-mini{display:flex;gap:20px;margin-top:14px;flex-wrap:wrap}
+.ed-mini .m{font-size:.76rem;opacity:.9}
+.ed-mini .m b{display:block;font-size:1.25rem;font-family:'JetBrains Mono',monospace;font-weight:800}
+.ed-subs-h{font-size:.78rem;font-weight:700;color:var(--muted);margin:0 0 8px}
+.es{display:flex;align-items:center;gap:10px;margin:8px 0}
+.es .nm{flex:0 0 108px;font-size:.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.es .sb{flex:1;min-width:0;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.es .sb>i{display:block;height:100%;border-radius:99px;transition:width .6s}
+.es .vv{flex:0 0 auto;font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--muted)}
+.ed-evo-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.ed-evo svg{display:block;width:100%;height:56px;overflow:visible}
+.ed-empty{color:var(--muted);font-size:.9rem;line-height:1.5}
+/* Examen recommandé */
+.exam-reco{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,color-mix(in srgb,var(--royal) 14%,var(--surface)),var(--surface));border:1px solid color-mix(in srgb,var(--royal) 35%,var(--border));border-radius:16px;padding:14px 18px;margin:14px 0}
+.exam-reco .rc-ic{font-size:1.6rem;flex:0 0 auto}
+.exam-reco .rc-main{flex:1 1 220px;min-width:0}
+.exam-reco .rc-k{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-family:'JetBrains Mono',monospace}
+.exam-reco .rc-t{font-family:Newsreader,serif;font-size:1.12rem;font-weight:600;margin:2px 0}
+.exam-reco .rc-w{font-size:.82rem;color:var(--muted)}
+.exam-reco .btn{flex:0 0 auto}
+/* Filtres */
+.exam-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 10px}
+.exam-filters select,.exam-filters input{font-family:inherit;font-size:.86rem;padding:8px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);max-width:100%;min-width:0;box-sizing:border-box}
+.exam-filters input{flex:1 1 180px}
+.exam-filters .ef-count{margin-left:auto;font-size:.78rem;color:var(--muted);white-space:nowrap}
+.exam-grouphd{font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+.exam-grouphd::after{content:"";flex:1;height:1px;background:var(--border)}
+/* Badges */
+.exam-badges{margin:22px 0 8px}
+.exam-badges-h{font-size:.84rem;font-weight:700;color:var(--muted);margin-bottom:10px}
+.badge-row{display:flex;gap:10px;flex-wrap:wrap}
+.badge{display:flex;align-items:center;gap:9px;border:1px solid var(--border);border-radius:13px;padding:9px 13px;background:var(--surface);min-width:0}
+.badge .bi{font-size:1.3rem;flex:0 0 auto}
+.badge .bt{font-size:.82rem;font-weight:700;line-height:1.15}
+.badge .bd{font-size:.72rem;color:var(--muted)}
+.badge.on{border-color:color-mix(in srgb,var(--good,#1a8f5c) 55%,var(--border));background:color-mix(in srgb,var(--good,#1a8f5c) 10%,var(--surface))}
+.badge.off{opacity:.55}
+.badge.off .bi{filter:grayscale(1)}
+@media(max-width:720px){ .exam-dash{grid-template-columns:minmax(0,1fr)} }
+/* Contenu riche d'une question (tableaux, « relie par flèches ») — reproduit fidèlement le sujet */
+.exam-qrich{margin:10px 0 2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.exam-qrich table{border-collapse:collapse;width:100%;font-size:.9rem;background:var(--surface)}
+.exam-qrich th,.exam-qrich td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top}
+.exam-qrich th{background:var(--surface-2);font-weight:700}
+.exam-qrich .fill{color:var(--muted);letter-spacing:.12em;user-select:none}
+.exam-qrich .rowh{font-weight:600;white-space:nowrap}
+/* cellules où l'élève écrit directement dans le tableau (comme sur le vrai examen) */
+.exam-qrich td{padding:5px 6px}
+.exam-qrich .tcell{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:7px;background:var(--raised);color:var(--text);font-family:inherit;font-size:.9rem;padding:7px 8px;min-width:0;resize:vertical;display:block}
+.exam-qrich .tcell:focus{outline:none;border-color:var(--royal,#4a3ea0);box-shadow:0 0 0 2px color-mix(in srgb,var(--royal,#4a3ea0) 25%,transparent)}
+.exam-qrich textarea.tcell{min-height:38px;line-height:1.5}
+.exam-qrich .tcell[readonly]{background:color-mix(in srgb,var(--good,#1a8f5c) 7%,var(--surface-2));border-color:var(--border);color:var(--text)}
+.exam-qrich .tcell[readonly].empty{background:var(--surface-2);color:var(--muted);font-style:italic}
+.corr-anslab{font-size:.72rem;color:var(--accent);font-family:'JetBrains Mono',monospace;margin:8px 0 2px;text-transform:uppercase;letter-spacing:.06em}
+/* tableau de données fourni dans les documents (lecture seule) */
+.exam-texte table{border-collapse:collapse;width:100%;margin:10px 0;font-size:.86rem}
+.exam-texte th,.exam-texte td{border:1px solid var(--border);padding:6px 8px;text-align:center}
+.exam-texte th{background:var(--surface-2);font-weight:700}
+.exam-texte .fn{font-size:.78rem;color:var(--muted);margin-top:4px}
+.exam-texte .docn{font-weight:700;margin:14px 0 4px;color:var(--royal,#4a3ea0)}
+/* Examen en arabe : lecture de droite à gauche */
+.exam-rtl{direction:rtl;text-align:right}
+.exam-rtl .exam-texte,.exam-rtl .exam-q .qt,.exam-rtl textarea,.exam-rtl .exam-qrich,.exam-rtl .corr-model,.exam-rtl .corr-ans,.exam-rtl .corr-fb,.exam-rtl .exam-consignes,.exam-rtl .exam-sec h3{font-family:'Amiri',serif}
+.exam-rtl .exam-texte{font-size:1.14rem;line-height:1.95}
+.exam-rtl textarea{direction:rtl;text-align:right;font-size:1.08rem;line-height:1.8}
+.exam-rtl .exam-qrich th,.exam-rtl .exam-qrich td{text-align:right}
+.exam-rtl .exam-qrich .tcell{text-align:right;font-family:'Amiri',serif;font-size:1rem}
+.exam-rtl .exam-q .qt{font-size:1.06rem}
+/* ---- clavier de symboles scientifiques ---- */
+.sym-pad{margin:6px 0 2px;border:1px solid var(--border);border-radius:11px;background:var(--surface,var(--card));padding:7px 8px 6px;box-shadow:0 6px 18px rgba(0,0,0,.07)}
+.sym-row{display:flex;gap:5px;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin}
+.sym-row::-webkit-scrollbar{height:5px}
+.sym-row::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.sym-b{flex:0 0 auto;min-width:36px;height:36px;padding:0 9px;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:9px;font-size:1.02rem;font-family:inherit;cursor:pointer;line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:.12s}
+.sym-b.wide{font-size:.8rem;font-family:JetBrains Mono,monospace}
+.sym-b:hover{border-color:var(--royal);background:var(--surface-2,rgba(120,110,200,.1))}
+.sym-b:active{transform:scale(.93)}
+.sym-tip{font-size:.72rem;color:var(--muted);margin-top:3px;line-height:1.4}
+.sym-tip b{font-family:JetBrains Mono,monospace;color:var(--royal)}
+/* ---- réponse en photo (mode principal) ---- */
+.ans-cam{margin:8px 0 2px;border:1.5px dashed var(--border);border-radius:13px;padding:12px;background:var(--surface-2,rgba(120,110,200,.05));transition:.15s}
+.ans-cam.has{border-style:solid;border-color:var(--royal);background:var(--surface,var(--card))}
+.cam-head{font-size:.9rem;margin-bottom:9px;color:var(--text)}
+.cam-head b{color:var(--royal)}
+.cam-shots{display:flex;gap:9px;flex-wrap:wrap}
+.cam-shots:not(:empty){margin-bottom:10px}
+.shot{position:relative;width:118px;height:92px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:#fff}
+.shot img{width:100%;height:100%;object-fit:cover;cursor:zoom-in;display:block}
+.shot-n{position:absolute;left:5px;top:5px;background:rgba(0,0,0,.62);color:#fff;font-size:.66rem;font-weight:700;border-radius:6px;padding:1px 6px}
+.shot-x{position:absolute;right:4px;top:4px;width:22px;height:22px;border:0;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:.72rem;cursor:pointer;line-height:1;padding:0}
+.shot-x:hover{background:#c0392b}
+.cam-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.cam-add{font-family:inherit;font-size:.86rem;font-weight:700;padding:10px 16px;border-radius:11px;border:0;background:var(--royal);color:#fff;cursor:pointer;transition:.14s}
+.cam-add:hover{filter:brightness(1.09)}
+.cam-add:disabled{opacity:.5;cursor:default;filter:none}
+.cam-share{font-family:inherit;font-size:.78rem;padding:8px 12px;border-radius:10px;border:1px solid var(--royal);background:transparent;color:var(--royal);cursor:pointer;font-weight:600}
+.cam-share:hover{background:var(--royal);color:#fff}
+.cam-type{font-family:inherit;font-size:.78rem;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer}
+.cam-type:hover{border-color:var(--royal);color:var(--royal)}
+.cam-tip{font-size:.73rem;color:var(--muted);margin-top:9px;line-height:1.5}
+.kb-wrap{margin-top:10px}
+.ph-lb{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:18px;cursor:zoom-out}
+.ph-lb img{max-width:100%;max-height:85vh;border-radius:8px;background:#fff}
+.ph-lbx{font-family:inherit;font-size:.85rem;padding:9px 18px;border-radius:10px;border:0;background:#fff;color:#111;cursor:pointer;font-weight:700}
+.corr-shots{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.corr-shots img{width:132px;border-radius:9px;border:1px solid var(--border);background:#fff}
+.fblu{margin-top:8px;padding:9px 11px;border-radius:9px;background:rgba(120,110,200,.1);font-size:.84rem;line-height:1.5;white-space:pre-wrap}
+.fblu b{color:var(--royal)}
+@media(max-width:600px){.shot{width:100px;height:80px}.cam-add{width:100%;justify-content:center}}
+@media(max-width:600px){.sym-b{min-width:34px;height:34px;font-size:.98rem}.sym-tip{font-size:.68rem}}
+.exam-rtl .corr-ans,.exam-rtl .corr-fb,.exam-rtl .corr-model{text-align:right}
+/* les scores « X / Y » doivent rester en LTR même en arabe (sinon les chiffres s'inversent) */
+.exam-rtl .rn,.exam-rtl .pts,.exam-rtl .qp,.exam-rtl .bil-n{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.exam-rtl .et-tit,.exam-rtl .et-mat{direction:rtl}
+</style>
+<main class="wrap"><div class="exam-wrap">
+<div class="exam-dash" id="examDash"></div>
+<div class="exam-note">📋 <b>Sujets au format officiel du régional</b>, avec <b>correcteur intelligent</b>. Compose en temps limité : dès que tu cliques « Terminer », Brio corrige ta copie question par question, te met une <b>note sur 20 avec la mention</b>, t'explique <b>pourquoi</b> chaque réponse est fausse, et ajoute tes erreurs à ton carnet pour ne plus les refaire.</div>
+<div id="atelierMount"></div><div class="exam-reco" id="examReco" hidden></div>
+<div class="exam-filters" id="examFilters" hidden></div>
+<div class="exam-list" id="examList"></div>
+<div class="exam-badges" id="examBadges" hidden></div>
+</div></main>
+<div class="exam-mode" id="examMode" hidden></div>
+<div class="exam-mode" id="examCorr" hidden></div>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var EX=window.PB_EXAMS||[];
+  function ls(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+  function ss(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+  function esc(s){var d=document.createElement('div');d.textContent=(s==null?'':s);return d.innerHTML;}
+  var listEl=document.getElementById('examList');
+  var mode=document.getElementById('examMode'), corr=document.getElementById('examCorr'), timerId=null, remain=0;
+  var log=ls('exam_log',[]);
+  function doneInfo(id){ for(var i=log.length-1;i>=0;i--){ if(log[i].id===id) return log[i]; } return null; }
+  function findExam(id){ for(var i=0;i<EX.length;i++) if(EX[i].id===id) return EX[i]; return null; }
+  function ansKey(id){ return 'pb_exam_ans_'+id; }
+  function qIsTable(q){ return !!(q && q.qHtml && /class=["']?tcell/.test(q.qHtml)); }
+  // Les cellules éditables d'un tableau : on sauvegarde chaque cellule + une version lisible (pour l'affichage et l'IA).
+  function wireCells(qEl, key, id){
+    var cells=qEl.querySelectorAll('.tcell'); if(!cells.length) return false;
+    var ans=ls(ansKey(id),{}), saved=ans['__c_'+key]||{};
+    function serialize(){ var a=ls(ansKey(id),{}), c={}, parts=[];
+      cells.forEach(function(x){ var l=x.getAttribute('data-cell')||('c'+0), v=(x.value||'').trim(); c[l]=x.value||''; parts.push(l+' : '+(v||'—')); });
+      a['__c_'+key]=c; a[key]=parts.join('  |  '); ss(ansKey(id),a); }
+    cells.forEach(function(x){ var l=x.getAttribute('data-cell')||''; if(saved[l]!=null) x.value=saved[l];
+      x.addEventListener('input',serialize); });
+    return true;
+  }
+  // Affiche le tableau rempli par l'élève, en lecture seule (vue correction).
+  function fillCellsReadonly(qEl, key, id){
+    var cells=qEl.querySelectorAll('.tcell'); if(!cells.length) return;
+    var ans=ls(ansKey(id),{}), saved=ans['__c_'+key]||{};
+    cells.forEach(function(x){ var l=x.getAttribute('data-cell')||'', v=saved[l]||''; x.value=v; x.setAttribute('readonly','readonly'); if(!v.trim()) x.className=(x.className+' empty'); });
+  }
+  function fmt(s){ s=Math.max(0,s); var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),x=s%60; return (h>0?h+':':'')+((m<10&&h>0)?'0':'')+m+':'+(x<10?'0':'')+x; }
+  /* ===== Tableau de bord, recommandation, filtres, badges ===== */
+  var EXAM_GOAL=17.5;
+  function n20of(e){ return (e&&e.total)? e.score/e.total*20 : 0; }
+  function examStats(){
+    var latest={}; log.forEach(function(e){ if(!latest[e.id]||e.t>latest[e.id].t) latest[e.id]=e; });
+    var done=[]; for(var k in latest){ if(latest.hasOwnProperty(k)) done.push(latest[k]); }
+    done.sort(function(a,b){return a.t-b.t;});
+    var moy=done.length? done.reduce(function(a,e){return a+n20of(e);},0)/done.length : 0;
+    var subj={}; done.forEach(function(e){ (subj[e.matiere]=subj[e.matiere]||[]).push(n20of(e)); });
+    var bySub=[]; for(var m in subj){ if(!subj.hasOwnProperty(m))continue; var arr=subj[m]; bySub.push({matiere:m,moy:arr.reduce(function(a,b){return a+b;},0)/arr.length,n:arr.length}); }
+    bySub.sort(function(a,b){return b.moy-a.moy;});
+    var best=null; done.forEach(function(e){ if(!best||n20of(e)>n20of(best)) best=e; });
+    return {done:done, moy:moy, bySub:bySub, evo:done.map(n20of), best:best, nDone:done.length};
+  }
+  function barColor(v20){ return v20>=14?'#1a8f5c':(v20>=10?'#caa20a':'#c0392b'); }
+  function dec1(n){ return (Math.round(n*10)/10).toFixed(1).replace('.',','); }
+  function renderDash(){
+    var el=document.getElementById('examDash'); if(!el) return; var st=examStats();
+    if(!st.nDone){
+      el.innerHTML='<div class="ed-card ed-hero"><div class="ed-lbl">Ta progression</div><div class="ed-moy">—<small> /20</small></div><div class="ed-obj"><div class="lab"><span>Objectif : moyenne '+String(EXAM_GOAL).replace('.',',')+'</span><span>0 %</span></div><div class="ed-barw"><i style="width:0"></i></div></div><div class="ed-mini"><div class="m"><b>0</b>examen fait</div></div></div>'
+        +'<div class="ed-card"><div class="ed-empty"><b>Compose ton premier examen</b> pour voir apparaître ici ta moyenne générale, ta progression par matière et ton évolution dans le temps. Choisis un sujet ci-dessous et clique « Commencer l\'épreuve ».</div></div>';
+      return;
+    }
+    var pct=Math.max(0,Math.min(100,Math.round(st.moy/EXAM_GOAL*100)));
+    var bm=st.best?mentionOf(n20of(st.best)):null;
+    var hero='<div class="ed-card ed-hero"><div class="ed-lbl">Moyenne générale</div>'
+      +'<div class="ed-moy">'+dec1(st.moy)+'<small> /20</small></div>'
+      +'<div class="ed-obj"><div class="lab"><span>Objectif : moyenne '+String(EXAM_GOAL).replace('.',',')+'</span><span>'+pct+' %</span></div><div class="ed-barw"><i style="width:'+pct+'%"></i></div></div>'
+      +'<div class="ed-mini"><div class="m"><b>'+st.nDone+'</b>examen'+(st.nDone>1?'s':'')+' fait'+(st.nDone>1?'s':'')+'</div>'
+      +(bm?'<div class="m"><b>'+bm.e+'</b>meilleure&nbsp;: '+esc(bm.t)+'</div>':'')
+      +'</div></div>';
+    var subs='<div class="ed-subs-h">Par matière</div>'+st.bySub.map(function(s){ var w=Math.max(4,Math.min(100,Math.round(s.moy/20*100)));
+      return '<div class="es"><span class="nm">'+esc(s.matiere)+'</span><span class="sb"><i style="width:'+w+'%;background:'+barColor(s.moy)+'"></i></span><span class="vv">'+dec1(s.moy)+'</span></div>'; }).join('');
+    var evo=''; if(st.evo.length>=2){ evo='<div class="ed-evo"><div class="ed-evo-h"><span class="ed-subs-h" style="margin:0">Évolution</span><span class="vv">'+st.evo.length+' notes</span></div>'+sparkline(st.evo)+'</div>'; }
+    el.innerHTML=hero+'<div class="ed-card">'+subs+evo+'</div>';
+  }
+  function sparkline(vals){
+    var W=300,H=56,pad=5,mx=20,n=vals.length; if(n<2) return '';
+    var step=(W-pad*2)/(n-1);
+    var pts=vals.map(function(v,i){ var x=pad+i*step, y=H-pad-(Math.max(0,Math.min(mx,v))/mx)*(H-pad*2); return [x,y]; });
+    var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');
+    var area=d+' L '+pts[n-1][0].toFixed(1)+' '+(H-pad)+' L '+pts[0][0].toFixed(1)+' '+(H-pad)+' Z';
+    var c=barColor(vals[n-1]);
+    var dots=pts.map(function(p){return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.4" fill="'+c+'"/>';}).join('');
+    var gy=H-pad-(Math.min(mx,EXAM_GOAL)/mx)*(H-pad*2);
+    return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" role="img" aria-label="Évolution des notes">'
+      +'<defs><linearGradient id="evg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c+'" stop-opacity=".30"/><stop offset="1" stop-color="'+c+'" stop-opacity="0"/></linearGradient></defs>'
+      +'<line x1="'+pad+'" y1="'+gy.toFixed(1)+'" x2="'+(W-pad)+'" y2="'+gy.toFixed(1)+'" stroke="#8a86a0" stroke-width="1" stroke-dasharray="4 4" opacity=".55"/>'
+      +'<path d="'+area+'" fill="url(#evg)"/><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>'+dots+'</svg>';
+  }
+  function renderReco(){
+    var el=document.getElementById('examReco'); if(!el) return;
+    if(!EX.length){ el.hidden=true; return; }
+    var doneMap={}; examStats().done.forEach(function(e){ doneMap[e.id]=e; });
+    var reco=null, why='';
+    var notDone=EX.filter(function(x){ return !doneMap[x.id]; });
+    if(notDone.length){ reco=notDone[0]; why='Nouveau sujet — teste-toi en conditions réelles.'; }
+    else { var arr=[]; for(var id in doneMap){ if(doneMap.hasOwnProperty(id)) arr.push(doneMap[id]); } arr.sort(function(a,b){return (a.score/a.total)-(b.score/b.total);}); if(arr[0]){ reco=findExam(arr[0].id); why='À retenter pour progresser (dernière note : '+arr[0].score+'/'+(arr[0].total||20)+').'; } }
+    if(!reco){ el.hidden=true; return; } el.hidden=false;
+    el.innerHTML='<span class="rc-ic">🎯</span><div class="rc-main"><div class="rc-k">Recommandé pour toi</div><div class="rc-t">'+esc(reco.label)+'</div><div class="rc-w">'+esc(reco.matiere)+(reco.region?' · '+esc(reco.region):'')+(reco.annee?' · '+reco.annee:'')+' — '+esc(why)+'</div></div><button class="btn ask" data-start="'+reco.id+'">▶ Commencer</button>';
+    var b=el.querySelector('[data-start]'); if(b) b.addEventListener('click',function(){ startExam(reco.id); });
+  }
+  var examFilter={matiere:'',region:'',annee:'',q:''};
+  function distinctBy(get){ var s={},o=[]; EX.forEach(function(x){ var v=get(x); if(v!=null&&v!==''&&!s[v]){s[v]=1;o.push(v);} }); return o; }
+  function renderFilters(){
+    var el=document.getElementById('examFilters'); if(!el) return;
+    if(EX.length<2){ el.hidden=true; return; } el.hidden=false;
+    var mats=distinctBy(function(x){return x.matiere;}).sort();
+    var regs=distinctBy(function(x){return x.region;}).sort();
+    var yrs=distinctBy(function(x){return x.annee;}).sort(function(a,b){return b-a;});
+    function opts(list,sel,all){ return '<option value="">'+all+'</option>'+list.map(function(v){return '<option value="'+esc(String(v))+'"'+(String(sel)===String(v)?' selected':'')+'>'+esc(String(v))+'</option>';}).join(''); }
+    var h='<select id="fMat" aria-label="Matière">'+opts(mats,examFilter.matiere,'Toutes les matières')+'</select>';
+    if(regs.length) h+='<select id="fReg" aria-label="Région">'+opts(regs,examFilter.region,'Toutes les régions')+'</select>';
+    if(yrs.length) h+='<select id="fYr" aria-label="Année">'+opts(yrs,examFilter.annee,'Toutes les années')+'</select>';
+    h+='<input type="search" id="fQ" placeholder="Rechercher un sujet…" value="'+esc(examFilter.q)+'"><span class="ef-count" id="fCount"></span>';
+    el.innerHTML=h;
+    function upd(){ var g=function(id){var e=document.getElementById(id);return e?e.value:'';}; examFilter.matiere=g('fMat'); examFilter.region=g('fReg'); examFilter.annee=g('fYr'); examFilter.q=g('fQ'); renderCards(); }
+    ['fMat','fReg','fYr'].forEach(function(id){ var s=document.getElementById(id); if(s) s.addEventListener('change',upd); });
+    var q=document.getElementById('fQ'); if(q) q.addEventListener('input',upd);
+  }
+  function cardHTML(x){ var di=doneInfo(x.id);
+    var loc=[x.region,x.annee].filter(Boolean).join(' · ');
+    var meta='<span>⏱ <b>'+x.durationMin+' min</b></span><span>📝 barème <b>/'+x.total+'</b></span><span>📄 '+x.sections.length+' partie'+(x.sections.length>1?'s':'')+'</span>'+(loc?'<span>📍 '+esc(loc)+'</span>':'');
+    return '<div class="exam-card"><div class="ec-main"><span class="exam-badge">'+esc(x.matiere)+' · coef '+x.coef+'</span>'+(x.official?' <span class="exam-official">✓ Sujet officiel</span>':'')+'<h3>'+esc(x.label)+'</h3><div class="exam-meta">'+meta+(di?'<span class="exam-done-tag">Fait · '+di.score+'/'+(di.total||x.total)+(di.mention?' · '+esc(di.mention):'')+'</span>':'')+'</div></div><div class="exam-actions"><button class="btn ask" data-start="'+x.id+'">▶ Commencer l\'épreuve</button><button class="btn" data-review="'+x.id+'">Voir le corrigé</button></div></div>';
+  }
+  function renderCards(){
+    if(!EX.length){ listEl.innerHTML='<div class="exam-empty">Aucun sujet pour le moment. Ajoute des examens dans <b>examens.js</b> (un modèle prêt à remplir est en haut du fichier).</div>'; return; }
+    var f=examFilter, q=(f.q||'').toLowerCase().trim();
+    var list=EX.filter(function(x){
+      if(f.matiere && x.matiere!==f.matiere) return false;
+      if(f.region && String(x.region||'')!==f.region) return false;
+      if(f.annee && String(x.annee||'')!==f.annee) return false;
+      if(q){ var hay=((x.label||'')+' '+(x.matiere||'')+' '+(x.region||'')+' '+(x.annee||'')).toLowerCase(); if(hay.indexOf(q)<0) return false; }
+      return true;
+    });
+    var cnt=document.getElementById('fCount'); if(cnt) cnt.textContent=list.length+' sujet'+(list.length>1?'s':'');
+    if(!list.length){ listEl.innerHTML='<div class="exam-empty">Aucun sujet ne correspond à ta recherche.</div>'; return; }
+    var groups={}, order=[]; list.forEach(function(x){ var g=x.matiere||'Autres'; if(!groups[g]){groups[g]=[];order.push(g);} groups[g].push(x); });
+    var multi=order.length>1, html='';
+    order.forEach(function(g){ if(multi) html+='<div class="exam-grouphd">'+esc(g)+'</div>'; groups[g].sort(function(a,b){ return (b.annee||0)-(a.annee||0); }); html+=groups[g].map(cardHTML).join(''); });
+    listEl.innerHTML=html;
+    listEl.querySelectorAll('[data-start]').forEach(function(b){ b.addEventListener('click',function(){ startExam(b.getAttribute('data-start')); }); });
+    listEl.querySelectorAll('[data-review]').forEach(function(b){ b.addEventListener('click',function(){ openCorrection(b.getAttribute('data-review'), true); }); });
+  }
+  function renderBadges(){
+    var el=document.getElementById('examBadges'); if(!el) return; var st=examStats();
+    var errs=0; try{ errs=(ls('errors',[])||[]).filter(function(e){return e.fromExam && !e.done;}).length; }catch(e){}
+    var bestN20=st.best?n20of(st.best):0;
+    var defs=[
+      {ic:'🎓',t:'Premier pas',d:'1 examen passé',on:st.nDone>=1},
+      {ic:'🔥',t:'Assidu',d:'5 examens',on:st.nDone>=5},
+      {ic:'🏅',t:'Marathon',d:'10 examens',on:st.nDone>=10},
+      {ic:'✨',t:'Mention Bien',d:'une note ≥ 14',on:bestN20>=14},
+      {ic:'🌟',t:'Excellence',d:'une note ≥ 17,5',on:bestN20>=17.5},
+      {ic:'🎯',t:'Zéro rechute',d:'aucune erreur en attente',on:(st.nDone>=1 && errs===0)}
+    ];
+    if(!st.nDone){ el.hidden=true; return; } el.hidden=false;
+    el.innerHTML='<div class="exam-badges-h">🏆 Tes badges</div><div class="badge-row">'+defs.map(function(b){
+      return '<div class="badge '+(b.on?'on':'off')+'"><span class="bi">'+b.ic+'</span><div><div class="bt">'+esc(b.t)+'</div><div class="bd">'+esc(b.d)+'</div></div></div>';
+    }).join('')+'</div>';
+  }
+  function renderList(){ try{renderDash();}catch(e){} try{renderReco();}catch(e){} try{renderFilters();}catch(e){} renderCards(); try{renderBadges();}catch(e){} }
+  /* ===== Clavier de symboles scientifiques + raccourcis de saisie =====
+     Un élève ne peut pas taper √, ², ∈, ⁻¹, ₂, Δ… au clavier : on lui donne
+     une palette contextuelle (maths / physique-chimie / SVT) sous la zone de
+     réponse, plus des raccourcis (^2 → ², <= → ≤, sqrt → √). */
+  var SYMS={
+    maths:[
+      ['√','²','³','ⁿ','⁻¹','≤','≥','≠','≈','×','·','±','∞','π'],
+      ['∈','∉','⊂','∪','∩','∅','∀','∃','ℝ','ℕ','ℤ','ℚ','⇒','⟺','→'],
+      ['₀','₁','₂','₃','ₙ','′','Δ','α','β','θ','∑','∫','⌊','⌋','≡']
+    ],
+    pc:[
+      ['·','⁻¹','⁻²','²','³','×','≈','±','°','Δ','→','⇌','√','∞'],
+      ['α','β','γ','θ','λ','μ','ν','ρ','σ','Ω','π','φ','ω','ε'],
+      ['₁','₂','₃','₄','⁺','⁻','²⁺','³⁺','m·s⁻¹','mol·L⁻¹','N·kg⁻¹','S·m⁻¹','g·mol⁻¹','°C']
+    ],
+    svt:[
+      ['₂','₃','₄','⁺','⁻','→','⇌','%','×','≈','°','µ','Δ','·'],
+      ['A','T','G','C','U','–','≠','≤','≥','²','³','⁻¹','α','β']
+    ]
+  };
+  var SHORT=[['^-1','⁻¹'],['^-2','⁻²'],['^-3','⁻³'],['^2','²'],['^3','³'],['^4','⁴'],['^n','ⁿ'],['^+','⁺'],
+             ['_0','₀'],['_1','₁'],['_2','₂'],['_3','₃'],['_4','₄'],['_n','ₙ'],
+             ['≤>','⟺'],['<=','≤'],['>=','≥'],['!=','≠'],['=>','⇒'],['->','→'],['+-','±'],['sqrt','√']];
+  function insertAtCursor(ta,txt){
+    var st=ta.selectionStart, en=ta.selectionEnd, v=ta.value;
+    ta.value=v.slice(0,st)+txt+v.slice(en);
+    var pos=st+txt.length; ta.selectionStart=ta.selectionEnd=pos;
+    try{ ta.focus(); }catch(e){}
+    ta.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  function applyShortcuts(ta){
+    if(ta.selectionStart!==ta.selectionEnd) return false;
+    var pos=ta.selectionStart, before=ta.value.slice(0,pos);
+    for(var i=0;i<SHORT.length;i++){
+      var a=SHORT[i][0], b=SHORT[i][1];
+      if(before.slice(-a.length)!==a) continue;
+      if(/^[a-z]+$/.test(a)){ var pv=before.charAt(before.length-a.length-1); if(pv && /[A-Za-zÀ-ÿ]/.test(pv)) continue; }
+      var ns=pos-a.length;
+      ta.value=ta.value.slice(0,ns)+b+ta.value.slice(pos);
+      ta.selectionStart=ta.selectionEnd=ns+b.length;
+      return true;
+    }
+    return false;
+  }
+  /* ===== RÉPONSE EN PHOTO (mode principal des devoirs scientifiques) =====
+     L'élève compose sur papier — comme en vrai devoir — puis photographie sa
+     copie. Stockage IndexedDB (plusieurs photos, trop lourdes pour localStorage),
+     image optimisée pour la lecture de l'écriture manuscrite. */
+  var PH_DB=null, PH_MEM={}, PH_FAIL=false;
+  function phOpen(){
+    if(PH_DB) return Promise.resolve(PH_DB);
+    if(PH_FAIL) return Promise.resolve(null);
+    return new Promise(function(res){
+      try{
+        var rq=indexedDB.open('pb_exam_photos',1);
+        rq.onupgradeneeded=function(e){ var db=e.target.result; if(!db.objectStoreNames.contains('q')) db.createObjectStore('q'); };
+        rq.onsuccess=function(e){ PH_DB=e.target.result; res(PH_DB); };
+        rq.onerror=function(){ PH_FAIL=true; res(null); };
+      }catch(e){ PH_FAIL=true; res(null); }
+    });
+  }
+  function phKey(id,k){ return id+'|'+k; }
+  function phGet(id,k){
+    var kk=phKey(id,k);
+    return phOpen().then(function(db){
+      if(!db) return PH_MEM[kk]||[];
+      return new Promise(function(res){
+        try{ var t=db.transaction('q','readonly').objectStore('q').get(kk);
+          t.onsuccess=function(){ res(t.result||PH_MEM[kk]||[]); };
+          t.onerror=function(){ res(PH_MEM[kk]||[]); };
+        }catch(e){ res(PH_MEM[kk]||[]); }
+      });
+    });
+  }
+  function phSet(id,k,arr){
+    var kk=phKey(id,k); PH_MEM[kk]=arr;
+    return phOpen().then(function(db){
+      if(!db) return false;
+      return new Promise(function(res){
+        try{ var t=db.transaction('q','readwrite').objectStore('q').put(arr,kk);
+          t.onsuccess=function(){ res(true); }; t.onerror=function(){ res(false); };
+        }catch(e){ res(false); }
+      });
+    });
+  }
+  /* Optimisation pour l'écriture manuscrite : redimensionnement, niveaux de gris,
+     étirement de contraste par percentiles (fait ressortir le crayon pâle). */
+  function enhanceForHandwriting(file, cb){
+    try{
+      var fr=new FileReader();
+      fr.onload=function(){
+        var im=new Image();
+        im.onload=function(){
+          try{
+            var mx=1600, w=im.width, h=im.height;
+            if(Math.max(w,h)>mx){ var r=mx/Math.max(w,h); w=Math.round(w*r); h=Math.round(h*r); }
+            var c=document.createElement('canvas'); c.width=w; c.height=h;
+            var ctx2=c.getContext('2d'); ctx2.drawImage(im,0,0,w,h);
+            try{
+              var d=ctx2.getImageData(0,0,w,h), a=d.data, hist=new Array(256).fill(0), i, lum;
+              for(i=0;i<a.length;i+=4){ lum=(a[i]*0.299+a[i+1]*0.587+a[i+2]*0.114)|0; a[i]=a[i+1]=a[i+2]=lum; hist[lum]++; }
+              var tot=w*h, acc=0, lo=0, hi=255, cut=tot*0.02;
+              for(i=0;i<256;i++){ acc+=hist[i]; if(acc>cut){ lo=i; break; } }
+              acc=0; for(i=255;i>=0;i--){ acc+=hist[i]; if(acc>cut){ hi=i; break; } }
+              if(hi-lo>25){ var sc=255/(hi-lo);
+                for(i=0;i<a.length;i+=4){ var v=(a[i]-lo)*sc; v=v<0?0:(v>255?255:v); a[i]=a[i+1]=a[i+2]=v; } }
+              ctx2.putImageData(d,0,0);
+            }catch(e){}
+            cb(c.toDataURL('image/jpeg',0.82));
+          }catch(e){ cb(null); }
+        };
+        im.onerror=function(){ cb(null); };
+        im.src=fr.result;
+      };
+      fr.onerror=function(){ cb(null); };
+      fr.readAsDataURL(file);
+    }catch(e){ cb(null); }
+  }
+  function phLightbox(src){
+    var o=document.createElement('div'); o.className='ph-lb';
+    o.innerHTML='<img src="'+src+'" alt=""><button type="button" class="ph-lbx">✕ Fermer</button>';
+    o.addEventListener('click',function(){ o.remove(); });
+    document.body.appendChild(o);
+  }
+  var PH_MAX=4, PH_UI={};
+  function attachPhoto(root,x){
+    PH_UI={};
+    if(!SYMS[x.subject]) return;           /* devoirs scientifiques */
+    var id=x.id;
+    root.querySelectorAll('textarea[data-k]').forEach(function(ta){
+      var key=ta.getAttribute('data-k');
+      var pad=ta.nextElementSibling && ta.nextElementSibling.classList.contains('sym-pad') ? ta.nextElementSibling : null;
+
+      /* le clavier devient secondaire : on le replie */
+      var kb=document.createElement('div'); kb.className='kb-wrap'; kb.hidden=true;
+      ta.parentNode.insertBefore(kb, ta);
+      kb.appendChild(ta); if(pad) kb.appendChild(pad);
+
+      var cam=document.createElement('div'); cam.className='ans-cam';
+      cam.innerHTML=
+        '<div class="cam-head">📷 <b>Réponds sur ta feuille</b>, puis photographie-la</div>'
+       +'<div class="cam-shots"></div>'
+       +'<div class="cam-actions">'
+         +'<button type="button" class="cam-add">📷 Ajouter une photo</button>'
+         +'<button type="button" class="cam-share" hidden>📄 Utiliser ces photos pour tout l\'exercice</button>'
+         +'<button type="button" class="cam-type">⌨️ ou écrire au clavier</button>'
+       +'</div>'
+       +'<input type="file" accept="image/*" capture="environment" multiple hidden>'
+       +'<div class="cam-tip">Pose la feuille <b>à plat</b>, bien éclairée, sans ombre, et cadre <b>toute ta réponse</b>. Brio lit l\'écriture manuscrite — même imparfaite — et te dira ce qu\'il a lu.</div>';
+      kb.parentNode.insertBefore(cam, kb);
+
+      var shots=cam.querySelector('.cam-shots'), inp=cam.querySelector('input'),
+          add=cam.querySelector('.cam-add'), tgl=cam.querySelector('.cam-type'), shr=cam.querySelector('.cam-share');
+      var list=[];
+      function paint(){
+        shots.innerHTML=list.map(function(u,i){
+          return '<div class="shot"><img src="'+u+'" alt="Photo '+(i+1)+'" data-i="'+i+'"><span class="shot-n">'+(i+1)+'</span><button type="button" class="shot-x" data-x="'+i+'" title="Supprimer">✕</button></div>';
+        }).join('');
+        add.textContent = list.length ? ('📷 Ajouter une photo ('+list.length+'/'+PH_MAX+')') : '📷 Ajouter une photo';
+        add.disabled = list.length>=PH_MAX;
+        cam.classList.toggle('has', list.length>0);
+        if(shr) shr.hidden = !list.length;
+      }
+      PH_UI[key]={ set:function(a){ list=(a||[]).slice(); paint(); } };
+      phGet(id,key).then(function(a){ list=a||[]; paint(); });
+      add.addEventListener('click',function(){ inp.click(); });
+      if(shr) shr.addEventListener('click',function(){
+        if(!list.length) return;
+        var si=key.split('-')[0], n=0;
+        Object.keys(PH_UI).forEach(function(k){
+          if(k===key || k.split('-')[0]!==si) return;
+          var copy=list.slice(); phSet(id,k,copy); PH_UI[k].set(copy); n++;
+        });
+        shr.textContent = n ? ('✓ Appliqué à '+n+' autre(s) question(s)') : '✓ Aucune autre question';
+        setTimeout(function(){ shr.textContent='📄 Utiliser ces photos pour tout l\'exercice'; },2600);
+      });
+      tgl.addEventListener('click',function(){ kb.hidden=!kb.hidden; tgl.textContent = kb.hidden ? '⌨️ ou écrire au clavier' : '⌨️ masquer le clavier'; if(!kb.hidden) try{ ta.focus(); }catch(e){} });
+      shots.addEventListener('click',function(e){
+        var rm=e.target.closest && e.target.closest('.shot-x');
+        if(rm){ list.splice(+rm.getAttribute('data-x'),1); phSet(id,key,list); paint(); return; }
+        var im=e.target.closest && e.target.closest('img');
+        if(im) phLightbox(im.getAttribute('src'));
+      });
+      inp.addEventListener('change',function(){
+        var files=[].slice.call(inp.files||[]); if(!files.length) return;
+        files=files.slice(0, Math.max(0, PH_MAX-list.length));
+        var pending=files.length;
+        if(!pending){ inp.value=''; return; }
+        add.disabled=true; add.textContent='⏳ Traitement…';
+        files.forEach(function(f){
+          enhanceForHandwriting(f,function(url){
+            if(url) list.push(url);
+            if(--pending===0){
+              phSet(id,key,list).then(function(ok){
+                if(!ok) console.warn('photos gardées en mémoire (session)');
+                paint(); inp.value='';
+              });
+            }
+          });
+        });
+      });
+    });
+  }
+
+  function attachKeypad(root,x){
+    var rows=SYMS[x.subject]; if(!rows) return;
+    root.querySelectorAll('textarea[data-k]').forEach(function(ta){
+      var pad=document.createElement('div'); pad.className='sym-pad'; pad.hidden=true;
+      var h='';
+      rows.forEach(function(r){ h+='<div class="sym-row">'+r.map(function(c){
+        return '<button type="button" class="sym-b'+(c.length>2?' wide':'')+'" data-ins="'+c+'">'+c+'</button>'; }).join('')+'</div>'; });
+      h+='<div class="sym-tip">Astuce clavier : <b>^2</b>→² · <b>^-1</b>→⁻¹ · <b>_2</b>→₂ · <b>&lt;=</b>→≤ · <b>-&gt;</b>→→ · <b>sqrt</b>→√</div>';
+      pad.innerHTML=h;
+      ta.parentNode.insertBefore(pad, ta.nextSibling);
+      ta.addEventListener('focus',function(){ pad.hidden=false; });
+      ta.addEventListener('blur',function(){ setTimeout(function(){ if(document.activeElement!==ta) pad.hidden=true; },180); });
+      ta.addEventListener('input',function(){ applyShortcuts(ta); });
+      var fromPointer=false;
+      function padHit(e){
+        var b=e.target && e.target.closest ? e.target.closest('button[data-ins]') : null; if(!b) return;
+        e.preventDefault();
+        if(e.type==='click'){ if(fromPointer){ fromPointer=false; return; } }   /* déjà traité au pointerdown */
+        else { fromPointer=true; setTimeout(function(){ fromPointer=false; },700); }
+        insertAtCursor(ta, b.getAttribute('data-ins'));
+      }
+      pad.addEventListener('pointerdown',padHit);   /* garde le focus (souris/tactile) */
+      pad.addEventListener('click',padHit);         /* clic synthétique / clavier */
+    });
+  }
+
+  function startExam(id){ var x=findExam(id); if(!x)return; var ans=ls(ansKey(id),{});
+    var rtl=(x.lang==='ar'), ph=rtl?'أجب هنا…':'Ta réponse…';
+    var body='<div class="exam-inner'+(rtl?' exam-rtl':'')+'"><div class="exam-consignes"><b>'+(rtl?'التعليمات.':'Consignes.')+'</b> '+esc(x.consignes)+'</div>';
+    if(x.texte){ body+='<div class="exam-texte"><h4>'+esc(x.texte.titre)+'</h4>'+x.texte.html+'</div>'; }
+    var qc=0;
+    x.sections.forEach(function(sec,si){ body+='<div class="exam-sec"><h3>'+esc(sec.titre)+'<span class="pts">/'+sec.points+'</span></h3>';
+      sec.questions.forEach(function(q,qi){ qc++; var key=si+'-'+qi; var rows=q.lines||(q.redaction?14:3); var tbl=qIsTable(q);
+        body+='<div class="exam-q" data-k="'+key+'"><div class="qh"><span class="qn">'+(qi+1)+'.</span><span class="qt">'+esc(q.q)+'</span><span class="qp">'+q.points+' pt'+(q.points>1?'s':'')+'</span></div>'+(q.qHtml?'<div class="exam-qrich">'+q.qHtml+'</div>':'')+(tbl?'':'<textarea data-k="'+key+'" rows="'+rows+'" placeholder="'+ph+'">'+esc(ans[key]||'')+'</textarea>')+'</div>';
+      }); body+='</div>'; });
+    body+='<div class="exam-foot"><button class="btn ask" id="examFinish">✓ '+(rtl?'إنهاء الامتحان':'Terminer l\'épreuve')+'</button></div></div>';
+    mode.innerHTML='<div class="exam-top"><div class="et-l"><span class="et-mat">'+esc(x.matiere)+(rtl?' · جهوي':' · '+(x.kind||'régional'))+'</span><span class="et-tit">'+esc(x.label)+'</span></div><div class="exam-timer" id="examTimer">'+fmt(x.durationMin*60)+'</div><button class="btn" id="examQuit">'+(rtl?'خروج':'Quitter')+'</button></div><div class="exam-body">'+body+'</div>';
+    mode.hidden=false; document.body.classList.add('noscroll'); mode.scrollTop=0;
+    attachKeypad(mode, x);   /* clavier de symboles : AVANT les écouteurs de sauvegarde */
+    attachPhoto(mode, x);    /* photo de la copie manuscrite */
+    try{ if(window.renderMath) window.renderMath(mode); }catch(e){}   /* formules $...$ (maths / physique) */
+    mode.querySelectorAll('textarea[data-k]').forEach(function(t){ t.addEventListener('input',function(){ var a=ls(ansKey(id),{}); a[t.getAttribute('data-k')]=t.value; ss(ansKey(id),a); }); });
+    mode.querySelectorAll('.exam-q[data-k]').forEach(function(qel){ if(qel.querySelector('.tcell')) wireCells(qel, qel.getAttribute('data-k'), id); });
+    document.getElementById('examQuit').addEventListener('click',function(){ if(confirm('Quitter l\'épreuve ? Tes réponses restent sauvegardées.')){ stopTimer(); mode.hidden=true; document.body.classList.remove('noscroll'); } });
+    document.getElementById('examFinish').addEventListener('click',function(){ if(confirm('Terminer et voir le corrigé ?')) finishExam(x); });
+    remain=x.durationMin*60; var tEl=document.getElementById('examTimer'); tEl.textContent=fmt(remain);
+    stopTimer(); timerId=setInterval(function(){ remain--; if(tEl){ tEl.textContent=fmt(remain); if(remain<=300) tEl.classList.add('warn'); } if(remain<=0){ stopTimer(); alert('⏱ Temps écoulé ! On passe à la correction.'); finishExam(x); } },1000);
+  }
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+  function finishExam(x){ stopTimer(); mode.hidden=true; document.body.classList.remove('noscroll'); openCorrection(x.id,false); }
+
+  /* ===== Correcteur d'examen intelligent (IA) ===== */
+  function stripHtml(h){ var d=document.createElement('div'); d.innerHTML=String(h||''); return (d.textContent||d.innerText||'').replace(/\s+/g,' ').trim(); }
+  function round2(n){ return Math.round((+n||0)*100)/100; }
+  function mentionOf(n20){
+    if(n20>=18) return {t:'Excellent',e:'🏆',c:'#1a8f5c',m:'Niveau remarquable — garde ce cap !'};
+    if(n20>=16) return {t:'Très bien',e:'🌟',c:'#1a8f5c',m:'Très solide. Peaufine les derniers détails.'};
+    if(n20>=14) return {t:'Bien',e:'✨',c:'#2e7d32',m:'Bon travail — quelques points à consolider.'};
+    if(n20>=12) return {t:'Assez bien',e:'👍',c:'#b58a00',m:'Des bases correctes. Retravaille les erreurs ci-dessous.'};
+    if(n20>=10) return {t:'Passable',e:'🙂',c:'#c47d0a',m:'La moyenne est là — on vise plus haut au prochain essai.'};
+    if(n20>=8)  return {t:'Insuffisant',e:'💪',c:'#c0392b',m:'Accroche-toi : revois les points faibles et retente.'};
+    return {t:'À retravailler',e:'📚',c:'#c0392b',m:'On reprend les bases — chaque erreur te fait progresser.'};
+  }
+  var VERD={ juste:{t:'Juste',c:'#1a8f5c',bg:'rgba(34,168,110,.13)',ic:'✓'},
+    partiel:{t:'Partiellement juste',c:'#b07d00',bg:'rgba(200,150,0,.15)',ic:'◐'},
+    faux:{t:'À revoir',c:'#c0392b',bg:'rgba(192,57,43,.12)',ic:'✗'},
+    vide:{t:'Sans réponse',c:'#7a7a86',bg:'rgba(130,130,130,.12)',ic:'—'} };
+  function normVerdict(v, pts, max){ v=(v||'').toString().toLowerCase();
+    if(/incorrect|faux|erron|mauvais/.test(v)) return 'faux';
+    if(/partiel|incomplet|moiti|presque/.test(v)) return 'partiel';
+    if(/just|correct|bon|exact|parfait|vrai/.test(v)) return 'juste';
+    return pts>=max*0.85?'juste':(pts>0?'partiel':'faux'); }
+  function parseGrade(raw, max){
+    try{ var i=String(raw).indexOf('{'), j=String(raw).lastIndexOf('}'); if(i<0||j<=i) return null;
+      var o=JSON.parse(String(raw).slice(i,j+1)); var p=parseFloat(o.points); if(isNaN(p)) return null;
+      p=Math.max(0,Math.min(max,p)); return { points:round2(p), verdict:normVerdict(o.verdict,p,max), feedback:(o.feedback||'').toString().trim(), lecture:(o.lecture||'').toString().trim(), marques:Array.isArray(o.marques)?o.marques:null };
+    }catch(e){ return null; } }
+  async function gradeOne(x, q, ans, imgs){
+    var max=+q.points||0, a=String(ans||'').trim(), ar=(x.lang==='ar');
+    var nImg=(imgs&&imgs.length)||0;
+    if(!a && !nImg) return { points:0, verdict:'vide', feedback:(ar?(q.redaction?'لا يوجد إنشاء. كان عليك كتابة موضوع متكامل (مقدمة، عرض بأفكار متسلسلة، خاتمة) مع احترام الحجم المطلوب.':'بدون جواب. الجواب المنتظر: '+stripHtml(q.correction).slice(0,260)):(q.redaction?'Aucune rédaction. Il fallait écrire un texte argumenté : introduction (prise de position), 2-3 arguments avec exemples reliés par des connecteurs, conclusion.':'Pas de réponse. Réponse attendue : '+stripHtml(q.correction).slice(0,260))) };
+    if(typeof window.PB_rawAI!=='function') return null;
+    var qfull=q.q+(q.qHtml?'\n(Tableau / support de la question : '+stripHtml(q.qHtml)+')':'');
+    var sys;
+    if(ar){
+      sys='أنت مصحّح امتحان جهوي مغربي (السنة الأولى باكالوريا)، عادل ودقيق ومُشجِّع. المادة: '+x.matiere+'. '
+        +'صحّح جواب التلميذ بالاعتماد الصارم على التصحيح/سلّم التنقيط الرسمي المُعطى. سلّم هذا السؤال: '+max+' نقطة. '
+        +'امنح عددا من النقط (من مضاعفات 0.25) بين 0 و'+max+'. '
+        +'اختر حُكما ("verdict"): "juste" (جواب صحيح وكامل)، "partiel" (صحيح جزئيا أو ناقص)، "faux" (خاطئ). '
+        +'اكتب تعليقا (feedback) قصيرا جدا بالعربية (جملة إلى ثلاث): إذا كان الجواب ناقصا أو خاطئا فاشرح لماذا، وأعطِ الجواب الصحيح المنتظر بوضوح؛ وإذا كان صحيحا فثمّنه في جملة. '
+        +'أجب حصريا بكائن JSON صالح دون أي نص آخر، والقيمة داخل feedback تكون بالعربية: {"points":<رقم>,"verdict":"juste|partiel|faux","feedback":"<نص بالعربية>"}';
+    } else {
+      var sci=(x.subject==='maths'||x.subject==='pc'||x.subject==='svt');
+      sys='Tu es un correcteur d\''+(x.kind==='devoir surveillé'?'un devoir surveillé':'examen régional')+' marocain (1ère année Bac Sciences Maths), juste, précis et bienveillant. Matière : '+x.matiere+'. '
+        +(sci?('CONSIGNES DE CORRECTION SCIENTIFIQUE : accepte toute écriture mathématiquement ÉQUIVALENTE (par exemple 2√5 et √20, 0,5 et 1/2, 7/2 et 3,5) ainsi que les arrondis raisonnables. '
+              +'Note la DÉMARCHE autant que le résultat : accorde les points de méthode même si une application numérique finale est fausse, et retire peu pour une simple erreur de calcul. '
+              +'En physique-chimie, exige la présence de l\'unité et sanctionne légèrement son oubli. Ne pénalise ni la mise en forme ni les notations personnelles si le raisonnement est juste. '):'')
+        +'Corrige LA réponse de l\'élève en te basant STRICTEMENT sur le corrigé/barème officiel fourni. Barème de cette question : '+max+' point(s). '
+        +'Attribue un nombre de points (multiples de 0,25) entre 0 et '+max+'. '
+        +'Choisis un verdict : "juste" (réponse complète/correcte), "partiel" (partiellement correcte ou incomplète), "faux" (incorrecte). '
+        +'Écris un feedback TRÈS court (1 à 3 phrases, français simple) : si c\'est partiel ou faux, explique POURQUOI c\'est faux et donne clairement la BONNE réponse attendue ; si c\'est juste, valide en une phrase. '
+        +'Pour une rédaction, note selon les critères du barème (idées/structure/langue) et dis concrètement quoi améliorer. '
+        +'RÉPONDS UNIQUEMENT par un objet JSON valide, sans texte autour : {"points":<nombre>,"verdict":"juste|partiel|faux","feedback":"<texte>"}';
+    }
+    var usr=(ar?'السؤال':'QUESTION')+' ('+max+' '+(ar?'ن':'pts')+') : '+qfull+'\n\n'+(ar?'التصحيح / سلّم التنقيط الرسمي':'CORRIGÉ / BARÈME OFFICIEL')+' : '+stripHtml(q.correction)+'\n\n'+(ar?'جواب التلميذ':'RÉPONSE DE L\'ÉLÈVE')+' : '+a;
+    if(nImg){
+      sys+=' LECTURE D\'UNE COPIE MANUSCRITE : la réponse de l\'élève est fournie sous forme de '+nImg+' photo(s) de sa copie. '
+        +'Procède en DEUX temps : (1) TRANSCRIS fidèlement, ligne par ligne, ce que l\'élève a écrit (formules, calculs, schémas décrits en mots) ; (2) corrige cette transcription selon le barème. '
+        +'L\'écriture peut être irrégulière, le crayon pâle, la photo inclinée ou mal éclairée : fais ton MAXIMUM pour déchiffrer. '
+        +'Quand un symbole est ambigu, choisis l\'interprétation la plus plausible au vu de la question et du corrigé (par exemple un « 2 » qui ressemble à un « z », un « x » à un « × », une barre de fraction mal tracée). '
+        +'Ne pénalise JAMAIS la qualité de l\'écriture, la présentation, les ratures, les fautes d\'orthographe ni la photo : note UNIQUEMENT le contenu scientifique. '
+        +'Si une partie est vraiment illisible, ne l\'invente pas : signale-le et note ce qui est lisible. '
+        +'La photo peut contenir les réponses à PLUSIEURS questions de l\'exercice : repère et corrige UNIQUEMENT la partie qui répond à la question posée ci-dessous, et ignore le reste. '
+        +'Ajoute au JSON un champ "lecture" contenant ta transcription de la partie concernée (texte brut, concis).'
+        +(window.BrioAnnot?window.BrioAnnot.prompt(nImg)+' Annote UNIQUEMENT la partie qui répond à cette question.':'');
+      usr+='\n\n(Les photos de la copie manuscrite sont jointes à ce message.)';
+    }
+    var uc = nImg ? [{type:'text',text:usr}].concat(imgs.map(function(u){ return {type:'image_url',image_url:{url:u}}; })) : usr;
+    var raw=''; try{ raw=await window.PB_rawAI([{role:'system',content:sys},{role:'user',content:uc}]); }catch(e){ raw=''; }
+    var g=raw?parseGrade(raw,max):null;
+    if(!g){ try{ raw=await window.PB_rawAI([{role:'system',content:sys+' IMPORTANT : réponds en JSON pur uniquement.'},{role:'user',content:uc}]); g=parseGrade(raw,max); }catch(e){} }
+    return g; }
+  async function runPool(items, n, worker){ var i=0;
+    async function one(){ while(i<items.length){ var cur=i++; try{ await worker(items[cur],cur); }catch(e){} } }
+    var rs=[]; for(var k=0;k<Math.min(n,items.length);k++) rs.push(one()); await Promise.all(rs); }
+
+  function openCorrection(id, reviewOnly){ var x=findExam(id); if(!x)return; var ans=ls(ansKey(id),{});
+    var totalMax=x.total||0; if(!totalMax){ x.sections.forEach(function(s){ s.questions.forEach(function(q){ totalMax+=(+q.points||0); }); }); }
+    function close(){ corr.hidden=true; document.body.classList.remove('noscroll'); renderList(); }
+    /* ----- Corrigé seul (consultation) ----- */
+    var rtl=(x.lang==='ar');
+    if(reviewOnly){
+      var b='<div class="exam-inner exam-corr'+(rtl?' exam-rtl':'')+'"><div class="exam-consignes">'+(rtl?'هذا هو التصحيح المفصّل لهذا الموضوع. اختر « اجتياز في ظروف حقيقية » : في النهاية يصحّح بريو ورقتك تلقائيا، يمنحك نقطة ويشرح لك كل خطأ.':'Voici le corrigé détaillé de ce sujet. Lance « Composer en conditions réelles » : à la fin, Brio corrige automatiquement ta copie, te met une note et t\'explique chaque erreur.')+'</div>';
+      var qc0=0;
+      x.sections.forEach(function(sec,si){ b+='<div class="exam-sec"><h3>'+esc(sec.titre)+'<span class="pts">/'+sec.points+'</span></h3>';
+        sec.questions.forEach(function(q,qi){ qc0++; b+='<div class="exam-q"><div class="qh"><span class="qn">'+(qi+1)+'.</span><span class="qt">'+esc(q.q)+'</span><span class="qp">'+q.points+' pt'+(q.points>1?'s':'')+'</span></div>'+(q.qHtml?'<div class="exam-qrich">'+q.qHtml+'</div>':'')+'<div class="corr-model"><span class="lab">✓ '+(rtl?'التصحيح':'Corrigé')+'</span>'+q.correction+'</div></div>'; });
+        b+='</div>'; });
+      b+='<div class="exam-foot" style="gap:10px;flex-wrap:wrap"><button class="btn ask" id="corrStart">▶ Composer en conditions réelles</button><button class="btn" id="corrClose">Fermer</button></div></div>';
+      corr.innerHTML='<div class="exam-top"><div class="et-l"><span class="et-mat">'+esc(x.matiere)+(rtl?' · التصحيح':' · corrigé')+'</span><span class="et-tit">'+esc(x.label)+'</span></div><button class="btn" id="corrX">'+(rtl?'إغلاق':'Fermer')+'</button></div><div class="exam-body">'+b+'</div>';
+      corr.hidden=false; document.body.classList.add('noscroll'); corr.scrollTop=0;
+      try{ if(window.renderMath) window.renderMath(corr); }catch(e){}
+      corr.querySelectorAll('.tcell').forEach(function(c){ c.setAttribute('readonly','readonly'); });
+      document.getElementById('corrX').addEventListener('click',close);
+      document.getElementById('corrClose').addEventListener('click',close);
+      document.getElementById('corrStart').addEventListener('click',function(){ corr.hidden=true; document.body.classList.remove('noscroll'); startExam(x.id); });
+      return;
+    }
+    /* ----- Correction automatique (après l'épreuve) ----- */
+    var items=[]; x.sections.forEach(function(sec,si){ sec.questions.forEach(function(q,qi){ items.push({si:si,qi:qi,q:q,key:si+'-'+qi}); }); });
+    var body='<div class="exam-inner exam-corr'+(rtl?' exam-rtl':'')+'">';
+    body+='<div class="exam-result grading" id="examResult"><div class="rn" id="rnNote">…</div><div class="rl" id="rnLabel">'+(rtl?'بريو يصحّح ورقتك…':'Brio corrige ta copie…')+'</div><div class="grade-prog"><div class="gp-bar"><i id="gpBar"></i></div><span id="gpTxt">0 / '+items.length+(rtl?' أسئلة':' questions')+'</span></div></div>';
+    body+='<div class="exam-bilan" id="examBilan" hidden></div>';
+    var qc=0;
+    x.sections.forEach(function(sec,si){ body+='<div class="exam-sec"><h3>'+esc(sec.titre)+'<span class="pts" id="secpts-'+si+'">/'+sec.points+'</span></h3>';
+      sec.questions.forEach(function(q,qi){ qc++; var key=si+'-'+qi; var tbl=qIsTable(q);
+        body+='<div class="exam-q" id="q-'+key+'" data-k="'+key+'"><div class="qh"><span class="qn">'+(qi+1)+'.</span><span class="qt">'+esc(q.q)+'</span><span class="qp" id="qp-'+key+'">/'+q.points+'</span></div>'+(q.qHtml?'<div class="exam-qrich">'+q.qHtml+'</div>':'')
+          +(tbl?'<div class="corr-anslab">'+(rtl?'جوابك (في الجدول أعلاه)':'Ta réponse (dans le tableau ci-dessus)')+'</div>'
+               :'<div class="corr-ans"><span class="lab">'+(rtl?'جوابك':'Ta réponse')+'</span>'+(ans[key]?esc(ans[key]):'<i>'+(rtl?'(بدون جواب)':'(pas de réponse)')+'</i>')+'</div>')
+          +'<div class="corr-fb" id="fb-'+key+'"><span class="gspin"></span> '+(rtl?'جارٍ التصحيح…':'Correction en cours…')+'</div>'
+          +'<details class="corr-official"><summary>'+(rtl?'عرض التصحيح الرسمي':'Voir le corrigé officiel')+'</summary><div class="corr-model">'+q.correction+'</div></details></div>';
+      }); body+='</div>'; });
+    body+='<div class="exam-foot" id="examActions" style="gap:10px;flex-wrap:wrap"><span class="gnote">'+(rtl?'🤖 تصحيح تلقائي من بريو — تقدير بيداغوجي موثوق؛ في امتحان رسمي قد تختلف النقطة قليلا.':'🤖 Correction automatique par Brio — une estimation pédagogique fiable ; sur un examen officiel, la note peut légèrement varier.')+'</span></div></div>';
+    corr.innerHTML='<div class="exam-top"><div class="et-l"><span class="et-mat">'+esc(x.matiere)+(rtl?' · تصحيح':' · correction')+'</span><span class="et-tit">'+esc(x.label)+'</span></div><button class="btn" id="corrX">'+(rtl?'إغلاق':'Fermer')+'</button></div><div class="exam-body">'+body+'</div>';
+    corr.hidden=false; document.body.classList.add('noscroll'); corr.scrollTop=0;
+    try{ if(window.renderMath) window.renderMath(corr); }catch(e){}
+    corr.querySelectorAll('.exam-q[data-k]').forEach(function(qel){ if(qel.querySelector('.tcell')) fillCellsReadonly(qel, qel.getAttribute('data-k'), id); });
+    document.getElementById('corrX').addEventListener('click',close);
+
+    var secTot={}, total=0, done=0, weak=[];
+    function setNote(){ var el=document.getElementById('rnNote'); if(el) el.textContent=round2(total)+' / '+totalMax; }
+    runPool(items, 3, async function(it){
+      var shots=[]; try{ shots=await phGet(x.id, it.key)||[]; }catch(e){ shots=[]; }
+      if(shots.length){ var qa=document.getElementById('q-'+it.key); var ae=qa&&qa.querySelector('.corr-ans');
+        if(ae) ae.innerHTML='<span class="lab">Ta copie</span><div class="corr-shots">'+shots.map(function(u){ return '<img src="'+u+'" alt="copie">'; }).join('')+'</div>'; }
+      var g=await gradeOne(x, it.q, ans[it.key], shots);
+      var fb=document.getElementById('fb-'+it.key), qp=document.getElementById('qp-'+it.key), qEl=document.getElementById('q-'+it.key);
+      if(!g){ if(fb){ fb.className='corr-fb manual'; fb.innerHTML='<b>Correction auto indisponible.</b> Compare au corrigé ci-dessous et attribue-toi : <input type="number" min="0" max="'+it.q.points+'" step="0.25" data-man="'+it.key+'"> / '+it.q.points+' pts'; } }
+      else {
+        var v=VERD[g.verdict]||VERD.faux; total+=g.points; secTot[it.si]=(secTot[it.si]||0)+g.points;
+        if(qp) qp.textContent=round2(g.points)+' / '+it.q.points;
+        if(qEl) qEl.className='exam-q v-'+g.verdict;
+        if(fb){ fb.className='corr-fb v-'+g.verdict; fb.style.background=v.bg; fb.style.borderColor=v.c;
+          var vt=rtl?({juste:'صحيح',partiel:'صحيح جزئيا',faux:'للمراجعة',vide:'بدون جواب'}[g.verdict]||v.t):v.t;
+          fb.innerHTML='<span class="vbadge" style="color:'+v.c+'">'+v.ic+' '+vt+' · '+round2(g.points)+'/'+it.q.points+'</span>'+(g.lecture?'<div class="fblu"><b>📖 Ce que Brio a lu de ta copie :</b> '+esc(g.lecture)+'</div>':'')+(g.feedback?'<div class="fbtxt">'+esc(g.feedback)+'</div>':''); }
+        if(g.marques&&shots.length&&window.BrioAnnot){ try{ var _ae=qEl&&qEl.querySelector('.corr-ans .corr-shots'); if(_ae) window.BrioAnnot.render(_ae, shots, g.marques, {rtl:rtl}); }catch(_){} }
+        var sp=document.getElementById('secpts-'+it.si); if(sp) sp.textContent=round2(secTot[it.si])+' / '+x.sections[it.si].points;
+        if(g.verdict!=='juste') weak.push({it:it,g:g});
+      }
+      done++; var gp=document.getElementById('gpBar'), gt=document.getElementById('gpTxt');
+      if(gp) gp.style.width=Math.round(done/items.length*100)+'%'; if(gt) gt.textContent=done+' / '+items.length+(rtl?' أسئلة':' questions'); setNote();
+    }).then(function(){ finalizeGrade(x, total, totalMax, weak, ans); });
+  }
+
+  function mentionL(n20, ar){ var m=mentionOf(n20); if(!ar) return m;
+    var map={'Excellent':['ممتاز','مستوى رائع — حافظ على هذا الأداء!'],'Très bien':['جيد جدا','متين جدا، اضبط آخر التفاصيل.'],'Bien':['جيد','عمل جيد — بعض النقاط للتثبيت.'],'Assez bien':['مستحسن','أسس صحيحة. راجع الأخطاء أدناه.'],'Passable':['مقبول','المعدل حاضر — نطمح إلى أعلى في المرة القادمة.'],'Insuffisant':['ضعيف','تشبّث: راجع نقاط الضعف وأعد المحاولة.'],'À retravailler':['يحتاج إلى مراجعة','نعيد الأساسيات — كل خطأ يجعلك تتقدّم.']};
+    var a=map[m.t]; return a?{t:a[0],e:m.e,c:m.c,m:a[1]}:m; }
+  function finalizeGrade(x, total, totalMax, weak, ans){
+    var res=document.getElementById('examResult'); if(res) res.classList.remove('grading'); var ar=(x.lang==='ar');
+    var gp=document.getElementById('grade-prog'); var prog=corr.querySelector('.grade-prog'); if(prog) prog.style.display='none';
+    function recompute(){ var t=total; corr.querySelectorAll('input[data-man]').forEach(function(i){ t+=parseFloat(i.value)||0; }); return round2(t); }
+    function paint(n){ var n20=totalMax?n/totalMax*20:0, m=mentionL(n20, ar);
+      var nn=document.getElementById('rnNote'); if(nn) nn.textContent=n+' / '+totalMax;
+      var lbl=document.getElementById('rnLabel'); if(lbl) lbl.innerHTML='<span class="ment" style="background:'+m.c+'">'+m.e+' '+m.t+'</span><span class="mentmsg">'+m.m+'</span>';
+      if(res) res.style.background='linear-gradient(135deg,'+m.c+' 0%,#241c44 100%)'; }
+    corr.querySelectorAll('input[data-man]').forEach(function(i){ i.addEventListener('input',function(){ paint(recompute()); }); });
+    var note=recompute(); paint(note);
+    try{ buildBilan(x, weak, note, totalMax); }catch(e){}
+    try{ addToCarnet(x, weak); }catch(e){}
+    var act=document.getElementById('examActions');
+    if(act) act.insertAdjacentHTML('afterbegin',
+      '<button class="btn ask" id="aRetry">↻ '+(ar?'إعادة الامتحان':'Recommencer l\'épreuve')+'</button>'
+      +(weak.length?'<button class="btn" id="aWeak">🎯 '+(ar?'راجع أخطائي':'Réviser mes erreurs')+' ('+weak.length+')</button>':'')
+      +'<button class="btn" id="aReview">📖 '+(ar?'عرض التصحيح':'Revoir le corrigé')+'</button>'
+      +'<button class="btn" id="aClose">'+(ar?'إغلاق':'Fermer')+'</button>');
+    var n20=totalMax?note/totalMax*20:0, mf=mentionOf(n20);
+    var lg=ls('exam_log',[]); lg.push({id:x.id,subject:x.subject,matiere:x.matiere,score:note,total:totalMax,mention:mf.t,date:new Date().toISOString().slice(0,10),t:Date.now(),auto:true}); ss('exam_log',lg); log=lg;
+    try{ if(window.PB_award) window.PB_award(20+Math.round(n20*3),'Examen corrigé — '+x.matiere+' '+note+'/'+totalMax); }catch(e){}
+    try{ toast('Note enregistrée : '+note+'/'+totalMax+' · '+mf.t); }catch(e){}
+    function close(){ corr.hidden=true; document.body.classList.remove('noscroll'); renderList(); }
+    var a1=document.getElementById('aRetry'); if(a1) a1.addEventListener('click',function(){ if(confirm('Recommencer ? Tes réponses actuelles seront effacées.')){ try{ localStorage.removeItem(ansKey(x.id)); }catch(e){} corr.hidden=true; document.body.classList.remove('noscroll'); startExam(x.id); } });
+    var a2=document.getElementById('aWeak'); if(a2) a2.addEventListener('click',function(){ askReviseWeak(x, weak); });
+    var a3=document.getElementById('aReview'); if(a3) a3.addEventListener('click',function(){ corr.hidden=true; document.body.classList.remove('noscroll'); openCorrection(x.id,true); });
+    var a4=document.getElementById('aClose'); if(a4) a4.addEventListener('click',close);
+  }
+
+  async function buildBilan(x, weak, note, totalMax){
+    var el=document.getElementById('examBilan'); if(!el) return; el.hidden=false; var ar=(x.lang==='ar');
+    var head='<div class="bil-h"><b>📊 '+(ar?'حصيلة بريو':'Bilan de Brio')+'</b><span class="bil-n">'+round2(note)+' / '+totalMax+'</span></div>';
+    if(!weak.length){ el.innerHTML=head+'<div class="bilan-tips"'+(ar?' dir="rtl"':'')+'>'+(ar?'🎉 ورقة بدون أخطاء، تهانينا! جرّب موضوعا في مادة أخرى أو امتحانا أصعب لمواصلة التقدم.':'🎉 Copie sans erreur, félicitations ! Essaie un sujet d\'une autre matière, ou un examen plus exigeant pour continuer à progresser.')+'</div>'; return; }
+    el.innerHTML=head+'<div class="bilan-tips"'+(ar?' dir="rtl"':'')+'><span class="gspin"></span> '+(ar?'بريو يُعدّ نصائحك الشخصية…':'Brio prépare tes conseils personnalisés…')+'</div>';
+    var box=el.querySelector('.bilan-tips');
+    if(typeof window.PB_rawAI==='function'){
+      try{
+        var errs=weak.slice(0,8).map(function(w,i){ return (i+1)+'. '+stripHtml(w.it.q.q).slice(0,120)+' → '+(w.g.feedback||'').slice(0,160); }).join('\n');
+        var sys= ar
+          ? ('أنت أستاذ مغربي مُشجِّع. اجتاز تلميذ امتحان '+x.matiere+' وحصل على '+round2(note)+'/'+totalMax+'. انطلاقا من أخطائه، اكتب حصيلة موجزة ومحفّزة بالعربية: جملة عن المستوى، ثم "للمراجعة أولا:" مع 2-3 مفاهيم (بشرطات)، ثم "نصائح:" مع نصيحتين عمليتين لعدم تكرار الأخطاء. كن موجزا.')
+          : ('Tu es un professeur marocain bienveillant. Un élève vient de passer un examen de '+x.matiere+' et a eu '+round2(note)+'/'+totalMax+'. À partir de ses erreurs, écris un bilan BREF et motivant en français : une phrase sur le niveau, puis "À revoir en priorité :" avec 2-3 notions (tirets), puis "Conseils :" avec 2 conseils concrets pour ne plus refaire ces erreurs. Sois concis, pas de blabla.');
+        var rep=await window.PB_rawAI([{role:'system',content:sys},{role:'user',content:(ar?'أخطاء التلميذ:\n':'Erreurs de l\'élève :\n')+errs}]);
+        if(rep && rep.trim()){ box.innerHTML=esc(rep.trim()).replace(/\n/g,'<br>'); return; }
+      }catch(e){}
+    }
+    box.innerHTML=(ar?'<b>للمراجعة أولا:</b>':'<b>À revoir en priorité :</b>')+'<br>'+weak.slice(0,5).map(function(w){ return '• '+esc(stripHtml(w.it.q.q).slice(0,90)); }).join('<br>')+'<br><br>'+(ar?'نصيحة: أعد كل سؤال أخطأت فيه مع التصحيح، ثم أعد الامتحان.':'Astuce : reprends chaque question ratée avec le corrigé, puis refais l\'épreuve.');
+  }
+
+  function addToCarnet(x, weak){ if(!weak.length) return;
+    try{ var arr=ls('errors',[]);
+      weak.forEach(function(w){ var tag=x.label+' · Q'+(w.it.si+1)+'.'+(w.it.qi+1);
+        if(arr.some(function(e){ return e.k===x.subject && e.ch===tag; })) return;
+        arr.unshift({ k:x.subject, ch:tag, er:stripHtml(w.it.q.q).slice(0,180), co:(w.g.feedback||stripHtml(w.it.q.correction)).slice(0,300), done:false, t:Date.now(), fromExam:true });
+      });
+      ss('errors',arr);
+    }catch(e){} }
+
+  function askReviseWeak(x, weak){
+    var topics=weak.slice(0,6).map(function(w){ return stripHtml(w.it.q.q).slice(0,90); }).join(' ; ');
+    var prompt='Je viens de passer l\'examen « '+x.label+' » ('+x.matiere+') et j\'ai fait des erreurs sur : '+topics+'. Explique-moi clairement les notions concernées, avec la méthode et un exemple corrigé pour chacune, pour que je ne refasse plus ces erreurs.';
+    try{ if(window.PB_ASK) window.PB_ASK(prompt); else { var f=document.getElementById('fab'); if(f) f.click(); } }catch(e){} }
+  renderList();
+});
+</script><div class="toast" id="toast" role="status" aria-live="polite"></div><button class="fab" id="fab">&#129302; Brio</button><div class="chatpanel" id="chatpanel"><div class="cp-head"><h3>Brio</h3><div class="cp-hbtns"><button class="cp-ic" id="chatExpand" title="Plein écran">&#10530;</button><button class="cp-ic" id="chatNew" title="Nouvelle conversation">&#8635;</button><button class="cp-ic" id="chatClose" title="Fermer">&times;</button></div></div><div class="sub">Pose ta question — je sais sur quelle page tu es.</div><div class="preset"><button data-ask="Explique-moi ce chapitre pour que je le comprenne vraiment : pars de l’origine des notions (question de départ, intuition, construction des formules), puis un exemple et 2 exercices corrigés : ">Explique un chapitre</button><button data-ask="Donne-moi une série de 5 exercices progressifs avec correction détaillée sur : ">Exercices + correction</button><button data-ask="Fais-moi passer un QCM interactif de 6 questions (je clique mes réponses, tu corriges) sur : ">Teste-moi (QCM interactif)</button><button data-ask="Corrige TOUTES les erreurs de mon travail (langue, méthode, raisonnement), explique chacune et donne une version corrigée. Voici mon travail : ">Corrige mon travail</button><button data-ask="Construis-moi un planning de révision de la semaine, personnalisé et imprimable (avec un tableau par jour). Priorités : Maths et Physique-Chimie. Voici mes contraintes : ">🗓️ Fais-moi un planning</button><button data-ask="Lance un QCM de maths">🧭 Lance un QCM</button><button data-ask="Fais-moi une vidéo de correction, comme à l’examen régional (barème, ce que le correcteur attend, pièges), du sujet suivant : ">🎓 Corrigé d’examen en vidéo</button></div><div class="cp-msgs" id="chatMsgs"></div><div class="cp-imgprev" id="cpImgPrev"></div><div class="cp-in"><button class="io-btn attach-btn" id="chatAttach" title="Joindre une photo">&#128206;</button><button class="io-btn mic-btn" id="chatMic" title="Dicter à la voix">&#127908;</button><button class="io-btn gen-btn" id="chatGen" title="Générer une image">&#127912;</button><textarea id="chatInput" rows="2" spellcheck="true" lang="fr" placeholder="Écris, dicte 🎤, photo 📎, image 🎨…"></textarea><button class="btn ask send" id="chatSend" aria-label="Envoyer">&#10148;</button></div><div class="cp-note">Réponses par une IA — vérifie les points importants.</div><input type="file" id="chatFile" accept="image/*" hidden></div><div class="chatfull" id="chatFull" hidden><aside class="cf-side"><div class="cf-brand"><span class="m"><svg class="brio-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.8c.45 3.2 1.35 5.4 2.95 7 1.6 1.6 3.8 2.5 7 2.95-3.2.45-5.4 1.35-7 2.95-1.6 1.6-2.5 3.8-2.95 7-.45-3.2-1.35-5.4-2.95-7-1.6-1.6-3.8-2.5-7-2.95 3.2-.45 5.4-1.35 7-2.95 1.6-1.6 2.5-3.8 2.95-7z"/></svg></span> Brio</div><button class="cf-new" id="cfNew">&#43; Nouvelle conversation</button><div class="cf-list" id="cfList"></div><div class="cf-side-foot" id="cfUser">Brio</div></aside><main class="cf-main"><header class="cf-top"><button class="cp-ic cf-menu" id="cfMenu" title="Conversations">&#9776;</button><div class="cf-title" id="cfTitle">Brio</div><div class="cp-hbtns"><button class="cp-ic" id="cfReduce" title="Réduire">&#10529;</button><button class="cp-ic" id="cfClose" title="Fermer">&times;</button></div></header><div class="cf-msgs" id="cfMsgs"></div><div class="cf-inwrap"><div class="cf-imgprev" id="cfImgPrev"></div><div class="cf-in"><button class="io-btn attach-btn" id="cfAttach" title="Joindre une photo">&#128206;</button><button class="io-btn mic-btn" id="cfMic" title="Dicter à la voix">&#127908;</button><button class="io-btn gen-btn" id="cfGen" title="Générer une image">&#127912;</button><textarea id="cfInput" rows="1" spellcheck="true" lang="fr" placeholder="Écris, dicte 🎤, photo 📎, image 🎨…"></textarea><button class="cf-send" id="cfSend" aria-label="Envoyer">&#10148;</button></div><div class="cf-note">Brio — ton tuteur IA : il connaît la page où tu es, lit tes photos et écoute ta voix. Réponses à vérifier.</div></div></main></div><button class="selask" id="selAsk" hidden>&#129302; Demander à l’IA</button><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script><script src="firebase-config.js?v=197"></script><script src="premium.js?v=197"></script><script src="app.js?v=197"></script><script src="brio-video.js?v=197"></script><script src="brio-classe.js?v=197"></script><script src="push-config.js?v=197"></script><script src="notify.js?v=197"></script><script src="streak.js?v=197"></script><script src="social.js?v=197"></script><script src="coach.js?v=197"></script><script src="brio-ai.js?v=197"></script><script src="brio-voice.js?v=197"></script><script src="brio-figures.js?v=197"></script><script src="annot.js?v=197"></script><script src="atelier.js?v=197"></script><script src="auth.js?v=197"></script><script src="sync.js?v=197"></script><script src="analytics.js?v=197"></script></body></html>
