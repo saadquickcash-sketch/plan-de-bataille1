@@ -74,6 +74,21 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v201 — Sonnerie des appels fiable (appli Android + navigateur)
+  - Causes corrigées : (1) un seul abonnement par personne → le téléphone était écrasé par l'ordinateur ;
+    désormais un document PAR APPAREIL (classes/{code}/push/{uid}__{appareil}) ; (2) quand Brio était à l'écran,
+    aucune vraie notification n'était affichée (donc pas de sonnerie de l'appli) : pour un appel, la
+    notification système est maintenant TOUJOURS affichée ; (3) le bouton « Tester » envoyait la notification
+    pendant que Brio était à l'écran → rien ne sonnait.
+  - Nouveau « 📞 Tester la sonnerie » : le serveur envoie un vrai appel-test à CET appareil 8 s plus tard
+    (le temps de verrouiller le téléphone), puis « As-tu entendu ? Oui / Non ».
+  - Diagnostic des notifications (autorisation, service, abonnement, enregistrement, dernière notification
+    reçue, moteur Chrome/Samsung Internet) + test du son de l'appli SANS Internet (brio://test-sonnerie).
+  - Un appel ouvert depuis l'ordinateur fait aussi sonner le téléphone du même compte.
+  - Appli Android : s'ouvre toujours avec Google Chrome s'il est installé (Samsung Internet ne transmet pas
+    les notifications à l'appli), nouvelle activité de test de sonnerie / réglages.
+  - Règles Firestore : bloc push/{pid} mis à jour (à recoller).
+
 v200 — Analyse complète des 3 œuvres
   - oeuvres-analyse.js : pour chaque œuvre, l'essentiel, la structure, la narration, les registres,
     les procédés d'écriture, les symboles, l'analyse des personnages, la portée, des questions types

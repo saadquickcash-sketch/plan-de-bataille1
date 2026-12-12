@@ -55,13 +55,14 @@ final class BrioSonneries {
 
     /** Un appel = notification avec le bouton « Rejoindre », ou étiquette « -appel ». */
     static boolean estAppel(String tag, Notification n) {
-        if (tag != null && tag.contains("-appel")) return true;
+        if (tag != null && (tag.contains("-appel") || tag.contains("test-appel"))) return true;
         if (n.actions != null) {
             for (Notification.Action a : n.actions) {
                 if (a != null && a.title != null && a.title.toString().contains("Rejoindre")) return true;
             }
         }
         CharSequence t = n.extras != null ? n.extras.getCharSequence(Notification.EXTRA_TITLE) : null;
-        return t != null && t.toString().startsWith("📞");
+        if (t != null && t.toString().startsWith("📞")) return true;
+        return n.category != null && Notification.CATEGORY_CALL.equals(n.category);
     }
 }

@@ -176,11 +176,13 @@ service cloud.firestore {
       }
 
       // notifications : l'abonnement push de chaque membre (lu par le serveur avec le jeton de l'expéditeur)
-      match /push/{uid} {
+      // un document par APPAREIL : « uid » (ancien format) ou « uid__xxxxxxxx » (téléphone, ordinateur…)
+      match /push/{pid} {
         allow read: if dansClasse(code);
-        allow create, update: if connecte() && request.auth.uid == uid && dansClasse(code)
+        allow create, update: if connecte() && dansClasse(code)
+                              && (pid == request.auth.uid || pid.matches(request.auth.uid + '__[A-Za-z0-9]{4,40}'))
                               && request.resource.data.endpoint is string && request.resource.data.endpoint.size() < 1000;
-        allow delete: if connecte() && (request.auth.uid == uid || estProf(code));
+        allow delete: if connecte() && (pid == request.auth.uid || pid.matches(request.auth.uid + '__[A-Za-z0-9]{4,40}') || estProf(code));
       }
 
       // atelier commun : tableau partagé + minuteur

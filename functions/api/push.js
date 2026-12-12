@@ -2,7 +2,7 @@
  * Brio — NOTIFICATIONS DE CLASSE (Web Push standard, gratuit, sans service tiers payant)
  * -----------------------------------------------------------------------
  *   GET  /api/push                → { publicKey }  (clé publique VAPID)
- *   POST /api/push  { code, kind, title, body, url, tag, to?, except? }
+ *   POST /api/push  { code, kind, title, body, url, tag, to?, except?, fromEp?, delay? (test) }
  *        + en-tête Authorization: Bearer <jeton Firebase>
  *        → envoie la notification à tous les membres abonnés de la classe (sauf l'expéditeur).
  *
@@ -97,7 +97,7 @@ async function subsOf(code, tok) {
   for (let i = 0; i < 5; i++) {
     const r = await fetch(base + '?pageSize=300' + (page ? '&pageToken=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + tok } });
     if (r.status === 403 || r.status === 401) return null; if (!r.ok) break;
-    const j = await r.json(); (j.documents || []).forEach(d => { const o = {}; Object.keys(d.fields || {}).forEach(k => { o[k] = val(d.fields[k]); }); o.uid = d.name.split('/').pop(); res.push(o); });
+    const j = await r.json(); (j.documents || []).forEach(d => { const o = {}; Object.keys(d.fields || {}).forEach(k => { o[k] = val(d.fields[k]); }); o._id = d.name.split('/').pop(); if (!o.uid) o.uid = o._id.split('__')[0]; res.push(o); });
     if (!j.nextPageToken) break; page = j.nextPageToken;
   }
   return res;
@@ -127,16 +127,33 @@ export async function onRequestPost(context) {
   const subs = await subsOf(code, tok); if (subs === null) return out({ error: 'classe' }, 403);
   const kind = String(b.kind || 'msg').slice(0, 12), to = Array.isArray(b.to) ? b.to.map(String) : null, except = Array.isArray(b.except) ? b.except.map(String) : [];
   const payload = JSON.stringify({ k: kind, c: code, t: String(b.title || 'Brio').slice(0, 80), b: String(b.body || '').slice(0, 220), u: String(b.url || ('classe.html?classe=' + code)).slice(0, 200), g: String(b.tag || ('cls-' + code + '-' + kind)).slice(0, 60), f: who.uid });
-  const isTest = kind === 'test' && to && to.length === 1 && to[0] === who.uid;
-  const targets = subs.filter(s => (s.uid !== who.uid || isTest) && s.endpoint && s.keys && s.keys.p256dh && s.keys.auth && /^https:\/\//.test(s.endpoint)
-    && (!to || to.indexOf(s.uid) >= 0) && except.indexOf(s.uid) < 0 && !(s.mute && s.mute[kind === 'appel' ? 'appel' : 'msg']));
-  const opt = { ttl: kind === 'appel' ? 120 : kind === 'seance' ? 3600 : 86400, urgency: 'high', topic: ('c' + code + kind).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), subject: 'https://' + self.host };
-  let sent = 0, gone = 0, failed = 0; const goneU = [];
-  for (let i = 0; i < targets.length; i += 20) {
-    const res = await Promise.allSettled(targets.slice(i, i + 20).map(s => sendOne(env, s, payload, opt)));
-    res.forEach((r, k) => { if (r.status === 'fulfilled' && r.value >= 200 && r.value < 300) sent++; else if (r.status === 'fulfilled' && (r.value === 404 || r.value === 410)) { gone++; goneU.push(targets[i + k].uid); } else failed++; });
+  const fromEp = String(b.fromEp || b.ep || '');
+  const valid = s => s.endpoint && s.keys && s.keys.p256dh && s.keys.auth && /^https:\/\//.test(s.endpoint);
+  let targets;
+  if (kind === 'test') {
+    /* TEST DE SONNERIE : uniquement CET appareil de l'expéditeur (son abonnement exact) */
+    targets = subs.filter(s => valid(s) && s.uid === who.uid && (!fromEp || s.endpoint === fromEp));
+    if (!targets.length) return out({ ok: false, error: 'pas_abonne', mine: subs.filter(s => s.uid === who.uid).length });
+  } else {
+    /* appel : tous les appareils des autres membres + les AUTRES appareils de l'expéditeur (pas celui d'où il appelle) ;
+       autres envois : jamais à l'expéditeur */
+    targets = subs.filter(s => valid(s) && (s.uid !== who.uid || (kind === 'appel' && fromEp && s.endpoint !== fromEp))
+      && (!to || to.indexOf(s.uid) >= 0) && except.indexOf(s.uid) < 0 && !(s.mute && s.mute[kind === 'appel' ? 'appel' : 'msg']));
   }
-  /* abonnements expirés : supprimés (réussit si l'expéditeur est le prof de la classe) */
-  if (goneU.length) context.waitUntil(Promise.all(goneU.map(u => fetch('https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/classes/' + encodeURIComponent(code) + '/push/' + encodeURIComponent(u), { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }).catch(() => {}))));
-  return out({ ok: true, sent, gone, failed, total: targets.length });
+  const opt = { ttl: kind === 'appel' || kind === 'test' ? 120 : kind === 'seance' ? 3600 : 86400, urgency: 'high', topic: ('c' + code + kind).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), subject: 'https://' + self.host };
+  const run = async () => {
+    let sent = 0, gone = 0, failed = 0; const goneD = [], codes = [];
+    for (let i = 0; i < targets.length; i += 20) {
+      const res = await Promise.allSettled(targets.slice(i, i + 20).map(s => sendOne(env, s, payload, opt)));
+      res.forEach((r, k) => { const st = r.status === 'fulfilled' ? r.value : 0; codes.push(st); if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410) { gone++; goneD.push(targets[i + k]._id); } else failed++; });
+    }
+    /* abonnements expirés : supprimés (réussit pour ses propres appareils ou si l'expéditeur est le prof) */
+    if (goneD.length) await Promise.all(goneD.map(id => fetch('https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/classes/' + encodeURIComponent(code) + '/push/' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }).catch(() => {})));
+    return { sent, gone, failed, total: targets.length, codes: codes.slice(0, 10) };
+  };
+  /* test différé : laisse le temps de verrouiller le téléphone ou de quitter l'appli */
+  const delay = kind === 'test' ? Math.max(0, Math.min(15, +b.delay || 0)) : 0;
+  if (delay) { context.waitUntil(new Promise(z => setTimeout(z, delay * 1000)).then(run).catch(() => {})); return out({ ok: true, scheduled: delay, total: targets.length }); }
+  const r = await run();
+  return out(Object.assign({ ok: true }, r));
 }

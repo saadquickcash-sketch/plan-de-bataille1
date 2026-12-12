@@ -1,4 +1,4 @@
-var CACHE='pb-v200';
+var CACHE='pb-v201';
 var ASSETS=['./','index.html','revision.html','qcm.html','flashcards.html','outils.html','progres.html','examens.html','youssef.html','echecs.html','code.html','classe.html','premium.html','checkout.html','cashplus.png','code-editor.js','premium.js','chess-lib.js','chess-app.js','chess-academy.js','chess-puzzles.js','chess-tactics.js','chess-legends.js','notify.js','streak.js','social.js','coach.js','brio-ai.js','brio-voice.js','brio-classe.js','brio-salle.js','brio-rec.js','brio-oeuvres.js','brio-figures.js','annot.js','katex/katex.min.js','katex/katex.min.css','sync.js','brio-video.js','mp4-muxer.min.js','promo/defi.jpg','promo/atelier.jpg','promo/ligue.jpg','atelier.js','oeuvres-cards.js','push-config.js','coran-learn.js','sf.js','styles.css','app.js','data.js','examens.js','examens-sciences.js','exos_maths.js','exos_pc.js','oeuvres.js','oeuvres-analyse.js','auth.js','analytics.js','firebase-config.js','manifest.json','icons/icon-192.png','icons/icon-512.png','icons/brio.svg','icons/favicon-32.png','icons/favicon-16.png','promo/accueil.jpg','promo/tuteur.jpg','promo/cours.jpg','promo/qcm.jpg','promo/cartes.jpg','promo/outils.jpg','promo/examens.jpg','promo/progres.jpg','promo/premium.jpg'];
 /* Pages : Cloudflare sert « revision » pour « revision.html » (redirection 308). On range donc chaque page
    sous une clé normalisée, sans redirection enregistrée — sinon le navigateur refuse la page servie hors-ligne. */
@@ -113,9 +113,13 @@ self.addEventListener('push',function(e){
     try{ if(e.data){ d=e.data.json(); } }catch(_){}
     /* notifications de CLASSE (messages, appels, devoirs…) */
     if(d && d.k && d.c){
+      var call=d.k==='appel'||d.k==='test';
+      try{ await brioMeta('lastPush', JSON.stringify({t:Date.now(),k:d.k,c:d.c})); }catch(_){}
       var list=await clients.matchAll({type:'window',includeUncontrolled:true}), vis=list.filter(function(c){ return c.visibilityState==='visible'; });
-      if(vis.length){ vis.forEach(function(c){ try{ c.postMessage({type:'brio-cls',p:d}); }catch(_){} }); return; }   /* Brio est à l'écran : la page sonne / affiche elle-même */
-      var call=d.k==='appel';
+      vis.forEach(function(c){ try{ c.postMessage({type:'brio-cls',p:d}); }catch(_){} });
+      /* Brio est à l'écran : pour un message, la page l'affiche elle-même ; pour un APPEL (ou un test),
+         on montre TOUJOURS la vraie notification : c'est elle qui fait sonner et vibrer le téléphone. */
+      if(vis.length && !call) return;
       try{ var n=+(await brioMeta('clsBadge')||0)+1; await brioMeta('clsBadge',n); if(self.navigator && self.navigator.setAppBadge) await self.navigator.setAppBadge(n); }catch(_){}
       return self.registration.showNotification(d.t||'Brio',{ body:d.b||'', icon:'icons/icon-192.png', badge:'icons/favicon-32.png', tag:d.g||('cls-'+d.c), renotify:true,
         vibrate: call?[220,110,220,110,700,450,220,110,220,110,700,450,220,110,220,110,900]:[140,70,140,70,320], requireInteraction:call, silent:false, timestamp:Date.now(),
