@@ -29,6 +29,7 @@ public class TestSonnerieActivity extends Activity {
         Uri data = getIntent() != null ? getIntent().getData() : null;
         String host = data != null && data.getHost() != null ? data.getHost() : "test-sonnerie";
         if ("reglages".equals(host)) { ouvrirReglages(); finish(); return; }
+        if ("fcm".equals(host)) { transmettreAdresse(data); return; }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, REQ);
             return;
@@ -43,6 +44,23 @@ public class TestSonnerieActivity extends Activity {
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) sonner();
         else { Toast.makeText(this, "Autorise les notifications de Brio pour entendre la sonnerie.", Toast.LENGTH_LONG).show(); ouvrirReglages(); }
         finish();
+    }
+
+    /* « brio://fcm?back=… » : récupère l'adresse directe (jeton FCM) du téléphone et la renvoie au site */
+    private void transmettreAdresse(Uri data) {
+        String back = data != null ? data.getQueryParameter("back") : null;
+        if (back == null || !back.startsWith(BrioFcmService.SITE)) back = BrioFcmService.SITE + "classe.html";
+        final String retour = back;
+        Toast.makeText(this, "🔗 Activation de la réception directe…", Toast.LENGTH_SHORT).show();
+        BrioFcm.fetch(this, 9000, () -> {
+            String t = BrioFcm.token(this);
+            Uri.Builder u = Uri.parse(retour).buildUpon();
+            if (t != null) u.appendQueryParameter("brio_fcm", t); else u.appendQueryParameter("brio_fcm_err", "1");
+            Intent i = new Intent(Intent.ACTION_VIEW, u.build(), this, LauncherActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(i); } catch (Exception e) { /* rien */ }
+            finish();
+        });
     }
 
     private void ouvrirReglages() {

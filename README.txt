@@ -74,6 +74,13 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v203 — Clés de notification vérifiées + activation de la réception directe
+  - Le test a révélé « Invalid EC key in JSON Web Key » : VAPID_PRIVATE ne correspond pas à VAPID_PUBLIC
+    (aucune notification navigateur ne pouvait partir). GET /api/push?check=1 vérifie les clés et le compte FCM ;
+    le diagnostic l'affiche. Espaces / retours à la ligne autour des clés tolérés.
+  - Appli : « brio://fcm?back=… » récupère l'adresse directe du téléphone et la renvoie au site ;
+    bouton « 🔗 Activer la réception directe » dans le diagnostic.
+
 v202 — Appli Android : réception DIRECTE des appels (Firebase Cloud Messaging)
   - Constat (diagnostic sur le téléphone) : tout était enregistré, mais aucune notification n'arrivait
     par Chrome sur le téléphone. L'appli reçoit maintenant les notifications DIRECTEMENT (FCM, priorité

@@ -48,8 +48,9 @@ async function verifyToken(tok) {
 let VKEY = null;
 async function vapidKey(env) {
   if (VKEY && VKEY.pub === env.VAPID_PUBLIC) return VKEY.key;
-  const pub = b64u(env.VAPID_PUBLIC);
-  const jwk = { kty: 'EC', crv: 'P-256', d: String(env.VAPID_PRIVATE).trim(), x: ub64(pub.slice(1, 33)), y: ub64(pub.slice(33, 65)), ext: true };
+  const pub = b64u(String(env.VAPID_PUBLIC).replace(/\s+/g, '').replace(/=+$/, ''));
+  if (pub.length !== 65 || pub[0] !== 4) throw new Error('VAPID_PUBLIC invalide (' + pub.length + ' octets)');
+  const jwk = { kty: 'EC', crv: 'P-256', d: String(env.VAPID_PRIVATE).replace(/\s+/g, '').replace(/=+$/, ''), x: ub64(pub.slice(1, 33)), y: ub64(pub.slice(33, 65)), ext: true };
   const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   VKEY = { pub: env.VAPID_PUBLIC, key }; return key;
 }
@@ -57,7 +58,7 @@ async function vapidAuth(env, endpoint, subject) {
   const aud = new URL(endpoint).origin, now = Math.floor(Date.now() / 1000);
   const h = ub64(te.encode(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), p = ub64(te.encode(JSON.stringify({ aud: aud, exp: now + 12 * 3600, sub: subject })));
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await vapidKey(env), te.encode(h + '.' + p));
-  return 'vapid t=' + h + '.' + p + '.' + ub64(sig) + ', k=' + String(env.VAPID_PUBLIC).trim();
+  return 'vapid t=' + h + '.' + p + '.' + ub64(sig) + ', k=' + String(env.VAPID_PUBLIC).replace(/\s+/g, '').replace(/=+$/, '');
 }
 
 /* ---------- chiffrement du message (RFC 8291, aes128gcm) ---------- */
@@ -137,7 +138,14 @@ async function subsOf(code, tok) {
 export async function onRequestGet(context) {
   const env = context.env;
   if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return out({ error: 'non_configure' }, 503);
-  return new Response(JSON.stringify({ publicKey: String(env.VAPID_PUBLIC).trim() }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
+  const publicKey = String(env.VAPID_PUBLIC).replace(/\s+/g, '').replace(/=+$/, '');
+  /* ?check=1 : vérifie que la clé privée correspond bien à la clé publique (sinon aucune notification ne part) */
+  if (new URL(context.request.url).searchParams.get('check')) {
+    let vapid = true, err = ''; try { VKEY = null; await vapidKey(env); } catch (e) { vapid = false; err = String(e && e.message || e).slice(0, 120); }
+    let fcm = !!fcmAccount(env), fcmErr = ''; if (fcm) { try { await fcmAccess(fcmAccount(env)); } catch (e) { fcm = false; fcmErr = String(e && e.message || e).slice(0, 120); } }
+    return out({ publicKey, vapid, err, fcm, fcmSet: !!env.FCM_SERVICE_ACCOUNT, fcmErr });
+  }
+  return new Response(JSON.stringify({ publicKey }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
 }
 
 export async function onRequestPost(context) {
