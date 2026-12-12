@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="appName">Brio</string>
-    <string name="hostName">plan-de-bataille1.pages.dev</string>
-    <string name="launchUrl">https://plan-de-bataille1.pages.dev/index.html?app=android</string>
-    <string name="assetStatements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://plan-de-bataille1.pages.dev\"}}]</string>
-</resources>
