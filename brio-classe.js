@@ -133,14 +133,17 @@
     function dev(ep) { var h1 = 0x811c9dc5, h2 = 5381; for (var i = 0; i < ep.length; i++) { var c = ep.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = (Math.imul(h2, 33) + c) >>> 0; } return h1.toString(36) + h2.toString(36); }
     function isApp() { var v = ls('brio_isapp', null); return v === 1 || v === '1'; }
     function docId(uid, ep) { return uid + '__' + dev(ep); }
+    function fcmTok() { var t = ls('brio_fcm', null); return typeof t === 'string' && t.length > 20 ? t : ''; }
     function register(s, list) {
-      var u = user(); if (!u || !db()) return Promise.resolve(0); var j = s.toJSON(), done = st().done2 || {}, n = 0; save({ ep: j.endpoint });
-      return Promise.all((list || classes()).map(function (c) { if (done[c.code] === j.endpoint) return null; var col = cls(c.code).collection('push');
-        return col.doc(docId(u.uid, j.endpoint)).set({ uid: u.uid, endpoint: j.endpoint, keys: j.keys, t: Date.now(), app: isApp(), ua: navigator.userAgent.slice(0, 160) }, { merge: true })
-          .then(function () { done[c.code] = j.endpoint; n++;
-            /* ancien format (un seul document par personne) : supprimé s'il désignait CET appareil */
-            return col.doc(u.uid).get().then(function (x) { if (x.exists && (x.data() || {}).endpoint === j.endpoint) return col.doc(u.uid).delete(); }).catch(function () {}); })
-          .catch(function () {}); })).then(function () { save({ done2: done }); return n; });
+      var u = user(); if (!u || !db()) return Promise.resolve(0); var j = s ? s.toJSON() : { endpoint: '' }, fc = fcmTok(), key = j.endpoint + '|' + fc, done = st().done2 || {}, n = 0;
+      if (j.endpoint) save({ ep: j.endpoint });
+      return Promise.all((list || classes()).map(function (c) { if (done[c.code] === key) return null; var col = cls(c.code).collection('push'), jobs = [];
+        if (j.endpoint) jobs.push(col.doc(docId(u.uid, j.endpoint)).set({ uid: u.uid, endpoint: j.endpoint, keys: j.keys, t: Date.now(), app: isApp(), ua: navigator.userAgent.slice(0, 160) }, { merge: true })
+          /* ancien format (un seul document par personne) : supprimé s'il désignait CET appareil */
+          .then(function () { return col.doc(u.uid).get().then(function (x) { if (x.exists && (x.data() || {}).endpoint === j.endpoint) return col.doc(u.uid).delete(); }).catch(function () {}); }));
+        /* appli Android : adresse DIRECTE du téléphone (Firebase Cloud Messaging) */
+        if (fc) jobs.push(col.doc(u.uid + '__f' + dev(fc)).set({ uid: u.uid, fcm: fc, wep: j.endpoint || '', t: Date.now(), app: true, ua: navigator.userAgent.slice(0, 160) }, { merge: true }));
+        return Promise.all(jobs).then(function () { done[c.code] = key; n++; }).catch(function () {}); })).then(function () { save({ done2: done }); return n; });
     }
     function myDoc(code) { var u = user(), ep = st().ep; if (!u || !ep) return null; return cls(code).collection('push').doc(docId(u.uid, ep)); }
     var N = {
@@ -149,25 +152,27 @@
       enable: function () {
         if (!supported()) return Promise.reject({ code: 'support' });
         return Promise.resolve(Notification.requestPermission()).then(function (p) { if (p !== 'granted') throw { code: 'refus' };
-          return sub().then(function (s) { save({ on: true, done2: {} }); return register(s); }); });
+          return sub().catch(function (e) { if (fcmTok()) return null; throw e; }).then(function (s) { save({ on: true, done2: {} }); return register(s); }); });
       },
-      disable: function () { var u = user(), ep = st().ep; save({ on: false, done2: {} }); if (!u || !ep) return Promise.resolve();
-        return Promise.all(classes().map(function (c) { return cls(c.code).collection('push').doc(docId(u.uid, ep)).delete().catch(function () {}); })); },
+      disable: function () { var u = user(), ep = st().ep, fc = fcmTok(); save({ on: false, done2: {} }); if (!u) return Promise.resolve();
+        return Promise.all(classes().map(function (c) { var col = cls(c.code).collection('push'); return Promise.all([ep ? col.doc(docId(u.uid, ep)).delete().catch(function () {}) : null, fc ? col.doc(u.uid + '__f' + dev(fc)).delete().catch(function () {}) : null]); })); },
       /* au chargement : garde l'abonnement à jour pour toutes mes classes */
-      sync: function (list) { if (!N.on()) return Promise.resolve(0); return sub().then(function (s) { return register(s, list); }).catch(function () { return 0; }); },
-      mute: function (code, kind, v) { var d = myDoc(code); if (!d) return Promise.resolve(); var m = {}; m[kind] = !!v; return d.set({ mute: m }, { merge: true }); },
-      prefs: function (code) { var d = myDoc(code); if (!d) return Promise.resolve(null); return d.get().then(function (x) { return x.exists ? x.data() : null; }).catch(function () { return null; }); },
-      isApp: isApp, ep: function () { return st().ep || ''; }, dev: dev,
+      sync: function (list) { if (!N.on()) return Promise.resolve(0); return sub().catch(function () { return null; }).then(function (s) { return register(s, list); }).catch(function () { return 0; }); },
+      mute: function (code, kind, v) { var u = user(), fc = fcmTok(), m = {}; m[kind] = !!v; var ds = [myDoc(code), u && fc ? cls(code).collection('push').doc(u.uid + '__f' + dev(fc)) : null].filter(Boolean);
+        return Promise.all(ds.map(function (d) { return d.get().then(function (x) { if (x.exists) return d.set({ mute: m }, { merge: true }); }); })); },
+      prefs: function (code) { var d = myDoc(code); if (!d) return N.appDoc(code); return d.get().then(function (x) { return x.exists ? x.data() : null; }).catch(function () { return null; }); },
+      isApp: isApp, ep: function () { return st().ep || ''; }, dev: dev, fcm: fcmTok,
+      appDoc: function (code) { var u = user(), fc = fcmTok(); if (!u || !fc) return Promise.resolve(null); return cls(code).collection('push').doc(u.uid + '__f' + dev(fc)).get().then(function (x) { return x.exists ? x.data() : null; }).catch(function () { return null; }); },
       /* TEST DE SONNERIE : le serveur envoie un vrai « appel » à CET appareil après quelques secondes */
       test: function (code, title, delay) { var u = user(); if (!u) return Promise.reject({ code: 'auth' });
-        return sub().then(function (s) { return register(s, [{ code: code }]).then(function () { return s.toJSON().endpoint; }); }).then(function (ep) {
+        return sub().catch(function () { return null; }).then(function (s) { save({ done2: {} }); return register(s, [{ code: code }]).then(function () { return s ? s.toJSON().endpoint : ''; }); }).then(function (ep) {
           return u.getIdToken().then(function (tok) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok },
-            body: JSON.stringify({ code: code, kind: 'test', ep: ep, delay: delay || 0, title: '📞 Test de sonnerie — ' + (title || 'Brio'), body: 'Si ton téléphone sonne et vibre, les appels de la classe fonctionnent ✅', url: 'classe.html?classe=' + code + '&s=salle', tag: 'cls-' + code + '-test-appel' }) }); }); })
+            body: JSON.stringify({ code: code, kind: 'test', ep: ep, fcm: fcmTok(), delay: delay || 0, title: '📞 Test de sonnerie — ' + (title || 'Brio'), body: 'Si ton téléphone sonne et vibre, les appels de la classe fonctionnent ✅', url: 'classe.html?classe=' + code + '&s=salle', tag: 'cls-' + code + '-test-appel' }) }); }); })
           .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'http' + r.status }; }); }); },
       /* envoyer aux autres membres (sans attendre ; ignoré si non configuré) */
       send: function (code, o) {
         var u = user(); if (!u || st().off503 > Date.now()) return;
-        u.getIdToken().then(function (tok) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(Object.assign({ code: code, fromEp: st().ep || '' }, o)) }); })
+        u.getIdToken().then(function (tok) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(Object.assign({ code: code, fromEp: st().ep || '', fcm: fcmTok() }, o)) }); })
           .then(function (r) { if (r && r.status === 503) save({ off503: Date.now() + 3600e3 }); }).catch(function () {});
       }
     };
@@ -363,16 +368,23 @@
       P.querySelector('[data-noff]').addEventListener('click', function () { NOTIF.disable().then(function () { toast('🔕 Notifications désactivées sur cet appareil.'); bellState(); notifPanel(P, c); }); });
     }
     /* test réel : le serveur envoie un « appel » à CET appareil dans 8 s → on verrouille le téléphone et on écoute */
-    function runTest(P, c) {
-      var O = P.querySelector('[data-ntout]'), b = P.querySelector('[data-ntest]'), D = 8; b.disabled = true; O.hidden = false; O.innerHTML = '<p>⏳ Préparation du test…</p>';
-      try { sessionStorage.setItem('brio_test_t', String(Date.now())); } catch (e) {}
+    function runTest(P, c, D) {
+      var O = P.querySelector('[data-ntout]'), b = P.querySelector('[data-ntest]'); D = D || 0; b.disabled = true; O.hidden = false; O.innerHTML = '<p>⏳ Envoi du test…</p>';
+      var t0 = Date.now();
       NOTIF.test(c.code, c.name, D).then(function (r) {
-        if (!r || !r.ok) { O.innerHTML = '<p>❌ ' + (r && r.error === 'pas_abonne' ? 'Cet appareil n’est pas encore enregistré pour cette classe. Touche « Désactiver ici » puis réactive les notifications.' : 'Le serveur n’a pas pu programmer le test (' + esc((r && r.error) || '?') + ').') + '</p>'; b.disabled = false; return; }
-        var n = D, iv = setInterval(function () { n--; if (n > 0) O.innerHTML = '<p class="big">📴 <b>Verrouille ton téléphone maintenant</b> (ou quitte Brio).</p><p>La sonnerie arrive dans <b>' + n + ' s</b>…</p>';
-          else { clearInterval(iv); O.innerHTML = '<p>📞 Le test vient d’être envoyé. Ton téléphone a-t-il <b>sonné et vibré</b> ?</p><div class="row"><button type="button" class="go" data-ty>Oui 🎉</button><button type="button" data-tn>Non</button></div>';
-            O.querySelector('[data-ty]').onclick = function () { O.innerHTML = '<p>✅ Parfait : les appels de la classe sonneront sur cet appareil.</p>'; b.disabled = false; };
-            O.querySelector('[data-tn]').onclick = function () { b.disabled = false; var d = P.querySelector('[data-ndiag]'); d.open = true; diag(P.querySelector('[data-ndg]'), c); O.innerHTML = '<p>Regarde le diagnostic ci-dessous : chaque ligne ❌ indique quoi corriger.</p>'; }; } }, 1000);
-        O.innerHTML = '<p class="big">📴 <b>Verrouille ton téléphone maintenant</b> (ou quitte Brio).</p><p>La sonnerie arrive dans <b>' + n + ' s</b>…</p>';
+        if (!r || !r.ok) { O.innerHTML = '<p>❌ ' + (r && r.error === 'pas_abonne' ? 'Cet appareil n’est pas encore enregistré pour cette classe. Touche « Désactiver ici » puis réactive les notifications.' : 'Le serveur n’a pas pu envoyer le test (' + esc((r && r.error) || '?') + ').') + '</p>'; b.disabled = false; return; }
+        var lines = (r.detail || []).map(function (x) { var ok = x.st >= 200 && x.st < 300, who = x.via === 'app' ? 'l’appli Brio (envoi direct)' : 'le navigateur';
+          return '<li class="' + (ok ? 'ok' : 'ko') + '">' + (ok ? '✅ Envoyé à ' + who + ' — Google a accepté' : '❌ Échec vers ' + who + ' : ' + (x.st === 404 || x.st === 410 ? 'abonnement expiré (désactive puis réactive)' : x.st === 403 ? 'clé refusée (désactive puis réactive)' : x.st === 401 ? 'compte Firebase du serveur mal configuré' : 'code ' + x.st + (x.err ? ' · ' + esc(x.err) : ''))) + '</li>'; }).join('');
+        var viaApp = (r.detail || []).some(function (x) { return x.via === 'app' && x.st >= 200 && x.st < 300; });
+        var head = D ? '<p class="big">📴 <b>Verrouille ton téléphone maintenant.</b> Le test part dans ' + D + ' s.</p>' : '<p>📞 Test envoyé.</p>';
+        O.innerHTML = head + (lines ? '<ul class="bcl-dg">' + lines + '</ul>' : '') + '<p data-rcv>' + (viaApp ? 'Ton téléphone doit sonner maintenant (sonnerie Brio).' : '⏳ En attente de réception par cet appareil…') + '</p><div class="row"><button type="button" class="go" data-ty>Ça a sonné 🎉</button><button type="button" data-tn>Rien entendu</button></div>'
+          + (D ? '' : '<p style="margin-top:8px"><a href="#" data-tlock>📴 Refaire le test écran verrouillé (dans 8 s)</a></p>');
+        b.disabled = false;
+        var n = 0, iv = setInterval(function () { if (++n > 30 || !O.isConnected) { clearInterval(iv); var e = O.querySelector('[data-rcv]'); if (e && !viaApp && /attente/.test(e.textContent)) e.innerHTML = '❌ Le serveur a envoyé, mais <b>ce téléphone n’a rien reçu</b> en 15 s (problème de réception du navigateur).' + (NOTIF.isApp() && !NOTIF.fcm() ? ' Mets à jour l’appli Brio : la nouvelle version reçoit les appels directement.' : ''); return; }
+          lastPush().then(function (lp) { if (lp && lp.t >= t0 - 1000) { clearInterval(iv); var e = O.querySelector('[data-rcv]'); if (e) e.innerHTML = '✅ Bien reçu par cet appareil.'; } }); }, 500);
+        O.querySelector('[data-ty]').onclick = function () { clearInterval(iv); O.innerHTML = '<p>✅ Parfait : les appels de la classe sonneront sur cet appareil.</p>'; };
+        O.querySelector('[data-tn]').onclick = function () { clearInterval(iv); var d = P.querySelector('[data-ndiag]'); d.open = true; diag(P.querySelector('[data-ndg]'), c); };
+        var tl = O.querySelector('[data-tlock]'); if (tl) tl.onclick = function (e) { e.preventDefault(); clearInterval(iv); runTest(P, c, 8); };
       }).catch(function (e) { O.innerHTML = '<p>❌ ' + esc(errMsg(e)) + '</p>'; b.disabled = false; });
     }
     function lastPush() { return (window.caches ? caches.open('brio-meta').then(function (cc) { return cc.match('lastPush'); }).then(function (r) { return r ? r.text() : null; }) : Promise.resolve(null)).then(function (t) { try { return t ? JSON.parse(t) : null; } catch (e) { return null; } }).catch(function () { return null; }); }
@@ -381,8 +393,9 @@
       function row(ok, t, fix) { rows.push('<li class="' + (ok === true ? 'ok' : ok === false ? 'ko' : 'mid') + '"><b>' + (ok === true ? '✅' : ok === false ? '❌' : 'ℹ️') + ' ' + t + '</b>' + (fix && ok !== true ? '<span>' + fix + '</span>' : '') + '</li>'); }
       box.innerHTML = '<p class="s">Analyse…</p>';
       var swP = ('serviceWorker' in navigator) ? navigator.serviceWorker.getRegistration().catch(function () { return null; }) : Promise.resolve(null);
-      Promise.all([swP, lastPush(), NOTIF.prefs(c.code)]).then(function (a) {
-        var reg = a[0], lp = a[1], doc = a[2], ep = NOTIF.ep();
+      Promise.all([swP, lastPush(), NOTIF.prefs(c.code), NOTIF.appDoc(c.code)]).then(function (a) {
+        var reg = a[0], lp = a[1], doc = a[2], ep = NOTIF.ep(), ad = a[3];
+        if (app) row(!!(NOTIF.fcm() && ad), NOTIF.fcm() ? (ad ? 'Réception directe de l’appli (sonnerie fiable)' : 'Réception directe : pas encore enregistrée') : 'Réception directe de l’appli : indisponible', NOTIF.fcm() ? 'Touche « Désactiver ici » puis réactive les notifications.' : 'Mets à jour l’appli Brio : retélécharge-la sur <a href="appli.html">appli.html</a> et ouvre-la une fois.');
         if (android) row(app ? true : null, app ? 'Appli Android Brio' : 'Navigateur Android (pas l’appli Brio)', 'Pour la sonnerie Brio même écran éteint, installe l’appli : <a href="appli.html">appli.html</a>.');
         if (android) row(sam ? false : !!chrome, sam ? 'Moteur : Samsung Internet' : chrome ? 'Moteur : Chrome ' + chrome[1] : 'Moteur inconnu', 'Installe ou mets à jour <b>Google Chrome</b> (Play Store) : l’appli Brio l’utilise pour recevoir les notifications.');
         row(NOTIF.perm() === 'granted', 'Autorisation des notifications : ' + NOTIF.perm(), app ? 'Paramètres → Applis → Brio → Notifications → Autoriser.' : 'Autorise les notifications pour ce site (🔒 à gauche de l’adresse).');

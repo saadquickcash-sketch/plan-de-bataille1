@@ -1,5 +1,10 @@
 plugins { id 'com.android.application' }
 
+/* Notifications directes (Firebase Cloud Messaging) : actives dès que google-services.json est présent */
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
+
 def ks = rootProject.file('brio.jks')
 
 android {
@@ -43,4 +48,6 @@ dependencies {
     implementation 'androidx.browser:browser:1.8.0'
     implementation 'androidx.core:core:1.12.0'
     implementation 'androidx.annotation:annotation:1.7.1'
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
 }

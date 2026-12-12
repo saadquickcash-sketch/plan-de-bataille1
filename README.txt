@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v202 — Appli Android : réception DIRECTE des appels (Firebase Cloud Messaging)
+  - Constat (diagnostic sur le téléphone) : tout était enregistré, mais aucune notification n'arrivait
+    par Chrome sur le téléphone. L'appli reçoit maintenant les notifications DIRECTEMENT (FCM, priorité
+    haute) et fait sonner elle-même le téléphone : sans dépendre de Chrome.
+  - android/ : BrioFcmService (sonnerie insistante 45 s pour les appels), BrioFcm (jeton), le jeton est
+    transmis au site au lancement ; Firebase s'active dès que android/app/google-services.json existe.
+  - functions/api/push.js : envoi FCM HTTP v1 (secret Cloudflare FCM_SERVICE_ACCOUNT = JSON du compte de
+    service Firebase), pas de doublon avec le navigateur du même téléphone, repli automatique sur le Web Push.
+  - Test de sonnerie : immédiat, affiche la réponse du serveur (« Google a accepté ») et vérifie la réception ;
+    option « écran verrouillé (dans 8 s) ». Diagnostic : ligne « Réception directe de l'appli ».
+  - Règles Firestore : documents push « uid__f… » (jeton de l'appli) autorisés (à recoller).
+
 v201 — Sonnerie des appels fiable (appli Android + navigateur)
   - Causes corrigées : (1) un seul abonnement par personne → le téléphone était écrasé par l'ordinateur ;
     désormais un document PAR APPAREIL (classes/{code}/push/{uid}__{appareil}) ; (2) quand Brio était à l'écran,

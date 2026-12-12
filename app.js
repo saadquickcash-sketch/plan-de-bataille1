@@ -1,6 +1,8 @@
 
 /* appli Android Brio (Trusted Web Activity) : on la reconnaît une fois pour toutes */
 try{ if(/[?&]app=android/.test(location.search) || /^android-app:\/\/com\.brio\.bac/.test(document.referrer||'')) localStorage.setItem('brio_isapp','1'); }catch(e){}
+/* l'appli Android transmet l'adresse directe de ce téléphone (jeton Firebase) : on la garde et on l'enlève de l'adresse */
+try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ localStorage.setItem('brio_fcm',JSON.stringify(_f)); localStorage.setItem('brio_isapp','1'); try{ var _n=JSON.parse(localStorage.getItem('brio_cls_notif')||'{}'); _n.done2={}; localStorage.setItem('brio_cls_notif',JSON.stringify(_n)); }catch(_){} _u.searchParams.delete('brio_fcm'); history.replaceState(history.state,'',_u.pathname+_u.search+_u.hash); } }catch(e){}
 (function(){
   var root=document.documentElement;
   var STORE="planbataille_v1";

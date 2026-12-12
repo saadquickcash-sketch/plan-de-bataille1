@@ -88,6 +88,37 @@ async function sendOne(env, sub, payload, opt) {
   return r.status;
 }
 
+/* ---------- APPLI ANDROID : Firebase Cloud Messaging (HTTP v1), envoi direct au téléphone ----------
+   Secret Cloudflare FCM_SERVICE_ACCOUNT = contenu du fichier JSON « clé privée » du compte de service Firebase. */
+let FCM_AT = null;
+function pemToDer(pem) { return b64u(String(pem).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '').replace(/\+/g, '-').replace(/\//g, '_')); }
+function fcmAccount(env) { try { const sa = JSON.parse(env.FCM_SERVICE_ACCOUNT || ''); return sa && sa.client_email && sa.private_key && sa.project_id ? sa : null; } catch (e) { return null; } }
+let FCM_P = null;
+function fcmAccess(sa) {
+  if (FCM_AT && FCM_AT.exp > Date.now() + 60000 && FCM_AT.email === sa.client_email) return Promise.resolve(FCM_AT.tok);
+  if (!FCM_P) FCM_P = fcmNewToken(sa).finally(() => { FCM_P = null; });   /* une seule demande, même pour 20 envois simultanés */
+  return FCM_P;
+}
+async function fcmNewToken(sa) {
+  const now = Math.floor(Date.now() / 1000);
+  const h = ub64(te.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))), c = ub64(te.encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const key = await crypto.subtle.importKey('pkcs8', pemToDer(sa.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, te.encode(h + '.' + c));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + h + '.' + c + '.' + ub64(sig) });
+  if (!r.ok) throw new Error('oauth ' + r.status);
+  const j = await r.json(); FCM_AT = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: sa.client_email }; return FCM_AT.tok;
+}
+async function sendFcm(env, sub, payload, opt) {
+  const sa = fcmAccount(env); if (!sa) return 0;
+  const tok = await fcmAccess(sa), p = JSON.parse(payload), data = {};
+  Object.keys(p).forEach(k => { data[k] = String(p[k] == null ? '' : p[k]); });
+  const r = await fetch('https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: { token: sub.fcm, data: data, android: { priority: 'HIGH', ttl: opt.ttl + 's', direct_boot_ok: true } } }) });
+  if (r.status === 404) return 404;                                               /* jeton désinstallé (UNREGISTERED) */
+  if (r.status === 400) { const t = await r.text().catch(() => ''); return /registration token|UNREGISTERED|INVALID_ARGUMENT.*token/i.test(t) ? 410 : 400; }
+  return r.status;
+}
+
 /* ---------- lecture des abonnements de la classe (avec le jeton de l'expéditeur) ---------- */
 function val(f) { if (!f) return null; if ('stringValue' in f) return f.stringValue; if ('integerValue' in f) return +f.integerValue; if ('doubleValue' in f) return f.doubleValue; if ('booleanValue' in f) return f.booleanValue;
   if (f.mapValue) { const o = {}; Object.keys(f.mapValue.fields || {}).forEach(k => { o[k] = val(f.mapValue.fields[k]); }); return o; } return null; }
@@ -127,29 +158,34 @@ export async function onRequestPost(context) {
   const subs = await subsOf(code, tok); if (subs === null) return out({ error: 'classe' }, 403);
   const kind = String(b.kind || 'msg').slice(0, 12), to = Array.isArray(b.to) ? b.to.map(String) : null, except = Array.isArray(b.except) ? b.except.map(String) : [];
   const payload = JSON.stringify({ k: kind, c: code, t: String(b.title || 'Brio').slice(0, 80), b: String(b.body || '').slice(0, 220), u: String(b.url || ('classe.html?classe=' + code)).slice(0, 200), g: String(b.tag || ('cls-' + code + '-' + kind)).slice(0, 60), f: who.uid });
-  const fromEp = String(b.fromEp || b.ep || '');
-  const valid = s => s.endpoint && s.keys && s.keys.p256dh && s.keys.auth && /^https:\/\//.test(s.endpoint);
+  const fromEp = String(b.fromEp || b.ep || ''), fromFcm = String(b.fcm || '');
+  const hasFcm = !!fcmAccount(env);
+  /* appareils qui ont l'appli Android : on les joint directement (FCM) et on ne double pas avec la notification du navigateur */
+  const viaApp = new Set(hasFcm ? subs.filter(s => s.fcm && s.wep).map(s => s.wep) : []);
+  const web = s => s.endpoint && s.keys && s.keys.p256dh && s.keys.auth && /^https:\/\//.test(s.endpoint) && !viaApp.has(s.endpoint);
+  const app = s => hasFcm && typeof s.fcm === 'string' && s.fcm.length > 20;
+  const valid = s => web(s) || app(s);
   let targets;
   if (kind === 'test') {
     /* TEST DE SONNERIE : uniquement CET appareil de l'expéditeur (son abonnement exact) */
-    targets = subs.filter(s => valid(s) && s.uid === who.uid && (!fromEp || s.endpoint === fromEp));
+    targets = subs.filter(s => s.uid === who.uid && ((web(s) && fromEp && s.endpoint === fromEp) || (app(s) && fromFcm && s.fcm === fromFcm) || (valid(s) && !fromEp && !fromFcm)));
     if (!targets.length) return out({ ok: false, error: 'pas_abonne', mine: subs.filter(s => s.uid === who.uid).length });
   } else {
     /* appel : tous les appareils des autres membres + les AUTRES appareils de l'expéditeur (pas celui d'où il appelle) ;
        autres envois : jamais à l'expéditeur */
-    targets = subs.filter(s => valid(s) && (s.uid !== who.uid || (kind === 'appel' && fromEp && s.endpoint !== fromEp))
+    targets = subs.filter(s => valid(s) && (s.uid !== who.uid || (kind === 'appel' && (fromEp || fromFcm) && s.endpoint !== fromEp && (!s.fcm || s.fcm !== fromFcm) && (!s.wep || s.wep !== fromEp)))
       && (!to || to.indexOf(s.uid) >= 0) && except.indexOf(s.uid) < 0 && !(s.mute && s.mute[kind === 'appel' ? 'appel' : 'msg']));
   }
   const opt = { ttl: kind === 'appel' || kind === 'test' ? 120 : kind === 'seance' ? 3600 : 86400, urgency: 'high', topic: ('c' + code + kind).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32), subject: 'https://' + self.host };
   const run = async () => {
-    let sent = 0, gone = 0, failed = 0; const goneD = [], codes = [];
+    let sent = 0, gone = 0, failed = 0; const goneD = [], codes = [], detail = [];
     for (let i = 0; i < targets.length; i += 20) {
-      const res = await Promise.allSettled(targets.slice(i, i + 20).map(s => sendOne(env, s, payload, opt)));
-      res.forEach((r, k) => { const st = r.status === 'fulfilled' ? r.value : 0; codes.push(st); if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410) { gone++; goneD.push(targets[i + k]._id); } else failed++; });
+      const res = await Promise.allSettled(targets.slice(i, i + 20).map(s => app(s) ? sendFcm(env, s, payload, opt) : sendOne(env, s, payload, opt)));
+      res.forEach((r, k) => { const st = r.status === 'fulfilled' ? r.value : 0; codes.push(st); detail.push({ via: app(targets[i + k]) ? 'app' : 'web', st: st, err: r.status === 'rejected' ? String(r.reason && r.reason.message || r.reason).slice(0, 80) : undefined }); if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410) { gone++; goneD.push(targets[i + k]._id); } else failed++; });
     }
     /* abonnements expirés : supprimés (réussit pour ses propres appareils ou si l'expéditeur est le prof) */
     if (goneD.length) await Promise.all(goneD.map(id => fetch('https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents/classes/' + encodeURIComponent(code) + '/push/' + encodeURIComponent(id), { method: 'DELETE', headers: { Authorization: 'Bearer ' + tok } }).catch(() => {})));
-    return { sent, gone, failed, total: targets.length, codes: codes.slice(0, 10) };
+    return { sent, gone, failed, total: targets.length, codes: codes.slice(0, 10), detail: detail.slice(0, 10), fcm: hasFcm };
   };
   /* test différé : laisse le temps de verrouiller le téléphone ou de quitter l'appli */
   const delay = kind === 'test' ? Math.max(0, Math.min(15, +b.delay || 0)) : 0;

@@ -85,6 +85,15 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/filepaths" />
         </provider>
 
+        <!-- Notifications DIRECTES (Firebase Cloud Messaging) : la voie fiable pour faire sonner le téléphone -->
+        <service
+            android:name=".BrioFcmService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- Les notifications du site passent par ici : on leur donne la sonnerie Brio -->
         <service
             android:name=".DelegationService"

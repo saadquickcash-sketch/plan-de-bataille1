@@ -176,12 +176,13 @@ service cloud.firestore {
       }
 
       // notifications : l'abonnement push de chaque membre (lu par le serveur avec le jeton de l'expéditeur)
-      // un document par APPAREIL : « uid » (ancien format) ou « uid__xxxxxxxx » (téléphone, ordinateur…)
+      // un document par APPAREIL : « uid » (ancien format), « uid__xxxx » (navigateur) ou « uid__fxxxx » (appli Android, envoi direct FCM)
       match /push/{pid} {
         allow read: if dansClasse(code);
         allow create, update: if connecte() && dansClasse(code)
                               && (pid == request.auth.uid || pid.matches(request.auth.uid + '__[A-Za-z0-9]{4,40}'))
-                              && request.resource.data.endpoint is string && request.resource.data.endpoint.size() < 1000;
+                              && ((request.resource.data.endpoint is string && request.resource.data.endpoint.size() < 1000)
+                                  || (request.resource.data.fcm is string && request.resource.data.fcm.size() < 600));
         allow delete: if connecte() && (pid == request.auth.uid || pid.matches(request.auth.uid + '__[A-Za-z0-9]{4,40}') || estProf(code));
       }
 
