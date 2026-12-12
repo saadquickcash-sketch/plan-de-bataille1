@@ -219,7 +219,9 @@
       if (!opt.listenOnly) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { micErr = e; } }
       if (!stream && !opt.listenOnly) throw { code: 'micro', name: micErr && micErr.name };
       var ice = await iceServers();
-      S = { code: code, me: me, sess: rid(), stream: stream, mic: !!stream, hand: 0, peers: {}, tries: {}, meters: {}, people: {}, ice: ice, unsub: [], fresh: Fresh(), muteSeen: null, share: [null, null], rm: rm, facing: 'user', reacts: {} };
+      /* micro COUPÉ à l'entrée (consentement) : on l'ouvre volontairement avec 🎤 — sauf demande explicite opt.mic */
+      if (stream && opt.mic !== true) stream.getAudioTracks().forEach(function (t) { t.enabled = false; });
+      S = { code: code, me: me, sess: rid(), stream: stream, mic: !!stream && opt.mic === true, hand: 0, peers: {}, tries: {}, meters: {}, people: {}, ice: ice, unsub: [], fresh: Fresh(), muteSeen: null, share: [null, null], rm: rm, facing: 'user', reacts: {} };
       if (stream) meter(stream, me.uid);
       var d0 = { name: me.name, prof: !!me.prof, sess: S.sess, mic: S.mic, hand: 0, t: Date.now(), mute: 0 }, st0 = sts(); if (st0) d0.st = st0;
       await pcol(code, rm).doc(me.uid).set(d0);

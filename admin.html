@@ -92,10 +92,10 @@ a{color:var(--accent)}
   </div>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=203"></script>
+<script src="vendor/firebase/firebase-app-compat.js?v=10125"></script>
+<script src="vendor/firebase/firebase-auth-compat.js?v=10125"></script>
+<script src="vendor/firebase/firebase-firestore-compat.js?v=10125"></script>
+<script src="firebase-config.js?v=204"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -109,7 +109,8 @@ a{color:var(--accent)}
   }
   firebase.initializeApp(CFG);
   var auth=firebase.auth(), db=firebase.firestore();
-  var ADMIN_EMAIL = (window.PB_ADMIN_EMAIL || 'saad.quickcash@gmail.com').toLowerCase();
+  /* rôle administrateur vérifié par le serveur (/api/admin) : aucune adresse dans le code public */
+  function serverAdmin(u){ return u.getIdToken().then(function(t){ return fetch('/api/admin',{headers:{Authorization:'Bearer '+t}}); }).then(function(r){ return r.json(); }).catch(function(){ return {admin:false}; }); }
 
   var el=function(id){ return document.getElementById(id); };
   function show(id,on){ el(id).classList[on?'remove':'add']('hide'); }
@@ -134,10 +135,12 @@ a{color:var(--accent)}
     if(u){
       show('loggedOut',false); show('loggedIn',true);
       el('who').textContent=(u.email||u.displayName||'compte');
-      var isAdmin=(u.email||'').toLowerCase()===ADMIN_EMAIL;
-      var st=el('adminStatus');
-      if(isAdmin){ st.className='msg ok'; st.textContent='✓ Tu es bien l’administrateur — tu peux générer des codes.'; el('uid').style.display='none'; show('genCard',true); show('listCard',true); loadList(); }
-      else { st.className='msg bad'; st.innerHTML='⚠ Ce compte n’est pas l’administrateur configuré (<b>'+esc(ADMIN_EMAIL)+'</b>). Connecte-toi avec le bon compte.'; el('uid').style.display='block'; el('uid').textContent='UID de ce compte : '+u.uid; show('genCard',false); show('listCard',false); }
+      var st=el('adminStatus'); st.className='msg'; st.textContent='Vérification du rôle…'; show('genCard',false); show('listCard',false);
+      serverAdmin(u).then(function(r){
+        if(r && r.admin){ st.className='msg ok'; st.textContent='✓ Tu es bien l’administrateur — tu peux générer des codes.'; el('uid').style.display='none'; show('genCard',true); show('listCard',true); loadList(); }
+        else if(r && r.needVerify){ st.className='msg bad'; st.innerHTML='⚠ Vérifie d’abord ton adresse e-mail (lien envoyé), puis reconnecte-toi.'; try{ u.sendEmailVerification(); }catch(e){} }
+        else { st.className='msg bad'; st.textContent='⚠ Ce compte n’a pas le rôle administrateur. Connecte-toi avec le bon compte.'; el('uid').style.display='block'; el('uid').textContent='UID de ce compte : '+u.uid; }
+      });
     } else {
       show('loggedOut',true); show('loggedIn',false); show('genCard',false); show('listCard',false);
     }

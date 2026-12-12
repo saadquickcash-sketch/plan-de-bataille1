@@ -678,6 +678,16 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   fab.addEventListener('click',function(){ if(full&&!full.hidden){ closeFull(); return; } panel.classList.toggle('on'); if(panel.classList.contains('on')){ ensurePuter(); input&&input.focus(); } });
   var cc=document.getElementById('chatClose'); if(cc)cc.addEventListener('click',function(){ panel.classList.remove('on'); });
   var ex=document.getElementById('chatExpand'); if(ex)ex.addEventListener('click',openFull);
+  /* Accueil : le compteur « espaces de travail » suit toujours le nombre de cartes */
+  try{ var _ns=document.querySelector('[data-nspaces]'); if(_ns){ var _nc=document.querySelectorAll('.lp-grid .lp-card').length; if(_nc) _ns.textContent=String(_nc); } }catch(_){}
+  /* Pied de page commun (liens légaux) sur les pages qui n'en ont pas — sauf Échecs et Code, laissés tels quels */
+  try{ var _pid=(window.PB_PAGE&&window.PB_PAGE.id)||''; if(!document.querySelector('.lp-foot,.pb-foot') && ['echecs','code','admin','stats'].indexOf(_pid)<0 && document.querySelector('.sitenav')){
+    var _f=document.createElement('footer'); _f.className='pb-foot';
+    _f.innerHTML='<nav aria-label="Liens du site"><a href="index.html">Accueil</a><a href="revision.html">Cours</a><a href="classe.html">Classe</a><a href="premium.html">Premium</a><a href="apropos.html">À propos</a><a href="confidentialite.html">Confidentialité</a><a href="cgu-cgv.html">CGU / CGV</a><a href="mentions-legales.html">Mentions légales</a><a href="mailto:contact.brio.bac@gmail.com">Contact</a></nav><p>© '+new Date().getFullYear()+' Brio — préparation au Baccalauréat marocain, 1ʳᵉ année Sciences Mathématiques.</p>';
+    var _t=document.getElementById('toast'); if(_t && _t.parentNode===document.body) document.body.insertBefore(_f,_t); else document.body.appendChild(_f); } }catch(_){}
+  /* Tuteur IA : ouverture directe en plein écran (bouton de l'accueil, carte « Tuteur IA », lien ?tuteur=1) */
+  window.PB_openTutor=function(q){ openFull(); if(q){ setTimeout(function(){ if(cfInput){ cfInput.value=q; cfInput.focus(); } },60); } };
+  try{ if(/[?&]tuteur=1/.test(location.search) || location.hash==='#tuteur'){ setTimeout(function(){ window.PB_openTutor(); try{ var u=new URL(location.href); u.searchParams.delete('tuteur'); if(u.hash==='#tuteur') u.hash=''; history.replaceState(history.state,'',u.pathname+u.search+u.hash); }catch(_){} },150); } }catch(_){}
   var nw=document.getElementById('chatNew'); if(nw)nw.addEventListener('click',function(){ newConvo(true); render(); input&&input.focus(); });
   var cfn=document.getElementById('cfNew'); if(cfn)cfn.addEventListener('click',function(){ newConvo(true); render(); cfInput&&cfInput.focus(); });
   var cfr=document.getElementById('cfReduce'); if(cfr)cfr.addEventListener('click',function(){ closeFull(); openPanel(); });

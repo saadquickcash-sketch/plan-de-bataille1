@@ -56,31 +56,21 @@
 
   /* ---------- échange d'un code (Firestore) ---------- */
   window.PB_redeemCode = function(rawCode){
+    /* Activation 100 % côté serveur (/api/premium) : le navigateur ne peut ni lire les codes ni s'attribuer Premium. */
     return new Promise(function(resolve){
       var code = normalizeCode(rawCode);
       if(code.length<4){ resolve({ok:false, error:'Entre un code valide.'}); return; }
-      var fb = (typeof firebase!=='undefined') ? firebase : null;
-      if(!fb || !fb.firestore){ resolve({ok:false, error:'Les codes nécessitent la connexion des comptes (Firebase).'}); return; }
-      var user = null; try{ user = fb.auth().currentUser; }catch(e){}
+      var fb = (typeof firebase!=='undefined') ? firebase : null, user = null;
+      try{ user = fb && fb.auth().currentUser; }catch(e){}
       if(!user){ resolve({ok:false, error:'Connecte-toi d’abord (bouton « Compte »), puis entre ton code.'}); return; }
-      var db = fb.firestore();
-      var ref = db.collection('premium_codes').doc(code);
-      var uid = user.uid, now = Date.now();
-      var curUntil = 0; try{ curUntil = Number(window.PB_plan.getAll().until||0)||0; }catch(e){}
-      db.runTransaction(function(tx){
-        return tx.get(ref).then(function(snap){
-          var doc = snap.exists ? snap.data() : null;
-          var res = computeRedeem(doc, uid, now, curUntil);
-          if(res.error){ throw new Error(res.error); }
-          tx.update(ref, res.mark);
-          return res;
-        });
-      }).then(function(res){
-        window.PB_plan.setPremiumUntil(res.newUntil, code);
-        resolve({ok:true, days:res.days, until:res.newUntil});
-      }).catch(function(err){
-        resolve({ok:false, error:(err&&err.message)?err.message:'Impossible de valider le code.'});
-      });
+      user.getIdToken().then(function(tok){
+        return fetch('/api/premium',{ method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+tok}, body:JSON.stringify({code:code}) });
+      }).then(function(r){ return r.json().catch(function(){ return {ok:false, error:'Réponse inattendue du serveur.'}; }); })
+        .then(function(j){
+          if(!j || !j.ok){ resolve({ok:false, error:(j&&j.error)||'Impossible de valider le code.'}); return; }
+          window.PB_plan.setPremiumUntil(j.until, code);
+          resolve({ok:true, days:j.days, until:j.until});
+        }).catch(function(){ resolve({ok:false, error:'Connexion impossible. Vérifie Internet et réessaie.'}); });
     });
   };
 

@@ -2,35 +2,41 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Chaque utilisateur gère SON document (conversations, plan, etc.)
-    // + le propriétaire peut LIRE tous les comptes (page « Audience »).
+    // ADMINISTRATEUR : e-mail du propriétaire ET adresse vérifiée par Firebase
+    function estAdmin() {
+      return request.auth != null
+          && request.auth.token.email == 'saad.quickcash@gmail.com'
+          && request.auth.token.email_verified == true;
+    }
+    // champs du compte que SEUL le serveur peut écrire (Premium accordé par /api/premium, rôles)
+    function champsServeur() { return ['plan', 'role', 'admin']; }
+
+    // Chaque utilisateur gère SON document (conversations, profil…) SAUF son plan et son rôle.
+    // + l'administrateur peut LIRE tous les comptes (page « Audience »).
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-      allow read:        if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+      allow read: if (request.auth != null && request.auth.uid == uid) || estAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && !request.resource.data.keys().hasAny(champsServeur());
+      allow update: if request.auth != null && request.auth.uid == uid
+                    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(champsServeur());
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Codes premium
+    // Codes premium : uniquement l'administrateur (création, liste) ;
+    // l'échange d'un code se fait sur le serveur (/api/premium) avec le compte de service.
     match /premium_codes/{code} {
-      allow get: if request.auth != null;
-      allow list, create, delete:
-        if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
-      allow update:
-        if (request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com')
-        || (request.auth != null
-            && resource.data.active == true
-            && request.resource.data.active == false
-            && request.resource.data.usedBy == request.auth.uid);
+      allow read, create, update, delete: if estAdmin();
     }
 
-    // Mesure d'audience (stats du site).
+    // Mesure d'audience (stats du site) : écriture anonyme limitée, lecture admin.
     match /analytics_sessions/{id} {
-      allow create, update: if true;
-      allow read:   if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+      allow create, update: if request.resource.data.size() < 60;
+      allow read:   if estAdmin();
       allow delete: if false;
     }
     match /analytics_visitors/{id} {
-      allow create, update: if true;
-      allow read:   if request.auth != null && request.auth.token.email == 'saad.quickcash@gmail.com';
+      allow create, update: if request.resource.data.size() < 60;
+      allow read:   if estAdmin();
       allow delete: if false;
     }
 
@@ -53,14 +59,17 @@ service cloud.firestore {
 
       // élèves inscrits : chacun gère sa propre inscription ; le prof peut retirer un élève
       match /members/{uid} {
-        allow read: if connecte();
-        allow create, update: if connecte() && request.auth.uid == uid;
+        allow get: if connecte() && request.auth.uid == uid;
+        allow read: if dansClasse(code);
+        allow create, update: if connecte() && request.auth.uid == uid
+                              && request.resource.data.keys().hasOnly(['name', 't', 'seen'])
+                              && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 80));
         allow delete: if connecte() && (request.auth.uid == uid || estProf(code));
       }
 
-      // vidéos de la classe : seul le prof les publie
+      // vidéos de la classe : seul le prof les publie, seule la classe les voit
       match /videos/{vid} {
-        allow read: if connecte();
+        allow read: if dansClasse(code);
         allow write: if estProf(code);
       }
 

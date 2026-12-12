@@ -1,0 +1,36 @@
+# À créer sur GitHub dans .github/workflows/domaine.yml (Add file → Create new file), puis :
+# Actions → « Changer le domaine de Brio » → Run workflow → saisir la nouvelle adresse (ex. https://brio.ma)
+name: Changer le domaine de Brio
+
+on:
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: 'Nouvelle adresse du site (ex. https://brio.ma)'
+        required: true
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  domaine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Remplacer l'adresse partout + balises SEO + sitemap
+        run: node scripts/domaine.mjs "${{ inputs.adresse }}"
+      - name: Enregistrer
+        run: |
+          git config user.name "Brio bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Domaine : ${{ inputs.adresse }}" || exit 0
+          git push
+      - name: Refaire l'appli Android pour le nouveau domaine
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android.yml || echo "Lance « Appli Android Brio » à la main dans l'onglet Actions."

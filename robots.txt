@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /stats.html
+Disallow: /cles-notifications.html
+Disallow: /checkout.html
+Disallow: /api/
+Disallow: /android/
+Disallow: /scripts/
+
+Sitemap: https://plan-de-bataille1.pages.dev/sitemap.xml

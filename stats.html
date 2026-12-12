@@ -189,10 +189,10 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
   </div>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=203"></script>
+<script src="vendor/firebase/firebase-app-compat.js?v=10125"></script>
+<script src="vendor/firebase/firebase-auth-compat.js?v=10125"></script>
+<script src="vendor/firebase/firebase-firestore-compat.js?v=10125"></script>
+<script src="firebase-config.js?v=204"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -206,7 +206,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
   }
   firebase.initializeApp(CFG);
   var auth=firebase.auth(), db=firebase.firestore();
-  var ADMIN_EMAIL=(window.PB_ADMIN_EMAIL||'saad.quickcash@gmail.com').toLowerCase();
+  function serverAdmin(u){ return u.getIdToken().then(function(t){ return fetch('/api/admin',{headers:{Authorization:'Bearer '+t}}); }).then(function(r){ return r.json(); }).catch(function(){ return {admin:false}; }); }
   function show(id,on){ el(id).classList[on?'remove':'add']('hide'); }
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
@@ -226,10 +226,11 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
     if(u){
       show('loggedOut',false); show('loggedIn',true);
       el('who').textContent=(u.email||u.displayName||'compte');
-      var isAdmin=(u.email||'').toLowerCase()===ADMIN_EMAIL;
-      var st=el('adminStatus');
-      if(isAdmin){ st.className='msg ok'; st.textContent='✓ Administrateur reconnu.'; show('dash',true); load(); }
-      else { st.className='msg bad'; st.innerHTML='⚠ Ce compte n’est pas l’administrateur ('+esc(ADMIN_EMAIL)+'). Connecte-toi avec le bon compte.'; show('dash',false); }
+      var st=el('adminStatus'); st.className='msg'; st.textContent='Vérification du rôle…'; show('dash',false);
+      serverAdmin(u).then(function(r){
+        if(r && r.admin){ st.className='msg ok'; st.textContent='✓ Administrateur reconnu.'; show('dash',true); load(); }
+        else { st.className='msg bad'; st.textContent=r && r.needVerify ? '⚠ Vérifie d’abord ton adresse e-mail (lien envoyé), puis reconnecte-toi.' : '⚠ Ce compte n’a pas le rôle administrateur.'; if(r && r.needVerify){ try{ u.sendEmailVerification(); }catch(e){} } }
+      });
     } else { show('loggedOut',true); show('loggedIn',false); show('dash',false); }
   });
 

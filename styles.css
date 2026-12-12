@@ -1102,3 +1102,9 @@ details.khbox .khatta{border:0;border-radius:0;margin:0;box-shadow:none;backgrou
 .kori-sens{margin:6px 0;padding-left:20px}.kori-sens li{margin:5px 0;line-height:1.6}
 .kori-trap{margin:12px 0 2px;padding:10px 14px;border-radius:12px;background:color-mix(in srgb,var(--warn-soft) 55%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 30%,transparent);font-size:.93rem;line-height:1.6}
 @media(max-width:520px){.kori{padding:14px 12px 10px;border-radius:14px}.kori-steps li{padding:9px 10px 9px 40px}.kori-h b{font-size:1.06rem}}
+
+/* pied de page commun (liens légaux) — v204 */
+.pb-foot{max-width:1040px;margin:40px auto 0;padding:22px 22px 96px;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:.82rem}
+.pb-foot nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-bottom:8px}
+.pb-foot a{color:var(--muted);text-decoration:none;font-weight:600}.pb-foot a:hover{color:var(--royal)}
+.pb-foot p{margin:0}

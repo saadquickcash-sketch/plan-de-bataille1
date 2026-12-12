@@ -74,6 +74,32 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v204 — Passage « production » : sécurité, cohérence, cadre légal, SEO
+  SÉCURITÉ
+  - Faille fermée : un utilisateur pouvait s'attribuer Premium en écrivant « plan » dans son document.
+    Règles : users/{uid} interdit plan/role/admin côté navigateur ; premium_codes réservé à l'admin ;
+    admin = e-mail du propriétaire ET vérifié (email_verified) ; membres/vidéos d'une classe visibles
+    seulement par la classe ; inscription d'un membre limitée aux champs name/t/seen.
+  - functions/api/premium.js : activation des codes 100 % serveur (compte de service, écriture atomique
+    code + plan, 8 essais / 10 min, plus de cumul en réutilisant son propre code).
+  - functions/api/admin.js : rôle admin vérifié par le serveur ; le lien « Générer des codes » n'existe
+    plus dans le HTML, il est ajouté seulement après confirmation ; plus d'e-mail admin dans le code public.
+  - Firebase hébergé par Brio (vendor/firebase, v10.12.5) : la connexion marche même si gstatic est bloqué.
+  ACCUEIL / NAVIGATION
+  - Carte « Créations » ; compteur d'espaces calculé (12) ; pied de page aligné sur le menu ;
+    « Parler au Tuteur IA » et la carte Tuteur ouvrent le tuteur en plein écran (?tuteur=1).
+  LÉGAL ET CONFIANCE
+  - apropos.html, confidentialite.html (loi 09-08, CNDP, mineurs, caméra/micro/enregistrements),
+    cgu-cgv.html (prix, codes, rétractation loi 31-08), mentions-legales.html ; identité dans site-config.js.
+  - Pied de page légal sur toutes les pages (sauf Échecs et Code, inchangés) ; case CGU à l'inscription.
+  - Classe : consentement avant d'entrer en salle, micro + caméra coupés à l'entrée, accord obligatoire
+    pour entrer dans une séance enregistrée, alerte « Rester / Quitter » si l'enregistrement démarre.
+  SEO
+  - canonical + Open Graph + Twitter sur toutes les pages publiques, og-image.jpg (1200×630),
+    sitemap.xml, robots.txt, manifest.json propre (nom Brio, icônes masquables, raccourcis).
+  - scripts/domaine.mjs : change le domaine partout en une commande (modèle d'action GitHub :
+    scripts/domaine-workflow.yml).
+
 v203 — Clés de notification vérifiées + activation de la réception directe
   - Le test a révélé « Invalid EC key in JSON Web Key » : VAPID_PRIVATE ne correspond pas à VAPID_PUBLIC
     (aucune notification navigateur ne pouvait partir). GET /api/push?check=1 vérifie les clés et le compte FCM ;
