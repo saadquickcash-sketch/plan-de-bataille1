@@ -63,6 +63,7 @@
       var fb = (typeof firebase!=='undefined') ? firebase : null, user = null;
       try{ user = fb && fb.auth().currentUser; }catch(e){}
       if(!user){ resolve({ok:false, error:'Connecte-toi d’abord (bouton « Compte »), puis entre ton code.'}); return; }
+      if(typeof window.PB_needsVerify==='function' && window.PB_needsVerify(user)){ resolve({ok:false, error:'Confirme d’abord ton adresse e-mail (lien reçu par e-mail), puis entre ton code.'}); return; }
       user.getIdToken().then(function(tok){
         return fetch('/api/premium',{ method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+tok}, body:JSON.stringify({code:code}) });
       }).then(function(r){ return r.json().catch(function(){ return {ok:false, error:'Réponse inattendue du serveur.'}; }); })

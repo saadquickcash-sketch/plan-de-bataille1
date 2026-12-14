@@ -19,7 +19,8 @@
   function ss(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function toast(t) { var T = document.getElementById('toast'); if (!T) return; T.textContent = t; T.classList.add('on'); clearTimeout(window.__bclT); window.__bclT = setTimeout(function () { T.classList.remove('on'); }, 3000); }
-  function user() { try { return window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser; } catch (e) { return null; } }
+  function pbPend(u){ if(!u||u.emailVerified) return false; var p=u.providerData||[]; return !p.length ? false : p.every(function(x){ return x && x.providerId==='password'; }); }
+  function user() { try { var u = window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser; return u && !pbPend(u) ? u : null; } catch (e) { return null; } }   /* compte non confirmé = non connecté */
   function db() { try { return firebase.firestore(); } catch (e) { return null; } }
   function myName() { var n = ls('brio_prenom', '') || ''; if (typeof n === 'object') n = n.v || n.name || ''; var u = user(); return String(n || (u && u.displayName) || 'Élève').split(' ')[0].slice(0, 30); }
   function genCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = ''; for (var i = 0; i < 6; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
@@ -206,7 +207,7 @@
     if (!document.getElementById('bclPushCss')) { var cs = document.createElement('style'); cs.id = 'bclPushCss'; cs.textContent = '#bclPushT{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;align-items:center;width:min(440px,calc(100% - 24px));padding:12px 14px;border-radius:18px;background:#1f1a3d;color:#fff;box-shadow:0 18px 44px rgba(0,0,0,.35);animation:bclIn .25s ease}#bclPushT b{grid-column:1;font-size:.9rem}#bclPushT span{grid-column:1;font-size:.82rem;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bclPushT a{grid-column:2;grid-row:1/3;font-weight:800;font-size:.82rem;color:#1f1a3d;background:#fff;padding:8px 12px;border-radius:999px;text-decoration:none}#bclPushT button{grid-column:3;grid-row:1/3;border:0;background:none;color:#fff;font-size:1rem;cursor:pointer}#bclPushT.k-appel{background:linear-gradient(135deg,#1d8a52,#0f5f38);animation:bclIn .25s ease,bclRing 1.2s ease-in-out infinite}@keyframes bclIn{from{opacity:0;transform:translate(-50%,-10px)}}@keyframes bclRing{50%{box-shadow:0 0 0 8px rgba(29,138,82,.25),0 18px 44px rgba(0,0,0,.35)}}'; document.head.appendChild(cs); }
   }); } catch (e) {}
   /* abonnement tenu à jour à chaque chargement de page */
-  setTimeout(function () { try { firebase.auth().onAuthStateChanged(function (u) { if (u) NOTIF.sync(); }); } catch (e) {} }, 1500);
+  setTimeout(function () { try { firebase.auth().onAuthStateChanged(function (u) { if (u && !pbPend(u)) NOTIF.sync(); }); } catch (e) {} }, 1500);
   API.notif = NOTIF;
   window.BrioClasse = API;
 
@@ -972,7 +973,7 @@
       render();
     }
     start();
-    var authed = user() ? user().uid : null; try { firebase.auth().onAuthStateChanged(function (u) { var id = u ? u.uid : ''; if (id === authed) return; authed = id; if (window.BrioSalle && BrioSalle.active() && !u) BrioSalle.leave(true); start(); }); } catch (e) {}
+    var authed = user() ? user().uid : null; try { firebase.auth().onAuthStateChanged(function (u) { if (u && pbPend(u)) u = null; var id = u ? u.uid : ''; if (id === authed) return; authed = id; if (window.BrioSalle && BrioSalle.active() && !u) BrioSalle.leave(true); start(); }); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

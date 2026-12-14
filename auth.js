@@ -51,60 +51,181 @@
       .catch(function(){});
   }
 
-  var msg=document.getElementById('authMsg');
-  function showMsg(t,good){ if(!msg)return; msg.textContent=t||''; msg.className='auth-msg'+(t?(good?' ok':' err'):''); }
+  try{ auth.languageCode='fr'; }catch(e){}
+  function $(id){ return document.getElementById(id); }
+  var msg=$('authMsg');
+  function showMsg(t,kind){ if(!msg)return; msg.textContent=t||''; msg.className='auth-msg'+(t?(' '+(kind===true?'ok':(kind||'err'))):''); }
   var mode='login';
-  var nameWrap=document.getElementById('nameWrap'), resetBtn=document.getElementById('authReset'), submit=document.getElementById('authSubmit');
-  /* CGU + confidentialité : case à cocher pour créer un compte, rappel sous le bouton Google */
-  var terms=null;
-  try{ if(submit && !document.getElementById('pbTerms')){
-    terms=document.createElement('label'); terms.id='pbTerms'; terms.className='auth-terms'; terms.hidden=true;
-    terms.innerHTML='<input type="checkbox" id="pbTermsOk"> <span>J’accepte les <a href="cgu-cgv.html" target="_blank">CGU</a> et la <a href="confidentialite.html" target="_blank">politique de confidentialité</a>. Si j’ai moins de 18 ans, j’ai l’accord de mes parents.</span>';
-    submit.parentNode.insertBefore(terms, submit);
-    var gb=document.getElementById('authGoogle'); if(gb && !document.getElementById('pbTermsG')){ var gn=document.createElement('p'); gn.id='pbTermsG'; gn.className='auth-terms-g'; gn.innerHTML='En continuant, tu acceptes les <a href="cgu-cgv.html" target="_blank">CGU</a> et la <a href="confidentialite.html" target="_blank">confidentialité</a> de Brio.'; gb.parentNode.insertBefore(gn, gb.nextSibling); }
-    var st=document.createElement('style'); st.textContent='.auth-terms{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;line-height:1.45;color:var(--muted,#666);margin:4px 0 10px;cursor:pointer}.auth-terms input{margin-top:3px;flex:none}.auth-terms a,.auth-terms-g a{color:var(--royal,#4b3fa7);font-weight:700}.auth-terms-g{font-size:.74rem;color:var(--muted,#777);text-align:center;margin:6px 0 0}'; document.head.appendChild(st);
-  } }catch(e){}
-  document.querySelectorAll('.auth-tab').forEach(function(t){ t.addEventListener('click',function(){
-    mode=t.getAttribute('data-tab'); document.querySelectorAll('.auth-tab').forEach(function(x){x.classList.toggle('on',x===t);});
-    if(nameWrap) nameWrap.hidden=(mode!=='signup'); if(resetBtn) resetBtn.hidden=(mode!=='login');
-    if(submit) submit.textContent=(mode==='signup'?'Créer mon compte':'Se connecter'); showMsg(''); if(terms) terms.hidden=(mode!=='signup');
-  }); });
+  var nameWrap=$('nameWrap'), resetBtn=$('authReset'), submit=$('authSubmit'), form=$('authForm'), terms=$('pbTerms');
+  var emailIn=$('authEmail'), passIn=$('authPass'), nameIn=$('authName'), eHint=$('authEmailHint'), pHint=$('authPassHint');
+  var head=modal && modal.querySelector('.auth-head'), hTitle=$('authTitle'), hSub=$('authSub'), verifyBox=$('authVerify');
+  function setHead(t,s){ if(head) head.hidden=false; if(hTitle) hTitle.textContent=t; if(hSub){ hSub.textContent=s||''; hSub.hidden=!s; } }
+  function busy(btn,on,label){ if(!btn) return; btn.disabled=!!on; btn.classList.toggle('busy',!!on); var l=btn.querySelector('.auth-lbl'); if(l && label) l.textContent=label; }
+  function hint(el,t,kind,html){ if(!el) return; if(html) el.innerHTML=t; else el.textContent=t||''; el.className='auth-hint'+(kind?' '+kind:''); }
+  /* anciennes pages (sans la nouvelle fenêtre) : on garde un fonctionnement minimal */
+  if(!terms && submit){ terms=document.createElement('label'); terms.id='pbTerms'; terms.className='auth-terms'; terms.hidden=true;
+    terms.innerHTML='<input type="checkbox" id="pbTermsOk"> <span>J’accepte les <a href="cgu-cgv.html" target="_blank">CGU</a> et la <a href="confidentialite.html" target="_blank">politique de confidentialité</a>.</span>'; submit.parentNode.insertBefore(terms, submit); }
+  function setMode(m){
+    mode=m; document.querySelectorAll('.auth-tab').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-tab')===m); x.setAttribute('aria-selected', x.getAttribute('data-tab')===m ? 'true':'false'); });
+    var su=(m==='signup');
+    if(nameWrap) nameWrap.hidden=!su; if(resetBtn) resetBtn.hidden=su; if(terms) terms.hidden=!su;
+    var l=submit && submit.querySelector('.auth-lbl'); if(l) l.textContent=su?'Créer mon compte':'Se connecter'; else if(submit) submit.textContent=su?'Créer mon compte':'Se connecter';
+    if(passIn){ passIn.setAttribute('autocomplete', su?'new-password':'current-password'); passIn.placeholder=su?'8 caractères minimum':'Ton mot de passe'; }
+    setHead(su?'Crée ton compte Brio':'Bon retour sur Brio', su?'Gratuit et rapide. Tes cours, ta progression et ton tuteur IA sur tous tes appareils.':'Connecte-toi pour retrouver tes cours, ta progression et ton tuteur IA sur tous tes appareils.');
+    hint(eHint,''); hint(pHint, su?'Au moins 8 caractères, avec des lettres et des chiffres.':''); if(emailIn) emailIn.classList.remove('bad','good'); showMsg('');
+  }
+  document.querySelectorAll('.auth-tab').forEach(function(t){ t.addEventListener('click',function(){ setMode(t.getAttribute('data-tab')); }); });
+  window.PB_openSignup=function(){ setMode('signup'); openModal(); };
+  var eye=$('authEye'); if(eye && passIn) eye.addEventListener('click',function(){ var show=passIn.type==='password'; passIn.type=show?'text':'password'; eye.setAttribute('aria-pressed',show?'true':'false'); eye.setAttribute('aria-label',show?'Masquer le mot de passe':'Afficher le mot de passe'); passIn.focus(); });
+
+  /* ---- adresse e-mail : contrôle immédiat (format) puis contrôle serveur (faute de frappe, adresse jetable, domaine qui n'existe pas) ---- */
+  var EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  var lastCheck={email:'',res:null};
+  function checkEmail(email){
+    email=String(email||'').trim().toLowerCase();
+    if(!EMAIL_RE.test(email)) return Promise.resolve({ok:false, reason:'format', error:'Cette adresse e-mail n’est pas valide. Exemple : prenom.nom@gmail.com'});
+    if(lastCheck.email===email && lastCheck.res) return Promise.resolve(lastCheck.res);
+    return fetch('/api/email-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:email})})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ var res=(j && typeof j.ok==='boolean') ? j : {ok:true, offline:true}; lastCheck={email:email,res:res}; return res; })
+      .catch(function(){ return {ok:true, offline:true}; });   // serveur injoignable : le lien de confirmation fera foi
+  }
+  function showEmailRes(res){
+    if(!emailIn) return;
+    emailIn.classList.toggle('bad', !res.ok); emailIn.classList.toggle('good', !!res.ok && !res.offline);
+    if(res.ok){ hint(eHint, res.offline?'':'✓ Adresse valide — un lien de confirmation y sera envoyé.', 'ok'); return; }
+    if(res.suggestion){ hint(eHint, 'Voulais-tu dire <button type="button" class="fix">'+res.suggestion.replace(/[<>&"]/g,'')+'</button> ?', 'err', true);
+      var fx=eHint.querySelector('.fix'); if(fx) fx.addEventListener('click',function(){ emailIn.value=res.suggestion; lastCheck={email:'',res:null}; checkEmail(res.suggestion).then(showEmailRes); }); return; }
+    hint(eHint, res.error||'Adresse e-mail non valide.', 'err');
+  }
+  var eT=null;
+  if(emailIn){
+    emailIn.addEventListener('input',function(){ emailIn.classList.remove('bad','good'); hint(eHint,''); clearTimeout(eT); if(mode!=='signup') return; var v=emailIn.value.trim(); if(!EMAIL_RE.test(v)) return; eT=setTimeout(function(){ checkEmail(v).then(function(r){ if(emailIn.value.trim().toLowerCase()===v.toLowerCase()) showEmailRes(r); }); },900); });
+    emailIn.addEventListener('blur',function(){ if(mode!=='signup') return; var v=emailIn.value.trim(); if(!v) return; clearTimeout(eT); checkEmail(v).then(showEmailRes); });
+  }
+  function passProblem(p){ if(p.length<8) return 'Mot de passe trop court : 8 caractères minimum.'; if(!/[A-Za-z]/.test(p)||!/\d/.test(p)) return 'Ajoute des lettres ET des chiffres à ton mot de passe.'; if(/^(.)\1+$/.test(p)||/^(12345678|azerty12|password1|motdepasse1|qwerty12)/i.test(p)) return 'Ce mot de passe est trop facile à deviner.'; return ''; }
+  if(passIn) passIn.addEventListener('input',function(){ if(mode!=='signup') return; var pb=passProblem(passIn.value); hint(pHint, passIn.value ? (pb||'✓ Mot de passe solide.') : 'Au moins 8 caractères, avec des lettres et des chiffres.', passIn.value ? (pb?'err':'ok') : ''); });
+
   function humanErr(e){ var c=(e&&e.code)||'';
-    if(c.indexOf('email-already-in-use')>=0) return "Cet e-mail a déjà un compte. Connecte-toi plutôt.";
+    if(c.indexOf('email-already-in-use')>=0) return "Cet e-mail a déjà un compte. Connecte-toi plutôt (onglet « Connexion »).";
     if(c.indexOf('invalid-email')>=0) return "Adresse e-mail invalide.";
-    if(c.indexOf('weak-password')>=0) return "Mot de passe trop court (6 caractères minimum).";
+    if(c.indexOf('weak-password')>=0) return "Mot de passe trop faible (8 caractères minimum, lettres et chiffres).";
     if(c.indexOf('wrong-password')>=0||c.indexOf('invalid-credential')>=0||c.indexOf('invalid-login')>=0) return "E-mail ou mot de passe incorrect.";
     if(c.indexOf('user-not-found')>=0) return "Aucun compte pour cet e-mail.";
-    if(c.indexOf('too-many-requests')>=0) return "Trop d'essais. Réessaie dans un moment.";
+    if(c.indexOf('user-disabled')>=0) return "Ce compte a été désactivé. Écris-nous : contact.brio.bac@gmail.com";
+    if(c.indexOf('too-many-requests')>=0) return "Trop d'essais. Réessaie dans quelques minutes.";
+    if(c.indexOf('network-request-failed')>=0) return "Pas de connexion Internet. Vérifie ton réseau et réessaie.";
     if(c.indexOf('popup-closed')>=0||c.indexOf('cancelled-popup')>=0) return "Fenêtre Google fermée avant la fin.";
     if(c.indexOf('operation-not-allowed')>=0) return "Ce mode de connexion n'est pas disponible pour le moment : utilise la connexion Google.";
     if(c.indexOf('unauthorized-domain')>=0) return "Connexion impossible depuis cette adresse : ouvre Brio sur plan-de-bataille1.pages.dev.";
-    return (e&&e.message)||"Une erreur est survenue.";
+    return "Une erreur est survenue. Réessaie dans un instant.";
   }
-  if(submit) submit.addEventListener('click', function(){
-    var email=((document.getElementById('authEmail')||{}).value||'').trim();
-    var pass=(document.getElementById('authPass')||{}).value||'';
-    var name=((document.getElementById('authName')||{}).value||'').trim();
+  function doSubmit(ev){
+    if(ev) ev.preventDefault();
+    if(submit && submit.disabled) return;
+    var email=((emailIn||{}).value||'').trim(), pass=(passIn||{}).value||'', name=((nameIn||{}).value||'').trim().replace(/\s+/g,' ');
+    if(mode==='signup'){
+      if(nameIn && name.length<2){ showMsg("Indique ton prénom et ton nom."); nameIn.focus(); return; }
+      if(!email){ showMsg("Entre ton adresse e-mail."); if(emailIn) emailIn.focus(); return; }
+      var pp=passProblem(pass); if(pp){ showMsg(pp); hint(pHint,pp,'err'); if(passIn) passIn.focus(); return; }
+      if(terms && $('pbTermsOk') && !$('pbTermsOk').checked){ showMsg("Coche la case pour accepter les CGU et la politique de confidentialité."); return; }
+      busy(submit,true,'Vérification de l’adresse…'); showMsg('');
+      checkEmail(email).then(function(res){
+        if(!res.ok){ showEmailRes(res); showMsg(res.suggestion ? 'Vérifie ton adresse : '+res.error+' Clique sur la correction proposée.' : res.error); busy(submit,false,'Créer mon compte'); if(emailIn) emailIn.focus(); return; }
+        busy(submit,true,'Création du compte…'); JUST_SIGNED=true;
+        return auth.createUserWithEmailAndPassword(email,pass).then(function(cred){
+          var u=cred.user; return (name ? u.updateProfile({displayName:name}) : Promise.resolve()).then(function(){ return sendLink(u,true); }).then(function(){ showPending(u); });
+        });
+      }).catch(function(e){ JUST_SIGNED=false; showMsg(humanErr(e)); }).then(function(){ busy(submit,false,'Créer mon compte'); });
+      return;
+    }
     if(!email||!pass){ showMsg("Remplis l'e-mail et le mot de passe."); return; }
-    if(mode==='signup' && terms && !document.getElementById('pbTermsOk').checked){ showMsg("Coche la case pour accepter les CGU et la politique de confidentialité."); return; }
-    submit.disabled=true; showMsg('Un instant…');
-    var pr = (mode==='signup')
-      ? auth.createUserWithEmailAndPassword(email,pass).then(function(cred){ if(name&&cred.user) return cred.user.updateProfile({displayName:name}); })
-      : auth.signInWithEmailAndPassword(email,pass);
-    pr.then(function(){ showMsg(''); closeModal(); }).catch(function(e){ showMsg(humanErr(e)); }).then(function(){ submit.disabled=false; });
-  });
-  var gbtn=document.getElementById('authGoogle');
+    busy(submit,true,'Connexion…'); showMsg('');
+    auth.signInWithEmailAndPassword(email,pass).then(function(cred){ if(!needsVerify(cred.user)){ showMsg(''); closeModal(); } })
+      .catch(function(e){ showMsg(humanErr(e)); }).then(function(){ busy(submit,false,'Se connecter'); });
+  }
+  if(form) form.addEventListener('submit', doSubmit); else if(submit) submit.addEventListener('click', doSubmit);
+  var gbtn=$('authGoogle');
   if(gbtn) gbtn.addEventListener('click', function(){
-    var provider=new firebase.auth.GoogleAuthProvider();
-    auth.signInWithPopup(provider).then(function(){ closeModal(); }).catch(function(e){ showMsg(humanErr(e)); });
+    var provider=new firebase.auth.GoogleAuthProvider(); try{ provider.setCustomParameters({prompt:'select_account'}); }catch(e){}
+    gbtn.disabled=true; showMsg('');
+    auth.signInWithPopup(provider).then(function(){ closeModal(); }).catch(function(e){ var c=(e&&e.code)||'';
+      if(c.indexOf('popup-blocked')>=0||c.indexOf('operation-not-supported')>=0||c.indexOf('web-storage-unsupported')>=0){ return auth.signInWithRedirect(provider); }
+      showMsg(humanErr(e)); }).then(function(){ gbtn.disabled=false; });
   });
   if(resetBtn) resetBtn.addEventListener('click', function(){
-    var email=((document.getElementById('authEmail')||{}).value||'').trim();
-    if(!email){ showMsg("Entre ton e-mail pour recevoir le lien."); return; }
-    auth.sendPasswordResetEmail(email).then(function(){ showMsg("E-mail de réinitialisation envoyé.",true); }).catch(function(e){ showMsg(humanErr(e)); });
+    var email=((emailIn||{}).value||'').trim();
+    if(!EMAIL_RE.test(email)){ showMsg("Entre ton adresse e-mail ci-dessus, puis clique à nouveau sur « Mot de passe oublié ? »."); if(emailIn) emailIn.focus(); return; }
+    resetBtn.disabled=true;
+    auth.sendPasswordResetEmail(email).then(function(){ showMsg("C’est envoyé ! Si un compte existe pour "+email+", tu vas recevoir un lien pour choisir un nouveau mot de passe (regarde aussi les spams).",true); })
+      .catch(function(e){ showMsg(humanErr(e)); }).then(function(){ resetBtn.disabled=false; });
   });
-  var lo=document.getElementById('authLogout'); if(lo) lo.addEventListener('click', function(){ auth.signOut(); });
+  var lo=$('authLogout'); if(lo) lo.addEventListener('click', function(){ auth.signOut(); });
 
+  /* ================= CONFIRMATION DE L'ADRESSE E-MAIL =================
+     Un compte e-mail + mot de passe reste INACTIF tant que le lien reçu par e-mail n'a pas été ouvert :
+     pas de synchronisation, pas de classe, pas de Premium. (Google : adresse déjà vérifiée par Google.) */
+  var JUST_SIGNED=false, POLL=null;
+  function needsVerify(u){ if(!u||u.emailVerified) return false; var pd=u.providerData||[]; if(!pd.length) return false; return pd.every(function(p){ return p && p.providerId==='password'; }); }
+  window.PB_needsVerify=needsVerify;
+  function sentKey(u){ return 'brio_vsent_'+u.uid; }
+  function sendLink(u, first){
+    var set={ url: location.origin+'/index.html?verifie=1', handleCodeInApp:false };
+    return u.sendEmailVerification(set).catch(function(e){ if(String(e&&e.code).indexOf('continue-uri')>=0||String(e&&e.code).indexOf('invalid-continue')>=0) return u.sendEmailVerification(); throw e; })
+      .then(function(){ try{ localStorage.setItem(sentKey(u), String(Date.now())); }catch(e){} });
+  }
+  function mailLink(email){ var d=(String(email).split('@')[1]||'').toLowerCase();
+    if(/^(gmail|googlemail)\.com$/.test(d)) return 'https://mail.google.com/mail/u/0/#search/from%3Anoreply+brio';
+    if(/^(hotmail|outlook|live|msn)\./.test(d)) return 'https://outlook.live.com/mail/0/';
+    if(/^(yahoo|ymail)\./.test(d)) return 'https://mail.yahoo.com/';
+    if(/^(icloud|me)\.com$/.test(d)) return 'https://www.icloud.com/mail';
+    return ''; }
+  function stopPoll(){ if(POLL){ clearInterval(POLL); POLL=null; } }
+  function checkVerified(u, manual){
+    var b=$('avDone'); if(manual) busy(b,true,'Vérification…');
+    return u.reload().then(function(){ var cu=auth.currentUser; if(!cu || cu.uid!==u.uid) return false;
+      if(cu.emailVerified){ stopPoll(); var m=$('avMsg'); if(m){ m.textContent='Adresse confirmée ✓ Bienvenue sur Brio !'; m.className='auth-msg ok'; }
+        return cu.getIdToken(true).then(function(){ try{ sessionStorage.setItem('brio_welcome','1'); }catch(e){} setTimeout(function(){ location.reload(); }, 700); return true; }); }
+      if(manual){ var m2=$('avMsg'); if(m2){ m2.textContent='Ton adresse n’est pas encore confirmée. Ouvre le lien reçu par e-mail, puis réessaie.'; m2.className='auth-msg err'; } }
+      return false;
+    }).catch(function(){ return false; }).then(function(r){ if(manual) busy(b,false,'J’ai confirmé, continuer'); return r; });
+  }
+  function resendCooldown(){ var b=$('avResend'); if(!b) return; var u=auth.currentUser; var last=0; try{ last=+localStorage.getItem(sentKey(u))||0; }catch(e){}
+    var left=Math.ceil((last+60000-Date.now())/1000); if(left>0){ b.disabled=true; b.textContent='Renvoyer ('+left+' s)'; setTimeout(resendCooldown, 1000); } else { b.disabled=false; b.textContent='Renvoyer l’e-mail'; } }
+  function showPending(u){
+    if(!u) return;
+    if(forms) forms.hidden=true; if(profile) profile.hidden=true; if(setup) setup.hidden=true; if(head) head.hidden=true;
+    if(verifyBox) verifyBox.hidden=false;
+    var ae=$('avEmail'); if(ae) ae.textContent=u.email||'';
+    var ao=$('avOpen'), ml=mailLink(u.email||''); if(ao){ ao.hidden=!ml; if(ml) ao.href=ml; }
+    var lbl=document.getElementById('acctLabel'); if(lbl) lbl.textContent='Confirmer l’e-mail';
+    var av=document.getElementById('acctAv'); if(av){ av.style.backgroundImage=''; av.textContent='!'; av.classList.remove('on','has-photo'); }
+    if(acctBtn) acctBtn.classList.add('pending');
+    window.PB_USERNAME=null; ADMIN_OK=false; adminLinks(false);
+    window.PB_onChatChange=null; window.PB_onPagesChange=null; window.PB_onProfileChange=null; window.PB_onCustomChange=null; window.PB_onPlanChange=null;
+    /* lien jamais envoyé depuis cet appareil (ancien compte) : on l'envoie une fois */
+    var last=0; try{ last=+localStorage.getItem(sentKey(u))||0; }catch(e){}
+    if(!last && !JUST_SIGNED){ sendLink(u).catch(function(){}).then(resendCooldown); } else resendCooldown();
+    JUST_SIGNED=false;
+    /* la fenêtre s'ouvre d'elle-même au plus une fois toutes les 30 min (pas à chaque page) */
+    var seen=0; try{ seen=+localStorage.getItem('brio_vopen_'+u.uid)||0; localStorage.setItem('brio_vopen_'+u.uid, String(Date.now())); }catch(e){}
+    if(Date.now()-seen>30*60000) openModal();
+    stopPoll(); POLL=setInterval(function(){ if(document.visibilityState==='visible' && modal && !modal.hidden) checkVerified(u,false); }, 4000);
+  }
+  document.addEventListener('visibilitychange',function(){ var u=auth.currentUser; if(document.visibilityState==='visible' && u && needsVerify(u)) checkVerified(u,false); });
+  (function(){
+    var d=$('avDone'); if(d) d.addEventListener('click',function(){ var u=auth.currentUser; if(u) checkVerified(u,true); });
+    var r=$('avResend'); if(r) r.addEventListener('click',function(){ var u=auth.currentUser; if(!u) return; r.disabled=true; var m=$('avMsg');
+      sendLink(u).then(function(){ if(m){ m.textContent='Nouveau lien envoyé à '+u.email+'.'; m.className='auth-msg ok'; } })
+        .catch(function(e){ if(m){ m.textContent=humanErr(e); m.className='auth-msg err'; } }).then(resendCooldown); });
+    var c=$('avChange'); if(c) c.addEventListener('click',function(){ var u=auth.currentUser; if(!u) return; var em=u.email||'';
+      /* le compte non confirmé est supprimé : l'adresse redevient libre */
+      u.delete().catch(function(){ return auth.signOut(); }).then(function(){ stopPoll(); setMode('signup'); if(emailIn){ emailIn.value=em; emailIn.focus(); emailIn.select(); } openModal(); }); });
+    var o=$('avOut'); if(o) o.addEventListener('click',function(){ stopPoll(); auth.signOut(); });
+  })();
+  /* compte vérifié mais jeton encore « non vérifié » (confirmé depuis un autre appareil) : on le rafraîchit */
+  function freshClaim(u){ try{ if((u.providerData||[]).some(function(p){ return p.providerId==='password'; })) u.getIdTokenResult().then(function(r){ if(r && r.claims && r.claims.email_verified!==true) u.getIdToken(true); }).catch(function(){}); }catch(e){} }
+  try{ if(/[?&]verifie=1/.test(location.search)){ history.replaceState(null,'',location.pathname+location.search.replace(/[?&]verifie=1/,'').replace(/^&/,'?')+location.hash); } }catch(e){}
   function docRef(uid){ return db.collection('users').doc(uid); }
   /* état du plan relu par le serveur (GET /api/premium) — seule source qui peut retirer le Premium d'un appareil */
   function serverPlan(user){
@@ -119,8 +240,20 @@
       }).catch(function(){});
   }
   auth.onAuthStateChanged(function(user){
+    stopPoll();
+    if(user && needsVerify(user)){
+      /* adresse pas encore confirmée : on relit l'état (peut-être confirmée depuis un autre appareil) */
+      user.reload().then(function(){ var cu=auth.currentUser; if(!cu || cu.uid!==user.uid) return;
+        if(cu.emailVerified){ return cu.getIdToken(true).then(function(){ try{ sessionStorage.setItem('brio_welcome','1'); }catch(e){} location.reload(); }); }
+        showPending(cu); }).catch(function(){ showPending(user); });
+      return;
+    }
+    if(verifyBox) verifyBox.hidden=true; if(acctBtn) acctBtn.classList.remove('pending');
     if(user){
       if(forms) forms.hidden=true; if(profile) profile.hidden=false; if(setup) setup.hidden=true;
+      setHead('Ton compte Brio',''); freshClaim(user);
+      try{ if(sessionStorage.getItem('brio_welcome')==='1'){ sessionStorage.removeItem('brio_welcome'); var wb=document.getElementById('pbWelcome'); if(!wb && profile){ wb=document.createElement('div'); wb.id='pbWelcome'; wb.className='auth-msg ok'; wb.style.marginTop='0'; wb.style.marginBottom='12px'; profile.insertBefore(wb, profile.firstChild); }
+        if(wb) wb.textContent='✓ Adresse e-mail confirmée. Bienvenue sur Brio'+(user.displayName?', '+user.displayName.split(' ')[0]:'')+' !'; setHead('Ton compte est prêt',''); openModal(); } }catch(e){}
       var nm=user.displayName||(user.email?user.email.split('@')[0]:'Élève');
       window.PB_USERNAME=nm;
       var initial=(nm[0]||'E').toUpperCase();
@@ -179,6 +312,7 @@
       window.PB_onProfileChange=function(pf){ docRef(user.uid).set({profile:pf,updatedAt:Date.now()},{merge:true}).catch(function(){}); };
       window.PB_onCustomChange=function(cu){ docRef(user.uid).set({custom:cu,updatedAt:Date.now()},{merge:true}).catch(function(){}); };
     } else {
+      setMode(mode==='signup'?'signup':'login');
       window.PB_onChatChange=null; window.PB_onPagesChange=null; window.PB_onProfileChange=null; window.PB_onCustomChange=null; window.PB_onPlanChange=null; window.PB_USERNAME=null;
       if(forms) forms.hidden=false; if(profile) profile.hidden=true; if(setup) setup.hidden=true;
       var av=document.getElementById('acctAv'); if(av){ av.style.backgroundImage=''; av.style.color=''; av.classList.remove('has-photo'); av.textContent='\u{1F464}'; av.classList.remove('on'); }

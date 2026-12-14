@@ -12,7 +12,8 @@
   var R = null, MAX_MIN = 90, PART = 800 * 1024;
   function db() { return firebase.firestore(); }
   function recs(code) { return db().collection('classes').doc(code).collection('recs'); }
-  function user() { try { return firebase.auth().currentUser; } catch (e) { return null; } }
+  function pbPend(u){ if(!u||u.emailVerified) return false; var p=u.providerData||[]; return !p.length ? false : p.every(function(x){ return x && x.providerId==='password'; }); }
+  function user() { try { var u = firebase.auth().currentUser; return u && !pbPend(u) ? u : null; } catch (e) { return null; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function pickMime(audioOnly) {
     var L = audioOnly ? ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'] : ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm'];

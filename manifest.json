@@ -5,7 +5,7 @@
   "id": "/",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait",
   "description": "Brio : cours du programme officiel de 1ʳᵉ Bac Sciences Maths (Maroc), tuteur IA 24h/24, QCM et exercices corrigés, examens, cartes mémoire et classe en direct.",
   "categories": [
     "education"

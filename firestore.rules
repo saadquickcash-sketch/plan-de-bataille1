@@ -41,7 +41,8 @@ service cloud.firestore {
     }
 
     // ================= MODE CLASSE (page « 🏫 Classe ») =================
-    function connecte() { return request.auth != null; }
+    // compte CONFIRMÉ : Google (adresse vérifiée par Google) ou e-mail confirmé par le lien reçu
+    function connecte() { return request.auth != null && request.auth.token.email_verified == true; }
     function classe(code) { return get(/databases/$(database)/documents/classes/$(code)).data; }
     function estProf(code) { return connecte() && classe(code).owner == request.auth.uid; }
     function estMembre(code) { return connecte() && exists(/databases/$(database)/documents/classes/$(code)/members/$(request.auth.uid)); }
