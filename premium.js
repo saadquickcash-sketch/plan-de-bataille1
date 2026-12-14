@@ -68,7 +68,7 @@
       }).then(function(r){ return r.json().catch(function(){ return {ok:false, error:'Réponse inattendue du serveur.'}; }); })
         .then(function(j){
           if(!j || !j.ok){ resolve({ok:false, error:(j&&j.error)||'Impossible de valider le code.'}); return; }
-          window.PB_plan.setPremiumUntil(j.until, code);
+          if(j.plan && j.plan.plan==='premium'){ window.PB_plan.setAll(j.plan); } else { window.PB_plan.setPremiumUntil(j.until, code); }
           resolve({ok:true, days:j.days, until:j.until});
         }).catch(function(){ resolve({ok:false, error:'Connexion impossible. Vérifie Internet et réessaie.'}); });
     });
@@ -169,6 +169,18 @@
   if(typeof window!=='undefined'){
     window.addEventListener('pb-plan', function(){ try{ window.PB_applyLocks(); }catch(e){} });
     window.addEventListener('pb-admin', function(){ try{ window.PB_applyLocks(); }catch(e){} });
+    /* Un code validé dans un onglet doit s'appliquer PARTOUT, tout de suite :
+       - autres onglets déjà ouverts (événement « storage ») ;
+       - page restaurée par le bouton Retour / changement d'onglet sur téléphone (cache « bfcache », retour au premier plan). */
+    function planSig(){ try{ var p=window.PB_plan.getAll(); return (window.PB_plan.isPremium()?'P':'F')+':'+(p.until||0); }catch(e){ return ''; } }
+    function refreshPlan(force){ var sg=planSig(); if(!force && sg===shown) return; shown=sg;
+      try{ updateBadges(); }catch(e){} try{ window.dispatchEvent(new CustomEvent('pb-plan',{detail:window.PB_plan.getAll()})); }catch(e){} }
+    var shown=planSig();
+    window.addEventListener('pb-plan', function(){ shown=planSig(); });
+    window.addEventListener('storage', function(e){ if(!e || e.key===PLAN_KEY || e.key===null) refreshPlan(true); });
+    window.addEventListener('pageshow', function(e){ refreshPlan(!!(e && e.persisted)); });
+    window.addEventListener('focus', function(){ refreshPlan(false); });
+    document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible') refreshPlan(false); });
   }
 
   var PREM_CSS = ''
@@ -247,7 +259,7 @@ if(typeof module!=='undefined' && require.main===module){
   }
   window.PB_paintAiBadge=paint;
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', paint); else paint();
-  window.addEventListener('pb-plan', paint);
+  window.addEventListener('pb-plan', function(){ try{ window.PB_LAST_AI=null; }catch(e){} paint(); });   /* le plan vient de changer : le badge suit le nouveau plan */
   window.addEventListener('pb-admin', paint);
   setInterval(paint, 1500);
 })();

@@ -106,6 +106,18 @@
   var lo=document.getElementById('authLogout'); if(lo) lo.addEventListener('click', function(){ auth.signOut(); });
 
   function docRef(uid){ return db.collection('users').doc(uid); }
+  /* état du plan relu par le serveur (GET /api/premium) — seule source qui peut retirer le Premium d'un appareil */
+  function serverPlan(user){
+    if(!window.PB_plan || !user || !user.getIdToken) return;
+    user.getIdToken().then(function(t){ return fetch('/api/premium',{ headers:{ Authorization:'Bearer '+t }, cache:'no-store' }); })
+      .then(function(r){ return r && r.ok ? r.json() : null; })
+      .then(function(j){
+        if(!j || j.ok!==true) return;                                   // erreur / serveur indisponible : on ne touche à rien
+        var cu=null; try{ cu=auth.currentUser; }catch(e){} if(!cu || cu.uid!==user.uid) return;   // compte changé entre-temps
+        if(j.active && j.plan && j.plan.plan==='premium'){ window.PB_plan.setAll(j.plan); }
+        else if(j.active===false && window.PB_plan.isPremium()){ window.PB_plan.setAll({plan:'free',until:0}); }
+      }).catch(function(){});
+  }
   auth.onAuthStateChanged(function(user){
     if(user){
       if(forms) forms.hidden=true; if(profile) profile.hidden=false; if(setup) setup.hidden=true;
@@ -154,10 +166,13 @@
           var lActive=localp && localp.plan==='premium' && (!localp.until || localp.until>Date.now());
           // le plan Premium du compte est écrit UNIQUEMENT par le serveur (/api/premium) : on s'aligne dessus
           if(rActive){ window.PB_plan.setAll(remote); }
-          else if(lActive && snap.exists){ window.PB_plan.setAll({plan:'free',until:0}); }
+          /* Premium sur cet appareil mais pas (encore) visible dans la fiche lue : on ne retire JAMAIS le Premium
+             sur cette seule lecture — on demande au serveur (source de vérité). Le Premium n'est retiré que si le
+             serveur confirme que le compte n'en a pas ; serveur injoignable → on garde. */
+          else if(lActive){ serverPlan(user); }
           try{ if(window.PB_updatePremiumBadges) window.PB_updatePremiumBadges(); }catch(e){}
         }
-      }).catch(function(){});
+      }).catch(function(){ serverPlan(user); });
       window.PB_onPlanChange=null;   /* le plan n'est plus écrit depuis le navigateur (règles Firestore) */
       window.PB_onChatChange=function(cv){ docRef(user.uid).set({convos:cv,updatedAt:Date.now(),email:user.email||''},{merge:true}).catch(function(){}); };
       window.PB_onPagesChange=function(pg){ docRef(user.uid).set({pages:pg.slice(0,60),updatedAt:Date.now()},{merge:true}).catch(function(){}); };

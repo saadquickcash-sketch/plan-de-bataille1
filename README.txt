@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v205 — Correctif Premium : le statut ne se perd plus en changeant d'onglet ou de page
+  - Cause : apres l'activation d'un code, les onglets/pages deja ouverts (ou restaures par « Retour »)
+    gardaient l'ancien affichage « Gratuit » ; et a l'ouverture d'une page, une simple lecture de la fiche
+    du compte sans plan visible suffisait a RETIRER le Premium de l'appareil.
+  - premium.js : le Premium se propage tout de suite a tous les onglets (evenement storage), aux pages
+    restaurees (pageshow) et au retour au premier plan ; le badge « IA » suit le nouveau plan.
+  - auth.js : le Premium n'est plus jamais retire sur une seule lecture ; on demande au serveur
+    (GET /api/premium). Retire seulement si le serveur CONFIRME ; serveur injoignable -> on garde.
+  - functions/api/premium.js : nouveau GET (etat du plan relu cote serveur). Si un code a ete utilise
+    par le compte mais que le plan manque dans sa fiche, le plan est reconstruit et reecrit (auto-reparation).
+  - Aucune regle Firestore a changer.
+
 v204 — Passage « production » : sécurité, cohérence, cadre légal, SEO
   SÉCURITÉ
   - Faille fermée : un utilisateur pouvait s'attribuer Premium en écrivant « plan » dans son document.

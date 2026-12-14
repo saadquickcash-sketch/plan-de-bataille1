@@ -3,6 +3,7 @@
  * -----------------------------------------------------------------------
  *   POST /api/premium  { code }   + en-tête Authorization: Bearer <jeton Firebase>
  *   → { ok:true, days, until }  |  { ok:false, error }
+ *   GET  /api/premium → état du plan du compte, relu côté serveur (voir plus bas)
  *
  * Pourquoi côté serveur : les règles Firestore interdisent désormais au navigateur d'écrire le champ
  * « plan » d'un compte et de lire/modifier les codes. Seul ce serveur, avec le compte de service
@@ -108,5 +109,52 @@ export async function onRequestPost(context) {
     return out({ ok: true, days: res.days, until: res.newUntil, plan });
   } catch (e) {
     return out({ ok: false, error: 'Impossible de valider le code pour le moment. Réessaie plus tard.', why: String(e && e.message || e).slice(0, 80) }, 502);
+  }
+}
+
+/* ---------- ÉTAT DU PLAN (lecture serveur, source de vérité) ----------
+ *   GET /api/premium   + Authorization: Bearer <jeton Firebase>
+ *   → { ok:true, active, plan }   (plan = celui du compte, relu côté serveur)
+ * Si le compte a utilisé des codes mais que son plan manque (écriture perdue, ancienne version…),
+ * le plan est RECONSTRUIT à partir des codes utilisés par ce compte, puis réécrit (auto-réparation). */
+export function planOk(p, now) { return !!(p && p.plan === 'premium' && (!Number(p.until || 0) || Number(p.until) > (now || Date.now()))); }
+export function planFromCodes(codes, now) {
+  const list = (codes || []).filter(c => c && Number(c.usedAt) > 0).sort((a, b) => Number(a.usedAt) - Number(b.usedAt));
+  let until = 0, since = 0, last = '';
+  list.forEach(c => { const days = Number(c.days || (c.months ? c.months * 30 : 0) || 0); if (!(days > 0) || days > 3660) return;
+    const base = Math.max(Number(c.usedAt), until); until = base + days * 86400000; if (!since) since = Number(c.usedAt); last = c.id || last; });
+  return until > (now || Date.now()) ? { plan: 'premium', until, since, code: last } : null;
+}
+async function usedCodes(uid, at) {
+  const r = await fetch(DOCS + ':runQuery', { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: {
+    from: [{ collectionId: 'premium_codes' }], where: { fieldFilter: { field: { fieldPath: 'usedBy' }, op: 'EQUAL', value: { stringValue: uid } } }, limit: 60 } }) });
+  if (!r.ok) throw new Error('codes ' + r.status);
+  const rows = await r.json(); const outL = [];
+  (Array.isArray(rows) ? rows : []).forEach(x => { if (!x || !x.document) return; const o = {}; Object.keys(x.document.fields || {}).forEach(k => { o[k] = val(x.document.fields[k]); }); o.id = String(x.document.name || '').split('/').pop(); outL.push(o); });
+  return outL;
+}
+export async function onRequestGet(context) {
+  const { request, env } = context;
+  const who = await verifyToken((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')).catch(() => null);
+  if (!who) return out({ ok: false, error: 'auth' }, 401);
+  try { const cache = caches.default, k = new Request('https://premium.etat/' + who.uid + '/' + Math.floor(Date.now() / 600000)), q = await cache.match(k), n = q ? +(await q.text()) || 0 : 0;
+    if (n >= 40) return out({ ok: false, error: 'trop' }, 429);
+    context.waitUntil(cache.put(k, new Response(String(n + 1), { headers: { 'Cache-Control': 'public, max-age=700' } }))); } catch (e) {}
+  let at; try { at = await adminToken(env); } catch (e) { at = null; }
+  if (!at) return out({ ok: false, why: 'compte_service' }, 503);
+  try {
+    const now = Date.now(), ud = await getDoc('users/' + who.uid, at), p = ud && ud.data.plan && typeof ud.data.plan === 'object' ? ud.data.plan : null;
+    if (planOk(p, now)) return out({ ok: true, active: true, plan: p });
+    if (!(p && p.revoked)) {
+      const fix = planFromCodes(await usedCodes(who.uid, at), now);
+      if (fix) {
+        const r = await fetch(DOCS.replace(/\/documents$/, '/documents:commit'), { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [
+          { update: { name: 'projects/' + PROJECT + '/databases/(default)/documents/users/' + who.uid, fields: { plan: enc(fix), updatedAt: enc(now) } }, updateMask: { fieldPaths: ['plan', 'updatedAt'] } } ] }) });
+        return out({ ok: true, active: true, plan: fix, repaired: r.ok });
+      }
+    }
+    return out({ ok: true, active: false, plan: p });
+  } catch (e) {
+    return out({ ok: false, why: String(e && e.message || e).slice(0, 80) }, 502);
   }
 }
