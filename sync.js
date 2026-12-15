@@ -57,6 +57,7 @@
       return Object.keys(m).map(function (k) { return m[k]; }).sort(function (x, y) { return x.t - y.t; }).slice(-60);
     }
   };
+  function pbPend(u){ if(!u||u.emailVerified) return false; var p=u.providerData||[]; return !p.length ? false : p.every(function(x){ return x && x.providerId==='password'; }); }
   function merge(k, local, remote) {
     if (local == null || local === '') return remote; if (remote == null || remote === '') return local;
     try { return MERGE[k](local, remote); } catch (e) { return local; }
@@ -102,7 +103,7 @@
   if (!window.firebase) readyRes();                 /* pas de comptes sur ce site : rien à attendre */
   (function waitFirebase(n) {
     if (window.firebase && firebase.apps && firebase.apps.length && firebase.auth && firebase.firestore) {
-      firebase.auth().onAuthStateChanged(function (u) { user = u || null; if (user) sync('login'); else readyRes(); });
+      firebase.auth().onAuthStateChanged(function (u) { user = (u && !pbPend(u)) ? u : null;  /* adresse e-mail non confirmée : pas de synchro */ if (user) sync('login'); else readyRes(); });
     } else if (n < 12) setTimeout(function () { waitFirebase(n + 1); }, 250);
     else readyRes();
   })(0);

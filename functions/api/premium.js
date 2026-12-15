@@ -37,20 +37,23 @@ export async function verifyToken(tok) {
 }
 
 /* ---------- compte de service Firebase → accès administrateur à Firestore ---------- */
-let AT = null;
+const ATS = {};
 function account(env) { try { const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT || env.FCM_SERVICE_ACCOUNT || ''); return sa && sa.client_email && sa.private_key ? sa : null; } catch (e) { return null; } }
-export async function adminToken(env) {
+/* jeton OAuth du compte de service pour une portée donnée (Firestore, gestion des comptes…) */
+export async function saToken(env, scope) {
   const sa = account(env); if (!sa) return null;
-  if (AT && AT.exp > Date.now() + 60000 && AT.email === sa.client_email) return AT.tok;
+  const k = scope + '|' + sa.client_email, c = ATS[k];
+  if (c && c.exp > Date.now() + 60000) return c.tok;
   const now = Math.floor(Date.now() / 1000);
-  const h = ub64(te.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))), c = ub64(te.encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const h = ub64(te.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))), cl = ub64(te.encode(JSON.stringify({ iss: sa.client_email, scope, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
   const der = b64u(String(sa.private_key).replace(/-----[^-]+-----/g, '').replace(/\s+/g, '').replace(/\+/g, '-').replace(/\//g, '_'));
   const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, te.encode(h + '.' + c));
-  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + h + '.' + c + '.' + ub64(sig) });
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, te.encode(h + '.' + cl));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + h + '.' + cl + '.' + ub64(sig) });
   if (!r.ok) throw new Error('oauth ' + r.status);
-  const j = await r.json(); AT = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000, email: sa.client_email }; return AT.tok;
+  const j = await r.json(); ATS[k] = { tok: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }; return j.access_token;
 }
+export async function adminToken(env) { return saToken(env, 'https://www.googleapis.com/auth/datastore'); }
 
 /* ---------- Firestore REST ---------- */
 const DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
@@ -82,6 +85,7 @@ export async function onRequestPost(context) {
   if (!srcHost || (srcHost !== self && extra.indexOf(srcHost) < 0)) return out({ ok: false, error: 'Requête refusée.' }, 403);
   const who = await verifyToken((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')).catch(() => null);
   if (!who) return out({ ok: false, error: 'Connecte-toi d’abord (bouton « Compte »), puis entre ton code.' }, 401);
+  if (!who.verified) return out({ ok: false, error: 'Confirme d’abord ton adresse e-mail (lien reçu par e-mail), puis entre ton code.' }, 403);
   let b = {}; try { b = await request.json(); } catch (e) {}
   const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 24);
   if (code.length < 4) return out({ ok: false, error: 'Entre un code valide.' }, 400);

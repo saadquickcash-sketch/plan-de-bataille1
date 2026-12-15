@@ -61,6 +61,16 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:.72rem;font-weight:800}
 .pill.in{background:rgba(47,208,138,.16);color:var(--good)}
 .pill.anon{background:var(--chip);color:var(--muted)}
+.pill.ok{background:rgba(47,208,138,.14);color:var(--good)}.pill.warn{background:rgba(255,207,107,.16);color:var(--warn)}.pill.bad{background:rgba(255,107,139,.16);color:var(--bad)}
+.btn.danger{background:linear-gradient(135deg,#ff6b8b,#d6336c);color:#fff}
+.acct-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 12px}
+.rowdel{border:1px solid var(--border);background:var(--chip);color:var(--bad);border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:1rem}
+.rowdel:hover{background:rgba(255,107,139,.16)}
+.acct-cb{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
+.cfm-back{position:fixed;inset:0;z-index:999;background:rgba(5,6,20,.7);display:flex;align-items:center;justify-content:center;padding:18px}
+.cfm{background:var(--bg2,#151a3a);border:1px solid var(--border);border-radius:18px;max-width:520px;width:100%;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.cfm h3{margin:0 0 8px;font-size:1.15rem}.cfm ul{max-height:220px;overflow:auto;margin:10px 0;padding-left:20px;font-size:.88rem}
+.cfm .row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .detail{background:#10142e}
 .detail td{padding:14px 16px}
 .mini{display:flex;flex-direction:column;gap:6px;margin-top:6px}
@@ -73,7 +83,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 .seg button.on{background:var(--grad);color:#fff}
 .hint{color:var(--muted);font-size:.82rem}
 </style>
-</head>
+<script src="orient.js?v=207"></script></head>
 <body>
 <div class="wrap">
   <div class="top">
@@ -120,11 +130,22 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 
     <div class="kpis" id="kpis"></div>
 
+    <div class="card" id="healthCard">
+      <h2>🩺 Mise en ligne <span class="hint" style="font-weight:600">— vérifie que TOUS les fichiers de la dernière mise à jour sont bien sur le site</span></h2>
+      <button class="btn ghost" id="healthBtn" type="button">Vérifier la mise en ligne</button>
+      <div id="healthOut" class="msg"></div>
+    </div>
+
     <div class="card">
       <h2>👤 Comptes inscrits <span class="hint" style="font-weight:600">— tous les élèves qui ont créé un compte (clique une ligne pour le détail)</span></h2>
+      <div class="acct-tools" id="acctTools">
+        <button class="btn ghost" id="selUnverified" type="button">☑️ Sélectionner les adresses non confirmées</button>
+        <button class="btn danger" id="delSel" type="button" disabled>🗑️ Supprimer la sélection</button>
+        <span class="hint" id="acctSrv"></span>
+      </div>
       <div class="tablewrap">
         <table>
-          <thead><tr><th>Compte</th><th>Formule</th><th>Temps total</th><th>Onglet favori</th><th>Créé le</th><th>Dernière connexion</th></tr></thead>
+          <thead><tr><th style="width:34px"><input type="checkbox" id="acctAll" title="Tout sélectionner" aria-label="Tout sélectionner"></th><th>Compte</th><th>Adresse e-mail</th><th>Formule</th><th>Temps total</th><th>Onglet favori</th><th>Créé le</th><th>Dernière connexion</th><th></th></tr></thead>
           <tbody id="acctBody"></tbody>
         </table>
       </div>
@@ -192,7 +213,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 <script src="vendor/firebase/firebase-app-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-auth-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-firestore-compat.js?v=10125"></script>
-<script src="firebase-config.js?v=205"></script>
+<script src="firebase-config.js?v=207"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -284,8 +305,12 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
     var pVis = (since>0) ? q.where('lastSeen','>=',since).get() : q.get();
     // 2) TOUS les comptes inscrits (jamais filtrés par période).
     var pUsers = db.collection('users').get().catch(function(e){ return {__err:e}; });
-    Promise.all([pVis, pUsers]).then(function(res){
-      m.textContent='';
+    // 3) liste OFFICIELLE des comptes de connexion (Firebase Authentication) : adresse confirmée ou non
+    var pAuth = auth.currentUser.getIdToken().then(function(t){ return fetch('/api/comptes',{headers:{Authorization:'Bearer '+t},cache:'no-store'}); })
+      .then(function(r){ return r.json().catch(function(){ return {ok:false,error:'Service des comptes non installé (fichier functions/api/comptes.js manquant).'}; }); })
+      .catch(function(){ return {ok:false,error:'Service des comptes injoignable.'}; });
+    Promise.all([pVis, pUsers, pAuth]).then(function(res){
+      m.textContent=''; if(PT){ var pt=PT; PT=null; setTimeout(function(){ toast(pt[0],pt[1]); },0); }
       var vis=[]; res[0].forEach(function(d){ var o=d.data()||{}; o._id=d.id; vis.push(o); });
       var accounts=[]; var usersSnap=res[1];
       if(usersSnap && !usersSnap.__err && usersSnap.forEach){
@@ -298,6 +323,17 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
         });
       }
       var usersErr = (usersSnap && usersSnap.__err) ? usersSnap.__err : null;
+      /* fusion avec la liste officielle des comptes de connexion */
+      var A=res[2]||{}, srv=el('acctSrv'); AUTHOK=!!A.ok;
+      if(A.ok){ var byUid={}; accounts.forEach(function(a){ byUid[a.uid]=a; });
+        (A.users||[]).forEach(function(u){ var a=byUid[u.uid];
+          if(!a){ a={ uid:u.uid, email:u.email, name:u.name, photo:u.photo, premium:false, until:0, createdAt:u.createdAt, lastLogin:u.lastLoginAt, updatedAt:0 }; accounts.push(a); byUid[u.uid]=a; }
+          a.auth=u; a.email=a.email||u.email; a.name=a.name||u.name; a.createdAt=a.createdAt||u.createdAt; a.lastLogin=Math.max(a.lastLogin||0,u.lastLoginAt||0);
+          a.isAdmin=(A.admins||[]).indexOf(u.email)>=0; });
+        accounts.forEach(function(a){ if(!a.auth) a.orphan=true; });
+        var nv=(A.users||[]).filter(function(u){ return !u.verified && u.providers.indexOf('google.com')<0; }).length;
+        srv.textContent=(A.users||[]).length+' compte(s) de connexion · '+nv+' adresse(s) non confirmée(s)'; srv.style.color='';
+      } else { srv.textContent='⚠ '+(A.error||'Liste des comptes indisponible.')+' — suppression impossible pour l’instant.'; srv.style.color='var(--bad)'; }
       render(vis, accounts, since, usersErr);
     }).catch(function(err){
       if((err&&err.code||'').indexOf('permission')>=0){
@@ -350,6 +386,72 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
       +(pgs?'<div class="dim" style="font-size:.82rem">Par page : '+pgs+'</div>':'');
   }
 
+  /* ---------- contrôle de la mise en ligne (fichiers oubliés lors de l'envoi sur GitHub) ---------- */
+  function sha(buf){ return crypto.subtle.digest('SHA-256', buf).then(function(h){ return Array.prototype.map.call(new Uint8Array(h),function(b){ return ('0'+b.toString(16)).slice(-2); }).join('').slice(0,16); }); }
+  el('healthBtn').addEventListener('click',function(){
+    var out=el('healthOut'), btn=this, t=Date.now(); btn.disabled=true; out.className='msg'; out.textContent='Vérification…';
+    fetch('version.json?chk='+t,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('nov'); return r.json(); }).then(function(V){
+      var files=Object.keys(V.files||{}), bad=[], done=0;
+      out.textContent='Vérification de '+files.length+' fichiers (version '+V.v+')…';
+      function one(f){ var want=V.files[f];
+        return fetch(f+'?chk='+t,{cache:'no-store'}).then(function(r){ if(!r.ok) return 'absent';
+          if(/^html:/.test(want)) return r.text().then(function(tx){ return tx.indexOf('?v='+V.v)>=0 ? '' : 'ancienne version'; });
+          return r.arrayBuffer().then(sha).then(function(h){ return h===want ? '' : 'ancienne version'; }); })
+          .catch(function(){ return 'injoignable'; }).then(function(e){ done++; if(e) bad.push(f+' ('+e+')'); }); }
+      var q=files.slice(), run=[]; for(var k=0;k<6;k++) run.push((function next(){ var f=q.shift(); return f ? one(f).then(next) : null; })());
+      var api=auth.currentUser.getIdToken().then(function(tok){ return Promise.all((V.api||[]).map(function(a){
+        return fetch(a.url,{method:a.method||'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:a.method==='POST'?JSON.stringify(a.body||{}):undefined})
+          .then(function(r){ return r.text().then(function(x){ var j=null; try{ j=JSON.parse(x); }catch(e){} if(!j || r.status===404 || r.status===405) bad.push(a.file+' (fonction serveur absente)'); }); })
+          .catch(function(){ bad.push(a.file+' (injoignable)'); }); })); });
+      return Promise.all(run.concat([api])).then(function(){
+        if(!bad.length){ out.className='msg ok'; out.textContent='✓ Tout est à jour : version '+V.v+' complète ('+files.length+' fichiers + '+(V.api||[]).length+' fonctions serveur).'; }
+        else { out.className='msg bad'; out.innerHTML='⚠ Mise à jour <b>incomplète</b> (version '+esc(V.v)+') — renvoie ces fichiers sur GitHub :<ul style="margin:6px 0 0;padding-left:20px">'+bad.map(function(b){ return '<li>'+esc(b)+'</li>'; }).join('')+'</ul>'; }
+      });
+    }).catch(function(){ out.className='msg bad'; out.textContent='⚠ Fichier version.json introuvable : la dernière mise à jour n’a pas été (entièrement) envoyée sur GitHub.'; })
+      .then(function(){ btn.disabled=false; });
+  });
+
+  /* ---------- gestion des comptes : statut de l'adresse + suppression ---------- */
+  var SEL={}, ACCTS={}, AUTHOK=false, PT=null;
+  function statusOf(a){
+    var u=a.auth;
+    if(!u) return a.orphan&&AUTHOK ? {l:'Sans connexion',c:'bad',t:'Fiche restante : le compte de connexion n’existe plus'} : {l:'—',c:'anon',t:'Statut inconnu'};
+    if(u.disabled) return {l:'Désactivé',c:'bad',t:'Compte désactivé'};
+    if(u.providers.indexOf('google.com')>=0) return {l:'✓ Google',c:'ok',t:'Adresse vérifiée par Google'};
+    return u.verified ? {l:'✓ Confirmée',c:'ok',t:'Lien de confirmation ouvert'} : {l:'⚠ Non confirmée',c:'warn',t:'Le lien de confirmation n’a jamais été ouvert : adresse peut-être fausse'};
+  }
+  function updSel(){ var n=Object.keys(SEL).length, b=el('delSel'); if(!b) return; b.disabled=!n||!AUTHOK; b.textContent='🗑️ Supprimer la sélection'+(n?' ('+n+')':'');
+    [].forEach.call(document.querySelectorAll('#acctBody .acct-cb'),function(c){ c.checked=!!SEL[c.getAttribute('data-uid')]; }); var all=el('acctAll'); if(all){ var cbs=document.querySelectorAll('#acctBody .acct-cb'); all.checked=cbs.length>0 && n===cbs.length; } }
+  el('acctBody').addEventListener('change',function(e){ var c=e.target.closest('.acct-cb'); if(!c) return; var id=c.getAttribute('data-uid'); if(c.checked) SEL[id]=1; else delete SEL[id]; updSel(); });
+  el('acctBody').addEventListener('click',function(e){ var b=e.target.closest('.rowdel'); if(!b) return; e.stopPropagation(); askDelete([b.getAttribute('data-del')]); });
+  el('acctAll').addEventListener('change',function(){ var on=this.checked; SEL={}; if(on) [].forEach.call(document.querySelectorAll('#acctBody .acct-cb'),function(c){ SEL[c.getAttribute('data-uid')]=1; }); updSel(); });
+  el('selUnverified').addEventListener('click',function(){ SEL={}; Object.keys(ACCTS).forEach(function(id){ var a=ACCTS[id]; if(a.isAdmin) return; var st=statusOf(a); if(st.c==='warn'||(st.c==='bad')) SEL[id]=1; }); updSel();
+    if(!Object.keys(SEL).length) toast('Aucune adresse non confirmée 👍'); });
+  el('delSel').addEventListener('click',function(){ askDelete(Object.keys(SEL)); });
+  function toast(t,bad){ var m=el('dashMsg'); m.className='msg '+(bad?'bad':'ok'); m.textContent=t; }
+  function askDelete(uids){
+    uids=uids.filter(function(id){ return ACCTS[id] && !ACCTS[id].isAdmin; }); if(!uids.length) return;
+    if(!AUTHOK){ toast('Suppression indisponible : '+el('acctSrv').textContent.replace(/^⚠ /,''),true); return; }
+    var back=document.createElement('div'); back.className='cfm-back';
+    back.innerHTML='<div class="cfm" role="alertdialog" aria-modal="true"><h3>🗑️ Supprimer définitivement '+(uids.length>1?uids.length+' comptes':'ce compte')+' ?</h3>'
+      +'<p class="hint" style="margin:0">Le compte de connexion, sa fiche et ses mesures d’audience seront effacés. <b>C’est irréversible.</b> La personne pourra se réinscrire avec une vraie adresse.</p>'
+      +'<ul>'+uids.map(function(id){ var a=ACCTS[id]; return '<li><b>'+esc(a.name||'—')+'</b> — '+esc(a.email||id)+' <span class="pill '+statusOf(a).c+'">'+statusOf(a).l+'</span>'+(a.premium?' <span class="pill in">Premium</span>':'')+'</li>'; }).join('')+'</ul>'
+      +(uids.some(function(id){ return ACCTS[id].premium; })?'<p class="msg bad" style="margin:0">⚠ Attention : la sélection contient un compte Premium.</p>':'')
+      +'<div class="row"><button class="btn ghost" type="button" data-x>Annuler</button><button class="btn danger" type="button" data-ok>Supprimer définitivement</button></div><div class="msg" data-m></div></div>';
+    document.body.appendChild(back);
+    function close(){ back.remove(); }
+    back.addEventListener('click',function(e){ if(e.target===back||e.target.closest('[data-x]')) close(); });
+    back.querySelector('[data-ok]').addEventListener('click',function(){ var btn=this, m=back.querySelector('[data-m]'); btn.disabled=true; m.className='msg'; m.textContent='Suppression…';
+      auth.currentUser.getIdToken().then(function(t){ return fetch('/api/comptes',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({uids:uids})}); })
+        .then(function(r){ return r.json(); })
+        .then(function(j){ if(!j||!j.ok){ m.className='msg bad'; m.textContent=(j&&j.error)||'Échec de la suppression.'; btn.disabled=false; return; }
+          close(); SEL={}; var f=(j.failed||[]);
+          PT=['✓ '+j.deleted.length+' compte(s) supprimé(s)'+(f.length?' · '+f.length+' échec(s) : '+f.map(function(x){ return (ACCTS[x.uid]&&ACCTS[x.uid].email||x.uid)+' ('+x.error+')'; }).join(' ; '):''), !!f.length];
+          load(); })
+        .catch(function(){ m.className='msg bad'; m.textContent='Connexion impossible. Réessaie.'; btn.disabled=false; });
+    });
+  }
+
   function render(vis, accounts, since, usersErr){
     accounts = accounts || [];
     /* KPIs */
@@ -395,26 +497,32 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
     /* ---------- Comptes inscrits ---------- */
     var ab=el('acctBody'); ab.innerHTML='';
     accounts.sort(function(a,b){ return (b.lastLogin||b.updatedAt||0)-(a.lastLogin||a.updatedAt||0); });
+    SEL={}; ACCTS={}; updSel();
     accounts.forEach(function(a,i){
+      ACCTS[a.uid]=a;
       var an=analyticsForUid(vis,a.uid);
       var name=a.name||(a.email||'').split('@')[0]||'Élève';
       var avHtml = avatar(name, a.photo);
       var plan = a.premium ? '<span class="pill in">Premium'+(a.until?' · exp. '+fmtDay(a.until):'')+'</span>' : '<span class="pill anon">Gratuit</span>';
       var tr=document.createElement('tr');
-      tr.innerHTML='<td><div class="who">'+avHtml+'<div><div>'+esc(name)+'</div><div class="dim" style="font-size:.78rem">'+esc(a.email||'')+'</div></div></div></td>'
+      var stt = statusOf(a);
+      tr.innerHTML='<td>'+(a.isAdmin?'':'<input type="checkbox" class="acct-cb" data-uid="'+esc(a.uid)+'" aria-label="Sélectionner">')+'</td>'
+        +'<td><div class="who">'+avHtml+'<div><div>'+esc(name)+'</div><div class="dim" style="font-size:.78rem">'+esc(a.email||'')+'</div></div></div></td>'
+        +'<td><span class="pill '+stt.c+'" title="'+esc(stt.t)+'">'+stt.l+'</span></td>'
         +'<td>'+plan+'</td>'
         +'<td><b>'+fmtDur(an.totalSec)+'</b></td>'
         +'<td>'+esc(an.fav)+'</td>'
         +'<td class="dim">'+(a.createdAt?fmtDay(a.createdAt):'—')+'</td>'
-        +'<td class="dim">'+(a.lastLogin?fmtDate(a.lastLogin):(a.updatedAt?fmtDate(a.updatedAt):'—'))+'</td>';
+        +'<td class="dim">'+(a.lastLogin?fmtDate(a.lastLogin):(a.updatedAt?fmtDate(a.updatedAt):'—'))+'</td>'
+        +'<td>'+(a.isAdmin?'':'<button class="rowdel" type="button" data-del="'+esc(a.uid)+'" title="Supprimer ce compte" aria-label="Supprimer ce compte">🗑️</button>')+'</td>';
       var det=document.createElement('tr'); det.className='detail hide';
       var rows=Object.keys(an.pps).map(function(k){ return {label:(an.lbl[k]||k),v:an.pps[k]}; }).sort(function(a,b){return b.v-a.v;});
       var lrows=Object.keys(an.lsec).map(function(k){ return {label:(an.llbl[k]||k),v:an.lsec[k]}; }).sort(function(a,b){return b.v-a.v;}).slice(0,20);
-      det.innerHTML='<td colspan="6"><b>⏱️ Temps par onglet</b><div class="mini" id="amini-'+i+'"></div>'
+      det.innerHTML='<td colspan="9"><b>⏱️ Temps par onglet</b><div class="mini" id="amini-'+i+'"></div>'
         +'<b style="display:block;margin-top:14px">📚 Cours travaillés</b>'+(lrows.length?'<div class="mini" id="alsn-'+i+'"></div>':'<p class="hint" style="margin:6px 0 0">Aucun cours ouvert pour l\'instant.</p>')
         +'<b style="display:block;margin-top:14px">🤖 Tuteur IA Brio</b>'+aiSummaryHtml(an.ai)
         +'<div class="foot">'+(an.device?('Appareil : '+esc(an.device)+' · '):'')+'UID : '+esc(a.uid)+(an.totalSec?'':' — aucune activité mesurée depuis la mise à jour du suivi')+'</div></td>';
-      tr.addEventListener('click',function(){ det.classList.toggle('hide'); if(!det.classList.contains('hide')){ bars(document.getElementById('amini-'+i), rows, fmtDur); if(lrows.length) bars(document.getElementById('alsn-'+i), lrows, fmtDur); } });
+      tr.addEventListener('click',function(ev){ if(ev.target.closest('.acct-cb,.rowdel')) return; det.classList.toggle('hide'); if(!det.classList.contains('hide')){ bars(document.getElementById('amini-'+i), rows, fmtDur); if(lrows.length) bars(document.getElementById('alsn-'+i), lrows, fmtDur); } });
       ab.appendChild(tr); ab.appendChild(det);
     });
     var af=el('acctFoot');

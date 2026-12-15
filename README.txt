@@ -74,6 +74,33 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v207 — Suppression des comptes de test, e-mails vérifiés même sans serveur, page TOUJOURS verticale
+  - Cause des comptes « abd@gmil.com / abc@gmail.com » : la mise à jour v206 n'était pas entièrement sur GitHub
+    (functions/api/email-check.js absent, sync.js / sw.js / styles.css… anciens) ; le contrôle était alors sauté.
+    Désormais les règles (fautes de frappe, Gmail impossibles, adresses jetables) sont AUSSI dans auth.js :
+    elles s'appliquent même si le serveur ne répond pas.
+  - stats.html (admin) : statut de chaque adresse (✓ Google / ✓ Confirmée / ⚠ Non confirmée), cases à cocher,
+    « Sélectionner les adresses non confirmées », bouton 🗑️, confirmation ; nouveau functions/api/comptes.js
+    (liste Firebase Authentication + suppression définitive : connexion + fiche + audience ; jamais un admin).
+  - stats.html : « 🩺 Vérifier la mise en ligne » (version.json) → liste les fichiers oubliés sur GitHub.
+  - orient.js réécrit : plus de message ; à l'horizontale sur téléphone la page est re-tournée automatiquement et
+    reste exactement verticale (mise en page, défilement au doigt, fenêtres, menus). Vidéo plein écran : libre.
+
+v206 — Inscription professionnelle, adresses e-mail vérifiées, téléphone en mode vertical
+  - Nouvelle fenêtre Compte (toutes les pages) : titre, logo, bouton Google officiel (logo 4 couleurs),
+    champs plus grands, œil pour afficher le mot de passe, touche Entrée, chargement animé, feuille en bas sur téléphone.
+  - Vérification des e-mails à l'inscription : functions/api/email-check.js (format, fautes de frappe
+    « gmial.com → gmail.com ? », adresses jetables refusées, Gmail impossibles, domaine qui n'existe pas / sans MX).
+  - Lien de confirmation obligatoire : compte e-mail inactif tant que le lien n'est pas ouvert
+    (pas de synchro, pas de classe, pas de code Premium). Écran « Confirme ton adresse » : ouvrir la boîte mail,
+    renvoyer (60 s), changer d'adresse (supprime le compte non confirmé), mise à jour automatique.
+    Google = adresse déjà vérifiée. Anciens comptes non confirmés : lien envoyé à la prochaine connexion.
+  - Mot de passe des nouveaux comptes : 8 caractères min., lettres + chiffres. Nom demandé.
+  - Règles Firestore : connecte() exige une adresse confirmée (regles-firestore-v206.txt) → À PUBLIER.
+  - /api/premium (POST) : refuse un compte dont l'adresse n'est pas confirmée.
+  - Téléphone en vertical : orient.js (toutes les pages) + manifest « portrait » + appli Android « portrait »
+    (nouvelle APK à générer). Tablettes, PC et vidéo en plein écran : non concernés.
+
 v205 — Correctif Premium : le statut ne se perd plus en changeant d'onglet ou de page
   - Cause : apres l'activation d'un code, les onglets/pages deja ouverts (ou restaures par « Retour »)
     gardaient l'ancien affichage « Gratuit » ; et a l'ouverture d'une page, une simple lecture de la fiche

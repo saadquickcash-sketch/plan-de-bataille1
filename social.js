@@ -17,7 +17,8 @@
   function b64d(s) { try { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch (e) { return null; } }
   function toast(t) { var T = document.getElementById('toast'); if (!T) return; T.textContent = t; T.classList.add('on'); clearTimeout(window.__bsoT); window.__bsoT = setTimeout(function () { T.classList.remove('on'); }, 2800); }
 
-  function fbUser() { try { return window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser; } catch (e) { return null; } }
+  function pbPend(u){ if(!u||u.emailVerified) return false; var p=u.providerData||[]; return !p.length ? false : p.every(function(x){ return x && x.providerId==='password'; }); }
+  function fbUser() { try { var u = window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser; return u && !pbPend(u) ? u : null; } catch (e) { return null; } }
   function myName() {
     var n = ls('brio_prenom', '');
     if (!n) { var u = fbUser(); if (u && u.displayName) n = u.displayName.split(' ')[0]; }
@@ -229,6 +230,7 @@
     (function waitAuth() {
       if (window.firebase && firebase.apps && firebase.apps.length) {
         firebase.auth().onAuthStateChanged(function (u) {
+          if (u && pbPend(u)) u = null;
           if (u && code && !(myLeague() && myLeague().code === code)) { joinLeague(code); code = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} }
           else if (u && myLeague()) pushMe().then(loadLeague).catch(loadLeague);
           renderLeague();
