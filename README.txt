@@ -74,6 +74,10 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v208b — Vérification de la mise en ligne fiable
+  - sw.js : les requêtes de vérification (?chk=) vont toujours au serveur (plus jamais une vieille copie du cache).
+  - stats.html : un fichier signalé est revérifié automatiquement ; conseils si le déploiement Cloudflare est en cours.
+
 v208 — Mode « Contrôle demain », 28 contrôles Maths/PC, copies mieux lues, classe en HD
   - controles-maths.js (17 contrôles, un par chapitre) + controles-pc.js (11 contrôles physique + chimie,
     semestres 1 et 2) : format des vrais devoirs marocains, barème /20, corrigés détaillés, valeurs vérifiées.

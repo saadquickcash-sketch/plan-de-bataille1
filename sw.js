@@ -17,6 +17,7 @@ self.addEventListener('activate',function(e){ e.waitUntil(caches.keys().then(fun
 self.addEventListener('message',function(e){ if(e.data==='skipWaiting') self.skipWaiting(); });
 // Réseau d'abord : toujours la dernière version en ligne ; le cache ne sert qu'hors-ligne.
 self.addEventListener('fetch',function(e){ if(e.request.method!=='GET')return; var u=new URL(e.request.url); if(u.origin!==location.origin)return;
+  if(/[?&]chk=/.test(u.search)) return;   // vérification de la mise en ligne (page Audience) : toujours le serveur, jamais le cache
   if(u.pathname.indexOf('/api/')===0) return; // API (TTS, chat, recherche) : réseau direct + cache edge Cloudflare, jamais mis en cache par le SW
   if(e.request.headers.has('range')) return;   // lecture vidéo/audio par morceaux : laissée au navigateur
   if(u.pathname.indexOf('/voix/')===0) return;   // modèle de la voix Brio : gardé par brio-voice.js (Cache Storage dédié), pas en double ici
