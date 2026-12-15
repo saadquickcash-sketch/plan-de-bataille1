@@ -82,6 +82,64 @@
     try { if (S.meters[uid]) { S.meters[uid].src.disconnect(); delete S.meters[uid]; } } catch (e) {}
     delete S.peers[uid];
   }
+
+  /* ===================== QUALITÉ IMAGE & SON =====================
+     • Son : micro 48 kHz avec annulation d'écho / réduction de bruit / gain auto, Opus « voix HD »
+       (jusqu'à 64 kb/s, correction d'erreurs FEC contre les coupures, pas de silence tronqué), priorité réseau haute.
+     • Image : caméra HD 720p 30 i/s, feuille/tableau en 1080p net (priorité à la netteté du texte),
+       débit réparti entre les participants et ADAPTÉ au réseau toutes les 4 s (si ça coupe : on baisse ; si ça va : on remonte).
+     • Mode « Économie » pour les connexions faibles (données mobiles). */
+  var QK = 'brio_salle_q';
+  var QP = { hd: { cam: { w: 1280, h: 720, fps: 30 }, camBr: 1500000, shareBr: 2500000, budget: 4000000, audio: 64000 },
+             eco: { cam: { w: 640, h: 360, fps: 20 }, camBr: 350000, shareBr: 700000, budget: 900000, audio: 32000 } };
+  function qMode() { try { return localStorage.getItem(QK) === 'eco' ? 'eco' : 'hd'; } catch (e) { return 'hd'; } }
+  function qProf() { return QP[qMode()]; }
+  function tuneSdp(sdp, kbps) {
+    try {
+      var m = /a=rtpmap:(\d+) opus\/48000/i.exec(sdp); if (!m) return sdp; var pt = m[1];
+      var want = { minptime: '10', useinbandfec: '1', usedtx: '0', stereo: '0', 'sprop-stereo': '0', maxaveragebitrate: String((kbps || 64) * 1000), maxplaybackrate: '48000' };
+      var re = new RegExp('a=fmtp:' + pt + ' ([^\\r\\n]*)');
+      if (re.test(sdp)) return sdp.replace(re, function (_, params) { var o = {}; params.split(';').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) o[kv.slice(0, i).trim()] = kv.slice(i + 1).trim(); });
+        Object.keys(want).forEach(function (k) { o[k] = want[k]; }); return 'a=fmtp:' + pt + ' ' + Object.keys(o).map(function (k) { return k + '=' + o[k]; }).join(';'); });
+      return sdp.replace(new RegExp('(a=rtpmap:' + pt + ' opus\\/48000[^\\r\\n]*)'), '$1\r\na=fmtp:' + pt + ' ' + Object.keys(want).map(function (k) { return k + '=' + want[k]; }).join(';'));
+    } catch (e) { return sdp; }
+  }
+  async function setLocal(pc, desc) {
+    try { await pc.setLocalDescription({ type: desc.type, sdp: tuneSdp(desc.sdp, qProf().audio / 1000) }); }
+    catch (e) { await pc.setLocalDescription(desc); }   // navigateur strict : description d'origine
+  }
+  function audioPrio(p) {
+    try { p.pc.getSenders().forEach(function (sd) { if (!sd.track || sd.track.kind !== 'audio') return; var pr = sd.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+      pr.encodings[0].maxBitrate = qProf().audio; pr.encodings[0].priority = 'high'; pr.encodings[0].networkPriority = 'high'; sd.setParameters(pr).catch(function () {}); }); } catch (e) {}
+  }
+  /* débit vidéo d'une liaison selon le mode, le nombre de participants et la santé du réseau (p.lvl 0..2) */
+  function videoParams(p, i) {
+    var q = qProf(), n = Math.max(1, Object.keys(S.peers).length), per = q.budget / n, lvl = p.lvl || 0;
+    var br = Math.min(i === 0 ? q.shareBr : q.camBr, Math.max(i === 0 ? 300000 : 150000, per)) * (lvl === 2 ? 0.35 : lvl === 1 ? 0.6 : 1);
+    return { maxBitrate: Math.round(br), scale: i === 1 ? (lvl === 2 ? 2 : lvl === 1 ? 1.5 : 1) : 1, fps: i === 0 ? 15 : (lvl === 2 ? 15 : q.cam.fps) };
+  }
+  function tuneVideo(p) {
+    vtx(p.pc).slice(0, 2).forEach(function (t, i) { var tr = S.share ? S.share[i] : null; if (!tr || !t.sender) return;
+      try { var v = videoParams(p, i), pr = t.sender.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+        pr.encodings[0].maxBitrate = v.maxBitrate; pr.encodings[0].maxFramerate = v.fps; pr.encodings[0].scaleResolutionDownBy = v.scale; pr.encodings[0].priority = i === 0 ? 'high' : 'medium';
+        pr.degradationPreference = i === 0 ? 'maintain-resolution' : 'balanced'; t.sender.setParameters(pr).catch(function () {}); } catch (e) {} });
+  }
+  /* surveillance du réseau : pertes / débit disponible → niveau de la liaison */
+  async function watchNet() {
+    if (!S) return;
+    for (var uid in S.peers) { var p = S.peers[uid]; if (p.conn !== 'ok') continue;
+      try { var st = await p.pc.getStats(), loss = 0, n = 0, avail = 0, sent = 0, lim = '';
+        st.forEach(function (x) {
+          if (x.type === 'remote-inbound-rtp' && x.kind === 'video' && x.fractionLost != null) { loss += x.fractionLost; n++; }
+          if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded' && x.availableOutgoingBitrate) avail = x.availableOutgoingBitrate;
+          if (x.type === 'outbound-rtp' && x.kind === 'video') { sent += x.targetBitrate || 0; if (x.qualityLimitationReason && x.qualityLimitationReason !== 'none') lim = x.qualityLimitationReason; } });
+        var fl = n ? loss / n : 0, bad = fl > 0.08 || (avail && sent && avail < sent * 0.6) || lim === 'bandwidth', good = fl < 0.02 && lim !== 'bandwidth';
+        var old = p.lvl || 0;
+        if (bad) { p.good = 0; p.lvl = Math.min(2, old + 1); } else if (good) { p.good = (p.good || 0) + 1; if (p.good >= 3 && old > 0) { p.lvl = old - 1; p.good = 0; } }
+        p.net = { loss: Math.round(fl * 100), kbps: avail ? Math.round(avail / 1000) : null, lvl: p.lvl || 0 };
+        if ((p.lvl || 0) !== old) { tuneVideo(p); emit(); }
+      } catch (e) {} }
+  }
   function newPeer(uid, rsess, offerer) {
     closePeer(uid);
     var pc = new RTCPeerConnection({ iceServers: S.ice.iceServers, bundlePolicy: 'max-bundle' });
@@ -102,7 +160,7 @@
     pc.onconnectionstatechange = function () {
       if (!S || S.peers[uid] !== p) return; var c = pc.connectionState;
       p.conn = c === 'connected' ? 'ok' : c === 'failed' ? 'echec' : c === 'disconnected' ? 'instable' : 'connexion';
-      if (c === 'connected') { S.tries[uid] = 0; playAll(); pc.getStats().then(function (r) { r.forEach(function (x) { if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded') { var lc = r.get(x.localCandidateId); if (lc && lc.candidateType === 'relay') { p.relay = true; emit(); } } }); }).catch(function () {}); }
+      if (c === 'connected') { S.tries[uid] = 0; playAll(); audioPrio(p); retuneAll(); pc.getStats().then(function (r) { r.forEach(function (x) { if (x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded') { var lc = r.get(x.localCandidateId); if (lc && lc.candidateType === 'relay') { p.relay = true; emit(); } } }); }).catch(function () {}); }
       if (c === 'failed' && p.offerer && (S.tries[uid] || 0) < 3) { S.tries[uid] = (S.tries[uid] || 0) + 1; setTimeout(function () { if (S && S.peers[uid] === p) offer(uid, p.rsess); }, 1500 * S.tries[uid]); }
       emit();
     };
@@ -114,11 +172,11 @@
     vtx(p.pc).slice(0, 2).forEach(function (t, i) {
       try { if (answering && t.direction !== 'sendrecv') t.direction = 'sendrecv'; } catch (e) {}
       var tr = S.share ? S.share[i] : null;
-      try { t.sender.replaceTrack(tr || null).catch(function () {}); } catch (e) {}
-      if (tr) { try { var pr = t.sender.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}]; pr.encodings[0].maxBitrate = i === 0 ? 1200000 : 450000; if (i === 0) pr.degradationPreference = 'maintain-resolution'; t.sender.setParameters(pr).catch(function () {}); } catch (e) {} }
+      try { t.sender.replaceTrack(tr || null).then(function () { if (tr && S) tuneVideo(p); }).catch(function () {}); } catch (e) {}
     });
   }
   function shareAll() { Object.keys(S.peers).forEach(function (u) { applyShare(S.peers[u]); }); }
+  function retuneAll() { if (!S) return; Object.keys(S.peers).forEach(function (u) { var p = S.peers[u]; tuneVideo(p); audioPrio(p); }); }
   function imageTrack(file) {
     return new Promise(function (res, rej) { var im = new Image(); im.onload = function () {
       var cv = document.createElement('canvas'); cv.width = 1280; cv.height = 720; var cx = cv.getContext('2d');
@@ -128,10 +186,12 @@
   }
   async function startShare(i, mode, file) {
     if (!S) return; var tr;
-    if (i === 0 && mode === 'rear') { var rs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); tr = rs.getVideoTracks()[0]; try { tr.contentHint = 'detail'; } catch (e) {} }
+    var Q = qProf();
+    if (i === 0 && mode === 'rear') { var rs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: qMode() === 'eco' ? 1280 : 1920 }, height: { ideal: qMode() === 'eco' ? 720 : 1080 }, frameRate: { ideal: 15, max: 24 } }, audio: false }); tr = rs.getVideoTracks()[0]; try { tr.contentHint = 'text'; if (tr.contentHint !== 'text') tr.contentHint = 'detail'; } catch (e) {}
+      try { var cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.indexOf('continuous') >= 0) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {} }
     else if (i === 0 && mode === 'image') { tr = await imageTrack(file); }
-    else if (i === 0) { if (!navigator.mediaDevices.getDisplayMedia) throw { code: 'ecran' }; var ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 20 } }, audio: false }); tr = ds.getVideoTracks()[0]; try { tr.contentHint = 'detail'; } catch (e) {} }
-    else { var cs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing || 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 24, max: 30 } }, audio: false }); tr = cs.getVideoTracks()[0]; }
+    else if (i === 0) { if (!navigator.mediaDevices.getDisplayMedia) throw { code: 'ecran' }; var ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 20 }, width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 } }, audio: false }); tr = ds.getVideoTracks()[0]; try { tr.contentHint = 'text'; if (tr.contentHint !== 'text') tr.contentHint = 'detail'; } catch (e) {} }
+    else { var cs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing || 'user', width: { ideal: Q.cam.w }, height: { ideal: Q.cam.h }, frameRate: { ideal: Q.cam.fps, max: 30 }, aspectRatio: { ideal: 16 / 9 } }, audio: false }); tr = cs.getVideoTracks()[0]; try { tr.contentHint = 'motion'; } catch (e) {} }
     if (!S) { tr.stop(); return; }
     if (S.share[i]) try { S.share[i].stop(); } catch (e) {}
     S.share[i] = tr; if (i === 0) S.shareKind = mode || 'screen'; tr.onended = function () { if (S && S.share[i] === tr) stopShare(i); };
@@ -144,7 +204,7 @@
   async function offer(uid, rsess) {
     var p = newPeer(uid, rsess, true), pc = p.pc;
     try {
-      await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
+      await setLocal(pc, await pc.createOffer()); await gathered(pc);
       if (!S || S.peers[uid] !== p) return;
       await gcol(S.code, S.rm).doc(S.me.uid + '__' + uid).set({ from: S.me.uid, to: uid, fs: S.sess, ts: rsess, type: 'offer', sdp: pc.localDescription.sdp, t: Date.now() });
       log('offre →', uid);
@@ -159,7 +219,7 @@
       try {
         await pc.setRemoteDescription({ type: 'offer', sdp: d.sdp });
         applyShare(p, true);
-        await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc);
+        await setLocal(pc, await pc.createAnswer()); await gathered(pc);
         if (!S || S.peers[uid] !== p) return;
         await gcol(S.code, S.rm).doc(S.me.uid + '__' + uid).set({ from: S.me.uid, to: uid, fs: S.sess, ts: d.fs, type: 'answer', sdp: pc.localDescription.sdp, t: Date.now() });
         log('réponse →', uid);
@@ -206,7 +266,7 @@
       if (!S) return { active: false };
       var people = Object.keys(S.people || {}).map(function (uid) { var d = S.people[uid], p = S.peers[uid], m = S.meters[uid];
         return { uid: uid, rec: !!d.rec, react: d.react || null, screen: !!d.screen, cam: !!d.cam, name: d.name || 'Élève', prof: !!d.prof, mic: d.mic !== false, hand: d.hand || 0, conn: p ? p.conn : 'connexion', relay: !!(p && p.relay), talk: !!(m && m.on && d.mic !== false) }; });
-      return { active: true, room: S.rm, rec: !!S.rec, myShareKind: S.shareKind || '', myScreen: !!S.share[0], myCam: !!S.share[1], canScreen: !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia), skew: S.skew != null ? Math.round(S.skew / 1000) : null, code: S.code, me: S.me, mic: S.mic, hand: S.hand, listenOnly: !S.stream, turn: !!S.ice.turn, blocked: !!S.blocked, talk: !!(S.meters[S.me.uid] && S.meters[S.me.uid].on), people: people };
+      return { active: true, room: S.rm, rec: !!S.rec, myShareKind: S.shareKind || '', myScreen: !!S.share[0], myCam: !!S.share[1], canScreen: !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia), skew: S.skew != null ? Math.round(S.skew / 1000) : null, code: S.code, me: S.me, mic: S.mic, hand: S.hand, listenOnly: !S.stream, turn: !!S.ice.turn, q: qMode(), weak: Object.keys(S.peers).some(function (u) { return (S.peers[u].lvl || 0) >= 2; }), blocked: !!S.blocked, talk: !!(S.meters[S.me.uid] && S.meters[S.me.uid].on), people: people };
     },
     /* rejoindre : appelé depuis un clic (autorisation micro + lecture audio) */
     join: async function (code, me, opt) {
@@ -216,7 +276,7 @@
       list.forEach(function (x) { var d = x.data(); if (x.id !== me.uid && Math.abs(now - (d.t || 0)) < SKEW) { n++; anyone = true; } });
       if (n >= MAX) throw { code: 'pleine' };
       var stream = null, micErr = null;
-      if (!opt.listenOnly) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); } catch (e) { micErr = e; } }
+      if (!opt.listenOnly) { try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 }, sampleSize: { ideal: 16 }, latency: { ideal: 0.02 } } }); try { stream.getAudioTracks().forEach(function (t) { t.contentHint = 'speech'; }); } catch (e) {} } catch (e) { micErr = e; } }
       if (!stream && !opt.listenOnly) throw { code: 'micro', name: micErr && micErr.name };
       var ice = await iceServers();
       /* micro COUPÉ à l'entrée (consentement) : on l'ouvre volontairement avec 🎤 — sauf demande explicite opt.mic */
@@ -228,7 +288,7 @@
       S.joinedAt = Date.now();
       S.unsub.push(gcol(code, rm).where('to', '==', me.uid).onSnapshot(function (s) { s.forEach(function (x) { onSignal(x.data()); }); }, function (e) { log('sig', e); }));
       S.unsub.push(pcol(code, rm).onSnapshot(onRoom, function (e) { log('salle', e); }));
-      S.timer = setInterval(beat, BEAT); S.mt = setInterval(readMeters, 180);
+      S.timer = setInterval(beat, BEAT); S.mt = setInterval(readMeters, 180); S.nw = setInterval(watchNet, 4000);
       S.wd = setInterval(function () { if (!S) return; Object.keys(S.peers).forEach(function (uid) { var p = S.peers[uid];
         if (p.conn !== 'ok' && p.offerer && Date.now() - p.since > 20000 && (S.tries[uid] || 0) < 6 && S.people[uid]) { S.tries[uid] = (S.tries[uid] || 0) + 1; log('relance', uid); offer(uid, p.rsess); } }); }, 5000);
       ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.addEventListener(ev, unlock, true); });
@@ -238,7 +298,7 @@
     _bye: function () { if (S) API.leave(true); },
     leave: async function (quiet) {
       if (!S) return; var s = S;
-      s.unsub.forEach(function (u) { try { u(); } catch (e) {} }); clearInterval(s.timer); clearInterval(s.mt); clearInterval(s.wd);
+      s.unsub.forEach(function (u) { try { u(); } catch (e) {} }); clearInterval(s.timer); clearInterval(s.mt); clearInterval(s.wd); clearInterval(s.nw);
       ['pointerdown', 'keydown', 'touchend'].forEach(function (ev) { document.removeEventListener(ev, unlock, true); });
       Object.keys(s.peers).forEach(closePeer);
       if (s.stream) s.stream.getTracks().forEach(function (t) { t.stop(); });
@@ -268,6 +328,9 @@
     /* partage d'écran / caméra (boutons réservés au professeur dans l'interface) */
     shareScreen: function () { return startShare(0); }, shareCam: function () { return startShare(1); },
     shareRear: function () { return startShare(0, 'rear'); }, shareImage: function (file) { return startShare(0, 'image', file); },
+    /* qualité : 'hd' (défaut) ou 'eco' (connexion faible) ; appliquée tout de suite */
+    quality: function (m) { if (m !== 'hd' && m !== 'eco') return qMode(); try { localStorage.setItem(QK, m); } catch (e) {}
+      if (S) { retuneAll(); if (S.share[1]) startShare(1).catch(function () {}); } emit(); return m; },
     flipCam: function () { if (!S) return Promise.resolve(); S.facing = S.facing === 'user' ? 'environment' : 'user'; return S.share[1] ? startShare(1) : Promise.resolve(); },
     react: function (e) { if (!S) return; var r = { e: String(e).slice(0, 4), t: Date.now() }; S.myReact = r; pcol(S.code, S.rm).doc(S.me.uid).set({ react: r }, { merge: true }).catch(function () {}); emit(); return r; },
     setRec: function (on) { if (!S) return; S.rec = !!on; pcol(S.code, S.rm).doc(S.me.uid).set({ rec: !!on }, { merge: true }).catch(function () {}); emit(); },

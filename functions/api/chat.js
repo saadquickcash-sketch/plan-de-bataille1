@@ -102,15 +102,21 @@ export async function onRequestPost(context) {
                                                : (b.role === 'text'   || b.role === 'all'));
   const chain = usable.length ? usable : backends;   // filet de sécurité : jamais vide
 
+  /* options de la requête (lecture de copie / correction) : température basse et réponse plus longue */
+  const o = (body && typeof body.opts === 'object' && body.opts) || {};
+  const temp = Number.isFinite(+o.temperature) ? Math.max(0, Math.min(1, +o.temperature)) : 0.6;
+  const wantTok = Number.isFinite(+o.maxTokens) ? Math.max(200, Math.min(4096, Math.round(+o.maxTokens))) : 0;
+  const tune = { temperature: temp, timeout: hasImage ? 70000 : REQUEST_TIMEOUT_MS };
+
   const errors = [];
   for (let i = 0; i < chain.length; i++) {
     const b = chain[i];
     const model = hasImage ? b.visionModel : b.model;
-    const maxTokens = hasImage ? b.visionMax : b.textMax;
+    const maxTokens = Math.max(hasImage ? b.visionMax : b.textMax, wantTok);
     try {
       let reply = b.isGemini
-        ? await callGemini(b, trimmed, model, maxTokens)
-        : await callOpenAICompat(b, trimmed, model, maxTokens);
+        ? await callGemini(b, trimmed, model, maxTokens, tune)
+        : await callOpenAICompat(b, trimmed, model, maxTokens, tune);
       reply = stripThink(reply);
       if (reply) {
         return new Response(JSON.stringify({ reply }), {
@@ -161,7 +167,7 @@ function buildBackends(env) {
     if (isGemini) visionModel = env['AI_VISION_MODEL' + s] || model;
     else visionModel = env['AI_VISION_MODEL' + s] || env.AI_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct';
     const textMax = Number(env['AI_MAXTOK' + s] || env.AI_MAXTOK) || 1800;
-    const visionMax = Number(env['AI_VISION_MAXTOK' + s] || env.AI_VISION_MAXTOK) || 900;
+    const visionMax = Number(env['AI_VISION_MAXTOK' + s] || env.AI_VISION_MAXTOK) || 2200;   // lecture d'une copie : transcription + correction
     let role = String(env['AI_ROLE' + s] || 'all').toLowerCase();
     if (role !== 'text' && role !== 'vision') role = 'all';
     list.push({ idx: n + 1, key, base, isGemini, model, visionModel, textMax, visionMax, role });
@@ -170,9 +176,9 @@ function buildBackends(env) {
 }
 
 /* ---------- fetch avec délai maximal (bascule plus vite en cas de blocage) ---------- */
-async function fetchWithTimeout(url, opts) {
+async function fetchWithTimeout(url, opts, ms) {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
+  const t = setTimeout(() => ctrl.abort(), ms || REQUEST_TIMEOUT_MS);
   try {
     return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal }));
   } catch (e) {
@@ -204,13 +210,17 @@ function redactKeys(s) {
 }
 
 /* ---------- Fournisseur « compatible OpenAI » (OpenAI, Groq, OpenRouter…) ---------- */
-async function callOpenAICompat(backend, trimmed, modelOverride, maxTokens) {
+async function callOpenAICompat(backend, trimmed, modelOverride, maxTokens, tune) {
   const model = modelOverride || backend.model || 'gpt-4o';
+  tune = tune || {};
+  /* OpenAI : « detail: high » = l'image est lue en haute définition (écriture manuscrite) */
+  const hiDef = /api\.openai\.com/.test(backend.base || '');
+  const msgs = hiDef ? trimmed.map(m => Array.isArray(m.content) ? { role: m.role, content: m.content.map(p => (p && p.type === 'image_url' && p.image_url) ? { type: 'image_url', image_url: { url: p.image_url.url, detail: 'high' } } : p) } : m) : trimmed;
   const res = await fetchWithTimeout(backend.base, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + backend.key },
-    body: JSON.stringify({ model, messages: trimmed, temperature: 0.6, max_tokens: maxTokens || 1800 })
-  });
+    body: JSON.stringify({ model, messages: msgs, temperature: tune.temperature != null ? tune.temperature : 0.6, max_tokens: maxTokens || 1800 })
+  }, tune.timeout);
   if (!res.ok) { let d = ''; try { d = (await res.text()).slice(0, 200); } catch (e) {} throw new Error("HTTP " + res.status + " " + redactKeys(d)); }
   const data = await res.json();
   return (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
@@ -223,7 +233,8 @@ async function callOpenAICompat(backend, trimmed, modelOverride, maxTokens) {
    changements de nom de modèle côté Google. */
 const GEMINI_FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.0-flash', 'gemini-flash-lite-latest', 'gemini-2.0-flash-lite'];
 
-async function callGemini(backend, trimmed, modelOverride, maxTokens) {
+async function callGemini(backend, trimmed, modelOverride, maxTokens, tune) {
+  tune = tune || {};
   const wanted = modelOverride || backend.model || 'gemini-flash-latest';
   // systemInstruction = tous les messages "system" réunis ; le reste en user/model
   const sysText = trimmed.filter(m => m.role === 'system').map(m => (typeof m.content === 'string' ? m.content : '')).join('\n\n');
@@ -246,7 +257,9 @@ async function callGemini(backend, trimmed, modelOverride, maxTokens) {
     .map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: toParts(m.content) }));
   const payload = {
     contents,
-    generationConfig: { temperature: 0.6, maxOutputTokens: maxTokens || 1600 }
+    /* les modèles Gemini récents « réfléchissent » AVANT de répondre et ces jetons comptent dans la limite :
+       on ajoute une marge, sinon la réponse (ex. la lecture d'une copie) est coupée et illisible */
+    generationConfig: { temperature: tune.temperature != null ? tune.temperature : 0.6, maxOutputTokens: (maxTokens || 1600) + (/2\.5|latest|gemini-3/i.test(wanted) ? 3072 : 0) }
   };
   if (sysText) payload.systemInstruction = { parts: [{ text: sysText }] };
   const bodyStr = JSON.stringify(payload);
@@ -261,7 +274,7 @@ async function callGemini(backend, trimmed, modelOverride, maxTokens) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': backend.key },
       body: bodyStr
-    });
+    }, tune.timeout);
     if (res.ok) {
       const data = await res.json();
       const cand = data && data.candidates && data.candidates[0];

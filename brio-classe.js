@@ -892,10 +892,12 @@
         + '<div class="bcl-card" style="padding:14px"><div class="bcl-grid">' + tile(null, true) + ppl.map(function (p) { return tile(p, false); }).join('') + '</div>'
         + (ppl.length ? '' : '<p class="s" style="text-align:center;margin-top:10px">Tu es seul·e pour l’instant. Les autres voient la salle « en cours » et reçoivent une notification.</p>')
         + (st.blocked ? '<p style="text-align:center"><button class="btn ask" type="button" data-unb>🔊 Activer le son</button></p>' : '')
+        + (st.weak && st.q !== 'eco' ? '<p class="s" style="text-align:center;color:#c98a00">📶 Réseau faible : Brio a réduit l’image pour garder un son clair. Si ça coupe encore, touche « Qualité HD » pour passer en mode économie.</p>' : '')
         + (st.skew != null && Math.abs(st.skew) > 60 ? '<p class="s" style="text-align:center;color:#c98a00">🕒 L’heure de cet appareil est décalée de ' + Math.round(Math.abs(st.skew) / 60) + ' min. Active « heure automatique » dans les réglages.</p>' : '')
         + '<div class="bcl-reacts">' + ['👍', '👏', '❤️', '😂', '🎉', '🤔'].map(function (e) { return '<button type="button" data-re="' + e + '">' + e + '</button>'; }).join('') + '</div>'
         + '<div class="bcl-ctrl">' + (st.listenOnly ? '' : '<button class="bcl-cb' + (st.mic ? '' : ' off') + '" type="button" data-mic><span>' + (st.mic ? '🎤' : '🔇') + '</span>' + (st.mic ? 'Micro' : 'Micro coupé') + '</button>')
         + '<button class="bcl-cb' + (st.hand ? ' on' : '') + '" type="button" data-hand><span>✋</span>' + (st.hand ? 'Main levée' : 'Lever la main') + '</button>' + shareBtns
+        + '<button class="bcl-cb" type="button" data-q title="Qualité de l’image et du son"><span>' + (st.q === 'eco' ? '🌿' : '✨') + '</span>' + (st.q === 'eco' ? 'Mode économie' : 'Qualité HD') + '</button>'
         + (canRec && window.BrioRec && BrioRec.supported() && (!recBy || myRec) ? '<button class="bcl-cb' + (myRec ? ' rec' : '') + '" type="button" data-rec><span>' + (myRec ? '⏹' : '⏺') + '</span>' + (myRec ? 'Arrêter l’enreg.' : 'Enregistrer') + '</button>' : '')
         + (prof && !etude ? '<button class="bcl-cb" type="button" data-muall><span>🤫</span>Tout couper</button><button class="bcl-cb" type="button" data-close><span>⛔</span>Fermer la salle</button>' : '')
         + '<button class="bcl-cb end" type="button" data-leave><span>📞</span>Quitter</button></div><div class="bcl-recpick" data-rp' + (SP.recPick && !myRec ? '' : ' hidden') + '><b>Que veux-tu enregistrer ?</b><button type="button" class="go" data-rv>🎬 Image + son</button><button type="button" data-ra>🎙️ Son seulement (plus léger)</button><small>Tout le monde est prévenu et doit confirmer pour rester. La séance sera visible par la classe dans « Vidéos ». Avec des élèves mineurs, assure-toi d’avoir leur accord (et celui des parents ou de l’établissement si nécessaire).</small></div></div>';
@@ -911,6 +913,7 @@
       on('[data-cam]', function () { if (st.myCam) BS.stopCam(); else BS.shareCam().then(function () { toast('📷 Ta caméra est visible par la salle.'); }).catch(shErr); });
       on('[data-flip]', function () { BS.flipCam().catch(shErr); });
       on('[data-hand]', function () { BS.hand(); }); on('[data-unb]', function () { BS.unblock(); });
+      on('[data-q]', function () { var m = BS.quality(st.q === 'eco' ? 'hd' : 'eco'); toast(m === 'eco' ? '🌿 Mode économie : image plus légère, son prioritaire (idéal en 3G/4G faible).' : '✨ Qualité HD : caméra 720p, feuille en 1080p, son haute définition.'); });
       C.querySelectorAll('[data-re]').forEach(function (b) { b.addEventListener('click', function () { BS.react(b.getAttribute('data-re')); }); });
       on('[data-leave]', function () { var go2 = function () { BS.leave(); }; if (myRec) BrioRec.stop().then(go2); else go2(); });
       on('[data-muall]', function () { BS.muteAll(); toast('🤫 Micros des élèves coupés.'); });

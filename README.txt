@@ -74,6 +74,22 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v208 — Mode « Contrôle demain », 28 contrôles Maths/PC, copies mieux lues, classe en HD
+  - controles-maths.js (17 contrôles, un par chapitre) + controles-pc.js (11 contrôles physique + chimie,
+    semestres 1 et 2) : format des vrais devoirs marocains, barème /20, corrigés détaillés, valeurs vérifiées.
+  - controle.js (page Examens, lien examens.html#controle, rappel dans le coach du jour) : matière + date +
+    chapitres (ou chapitre libre) → plan jusqu'au jour J : fiche express, QCM ciblés, 2 exercices type,
+    contrôle blanc composé sur EXACTEMENT ces chapitres (ou sujet sur mesure par l'IA) → note estimée /20,
+    3 erreurs les plus coûteuses, puis note réelle → moyenne et écart. Synchronisé avec le compte (sync.js).
+  - scan.js : photo de copie redressée (détection de la feuille), ombres retirées, écriture renforcée, 2200 px ;
+    alerte photo floue / sombre / reflet / trop petite, recadrage manuel, « Reprendre » direct.
+    Tuteur : photos de feuilles nettes en 2048 px (miniature dans l'historique).
+  - examens.html : lecture de la copie en 2 temps (transcription dédiée → l'élève vérifie → correction).
+  - functions/api/chat.js : options par requête (température basse, réponses longues), marge de « réflexion »
+    Gemini (la lecture n'est plus coupée), images « haute définition » chez OpenAI, délai 70 s pour les photos.
+  - brio-salle.js / brio-classe.js : caméra 720p 30 i/s, feuille/écran 1080p net, son Opus 64 kb/s + FEC,
+    micro 48 kHz, débit adapté au réseau toutes les 4 s, bouton « Qualité HD / Mode économie ».
+
 v207 — Suppression des comptes de test, e-mails vérifiés même sans serveur, page TOUJOURS verticale
   - Cause des comptes « abd@gmil.com / abc@gmail.com » : la mise à jour v206 n'était pas entièrement sur GitHub
     (functions/api/email-check.js absent, sync.js / sw.js / styles.css… anciens) ; le contrôle était alors sauté.

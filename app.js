@@ -442,21 +442,22 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       });
     }catch(e){}
   }
-  async function callPremiumAI(msgs){
+  async function callPremiumAI(msgs, opts){
     var ep=(window.PB_AI_ENDPOINT||'/api/chat');
     var tok=await pbIdToken();
-    var res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:msgs, idToken:tok})});
+    var body={messages:msgs, idToken:tok}; if(opts && typeof opts==='object') body.opts=opts;
+    var res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!res.ok) throw new Error('premium '+res.status);
     var j=await res.json(); if(j&&j.reply&&String(j.reply).trim()) return String(j.reply).trim();
     throw new Error('premium empty'); }
   // Appel IA « brut » avec des messages sur mesure (premium puis repli gratuit) — utilisé pour étoffer une vidéo.
-  async function callRawAI(msgs){
-    try{ var pr=await callPremiumAI(msgs); if(pr&&pr.trim()) return pr.trim(); }catch(_){}
+  async function callRawAI(msgs, opts){
+    try{ var pr=await callPremiumAI(msgs, opts); if(pr&&pr.trim()) return pr.trim(); }catch(_){}
     try{ var ok=await ensurePuter(); if(ok){ var r=await puter.ai.chat(msgs); var t=extract(r); if(t&&t.trim()) return t.trim(); } }catch(_){}
     try{ var res=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',messages:msgs})}); if(res.ok){ var j=await res.json(); var t2=extract(j); if(t2&&t2.trim()) return t2.trim(); } }catch(_){}
     return ''; }
   // Appel IA brut réutilisable (premium -> gratuit), hors quota chat : utilisé par le correcteur d'examen.
-  window.PB_rawAI=function(msgs){ return callRawAI(msgs); };
+  window.PB_rawAI=function(msgs, opts){ return callRawAI(msgs, opts); };
   // Respect de la durée demandée : si la narration est bien trop courte, on ajoute des sections (1-2 appels).
   function agVideoWords(ss){ var w=0; (ss||[]).forEach(function(s){ w+=String(s.say||'').split(/\s+/).filter(Boolean).length; }); return w; }
   async function agExtendVideo(slides, mins, userText){
@@ -589,7 +590,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       window.PB_trackAI({ images:(imgs&&imgs.length)||0, premium:!!(window.PB_isPremium&&window.PB_isPremium()), subject:(_asl||_asub||'') });
     } }catch(_){}
     if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); } setPending(null);
-    var c=cur(); var um={role:'user',content:text||(imgs.length>1?('📸 '+imgs.length+' photos envoyées'):'(photo envoyée)')}; if(img) um.img=img; c.msgs.push(um);
+    var c=cur(); var um={role:'user',content:text||(imgs.length>1?('📸 '+imgs.length+' photos envoyées'):'(photo envoyée)')}; if(img){ um.img=img; try{ if(window.BrioScan && img.length>160000) um.img=await window.BrioScan.thumb(img,760); }catch(_){} } c.msgs.push(um);   /* historique : miniature (la photo HD part à l'IA) */
     if(!c.title||c.title==='Nouvelle conversation') c.title=(text||(imgs.length>1?'Correction de copie':'Photo — exercice')).slice(0,42); c.t=Date.now(); save(); renderMsgs(); renderList();
     var typ=addTyping(text, imgs.length);
     try{ var raw;
@@ -779,7 +780,8 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       var cv=document.createElement('canvas'); cv.width=cw; cv.height=ch; cv.getContext('2d').drawImage(img,0,0,cw,ch); URL.revokeObjectURL(url);
       try{ res(cv.toDataURL('image/jpeg',0.82)); }catch(e){ rej(e); } };
     img.onerror=function(){ URL.revokeObjectURL(url); rej('img'); }; img.src=url; }); }
-  function takeFile(f){ if(!f||f.type.indexOf('image')!==0) return; resizeImg(f).then(function(d){ addPending(d); openPanel(); }).catch(function(){}); }
+  /* photo pour Brio : si c'est une feuille (exercice, copie), le scanner la redresse et la rend nette (2048 px) */
+  function takeFile(f){ if(!f||f.type.indexOf('image')!==0) return; var pr=window.BrioScan ? window.BrioScan.forChat(f).then(function(d){ return d || resizeImg(f); }) : resizeImg(f); pr.then(function(d){ addPending(d); openPanel(); }).catch(function(){ resizeImg(f).then(function(d){ addPending(d); openPanel(); }).catch(function(){}); }); }
   var fileInput=document.getElementById('chatFile');
   if(fileInput){ try{ fileInput.multiple=true; }catch(_){} fileInput.addEventListener('change',function(){ var fs=fileInput.files; if(fs){ for(var i=0;i<fs.length;i++) takeFile(fs[i]); } fileInput.value=''; }); }
   document.querySelectorAll('.attach-btn').forEach(function(b){ b.addEventListener('click',function(){ if(fileInput) fileInput.click(); }); });
@@ -863,7 +865,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     var _vlock=langLockMsg(detectLang(text));
     try{ if(_isPrem){
       var pmsgs=[{role:'system',content:sysText()},{role:'system',content:_vlock},{role:'user',content:content()}];
-      var pr=await callPremiumAI(pmsgs); if(pr){ draft=pr; try{ window.PB_LAST_AI='premium'; }catch(_){} }
+      var pr=await callPremiumAI(pmsgs, grade?{temperature:0.2,maxTokens:3500}:{temperature:0.4,maxTokens:3000}); if(pr){ draft=pr; try{ window.PB_LAST_AI='premium'; }catch(_){} }
     } }catch(e){}
     if(!draft){ try{ window.PB_LAST_AI='free'; if(window.PB_paintAiBadge) window.PB_paintAiBadge(); }catch(_){} }
     if(!draft){ try{ var ok=await ensurePuter(); if(ok){ var r= imgs.length>1 ? await puter.ai.chat(q,imgs) : await puter.ai.chat(q,imgs[0]); var t=extract(r); if(t&&t.trim()){ draft=t.trim(); try{ window.PB_LAST_AI='free'; }catch(_){} } } }catch(e){} }

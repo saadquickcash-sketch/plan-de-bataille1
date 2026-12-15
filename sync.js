@@ -10,7 +10,7 @@
   'use strict';
   if (window.BrioSync) return;
   var GOAL = 10;
-  var KEYS = ['brio_srs_v1', 'brio_coach_v1', 'brio_streak_v1', 'brio_echecs_academy_v1', 'brio_echecs_rated_v1', 'brio_chess_mistakes_v1', 'gam', 'brio_daily_pz', 'brio_league', 'brio_prenom', 'brio_atelier_v1'];
+  var KEYS = ['brio_srs_v1', 'brio_coach_v1', 'brio_streak_v1', 'brio_echecs_academy_v1', 'brio_echecs_rated_v1', 'brio_chess_mistakes_v1', 'gam', 'brio_daily_pz', 'brio_league', 'brio_prenom', 'brio_atelier_v1', 'brio_ctrl_v1'];
   var WATCH = {}; KEYS.forEach(function (k) { WATCH[k] = 1; });
   var rawSet = Storage.prototype.setItem;
   function get(k) { try { var v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
@@ -52,6 +52,14 @@
     brio_daily_pz: function (a, b) { return (b.d || '') > (a.d || '') ? b : a; },
     brio_league: function (a, b) { return a || b; },
     brio_prenom: function (a, b) { return a || b; },
+    /* plans « Contrôle demain » : union par plan (le plus avancé gagne) + historique des notes */
+    brio_ctrl_v1: function (a, b) {
+      var sc = function (p) { var st = p.steps || {}; return Object.keys(st).filter(function (k) { return st[k]; }).length * 10 + (p.blanc ? 5 : 0) + (p.real != null ? 50 : 0) + (p.gen || 0); };
+      var m = {}; ((a && a.plans) || []).concat((b && b.plans) || []).forEach(function (p) { if (!p || !p.id) return; if (!m[p.id] || sc(p) > sc(m[p.id])) m[p.id] = p; });
+      var h = {}; ((a && a.hist) || []).concat((b && b.hist) || []).forEach(function (x) { if (x && x.id) h[x.id] = x; });
+      return { plans: Object.keys(m).map(function (k) { return m[k]; }).sort(function (x, y) { return (x.created || 0) - (y.created || 0); }).slice(-12),
+               hist: Object.keys(h).map(function (k) { return h[k]; }).sort(function (x, y) { return x.date < y.date ? -1 : 1; }).slice(-60) };
+    },
     brio_atelier_v1: function (a, b) {
       var m = {}; (a || []).concat(b || []).forEach(function (x) { if (x && x.t) m[x.t + '|' + x.m] = x; });
       return Object.keys(m).map(function (k) { return m[k]; }).sort(function (x, y) { return x.t - y.t; }).slice(-60);
