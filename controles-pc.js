@@ -271,4 +271,16 @@
       Q(`Calculer la masse de chlorure d'hydrogène dissous dans 1,0 L de cette solution (M(HCl) = 36,5 g/mol).`, 2, `m = C_A × 1,0 × 36,5 = 0,080 × 36,5 ≈ <b>2,92 g</b>.`, 3)
     ])
   ]});
+  /* figures exactes des exercices (dessinées par figures.js) : fig = énoncé, figCorr = corrigé seulement */
+  var FIG = {
+    'ctrl-pc-rotation': { 0: { fig: { type: 'disque', theta: 30, N: true, R: true } } },
+    'ctrl-pc-travail': { 0: { fig: { type: 'plan', alpha: 20, forces: ['P', 'R', 'f', 'F'], betaF: 30, up: true, solid: 'mid' } } },
+    'ctrl-pc-ec': { 0: { fig: { type: 'plan', alpha: 30, horiz: true, forces: ['P', 'R'], labels: ['A', 'B', 'C'] } } },
+    'ctrl-pc-em': { 0: { fig: { type: 'chute', hA: 1.5, hmax: 4.7 } } },
+    'ctrl-pc-energie-elec': { 0: { fig: { type: 'circuit', parts: [{ t: 'gen', l: '(E, r)' }, { t: 'res', l: 'R' }, { t: 'mot', l: "(E', r')" }, { t: 'amp' }] } } },
+    'ctrl-pc-magnetisme': { 0: { fig: { type: 'solenoide', L: '40 cm', compass: true } }, 1: { fig: { type: 'dosage', titrant: 'MnO₄⁻ (C)', titre: 'Fe²⁺ (V)' } } },
+    'ctrl-pc-laplace': { 0: { fig: { type: 'rails', F: true, l: '10 cm' } } },
+    'ctrl-pc-optique': { 0: { fig: { type: 'lentille', f: 20, OA: -30, AB: 2, obj: true }, figCorr: { type: 'lentille', f: 20, OA: -30, AB: 2 } }, 1: { fig: { type: 'dosage', titrant: 'soude C_B', titre: 'acide V_A', cellule: true } } }
+  };
+  E.forEach(function (x) { var F = FIG[x.id]; if (!F) return; Object.keys(F).forEach(function (i) { var s = x.sections[+i]; if (!s) return; if (F[i].fig) s.fig = F[i].fig; if (F[i].figCorr) s.figCorr = F[i].figCorr; }); });
 })();

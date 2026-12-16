@@ -74,6 +74,25 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v209 — Sujets inédits à l'infini, figures exactes, copie modèle, classement de classe, vidéo de ta copie
+  - 🎲 Sujets inédits (variants.js) : 32 générateurs (17 maths, 15 physique-chimie) au format d'un vrai
+    contrôle (barème /20 exact, durée, consignes, données encadrées). Données tirées au hasard, corrigé
+    CALCULÉ par le programme (aucune erreur d'IA) ; vérifié sur 12 800 sujets. Même graine = même sujet.
+    Utilisés en priorité par « Contrôle demain » et dans la Banque (boutons Semestre 1 / 2).
+  - 📐 Figures 2D exactes (figures.js) : plan incliné, téléski, chute, disque, circuit, lentille (construction
+    des rayons), solénoïde, rails de Laplace, dosage, repère, courbes. Une figure qui donnerait la réponse
+    (courbe, image d'une lentille, cercle) n'apparaît qu'au corrigé. Ajoutées aussi aux contrôles de la banque.
+  - 📝 Copie modèle sous chaque question du corrigé : rédaction attendue, mots de liaison en couleur
+    (puisque, or, donc, alors, d'où…), sur papier ligné. Exacte pour les sujets inédits ; rédigée par l'IA
+    pour la banque avec contrôle des résultats (et alerte si un résultat manque), mise en cache.
+  - 🏆 Classe : le prof donne un contrôle (sujet inédit identique pour tous ou banque) ; chaque élève compose
+    UNE fois, chronométré ; la note part au prof : moyenne, médiane, histogramme, 3 erreurs les plus
+    fréquentes, classement + podium (affichable ou masqué pour les élèves). Fichier classe-ctrl.js.
+    ⚠️ Publier les nouvelles règles Firestore (regles-firestore-v209.txt) dans la console Firebase.
+  - 🎬 Vidéo de correction de TA copie : la photo de ta rédaction, erreurs entourées en rouge une par une
+    et expliquées à voix haute, étapes justes cochées, note dans la marge, puis « ce qu'il fallait écrire ».
+  - Le correcteur IA reçoit maintenant les données de l'exercice et la rédaction modèle exacte.
+
 v208b — Vérification de la mise en ligne fiable
   - sw.js : les requêtes de vérification (?chk=) vont toujours au serveur (plus jamais une vieille copie du cache).
   - stats.html : un fichier signalé est revérifié automatiquement ; conseils si le déploiement Cloudflare est en cours.

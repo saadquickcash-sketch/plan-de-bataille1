@@ -121,11 +121,39 @@
       durationMin: Math.max(15, Math.round(S.base * pts / 20)), total: pts,
       consignes: 'Sujet rédigé par l\'IA de Brio sur tes chapitres (vérifie le corrigé si un doute subsiste). Compose sur ta feuille, puis photographie ta copie.', sections: secs };
   }
+  /* ---------------- sujets à variantes (données neuves, corrigé calculé) ---------------- */
+  function VAR() { return window.BrioVariants || null; }
+  function varCovers(sub, chs) { var V = VAR(); if (!V || !chs.length) return false; var ok = V.chaptersWithGens(sub); return chs.every(function (c) { return ok.indexOf(c) >= 0; }); }
+  /* reconstruit un sujet à partir de sa référence compacte {subject, gens, seed, points} : identique à chaque fois */
+  function fromRef(ref) { var V = VAR(); if (!V || !ref) return null; try { return V.build(ref.subject, null, ref.seed, { gens: ref.gens, points: ref.points || 20 }); } catch (e) { return null; } }
+  function variantExam(p, kind) {
+    var V = VAR(); if (!V) return null; var pts = kind === 'blanc' ? 20 : 10, seed = (Math.floor(Math.random() * 2147483000) + 1);
+    var gens = V.plan(p.subject, p.chs, seed, { points: pts, max: kind === 'blanc' ? 4 : 2 }); if (!gens.length) return null;
+    var ref = { subject: p.subject, gens: gens, seed: seed, points: pts }, x = fromRef(ref); if (!x) return null;
+    return dress(p, kind, x, ref);
+  }
+  function dress(p, kind, x, ref) {   /* habille un sujet à variantes pour le plan de révision */
+    var names = p.chs.map(function (c) { return shortT(chTitle(p.subject, c)); });
+    x.plan = p.id; x.vref = ref; x.kind = kind === 'blanc' ? 'contrôle blanc' : 'entraînement'; x.session = '🎲 Sujet inédit';
+    x.label = '🎲 ' + (kind === 'blanc' ? 'Contrôle blanc inédit — ' : 'Exercices inédits — ') + names.join(', ');
+    x.consignes = (kind === 'blanc' ? 'Contrôle blanc en conditions réelles : chronomètre, sans cours. ' : 'Exercices du format de ton contrôle. ') + x.consignes + ' Compose sur ta feuille comme le jour J, puis photographie ta copie : Brio la corrige sur le barème.';
+    return x;
+  }
+  /* sujets inédits lancés hors plan (banque) : gardés pour survivre à un rechargement */
+  var RKEY = 'brio_var_recent';
+  function remember(ref) { var L = ls(RKEY, []).filter(function (r) { return !(r.seed === ref.seed && r.subject === ref.subject); }); L.push(ref); ss(RKEY, L.slice(-12)); }
+  function freshVariant(sub, chs, pts) {
+    var V = VAR(); if (!V) return null; var seed = (Math.floor(Math.random() * 2147483000) + 1), gens = V.plan(sub, chs, seed, { points: pts || 20, max: 4 }); if (!gens.length) return null;
+    var ref = { subject: sub, gens: gens, seed: seed, points: pts || 20 }, x = fromRef(ref); if (!x) return null; remember(ref); return x;
+  }
   async function getExam(p, kind) {
     var A = api(); if (!A) return null;
-    if (p.exams && p.exams[kind]) { A.add(p.exams[kind]); return p.exams[kind]; }
+    if (p.exams && p.exams[kind]) { var e0 = p.exams[kind]; if (e0.vref && !e0.sections) { var r0 = fromRef(e0.vref); if (r0) { e0 = dress(p, kind, r0, e0.vref); e0.id = p.exams[kind].id; } } A.add(e0); return e0.sections ? e0 : null; }
     var x = null, avoid = {};
-    if (kind === 'blanc' && p.exams && p.exams.ex) p.exams.ex.sections.forEach(function (s) { if (s.src) avoid[s.src] = 1; });
+    /* 1) chapitres couverts par les générateurs → sujet INÉDIT (vraies données neuves, corrigé exact) */
+    if (!p.custom && varCovers(p.subject, p.chs)) { x = variantExam(p, kind);
+      if (x) { p.gen = (p.gen || 0) + 1; x.id = 'ctrl-plan-' + p.id + '-' + kind + '-' + p.gen; p.exams = p.exams || {}; p.exams[kind] = { id: x.id, vref: x.vref }; save(); A.add(x); return x; } }
+    if (kind === 'blanc' && p.exams && p.exams.ex) (p.exams.ex.sections || []).forEach(function (s) { if (s.src) avoid[s.src] = 1; });
     var picked = p.chs.length ? (kind === 'blanc' ? pick(p.subject, p.chs, 18, 4, avoid) : pick(p.subject, p.chs, 8, 2, avoid)) : [];
     var covered = {}; picked.forEach(function (e) { e.ch.forEach(function (c) { covered[c] = 1; }); });
     var missing = p.custom || p.chs.some(function (c) { return !covered[c]; });
@@ -182,6 +210,8 @@
 
   /* ---------------- interface ---------------- */
   var CSS = ''
+    + '.cd-sheet .cd-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}a.cd-go{text-decoration:none;display:inline-block}'
+    + '.cd-new{border:1.5px dashed #8f7dff;border-radius:14px;padding:12px 14px;margin:4px 0 14px;background:linear-gradient(135deg,rgba(108,92,231,.07),rgba(143,125,255,.03))}.cd-new-h{font-weight:800;font-size:.98rem}.cd-new p{margin:4px 0 10px;font-size:.84rem;color:var(--muted);line-height:1.45}.cd-new-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0}.cd-new-r b{min-width:74px}'
     + '.cd-hero{position:relative;overflow:hidden;border-radius:20px;padding:20px 20px 18px;margin:0 0 16px;color:#fff;background:linear-gradient(135deg,#4b3fa7 0%,#6c5ce7 55%,#8f7dff 100%);box-shadow:0 14px 34px rgba(75,63,167,.28)}'
     + '.cd-hero:after{content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)}'
     + '.cd-hero h2{margin:0 0 6px;font-family:Newsreader,serif;font-size:1.45rem;line-height:1.2}.cd-hero p{margin:0 0 14px;opacity:.92;font-size:.92rem;line-height:1.5;max-width:560px}'
@@ -290,7 +320,7 @@
       + '<input class="cd-in" style="width:auto;padding:7px 10px" type="date" data-date value="' + esc(w.date) + '" min="' + day(0) + '"></div></div>'
       + '<div><div class="cd-lab">3. Chapitres du contrôle</div>';
     sems.forEach(function (sm) { var L = chs.filter(function (c) { return c.sem === sm; }); if (!L.length) return;
-      h += '<div class="cd-sem">Semestre ' + sm + '</div><div class="cd-chips">' + L.map(function (c) { var nb = bankCount(w.subject, c.id); return '<button class="cd-chip' + (w.chs.indexOf(c.id) >= 0 ? ' on' : '') + '" type="button" data-ch="' + c.id + '">' + esc(shortT(c.t)) + (nb ? '<span class="n">' + nb + '</span>' : '<span class="n">IA</span>') + '</button>'; }).join('') + '</div>'; });
+      h += '<div class="cd-sem">Semestre ' + sm + '</div><div class="cd-chips">' + L.map(function (c) { var nb = bankCount(w.subject, c.id); return '<button class="cd-chip' + (w.chs.indexOf(c.id) >= 0 ? ' on' : '') + '" type="button" data-ch="' + c.id + '">' + esc(shortT(c.t)) + (varCovers(w.subject, [c.id]) ? '<span class="n" title="Sujets inédits illimités">🎲</span>' : nb ? '<span class="n">' + nb + '</span>' : '<span class="n">IA</span>') + '</button>'; }).join('') + '</div>'; });
     h += '<div class="cd-sem">Mon chapitre n\'est pas dans la liste</div><input class="cd-in" type="text" maxlength="80" data-custom placeholder="Ex. : Les nombres complexes, la loi de Snell-Descartes…" value="' + esc(w.custom || '') + '">'
       + '<p class="cd-sub" style="margin:6px 0 0">Les chiffres indiquent les exercices de contrôle disponibles ; « IA » = sujet rédigé sur mesure par Brio.</p></div>'
       + '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="cd-go" type="button" data-create>✨ Créer mon plan</button><button class="cd-go sec" type="button" data-wzx>Annuler</button></div>'
@@ -379,7 +409,11 @@
         return '<div class="cd-lab" style="margin:8px 0 6px">Semestre ' + sm + '</div><div class="cd-bank">' + LL.map(function (x) { var di = A.done(x.id);
           return '<div class="cd-bk"><div class="tx"><b>' + esc(x.label.replace(/^Contrôle( de synthèse)? — /, '')) + '</b><span>⏱ ' + x.durationMin + ' min · /' + x.total + (di ? ' · ✓ fait : ' + dec(di.score / di.total * 20) + '/20' : '') + '</span></div><button class="cd-go sec" type="button" data-rv="' + x.id + '">Corrigé</button><button class="cd-go" type="button" data-st="' + x.id + '">Composer</button></div>'; }).join('') + '</div>'; }).join('');
     }).join('');
-    var sh = sheet('📚 Banque de contrôles par chapitre', '<p class="cd-sub">Au format des vrais devoirs surveillés de 1ère Bac Sciences Maths, avec corrigé détaillé. Compose en temps réel, photographie ta copie : Brio la corrige sur le barème.</p>' + html);
+    var V = VAR(), inedit = V ? '<div class="cd-new"><div class="cd-new-h">🎲 Sujet inédit — généré pour toi</div><p>Nouvelles données à chaque fois, au format d’un vrai contrôle (barème /20, durée, consignes) ; corrigé, <b>copie modèle</b> et figures <b>calculés exactement</b> par Brio.</p>'
+      + Object.keys(SUBJ).map(function (s) { var cw = V.chaptersWithGens(s); return '<div class="cd-new-r"><b>' + SUBJ[s].ic + ' ' + SUBJ[s].short + '</b>' + [1, 2].map(function (sm) { var L = chapters(s).filter(function (c) { return c.sem === sm && cw.indexOf(c.id) >= 0; }); return L.length ? '<button class="cd-go" type="button" data-vn="' + s + ':' + sm + '">Semestre ' + sm + '</button>' : ''; }).join('') + '</div>'; }).join('') + '</div>' : '';
+    var sh = sheet('📚 Banque de contrôles par chapitre', '<p class="cd-sub">Au format des vrais devoirs surveillés de 1ère Bac Sciences Maths, avec corrigé détaillé. Compose en temps réel, photographie ta copie : Brio la corrige sur le barème.</p>' + inedit + html);
+    sh.body.querySelectorAll('[data-vn]').forEach(function (b) { b.addEventListener('click', function () { var a = b.getAttribute('data-vn').split(':'), sub = a[0], sm = +a[1], cw = V.chaptersWithGens(sub);
+      var chs = chapters(sub).filter(function (c) { return c.sem === sm && cw.indexOf(c.id) >= 0; }).map(function (c) { return c.id; }); var x = freshVariant(sub, chs, 20); if (!x) { toast('Génération impossible.'); return; } A.add(x); sh.close(); A.start(x.id); }); });
     sh.body.querySelectorAll('[data-st]').forEach(function (b) { b.addEventListener('click', function () { sh.close(); A.start(b.getAttribute('data-st')); }); });
     sh.body.querySelectorAll('[data-rv]').forEach(function (b) { b.addEventListener('click', function () { sh.close(); A.review(b.getAttribute('data-rv')); }); });
   }
@@ -393,14 +427,62 @@
     else p.exRes = { n20: d.n20, t: Date.now() };
     p.steps = p.steps || {}; p.steps[m[2]] = Date.now(); save(); render();
   });
+
+  /* ---------------- contrôle donné par le professeur (examens.html?ctrl=CODE:AID) ---------------- */
+  function fbUser() { try { var u = window.firebase && firebase.apps && firebase.apps.length && firebase.auth().currentUser; return u && u.emailVerified !== false ? u : (u && u.providerData && u.providerData.some(function (p) { return p.providerId === 'google.com'; }) ? u : null); } catch (e) { return null; } }
+  function whenAuth() { return new Promise(function (res) { var n = 0; (function wait() { try { if (window.firebase && firebase.apps && firebase.apps.length) { var off = firebase.auth().onAuthStateChanged(function (u) { try { off(); } catch (e) {} res(u || null); }); return; } } catch (e) {} if (n++ < 60) setTimeout(wait, 150); else res(null); })(); }); }
+  var CLS = null;   /* contrôle de classe en cours : {code, aid, id, ctrl} */
+  function clsExam(code, aid, c) {
+    var A = api(), x = null;
+    if (c.src === 'var' && c.vref) x = fromRef(c.vref);
+    else if (c.src === 'bank' && c.examId && A) { var b = A.find(c.examId); if (b) x = deep(b); }
+    if (!x) return null;
+    x.id = 'cls-' + code + '-' + aid; x.cls = { code: code, aid: aid }; x.label = '🏫 ' + String(c.title || x.label).slice(0, 80); x.session = 'Contrôle de la classe'; x.kind = 'contrôle'; x.plan = 'cls';
+    if (c.dur) x.durationMin = +c.dur || x.durationMin;
+    x.consignes = 'Contrôle donné par ton professeur : une seule tentative, en temps limité, sans cours. ' + String(x.consignes || '') + ' À la fin, photographie ta copie : Brio la corrige et transmet ta note au professeur.';
+    return x;
+  }
+  async function openClassCtrl(spec, review) {
+    var A = api(); if (!A) return; var m = /^([A-Za-z0-9_-]{3,40}):([A-Za-z0-9]{6,40})$/.exec(spec || ''); if (!m) return;
+    css(); var code = m[1], aid = m[2];
+    var sh = sheet('🏫 Contrôle de ta classe', '<p class="cd-sub">Connexion à ta classe…</p>');
+    var u = await whenAuth(); if (!u) { sh.body.innerHTML = '<p class="cd-sub">Connecte-toi avec le compte inscrit dans la classe pour composer ce contrôle.</p>'; return; }
+    var dbx = firebase.firestore(), ref = dbx.collection('classes').doc(code).collection('ctrls').doc(aid), c, mine = null, prof = false;
+    try { var d0 = await ref.get(); if (!d0.exists) { sh.body.innerHTML = '<p class="cd-sub">Ce contrôle n’existe plus.</p>'; return; } c = d0.data(); } catch (e) { sh.body.innerHTML = '<p class="cd-sub">Accès refusé : ce contrôle est réservé aux élèves de la classe.</p>'; return; }
+    try { var cl = await dbx.collection('classes').doc(code).get(); prof = cl.exists && cl.data().owner === u.uid; } catch (e) {}
+    try { var r0 = await ref.collection('res').doc(u.uid).get(); if (r0.exists) mine = r0.data(); } catch (e) {}
+    var x = clsExam(code, aid, c); if (!x) { sh.body.innerHTML = '<p class="cd-sub">Sujet introuvable (mets l’application à jour).</p>'; return; }
+    A.add(x); CLS = { code: code, aid: aid, id: x.id, ctrl: c, uid: u.uid };
+    var late = c.due && c.due < Date.now();
+    if (review || prof) { if (prof || mine) { sh.close(); A.review(x.id); return; } }
+    if (mine) { sh.body.innerHTML = '<p class="cd-sub">Tu as déjà composé ce contrôle : <b>' + dec(mine.n20) + ' / 20</b>' + (mine.mention ? ' · ' + esc(mine.mention) : '') + '. Une seule tentative est autorisée.</p><div class="cd-row"><button class="cd-go" type="button" data-rv>📖 Revoir le corrigé</button><a class="cd-go sec" href="classe.html">🏫 Retour à la classe</a></div>';
+      sh.body.querySelector('[data-rv]').addEventListener('click', function () { sh.close(); A.review(x.id); }); return; }
+    if (c.closed || late) { sh.body.innerHTML = '<p class="cd-sub">Ce contrôle est clos' + (late ? ' (date limite dépassée)' : '') + '.</p>'; return; }
+    sh.body.innerHTML = '<div class="cd-bk" style="display:block"><b style="font-size:1.05rem">' + esc(c.title || x.label) + '</b><p class="cd-sub" style="margin:8px 0">⏱ <b>' + x.durationMin + ' minutes</b> · barème sur ' + x.total + ' · ' + x.sections.length + ' exercice' + (x.sections.length > 1 ? 's' : '') + '<br>Conditions d’un vrai devoir : une seule tentative, sans cours, chronomètre lancé dès que tu commences. Rédige sur ta feuille, puis photographie ta copie à la fin : Brio la corrige et ta note est envoyée au professeur.</p></div><div class="cd-row" style="margin-top:12px"><button class="cd-go" type="button" data-go>▶ Commencer le contrôle</button></div>';
+    sh.body.querySelector('[data-go]').addEventListener('click', function () { sh.close(); A.start(x.id); });
+  }
+  async function sendClassResult(d) {
+    if (!CLS || d.id !== CLS.id) return; var u = fbUser() || await whenAuth(); if (!u) return;
+    var dbx = firebase.firestore(), cref = dbx.collection('classes').doc(CLS.code), name = '';
+    try { var mm = await cref.collection('members').doc(u.uid).get(); if (mm.exists) name = mm.data().name || ''; } catch (e) {}
+    if (!name) name = (u.displayName || 'Élève');
+    var o = { uid: u.uid, name: String(name).slice(0, 80), n20: Math.max(0, Math.min(20, Math.round((+d.n20 || 0) * 100) / 100)), note: +d.note || 0, total: +d.total || 20, mention: String(d.mention || '').slice(0, 20), t: Date.now(),
+      weak: (d.weak || []).slice().sort(function (a, b) { return b.lost - a.lost; }).slice(0, 8).map(function (w) { return { q: String(w.q || '').slice(0, 80), lost: +w.lost || 0, max: +w.max || 0, sec: String(w.sec || '').replace(/^(Exercice \d+|Physique|Chimie) — /, '').slice(0, 60) }; }) };
+    try { await cref.collection('ctrls').doc(CLS.aid).collection('res').doc(u.uid).set(o); toast('📤 Note envoyée à ton professeur : ' + dec(o.n20) + '/20'); }
+    catch (e) { toast(/permission/.test(String(e && e.code)) ? 'Note non envoyée : tu as déjà composé, ou le contrôle est clos.' : 'Note non envoyée (connexion). Elle reste dans ton historique.'); }
+  }
+  window.addEventListener('pb-exam-graded', function (e) { try { sendClassResult(e.detail || {}); } catch (x) {} });
   /* autre onglet / synchronisation du compte */
   window.addEventListener('storage', function (e) { if (e.key === KEY) { D = load(); register(); render(); } });
 
-  function register() { var A = api(); if (!A) return; D.plans.forEach(function (p) { if (p.exams) Object.keys(p.exams).forEach(function (k) { A.add(p.exams[k]); }); }); }
+  function register() { var A = api(); if (!A) return;
+    D.plans.forEach(function (p) { if (p.exams) Object.keys(p.exams).forEach(function (k) { var e = p.exams[k]; if (e && e.vref && !e.sections) { var r = fromRef(e.vref); if (r) { r = dress(p, k, r, e.vref); r.id = e.id; A.add(r); } } else if (e) A.add(e); }); });
+    ls(RKEY, []).forEach(function (ref) { var r = fromRef(ref); if (r) A.add(r); }); }
   function mount() {
     M = document.getElementById('ctrlMount'); if (!M) return; register(); render();
+    try { var qs = new URLSearchParams(location.search), cs = qs.get('ctrl'); if (cs) setTimeout(function () { openClassCtrl(cs, qs.get('review') === '1'); }, 50); } catch (e) {}
     if (/#controle\b/.test(location.hash)) { if (!D.plans.some(function (p) { return !p.real && daysTo(p.date) >= 0; })) WZ = { subject: 'maths', date: day(1), chs: [], custom: '' }; render(); setTimeout(function () { M.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 200); }
   }
   if (window.PB_examAPI) mount(); else window.addEventListener('pb-exam-ready', mount);
-  window.BrioCtrl = { render: render, plans: function () { return D.plans; }, _pick: pick, _rescale: rescale, _examFrom: examFrom, _schedule: schedule };
+  window.BrioCtrl = { render: render, plans: function () { return D.plans; }, fromRef: fromRef, freshVariant: freshVariant, varCovers: varCovers, _pick: pick, _rescale: rescale, _examFrom: examFrom, _schedule: schedule };
 })();

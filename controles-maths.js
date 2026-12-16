@@ -499,4 +499,13 @@
       Q(`Déterminer l'ensemble des diviseurs positifs de 36.`, 1.5, `<b>{1 ; 2 ; 3 ; 4 ; 6 ; 9 ; 12 ; 18 ; 36}</b> (9 diviseurs, car 36 = 2² × 3² donne 3 × 3 diviseurs).`, 3)
     ])
   ]});
+  /* figures exactes (figures.js) : fig = énoncé, figCorr = corrigé seulement (la courbe ou le cercle donneraient la réponse) */
+  var FIG = {
+    'ctrl-m-pscalaire': { 1: { fig: { type: 'repere', x: [-0.5, 5.5], y: [-0.5, 6], pts: [{ x: 1, y: 1, l: 'A' }, { x: 4, y: 2, l: 'B' }, { x: 2, y: 5, l: 'C' }], poly: [[1, 1], [4, 2], [2, 5]], id: 'ps' } } },
+    'ctrl-m-barycentre': { 1: { fig: { type: 'repere', x: [-3, 4.5], y: [-2, 3.5], pts: [{ x: 1, y: 2, l: 'A' }, { x: 3, y: -1, l: 'B' }, { x: -2, y: 0, l: 'C' }], poly: [[1, 2], [3, -1], [-2, 0]], id: 'ba' } } },
+    'ctrl-m-cercle': { 0: { figCorr: { type: 'repere', x: [-2, 6.5], y: [-4.5, 4.5], circ: [{ cx: 2, cy: -1, r: 3 }], lines: [{ a: 1, b: 1, c: -4, l: '(D)' }, { a: 1, b: 0, c: -5, l: '(T)' }], pts: [{ x: 2, y: -1, l: 'Ω' }, { x: 5, y: -1, l: 'A' }, { x: 2, y: 2, l: '' }], id: 'ce' } },
+      2: { figCorr: { type: 'repere', x: [-2, 4.5], y: [0, 6], circ: [{ cx: 1, cy: 3, r: Math.sqrt(5) }], seg: [[-1, 2, 3, 4]], pts: [{ x: -1, y: 2, l: 'A' }, { x: 3, y: 4, l: 'B' }, { x: 1, y: 3, l: 'Ω' }], id: 'cg' } } },
+    'ctrl-m-etude': { 1: { figCorr: { type: 'courbe', fk: { k: 'rat', num: [0, 0, 1], den: [-1, 1] }, x: [-4, 6], y: [-6, 10], va: [1], ob: [{ a: 1, b: 1 }], tan: { x0: 3, m: 0.75, y0: 4.5 }, pts: [{ x: 0, y: 0, l: '' }, { x: 2, y: 4, l: '' }, { x: 1, y: 2, l: 'I' }], name: '(C_f)' } } }
+  };
+  E.forEach(function (x) { var F = FIG[x.id]; if (!F) return; Object.keys(F).forEach(function (i) { var s = x.sections[+i]; if (!s) return; if (F[i].fig) s.fig = F[i].fig; if (F[i].figCorr) s.figCorr = F[i].figCorr; }); });
 })();

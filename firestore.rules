@@ -171,6 +171,27 @@ service cloud.firestore {
         allow write: if estProf(code);
       }
 
+      // contrôles notés par Brio : le prof les donne (sujet inédit ou banque), la classe les voit
+      match /ctrls/{aid} {
+        allow read: if dansClasse(code);
+        allow write: if estProf(code);
+        // copie notée : UNE seule tentative par élève (aucune modification) ;
+        // le classement n'est visible par les élèves que si le prof l'a activé (rank)
+        match /res/{uid} {
+          allow get: if connecte() && (request.auth.uid == uid || estProf(code));
+          allow list: if estProf(code)
+                      || (estMembre(code) && get(/databases/$(database)/documents/classes/$(code)/ctrls/$(aid)).data.get('rank', false) == true);
+          allow create: if estMembre(code) && request.auth.uid == uid
+                        && request.resource.data.keys().hasOnly(['uid', 'name', 'n20', 'note', 'total', 'mention', 'weak', 't'])
+                        && request.resource.data.uid == uid
+                        && request.resource.data.n20 is number && request.resource.data.n20 >= 0 && request.resource.data.n20 <= 20
+                        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+                        && (!('weak' in request.resource.data) || (request.resource.data.weak is list && request.resource.data.weak.size() <= 8))
+                        && get(/databases/$(database)/documents/classes/$(code)/ctrls/$(aid)).data.get('closed', false) != true;
+          allow delete: if estProf(code);
+        }
+      }
+
       // rendus de devoirs : l'élève dépose le sien (texte + photo), le prof corrige (retour + note)
       match /rendus/{rid} {
         allow get: if connecte() && rid.matches('.*__' + request.auth.uid);
