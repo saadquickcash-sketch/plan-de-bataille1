@@ -74,6 +74,29 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v211 — Vidéos plus nettes et plus naturelles · Audience précise et riche en analyses
+  VIDÉOS (cours, corrigés, vidéo de copie)
+  - Image 1080p (rendu vectoriel ×1,5 : texte, formules KaTeX et figures parfaitement nets), H.264 niveau 4.0,
+    accélération matérielle si le téléphone l'a ; 720p automatique sur les appareils modestes ou en économie de données.
+  - Fabrication plus rapide : 25 images/s (largement suffisant pour des diapositives) → la 1080p se fabrique plus vite
+    que l'ancienne 720p (mesuré : 62 s au lieu de 65 s pour 77 s de vidéo, sur un petit processeur).
+  - Voix plus naturelle : lit correctement v_B, h_max, uₙ₊₁, 10⁻⁷, AB→·AC→ (« vecteur AB scalaire vecteur AC »),
+    f '(x) (« f prime de x »), f(1), ≡ 4 [5] (« congru à 4 modulo 5 »), ∈, ⟺, %, unités (Pa, mol, L, δ, g/mol…),
+    sans confondre « 2 g AB » (gravité) avec des grammes ; respirations après « : », une question ou une formule.
+  - Sous-titres synchronisés sur la VRAIE voix (la surbrillance attend pendant les pauses) ; typographie française
+    (espace avant : ; ! ?). Indices affichés en vrais indices (v_B → v avec B en indice) dans les corrigés et la vidéo de copie.
+  AUDIENCE (onglet réservé au propriétaire)
+  - Chiffres EXACTS par période (activité jour par jour), comparaison avec la période précédente, tes propres
+    visites exclues (case « Inclure mes propres visites »).
+  - Temps actif réel : l'onglet oublié ouvert ne compte plus (3 min sans geste), mais la vidéo, l'écoute, l'examen
+    chronométré et la salle de classe comptent. Visites réelles (pause de 30 min = nouvelle visite).
+  - Nouveau : 💡 analyses automatiques (heure idéale des annonces, fidélité, chapitres à renforcer, cours quittés vite,
+    pages lentes, erreurs, anciennes versions, meilleure source…), activité jour par jour, carte des heures, fidélité
+    (J+1, J+7, 1 mois, cohortes), parcours des élèves, fonctionnalités utilisées, résultats (notes /20, réussite QCM,
+    chapitres ratés), appareils / réseau / écran / mémoire / version / provenance (liens ?src=…), santé technique
+    (erreurs JavaScript avec message et navigateur, temps d'ouverture des pages).
+  - Aucune nouvelle règle Firestore nécessaire.
+
 v210 — Salle de classe : son « studio » et image plus nette
   - 🎧 Anti-bruit IA (RNNoise, libre, dans vendor/rnnoise/) : ventilateur, rue, clavier, télé effacés AVANT l'envoi
     (−17 dB mesurés sur un ventilateur + clavier, la voix intacte). Bouton « Anti-bruit IA » pour le couper (musique).

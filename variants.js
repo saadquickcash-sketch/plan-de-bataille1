@@ -678,12 +678,14 @@
     }
     return keys.sort(function (a, b) { return (a[0] === 'c') - (b[0] === 'c'); });
   }
-  function lt(t) { return String(t).replace(/<(?![\/a-z])/gi, '&lt;'); }   /* « < » mathématique → entité HTML */
+  function lt(t) { return String(t).replace(/<(?![\/a-z])/gi, '&lt;'); }
+  /* indices écrits « v_B », « h_max » → vrais indices HTML (corrigé et copie modèle) */
+  function subs(t) { return String(t).replace(/([A-Za-zα-ωΔ])_\{?([A-Za-z0-9]{1,6})\}?/g, '$1<sub>$2</sub>'); }   /* « < » mathématique → entité HTML */
   function build(subject, chs, seed, opts) {
     opts = opts || {}; seed = (seed >>> 0) || (Math.floor(Math.random() * 2147483646) + 1);
     var keys = opts.gens || plan(subject, chs, seed, opts); if (!keys.length) return null;
     var S = SUBJ[subject], sections = keys.map(function (k, i) { var g = G[k], r = R(rng(seed * 31 + i * 7919 + 17)), e = g.gen(r);
-      return { titre: (subject === 'pc' ? (k[0] === 'c' ? 'Chimie' : 'Physique') : 'Exercice ' + (i + 1)) + ' — ' + e.titre, points: 0, ch: e.ch || g.ch, gen: k, fig: e.fig || null, figCorr: e.figCorr || null, data: e.data || '', questions: e.questions.map(function (q) { return { q: lt(q.q), points: q.points, lines: q.lines, correction: lt(q.correction), modele: lt(q.modele) }; }), _check: e.check }; });
+      return { titre: (subject === 'pc' ? (k[0] === 'c' ? 'Chimie' : 'Physique') : 'Exercice ' + (i + 1)) + ' — ' + e.titre, points: 0, ch: e.ch || g.ch, gen: k, fig: e.fig || null, figCorr: e.figCorr || null, data: e.data || '', questions: e.questions.map(function (q) { return { q: lt(q.q), points: q.points, lines: q.lines, correction: subs(lt(q.correction)), modele: subs(lt(q.modele)) }; }), _check: e.check }; });
     var raw = sections.reduce(function (a, s) { return a + s.questions.reduce(function (b, q) { return b + q.points; }, 0); }, 0), target = opts.points || 20;
     scale(sections, target);
     var dur = Math.max(30, Math.round(S.base * Math.min(1, raw / 20) / 5) * 5);

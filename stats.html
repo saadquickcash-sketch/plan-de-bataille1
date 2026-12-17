@@ -82,8 +82,20 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 .seg button{background:transparent;border:0;color:var(--muted);font-weight:700;font-family:inherit;padding:8px 13px;cursor:pointer;font-size:.85rem}
 .seg button.on{background:var(--grad);color:#fff}
 .hint{color:var(--muted);font-size:.82rem}
+.bars.ib .bar{grid-template-columns:minmax(120px,220px) 1fr auto}.split .bars.ib .bar{grid-template-columns:minmax(100px,160px) 1fr auto}
+.incadm{display:inline-flex;align-items:center;gap:7px;font-size:.84rem;color:var(--muted);margin:0;font-weight:700;cursor:pointer}.incadm input{width:auto;accent-color:var(--accent)}
+.kpi .ks{font-size:.76rem;color:var(--muted);margin-top:5px;font-weight:600}.dl{font-weight:800;margin-right:4px}.dl.up{color:var(--good)}.dl.down{color:var(--bad)}
+.kpis.sm{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin:0 0 12px}.kpis.sm .kpi .v{font-size:1.35rem}
+.chart{width:100%;height:auto;display:block}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin-top:6px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.heat{display:grid;grid-template-columns:38px repeat(24,1fr);gap:3px;font-size:.68rem;color:var(--muted)}.heat .hc{height:20px;border-radius:4px}.heat .hd{display:flex;align-items:center;font-weight:700}.heat .hh{text-align:left}
+.ret td,.ret th{text-align:center}.ret td:first-child,.ret th:first-child{text-align:left}.rt{display:inline-block;min-width:52px;padding:3px 7px;border-radius:8px;font-weight:800;color:#d9ffe9}
+.funnel{display:flex;flex-direction:column;gap:9px}.fs{display:grid;grid-template-columns:230px 1fr 210px;gap:10px;align-items:center}.fl{font-size:.88rem}.ft{height:18px;background:var(--chip);border-radius:9px;overflow:hidden}.ft span{display:block;height:100%;background:var(--grad);border-radius:9px}.fv{font-size:.84rem;color:var(--muted)}.fv b{color:var(--text)}
+@media(max-width:720px){.fs{grid-template-columns:1fr}.heat{grid-template-columns:30px repeat(24,1fr)}.heat .hh{font-size:.55rem}}
+.ins{display:grid;gap:10px}.in{display:flex;gap:12px;align-items:flex-start;background:var(--chip);border:1px solid var(--border);border-radius:14px;padding:12px 14px}.ii{font-size:1.4rem;line-height:1}.in p{margin:4px 0 0;color:#cfd3f5;font-size:.88rem}
+.errs{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}.errs li{background:#10142e;border:1px solid var(--border);border-radius:10px;padding:7px 9px;font-size:.8rem}.errs code{color:#ffb3c4;white-space:normal;word-break:break-word}.errs small{display:block;color:var(--muted);margin-top:3px}
+
 </style>
-<script src="orient.js?v=210"></script></head>
+<script src="orient.js?v=211"></script></head>
 <body>
 <div class="wrap">
   <div class="top">
@@ -118,17 +130,19 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
   <div id="dash" class="hide">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
       <div class="seg" id="rangeSeg">
-        <button data-d="1" >24 h</button>
+        <button data-d="1" >Aujourd’hui</button>
         <button data-d="7" class="on">7 jours</button>
         <button data-d="30">30 jours</button>
         <button data-d="0">Tout</button>
       </div>
+      <label class="incadm"><input type="checkbox" id="incAdm"> Inclure mes propres visites</label>
       <span class="sp"></span>
       <button class="btn ghost" id="refreshBtn">🔄 Rafraîchir</button>
     </div>
     <div class="msg" id="dashMsg"></div>
 
     <div class="kpis" id="kpis"></div>
+    <div id="insights"></div>
 
     <div class="card" id="healthCard">
       <h2>🩺 Mise en ligne <span class="hint" style="font-weight:600">— vérifie que TOUS les fichiers de la dernière mise à jour sont bien sur le site</span></h2>
@@ -145,7 +159,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
       </div>
       <div class="tablewrap">
         <table>
-          <thead><tr><th style="width:34px"><input type="checkbox" id="acctAll" title="Tout sélectionner" aria-label="Tout sélectionner"></th><th>Compte</th><th>Adresse e-mail</th><th>Formule</th><th>Temps total</th><th>Onglet favori</th><th>Créé le</th><th>Dernière connexion</th><th></th></tr></thead>
+          <thead><tr><th style="width:34px"><input type="checkbox" id="acctAll" title="Tout sélectionner" aria-label="Tout sélectionner"></th><th>Compte</th><th>Adresse e-mail</th><th>Formule</th><th>Temps (période)</th><th>Onglet favori</th><th>Créé le</th><th>Dernière connexion</th><th></th></tr></thead>
           <tbody id="acctBody"></tbody>
         </table>
       </div>
@@ -181,7 +195,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
       </div>
     </div>
 
-    <div class="split">
+    <div class="split hide" aria-hidden="true">
       <div class="card">
         <h2>📱 Appareils</h2>
         <div class="bars" id="deviceBars"></div>
@@ -196,7 +210,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
       <h2>👥 Visiteurs <span class="hint" style="font-weight:600">— clique une ligne pour le détail par onglet</span></h2>
       <div class="tablewrap">
         <table id="visTable">
-          <thead><tr><th>Visiteur</th><th>Type</th><th>Temps total</th><th>Visites</th><th>Onglet favori</th><th>Appareil</th><th>Dernière visite</th></tr></thead>
+          <thead><tr><th>Visiteur</th><th>Type</th><th>Temps (période)</th><th>Pages vues</th><th>Onglet favori</th><th>Appareil</th><th>Dernière visite</th></tr></thead>
           <tbody id="visBody"></tbody>
         </table>
       </div>
@@ -213,7 +227,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 <script src="vendor/firebase/firebase-app-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-auth-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-firestore-compat.js?v=10125"></script>
-<script src="firebase-config.js?v=210"></script>
+<script src="firebase-config.js?v=211"></script><script src="stats-insights.js?v=211"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -295,11 +309,11 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
       .sort(function(a,b){ return b.v-a.v; }).slice(0,14);
     bars(el('lessonBars'), rows, lessonMode==='views'?function(n){return n+' ouv.';}:fmtDur);
   }
-  el('refreshBtn').addEventListener('click',load);
+  el('refreshBtn').addEventListener('click',load); el('incAdm').addEventListener('change',load);
 
   function load(){
     var m=el('dashMsg'); m.className='msg'; m.textContent='Chargement…';
-    var since = rangeDays>0 ? (Date.now()-rangeDays*86400000) : 0;
+    var since = rangeDays>0 ? (Date.now()-(2*rangeDays+1)*86400000) : 0;   /* période + période précédente (comparaison) */
     // 1) agrégat par visiteur (temps par onglet), filtré par dernière activité.
     var q = db.collection('analytics_visitors');
     var pVis = (since>0) ? q.where('lastSeen','>=',since).get() : q.get();
@@ -334,7 +348,8 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
         var nv=(A.users||[]).filter(function(u){ return !u.verified && u.providers.indexOf('google.com')<0; }).length;
         srv.textContent=(A.users||[]).length+' compte(s) de connexion · '+nv+' adresse(s) non confirmée(s)'; srv.style.color='';
       } else { srv.textContent='⚠ '+(A.error||'Liste des comptes indisponible.')+' — suppression impossible pour l’instant.'; srv.style.color='var(--bad)'; }
-      render(vis, accounts, since, usersErr);
+      var D = window.BrioInsights ? BrioInsights.prepare(vis, { days: rangeDays, includeAdmin: el('incAdm').checked, accounts: accounts }) : null;
+      render(D ? D.vis : vis, accounts, since, usersErr, D);
     }).catch(function(err){
       if((err&&err.code||'').indexOf('permission')>=0){
         m.className='msg bad';
@@ -456,7 +471,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
     });
   }
 
-  function render(vis, accounts, since, usersErr){
+  function render(vis, accounts, since, usersErr, D){
     accounts = accounts || [];
     /* KPIs */
     var totalVisitors=vis.length, signed=0, totalSec=0, totalVisits=0;
@@ -489,7 +504,8 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
     var avg = totalVisits? Math.round(totalSec/totalVisits) : 0;
 
     var premiumCount=0; accounts.forEach(function(a){ if(a.premium) premiumCount++; });
-    el('kpis').innerHTML =
+    if(D){ el('kpis').innerHTML = BrioInsights.kpis(D); try{ BrioInsights.render(el('insights'), D); }catch(e){ el('insights').innerHTML='<p class="msg bad">Analyse impossible : '+esc(e.message)+'</p>'; } }
+    else el('kpis').innerHTML =
       kpi('Comptes inscrits', accounts.length, 'accent')
       + kpi('Dont Premium', premiumCount)
       + kpi('Visiteurs uniques', totalVisitors)
@@ -587,7 +603,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
         if(!det.classList.contains('hide')){ bars(document.getElementById('mini-'+i), rows, fmtDur); if(lrows.length) bars(document.getElementById('vlsn-'+i), lrows, fmtDur); } });
       body.appendChild(tr); body.appendChild(det);
     });
-    el('visFoot').textContent = totalVisitors+' visiteur(s) sur la période.'+(since?'':'  (toutes périodes)');
+    el('visFoot').textContent = totalVisitors+' visiteur(s) actif(s) sur la période.'+(since?'':'  (toutes périodes)')+' Temps actif = écran visible et élève présent (gestes, vidéo, examen, salle).';
   }
   function kpi(k,v,cls){ return '<div class="kpi'+(cls?' '+cls:'')+'"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'; }
 })();

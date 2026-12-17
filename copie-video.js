@@ -12,9 +12,20 @@
   'use strict';
   if (window.BrioCopieVideo) return;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function txt(h) { var d = document.createElement('div'); d.innerHTML = String(h || '').replace(/<br\s*\/?>/gi, ' \n '); return (d.textContent || '').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').trim(); }
+  function txt(h) { var d = document.createElement('div'); d.innerHTML = String(h || '').replace(/<br\s*\/?>/gi, ' \n ').replace(/<sub>([^<]{1,8})<\/sub>/gi, '_$1'); return (d.textContent || '').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').trim(); }
   /* étapes de la rédaction attendue : une ligne de la copie modèle = une étape (les longues coupées en phrases) */
-  function stepsOf(h) { var out = []; txt(h).split(/\n+/).forEach(function (l) { l = l.trim(); if (!l) return; if (l.length <= 150) out.push(l); else sentences(l).forEach(function (s) { out.push(cut(s, 150)); }); }); return out.slice(0, 5); }
+  /* « v_B² » → formule KaTeX $v_{B}^2$ : vrais indices à l'écran, lus « v B au carré » par la voix */
+  function texify(l) {
+    var re = /([A-Za-zα-ωΔ])_([A-Za-z0-9]{1,6})(²|³)?/g; if (!re.test(l)) return l; re.lastIndex = 0;
+    var out = '', last = 0, m, T = function (t) { return t ? '\\text{' + t.replace(/[{}\\%#&$^_~]/g, ' ') + '}' : ''; };
+    while ((m = re.exec(l))) { out += T(l.slice(last, m.index)) + m[1] + '_{' + m[2] + '}' + (m[3] ? '^' + (m[3] === '²' ? 2 : 3) : ''); last = re.lastIndex; }
+    return '$' + out + T(l.slice(last)) + '$';   /* UNE seule formule pour toute la ligne (texte + indices) */
+  }
+  /* une ligne avec formule s'affiche sur UNE ligne (KaTeX) : on la coupe aux mots de liaison pour qu'elle reste lisible */
+  function pieces(l) { if (l.indexOf('_') < 0 || l.length <= 95) return [l]; var out = [], cur = '';
+    l.split(/,\s+(?=(?:donc|d['’]où|alors|or|soit|puis|et)\b)|\s+;\s+|\.\s+/i).forEach(function (p) { p = p.trim(); if (!p) return; if (cur && (cur + ', ' + p).length > 95) { out.push(cur); cur = p; } else cur = cur ? cur + ', ' + p : p; });
+    if (cur) out.push(cur); return out; }
+  function stepsOf(h) { var out = []; txt(h).split(/\n+/).forEach(function (l) { l = l.trim(); if (!l) return; (l.length <= 150 ? [l] : sentences(l)).forEach(function (x) { pieces(x).forEach(function (y) { out.push(y.length > 150 ? cut(y, 150) : y); }); }); }); return out.slice(0, 6).map(texify); }
   function r2(n) { return Math.round((+n || 0) * 100) / 100; }
   function fr(n) { return String(r2(n)).replace('.', ','); }
   function cut(s, n) { s = String(s || '').trim(); if (s.length <= n) return s; var c = s.slice(0, n); var k = Math.max(c.lastIndexOf('. '), c.lastIndexOf(' ; ')); return (k > n * 0.5 ? c.slice(0, k + 1) : c.replace(/\s+\S*$/, '') + '…'); }

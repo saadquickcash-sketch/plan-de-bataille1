@@ -131,10 +131,10 @@
       if (GREEK[nm]) return GREEK[nm][0]; if (OPS[nm]) { var g = OPS[nm][0]; return /^[a-z]+$/.test(g) ? g + ' ' : (/[×·÷±=≤≥≠≈→⇒⇔∈⊂∪∩⊥≡↦∉⊆]/.test(g) ? ' ' + g + ' ' : g); } return ''; }
     return '';
   }
-  var UNITS = [[/(\d)\s*km\s*\/\s*h\b/g, '$1 kilomètres par heure'], [/(\d)\s*m\s*[\/.]\s*s\s*(?:\^?\s*\{?-?2\}?|²|-2)/g, '$1 mètres par seconde carrée'], [/(\d)\s*m\s*\/\s*s\b/g, '$1 mètres par seconde'], [/(\d)\s*m\s*\.\s*s\s*\^?\{?-1\}?/g, '$1 mètres par seconde'],
+  var UNITS = [[/(\d)\s*g\s*\/\s*mol\b/g, '$1 grammes par mole'], [/(\d)\s*kWh\b/g, '$1 kilowattheures'], [/(\d)\s*Pa\b/g, '$1 pascals'], [/(\d)\s*δ(?![a-zα-ω])/g, '$1 dioptries'], [/(\d)\s*mol\b(?!\s*\/)/g, '$1 moles'], [/(\d)\s*mT\b/g, '$1 milliteslas'], [/(\d)\s*L\b(?![a-z])/g, '$1 litres'], [/(\d)\s*kΩ/g, '$1 kiloohms'], [/(\d)\s*Ω/g, '$1 ohms'], [/(\d)\s*km\s*\/\s*h\b/g, '$1 kilomètres par heure'], [/(\d)\s*m\s*[\/.]\s*s\s*(?:\^?\s*\{?-?2\}?|²|-2)/g, '$1 mètres par seconde carrée'], [/(\d)\s*m\s*\/\s*s\b/g, '$1 mètres par seconde'], [/(\d)\s*m\s*\.\s*s\s*\^?\{?-1\}?/g, '$1 mètres par seconde'],
     [/(\d)\s*rad\s*\/\s*s\b/g, '$1 radians par seconde'], [/(\d)\s*tr\s*\/\s*min\b/g, '$1 tours par minute'], [/(\d)\s*mol\s*\/\s*L\b/g, '$1 moles par litre'], [/(\d)\s*mol\s*\.\s*L\s*\^?\{?-1\}?/g, '$1 moles par litre'], [/(\d)\s*N\s*\/\s*m\b/g, '$1 newtons par mètre'], [/(\d)\s*V\s*\/\s*m\b/g, '$1 volts par mètre'],
     [/(\d)\s*kJ\b/g, '$1 kilojoules'], [/(\d)\s*J\b/g, '$1 joules'], [/(\d)\s*kW\b/g, '$1 kilowatts'], [/(\d)\s*W\b/g, '$1 watts'], [/(\d)\s*N\b/g, '$1 newtons'], [/(\d)\s*kg\b/g, '$1 kilogrammes'], [/(\d)\s*mL\b/g, '$1 millilitres'], [/(\d)\s*cm\b/g, '$1 centimètres'], [/(\d)\s*mm\b/g, '$1 millimètres'], [/(\d)\s*km\b/g, '$1 kilomètres'],
-    [/(\d)\s*m\b(?![a-zA-Zà-ÿ'’])/g, '$1 mètres'], [/(\d)\s*s\b(?![a-zA-Zà-ÿ'’])/g, '$1 secondes'], [/(\d)\s*g\b(?![a-zA-Zà-ÿ'’])/g, '$1 grammes'], [/(\d)\s*(?:Ω|\\Omega)/g, '$1 ohms'], [/(\d)\s*mA\b/g, '$1 milliampères'], [/(\d)\s*A\b(?![a-zA-Zà-ÿ'’])/g, '$1 ampères'], [/(\d)\s*V\b(?![a-zA-Zà-ÿ'’])/g, '$1 volts'], [/(\d)\s*T\b(?![a-zA-Zà-ÿ'’])/g, '$1 teslas'], [/(\d)\s*Hz\b/g, '$1 hertz'], [/(\d)\s*°\s*C\b/g, '$1 degrés Celsius'], [/(\d)\s*°/g, '$1 degrés']];
+    [/(\d)\s*m\b(?![a-zA-Zà-ÿ'’])(?!\s+(?!(?:de|du|des|et|ou|par|sur|en|à)\b|d['’])[A-Za-zα-ω√(])/g, '$1 mètres'], [/(\d)\s*s\b(?![a-zA-Zà-ÿ'’])/g, '$1 secondes'], [/(\d)\s*g\b(?![a-zA-Zà-ÿ'’])(?!\s+(?!(?:de|du|des|et|ou|par|sur|en|à)\b|d['’])[A-Za-zα-ω√(])/g, '$1 grammes'], [/(\d)\s*(?:Ω|\\Omega)/g, '$1 ohms'], [/(\d)\s*mA\b/g, '$1 milliampères'], [/(\d)\s*A\b(?![a-zA-Zà-ÿ'’])/g, '$1 ampères'], [/(\d)\s*V\b(?![a-zA-Zà-ÿ'’])/g, '$1 volts'], [/(\d)\s*T\b(?![a-zA-Zà-ÿ'’])/g, '$1 teslas'], [/(\d)\s*Hz\b/g, '$1 hertz'], [/(\d)\s*°\s*C\b/g, '$1 degrés Celsius'], [/(\d)\s*°/g, '$1 degrés']];
   /* repère les morceaux mathématiques : $…$, $$…$$, \(…\), \[…\] — et le LaTeX « nu » qui aurait échappé aux $ */
   /* « $ » mal appariés : un morceau qui contient des MOTS (« sécante », « titre »…) n'est pas une formule →
      on le laisse en texte (sinon les lettres étaient lues/affichées une par une, sans espaces) */
@@ -148,7 +148,23 @@
     s = s.replace(/[A-Za-z0-9()+\-=.,']*(?:\\[a-zA-Z]+|[\^_]\{)[^\s\u00a0]*(?:[ \t]*[=+\-×*\/][ \t]*[^\s]+)*/g, function (m) { return fn(m); });
     return s;
   }
+  var SUBM = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₙ': 'n', '₊': ' plus ', '₋': ' moins ', 'ₖ': 'k', 'ᵢ': 'i', 'ⱼ': 'j', 'ₘ': 'm', 'ₐ': 'a', 'ₓ': 'x', 'ₚ': 'p', 'ₜ': 't', 'ₑ': 'e', 'ₒ': 'o', 'ᵣ': 'r', 'ₛ': 's', 'ₕ': 'h', 'ₗ': 'l' };
+  var SUPM = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': 'moins ', '⁺': 'plus ', 'ⁿ': 'n' };
+  /* notations « à la main » : v_B, x_A, h_max, uₙ₊₁, 10⁻⁷, AB→·AC→, f '(x), ≡ 1 [5]… → dites comme un professeur */
+  function notationSay(t) {
+    t = t.replace(/([A-Za-zα-ωΔΩ])_\{?([A-Za-z0-9]{1,6})\}?/g, '$1 $2');
+    t = t.replace(/([A-Za-z0-9)])([₀-₉ₙ₊₋ₖᵢⱼₘₐₓₚₜₑₒᵣₛₕₗ]+)/g, function (m, b, x) { return b + ' ' + x.split('').map(function (c) { return SUBM[c] || c; }).join('') + ' '; });
+    t = t.replace(/([0-9A-Za-z)])([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)/g, function (m, b, x) { if (x === '²' || x === '³') return m; return b + ' puissance ' + x.split('').map(function (c) { return SUPM[c] || c; }).join('') + ' '; });
+    t = t.replace(/\b([A-Z]{1,2}|[a-z])→(?=[\s·∧(),.;:=]|$)/g, ' vecteur $1 ').replace(/(vecteur \w+)\s*·\s*(?=vecteur)/g, '$1 scalaire ').replace(/(vecteur \w+)\s*∧\s*(?=vecteur)/g, '$1 vectoriel ');
+    t = t.replace(/\b([fghuv])\s?['′]\s?\(/g, '$1 prime de (').replace(/\b([fghk])\(([a-z0-9])\)/g, '$1 de $2').replace(/\b([fghuvF])['′](?![a-zà-ÿA-Z])/g, '$1 prime ');
+    t = t.replace(/\)\s*\(/g, '), fois (').replace(/(\d)\s?\((?=[a-z])/g, '$1 fois (').replace(/(^|[\s(;,=])[−-]\s?(\d)/g, '$1moins $2');
+    t = t.replace(/≡\s*(\S+)\s*\[(\d+)\]/g, ' congru à $1 modulo $2 ').replace(/\s*⟺\s*/g, ', équivaut à ').replace(/\s*⟹\s*/g, ', donc ').replace(/\s*∈\s*/g, ' appartient à ').replace(/\s*∉\s*/g, ' n’appartient pas à ')
+      .replace(/∀/g, ' pour tout ').replace(/∃/g, ' il existe ').replace(/\s*∪\s*/g, ' union ').replace(/\s*∩\s*/g, ' inter ').replace(/\s*⊥\s*/g, ' perpendiculaire à ').replace(/\s*∥\s*/g, ' parallèle à ')
+      .replace(/ℝ/g, ' R ').replace(/ℕ/g, ' N ').replace(/ℤ/g, ' Z ').replace(/(\d)\s*%/g, '$1 pour cent').replace(/‖([^‖]{1,20})‖/g, ' norme de $1 ').replace(/↦/g, ' associe ');
+    return t;
+  }
   function plainSay(t) {
+    t = notationSay(t);
     UNITS.forEach(function (u) { t = t.replace(u[0], u[1]); });
     t = t.replace(/(\d)\.(\d)/g, '$1,$2');
     t = t.replace(/\b(\d+)\s*\/\s*(\d+)\b/g, function (m, a, b) { return FRAC_G[a + '/' + b] ? FRAC_G[a + '/' + b][1] : a + ' sur ' + b; });
@@ -189,7 +205,10 @@
     var s = mathChunks(text, function (tex) { try { return rShow(texParse(texPre(tex, false))).replace(/\s{2,}/g, ' ').trim(); } catch (e) { return ''; } });
     s = s.replace(/(\S)\s*\^\s*(?:\(\s*([0-9n+\-−]+)\s*\)|([0-9n]+|[-−][0-9]+))/g, function (m, b, e1, e2) { var sp = supStr(String(e1 || e2).replace(/−/g, '-')); return sp ? b + sp : m; }).replace(/sqrt\s*\(/g, '√(').replace(/\s\*\s/g, ' × ');
     s = s.replace(/\b(cos|sin|tan) ([²³])\s*/g, '$1$2 ').replace(/([;\[\]]) \+ ∞/g, '$1+∞').replace(/= ([+−]) ∞/g, '= $1∞').replace(/∑([ₖᵢⱼₙ]?₌?[₀-₉]?)ⁿ/g, '∑$1ⁿ ');
-    return s.replace(/[\\{}$]/g, '').replace(/\u0005\s*/g, '{').replace(/\s*\u0006/g, '}').replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    s = s.replace(/[\\{}$]/g, '').replace(/\u0005\s*/g, '{').replace(/\s*\u0006/g, '}');
+    if (/[\u0600-\u06FF]/.test(s)) return s.replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+    /* français : « mot : » « vrai ? » — espace insécable avant : ; ! ? (fine pour ; ! ?), jamais d'espace avant , et . */
+    return s.replace(/\s+([,.])/g, '$1').replace(/\s*([;!?])(?=\s|$)/g, '\u202F$1').replace(/([^\s\d])\s*:(?=\s|$)/g, '$1\u00A0:').replace(/\s{2,}/g, ' ').trim();
   }
   window.BrioSpeak = { say: mathSay, show: mathShow };
 
@@ -1527,7 +1546,10 @@
     var t = 0, kept = [], voice = [];
     for (var i = 0; i < scenes.length; i++) { var sc = scenes[i], last = i === scenes.length - 1;
       if (t > CAP && !last) continue;
-      var u = LEAD; (sc.segs || []).forEach(function (sg) { sg.start = u; sg.dur = sg.buf.duration; voice.push([t + u, t + u + sg.dur]); u += sg.dur + SG + (sg.after || 0); });
+      var u = LEAD; (sc.segs || []).forEach(function (sg) { sg.start = u; sg.dur = sg.buf.duration; voice.push([t + u, t + u + sg.dur]);
+        /* respiration naturelle : un peu plus de silence après une annonce (« : »), une question, ou une formule à lire */
+        var said = String(sg.say || ''), br = /[:：]\s*$/.test(said) ? 0.28 : /[?؟]\s*$/.test(said) ? 0.32 : /[=≈]/.test(String(sg.show || said)) ? 0.16 : 0;
+        u += sg.dur + SG + br + (sg.after || 0); });
       sc.voiceEnd = u - SG; sc.start = t; sc.dur = Math.max(sc.minDur || o.minScene || 0, u - SG + SC); t += sc.dur; kept.push(sc); }
     return { scenes: kept, voice: voice, total: t + 0.4 };
   }
@@ -1553,10 +1575,13 @@
     });
   }
   /* dessine l'image n° tt (identique pour les deux moteurs) */
+  /* o.ss : sur-échantillonnage. La scène est dessinée en coordonnées 1280×720 (ou 720×1280) puis rendue à ×1,5 :
+     tout est vectoriel (texte, formules KaTeX, figures) → une vraie image 1080p nette, sans rien redessiner. */
   function makeFramer(o, W, H, scenes, total) {
-    var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var ctx = cv.getContext('2d');
-    var snap = document.createElement('canvas'); snap.width = W; snap.height = H; var sctx = snap.getContext('2d'), lastIdx = -1, transAt = 0;
-    var tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; var tctx = tmp.getContext('2d'), rtlV = o.lang === 'ar';
+    var S = o.ss || 1, PW = Math.round(W * S), PH = Math.round(H * S);
+    var cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; var ctx = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
+    var snap = document.createElement('canvas'); snap.width = PW; snap.height = PH; var sctx = snap.getContext('2d'), lastIdx = -1, transAt = 0;
+    var tmp = document.createElement('canvas'); tmp.width = PW; tmp.height = PH; var tctx = tmp.getContext('2d'), rtlV = o.lang === 'ar';
     return { cv: cv, draw: function (tt) {
       var idx = scenes.length - 1; for (var q = 0; q < scenes.length; q++) { if (tt < scenes[q].start + scenes[q].dur) { idx = q; break; } }
       var sc = scenes[idx], lt = tt - sc.start, seg = -1;
@@ -1564,27 +1589,33 @@
       var sg = seg >= 0 ? sc.segs[seg] : null;
       var st = { t: lt, dur: sc.dur, prog: clamp(lt / sc.dur, 0, 1), seg: seg, segT: sg ? lt - sg.start : 0, segProg: sg ? clamp((lt - sg.start) / sg.dur, 0, 1) : 0,
         idx: idx, total: scenes.length, time: tt, vert: H > W, voiceEnd: sc.voiceEnd, scenes: scenes };
-      if (idx !== lastIdx) { if (lastIdx >= 0) { sctx.clearRect(0, 0, W, H); sctx.drawImage(cv, 0, 0); } transAt = tt; lastIdx = idx; }
-      ctx.save(); try { o.draw(ctx, W, H, sc, st, o.assets); } catch (e) {} ctx.restore();
+      if (idx !== lastIdx) { if (lastIdx >= 0) { sctx.clearRect(0, 0, PW, PH); sctx.drawImage(cv, 0, 0); } transAt = tt; lastIdx = idx; }
+      ctx.setTransform(S, 0, 0, S, 0, 0); ctx.save(); try { o.draw(ctx, W, H, sc, st, o.assets); } catch (e) {} ctx.restore();
       /* transition « page qui tourne » : la nouvelle diapo POUSSE l'ancienne (léger parallaxe + ombre) — jamais deux textes superposés */
       var tx = tt - transAt, TR = 0.7, hold = false;
       if (idx > 0 && tx < TR) { var x = easeIO(tx / TR), dir = rtlV ? -1 : 1; hold = x < .6;
-        tctx.clearRect(0, 0, W, H); tctx.drawImage(cv, 0, 0); ctx.save(); ctx.clearRect(0, 0, W, H);
-        ctx.globalAlpha = 1 - .35 * x; ctx.drawImage(snap, -dir * W * .35 * x, 0); ctx.globalAlpha = 1;   /* l'ancienne recule plus lentement (parallaxe) */
-        ctx.fillStyle = 'rgba(8,6,20,' + (.55 * x).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
-        var nx = dir * W * (1 - x); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetX = -dir * 12; ctx.drawImage(tmp, nx, 0); ctx.restore(); }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        tctx.clearRect(0, 0, PW, PH); tctx.drawImage(cv, 0, 0); ctx.save(); ctx.clearRect(0, 0, PW, PH);
+        ctx.globalAlpha = 1 - .35 * x; ctx.drawImage(snap, -dir * PW * .35 * x, 0); ctx.globalAlpha = 1;   /* l'ancienne recule plus lentement (parallaxe) */
+        ctx.fillStyle = 'rgba(8,6,20,' + (.55 * x).toFixed(3) + ')'; ctx.fillRect(0, 0, PW, PH);
+        var nx = dir * PW * (1 - x); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40 * S; ctx.shadowOffsetX = -dir * 12 * S; ctx.drawImage(tmp, nx, 0); ctx.restore(); }
+      ctx.setTransform(S, 0, 0, S, 0, 0);
       if (o.subtitles && sg && !sc.bigText && !hold) drawSubs(ctx, W, H, sg, st, o);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     } };
   }
   /* ---------- moteur RAPIDE : WebCodecs + MP4 (bien plus vite que le temps réel) ---------- */
   var MUX = null;
   function ensureMuxer() { if (window.Mp4Muxer) return Promise.resolve(true); if (MUX) return MUX;
     MUX = new Promise(function (res) { var sc = document.createElement('script'); sc.src = 'mp4-muxer.min.js'; sc.onload = function () { res(!!window.Mp4Muxer); }; sc.onerror = function () { MUX = null; res(false); }; document.head.appendChild(sc); }); return MUX; }
+  /* 1080p si l'appareil encode vite (WebCodecs, 4 cœurs, mémoire suffisante, pas d'économie de données) */
+  function hdOk() { try { var c = navigator.connection || {}; return fastCapable() && (navigator.hardwareConcurrency || 2) >= 4 && (navigator.deviceMemory || 4) >= 3 && !c.saveData && !/[?&]v720\b/.test(location.search); } catch (e) { return false; } }
   function fastCapable() { try { return typeof VideoEncoder === 'function' && typeof AudioEncoder === 'function' && typeof VideoFrame === 'function' && typeof AudioData === 'function' && typeof OfflineAudioContext === 'function'; } catch (e) { return false; } }
   async function pickCodecs(W, H, br) {
-    var v = null, a = null;
-    for (var c of [['avc1.4D401F', 'avc'], ['avc1.42E01F', 'avc'], ['avc1.640028', 'avc'], ['vp09.00.31.08', 'vp9']]) {
-      try { var r = await VideoEncoder.isConfigSupported({ codec: c[0], width: W, height: H, bitrate: br, framerate: 30 }); if (r && r.supported) { v = c; break; } } catch (e) {} }
+    var v = null, a = null, big = W * H > 1280 * 720;
+    var L = big ? [['avc1.640028', 'avc'], ['avc1.4D4028', 'avc'], ['avc1.42E028', 'avc'], ['vp09.00.40.08', 'vp9']] : [['avc1.4D401F', 'avc'], ['avc1.42E01F', 'avc'], ['avc1.640028', 'avc'], ['vp09.00.31.08', 'vp9']];
+    outer: for (var hw of ['prefer-hardware', 'no-preference']) for (var c of L) {
+      try { var r = await VideoEncoder.isConfigSupported({ codec: c[0], width: W, height: H, bitrate: br, framerate: 25, hardwareAcceleration: hw }); if (r && r.supported) { v = [c[0], c[1], hw]; break outer; } } catch (e) {} }
     for (var d of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
       try { var r2 = await AudioEncoder.isConfigSupported({ codec: d[0], sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 }); if (r2 && r2.supported) { a = d; break; } } catch (e) {} }
     return v && a ? { v: v, a: a } : null;
@@ -1592,7 +1623,10 @@
   function tick() { return new Promise(function (r) { var ch = new MessageChannel(); ch.port1.onmessage = function () { r(); }; ch.port2.postMessage(0); }); }
   async function recordFast(o) {
     if (!fastCapable() || !(await ensureMuxer())) throw new Error('fast_unavailable');
-    var W = o.W, H = o.H, FPS = 30, SR = 48000, BR = o.bitrate || 2500000, cod = await pickCodecs(W, H, BR); if (!cod) throw new Error('codec');
+    var W = o.W, H = o.H, FPS = o.fps || 30, SR = 48000, BR = o.bitrate || 2500000;
+    var EW = Math.round(W * (o.ss || 1)), EH = Math.round(H * (o.ss || 1)), cod = await pickCodecs(EW, EH, BR);
+    if (!cod && o.ss && o.ss !== 1) { o.ss = 1; EW = W; EH = H; BR = Math.min(BR, 3000000); cod = await pickCodecs(EW, EH, BR); }   /* pas d'encodeur 1080p : 720p */
+    if (!cod) throw new Error('codec');
     var dec = new OfflineAudioContext(2, SR, SR);
     await loadTTS(o, dec, o.scenes);
     var TL = timeline(o, o.scenes), scenes = TL.scenes, total = TL.total;
@@ -1602,10 +1636,11 @@
     if (o.music) { try { music(oac, [oac.destination], 0, total, o.music, TL.voice); } catch (e) {} }
     var mix = await oac.startRendering();
     var M = window.Mp4Muxer, target = new M.ArrayBufferTarget();
-    var muxer = new M.Muxer({ target: target, video: { codec: cod.v[1], width: W, height: H, frameRate: FPS }, audio: { codec: cod.a[1], sampleRate: SR, numberOfChannels: 2 }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
+    var muxer = new M.Muxer({ target: target, video: { codec: cod.v[1], width: EW, height: EH, frameRate: FPS }, audio: { codec: cod.a[1], sampleRate: SR, numberOfChannels: 2 }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
     var err = null;
     var ve = new VideoEncoder({ output: function (c, m) { muxer.addVideoChunk(c, m); }, error: function (e) { err = e; } });
-    ve.configure({ codec: cod.v[0], width: W, height: H, bitrate: BR, framerate: FPS });
+    var vcfg = { codec: cod.v[0], width: EW, height: EH, bitrate: BR, framerate: FPS, latencyMode: 'quality' }; if (cod.v[2]) vcfg.hardwareAcceleration = cod.v[2];
+    try { ve.configure(vcfg); } catch (e) { delete vcfg.hardwareAcceleration; delete vcfg.latencyMode; ve.configure(vcfg); }
     var ae = new AudioEncoder({ output: function (c, m) { muxer.addAudioChunk(c, m); }, error: function (e) { err = e; } });
     ae.configure({ codec: cod.a[0], sampleRate: SR, numberOfChannels: 2, bitrate: 128000 });
     var c0 = mix.getChannelData(0), c1 = mix.numberOfChannels > 1 ? mix.getChannelData(1) : c0, CH = 4800;
@@ -1621,7 +1656,7 @@
     }
     await ve.flush(); await ae.flush(); if (err) throw err; muxer.finalize(); try { ve.close(); ae.close(); } catch (e) {}
     var meta = videoMeta(scenes);
-    return { blob: new Blob([target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', dur: total, chapters: meta.chapters, cues: meta.cues, checks: meta.checks, fast: true };
+    return { blob: new Blob([target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', dur: total, chapters: meta.chapters, cues: meta.cues, checks: meta.checks, fast: true, w: EW, h: EH };
   }
   /* SON DE LA LEÇON : piste audio complète de la vidéo (voix + musique de fond
      déjà mixées), extraite du fichier vidéo puis réencodée en M4A (AAC, lisible
@@ -1723,7 +1758,9 @@
     ctx.save(); ctx.font = '700 ' + fs + 'px ' + SANS; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {}
     var key = W + 'x' + H + ':' + fs + ':' + maxW, L = sg._subL;
     if (!L || L.key !== key) { L = sg._subL = subLayout(ctx, text, maxW); L.key = key; }
-    var spoken = clamp(segT / dur, 0, 1) * L.total * 1.03, pg = 0;
+    /* synchro : la surbrillance n'avance que pendant que la voix parle (les pauses de la voix ne la font plus prendre d'avance) */
+    var vm = sg._vm === undefined ? (sg._vm = voicedMap(sg.buf)) : sg._vm, frac = vm ? vmAt(vm, segT) : clamp(segT / dur, 0, 1);
+    var spoken = frac * L.total * 1.03, pg = 0;
     for (var p = 0; p < L.pages.length; p++) { if (spoken < L.pages[p].c1 || p === L.pages.length - 1) { pg = p; break; } }
     var page = L.pages[pg], tStart = pg ? (L.pages[pg].c0 / (L.total * 1.03)) * dur : 0, inA = easeIO(clamp((segT - tStart) / .24, 0, 1)), dy = (1 - inA) * 12;
     var lh = fs * 1.34, bh = page.lines.length * lh + 24, by = (pos ? pos.bottom : H - (vert ? 150 : 74)) - bh, bw = L.boxW + 48;
@@ -1742,6 +1779,12 @@
       l2.forEach(function (l, i) { ctx.fillText(l, CX, by2 + 9 + fs2 * 1.02 + i * fs2 * 1.3); }); }
     ctx.restore();
   }
+  function voicedMap(buf) {
+    try { if (!buf || !buf.getChannelData) return null; var ch = buf.getChannelData(0), sr = buf.sampleRate, fr = Math.max(1, Math.round(sr * 0.02)), n = Math.floor(ch.length / fr); if (n < 10) return null;
+      var r = new Float32Array(n), pk = 0; for (var i = 0; i < n; i++) { var q = 0, o = i * fr; for (var k = 0; k < fr; k += 4) { var v = ch[o + k]; q += v * v; } r[i] = Math.sqrt(q / (fr / 4)); if (r[i] > pk) pk = r[i]; }
+      var thr = Math.max(0.006, pk * 0.08), cum = new Float32Array(n), c = 0; for (var j = 0; j < n; j++) { if (r[j] > thr) c++; cum[j] = c; }
+      return c >= 5 ? { cum: cum, tot: c, n: n } : null; } catch (e) { return null; } }
+  function vmAt(vm, t) { var i = Math.floor(t / 0.02); if (i < 0) return 0; if (i >= vm.n) return 1; return vm.cum[i] / vm.tot; }
   function mixCol(f) { var r = Math.round(255 + (255 - 255) * f), g = Math.round(255 + (211 - 255) * f), b = Math.round(255 + (107 - 255) * f); return 'rgb(' + r + ',' + g + ',' + b + ')'; }
   /* pages de 1 ou 2 lignes équilibrées, coupées de préférence après une virgule */
   function subLayout(ctx, text, maxW) {
@@ -2662,9 +2705,9 @@
         else if (sl !== 'none' && sl !== (AR ? 'ar' : 'fr')) { say0(sl === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'); if (!(await translateSubs(scenes, sl))) { sl = AR ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } }
         say0('Mise en forme des formules et des tableaux (KaTeX)…');
         try { await prepareLesson(scenes, vert); } catch (e) {}
-        var out = await record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, scenes: scenes, lang: lang, subLang: sl, gender: state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
+        var HD = hdOk(), out = await record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, bitrate: HD ? 5000000 : 3000000, fps: 25, scenes: scenes, lang: lang, subLang: sl, gender: state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
           draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none' }); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
-        var nm = fname + (state.len === 'x' ? '-express' : state.len === 'p' ? '-approfondie' : '') + (vert ? '-vertical' : ''), lab = (state.len === 'x' ? '⚡ Express · ' : state.len === 'p' ? '🔬 Approfondie · ' : '') + (vert ? '📱 9:16' : '🖥️ 16:9') + (sl === 'none' ? ' · sans sous-titres' : state.sl.indexOf('+') > 0 ? ' · s-t bilingues' : sl !== (AR ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (state.voice === 'm' ? ' · voix ♂' : state.voice === 's' ? ' · 🎙️ Studio' : '');
+        var nm = fname + (state.len === 'x' ? '-express' : state.len === 'p' ? '-approfondie' : '') + (vert ? '-vertical' : ''), lab = (state.len === 'x' ? '⚡ Express · ' : state.len === 'p' ? '🔬 Approfondie · ' : '') + (vert ? '📱 9:16' : '🖥️ 16:9') + ((out.w || 0) * (out.h || 0) > 1280 * 720 ? ' · HD 1080p' : '') + (sl === 'none' ? ' · sans sous-titres' : state.sl.indexOf('+') > 0 ? ' · s-t bilingues' : sl !== (AR ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (state.voice === 'm' ? ' · voix ♂' : state.voice === 's' ? ' · 🎙️ Studio' : '');
         out.noBurn = sl === 'none'; out.subLang = sl === 'none' ? (AR ? 'ar' : 'fr') : sl; out.review = rv ? { n: rv.notes.length, notes: rv.notes.slice(0, 12), ai: rv.ai } : (reviewed ? { n: revNotes.length, notes: revNotes.slice(0, 12), ai: true } : null);
         if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else { resultUI(el, head, out, nm, vert, idle); extras(el, out, ctxOf()); }
       } catch (e) { try { console.warn('[Brio] vidéo :', e && e.message); } catch (_) {} if (P) P.fail(); unsupported(el, head, say, lang, title); var nt = el.querySelector('.bm-note'); if (nt) nt.innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; }
