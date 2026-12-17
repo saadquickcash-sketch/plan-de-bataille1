@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v210 — Salle de classe : son « studio » et image plus nette
+  - 🎧 Anti-bruit IA (RNNoise, libre, dans vendor/rnnoise/) : ventilateur, rue, clavier, télé effacés AVANT l'envoi
+    (−17 dB mesurés sur un ventilateur + clavier, la voix intacte). Bouton « Anti-bruit IA » pour le couper (musique).
+  - Micro traité : passe-haut 85 Hz, présence de la voix, compresseur doux (niveau régulier), limiteur (jamais saturé).
+    Si le moteur audio s'endort (veille du téléphone) → retour automatique au micro brut, l'appel ne coupe pas.
+  - Son protégé contre les coupures : audio redondant RED (en HD, jusqu'à 6 personnes) + tampon de lecture adaptatif
+    quand le réseau hache.
+  - 👨‍🏫 Voix du prof prioritaire : quand il parle, les autres voix baissent à ~45 % ; les élèves envoient en priorité
+    vers le prof ; sur un réseau très faible entre deux élèves, la caméra est suspendue pour garder le son.
+  - Écran / tableau / feuille en VP9 (texte plus net à débit égal), image partagée en 1080p, débit HD relevé.
+  - Enregistrement des séances : son 48 kHz 64 kb/s mixé avec compresseur (tout le monde au même volume), image 12 i/s.
+
 v209 — Sujets inédits à l'infini, figures exactes, copie modèle, classement de classe, vidéo de ta copie
   - 🎲 Sujets inédits (variants.js) : 32 générateurs (17 maths, 15 physique-chimie) au format d'un vrai
     contrôle (barème /20 exact, durée, consignes, données encadrées). Données tirées au hasard, corrigé

@@ -69,15 +69,20 @@
     start: function (code, title, opt) {
       opt = opt || {}; if (R) return Promise.reject({ code: 'deja' }); var u = user(); if (!u || !window.BrioSalle || !BrioSalle.active()) return Promise.reject({ code: 'salle' });
       var audioOnly = !!opt.audioOnly, mime = pickMime(audioOnly); if (!mime) return Promise.reject({ code: 'support' });
-      var AC = window.AudioContext || window.webkitAudioContext, ac = new AC(), dest = ac.createMediaStreamDestination(); try { ac.resume(); } catch (e) {}
+      var AC = window.AudioContext || window.webkitAudioContext, ac; try { ac = new AC({ sampleRate: 48000 }); } catch (e) { ac = new AC(); } var dest = ac.createMediaStreamDestination(); try { ac.resume(); } catch (e) {}
+      /* mixage « régie » : toutes les voix passent par un compresseur + limiteur → même volume pour chacun, jamais de saturation */
+      var bus = ac.createGain(), cmp = ac.createDynamicsCompressor(), mk = ac.createGain(), lmt = ac.createDynamicsCompressor();
+      cmp.threshold.value = -24; cmp.knee.value = 10; cmp.ratio.value = 3; cmp.attack.value = 0.005; cmp.release.value = 0.25; mk.gain.value = 1.5;
+      lmt.threshold.value = -1.5; lmt.knee.value = 0; lmt.ratio.value = 20; lmt.attack.value = 0.001; lmt.release.value = 0.1;
+      bus.connect(cmp); cmp.connect(mk); mk.connect(lmt); lmt.connect(dest);
       var rid = 'r' + Date.now().toString(36), me = BrioSalle.state().me || {};
       R = { code: code, rid: rid, title: String(title || 'Séance').slice(0, 80), audioOnly: audioOnly, mime: mime, ac: ac, dest: dest, srcs: {}, els: {}, queue: [], n: 0, size: 0, t0: Date.now(), marks: [], lastKey: '' };
-      var add = function (k, st) { if (!st || R.srcs[k] || !st.getAudioTracks().length) return; try { var s = ac.createMediaStreamSource(st); s.connect(dest); R.srcs[k] = s; } catch (e) {} };
+      var add = function (k, st) { if (!st || R.srcs[k] || !st.getAudioTracks().length) return; try { var s = ac.createMediaStreamSource(st); s.connect(bus); R.srcs[k] = s; } catch (e) {} };
       var sync = function () { if (!R) return; var m = BrioSalle.media(); if (!m) return; if (m.local) add('me', m.local); Object.keys(m.remotes).forEach(function (k) { add(k, m.remotes[k]); }); };
       sync(); R.off = BrioSalle.on(function (st) { if (!R) return; if (!st.active) { API.stop(); return; } sync(); });
       var tracks = dest.stream.getAudioTracks();
-      if (!audioOnly) { R.cv = document.createElement('canvas'); R.cv.width = 960; R.cv.height = 540; R.cx = R.cv.getContext('2d'); frame(R); R.tm = setInterval(function () { if (R) frame(R); }, 100); tracks = R.cv.captureStream(10).getVideoTracks().concat(tracks); }
-      var mr = R.mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 220000, audioBitsPerSecond: 40000 });
+      if (!audioOnly) { R.cv = document.createElement('canvas'); R.cv.width = 960; R.cv.height = 540; R.cx = R.cv.getContext('2d'); frame(R); R.tm = setInterval(function () { if (R) frame(R); }, 83); tracks = R.cv.captureStream(12).getVideoTracks().concat(tracks); }
+      var mr = R.mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 300000, audioBitsPerSecond: 64000 });
       mr.ondataavailable = function (e) { if (e.data && e.data.size && R) { R.queue.push(e.data); pump(R); } };
       R.cap = setTimeout(function () { API.stop(); }, MAX_MIN * 60000);
       return recs(code).doc(rid).set({ title: R.title, by: u.uid, byName: me.name || '', room: BrioSalle.room() || 'salle', t0: R.t0, status: 'rec', mime: mime.split(';')[0], audio: audioOnly, n: 0, size: 0, dur: 0, marks: [] })
