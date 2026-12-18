@@ -2102,44 +2102,223 @@
   var CHESS = { fens: ['B1Qn4/1rn3kp/5pp1/8/7R/2P5/4R3/7K', 'B1Qn4/1rn1R1kp/5pp1/8/7R/2P5/8/7K', 'B1Q5/1rn1Rnkp/5pp1/8/7R/2P5/8/7K', 'B1Q5/1rn2Rkp/5pp1/8/7R/2P5/8/7K', 'B1Q5/1rn2k1p/5pp1/8/7R/2P5/8/7K', 'B1Q5/1rn2k1R/5pp1/8/8/2P5/8/7K'],
     moves: [{ f: 'e2', t: 'e7' }, { f: 'd8', t: 'f7' }, { f: 'e7', t: 'f7' }, { f: 'g7', t: 'f7' }, { f: 'h4', t: 'h7' }], mate: 'f7' };
   var PROMO = [
-    { id: 'intro', type: 'intro', short: 1, title: 'Brio', tag: 'Ton coach pour viser l’excellence au Bac',
-      say: 'Le Bac Sciences Maths se prépare maintenant. Voici Brio : ton coach complet pour viser l’excellence.', sayShort: 'Voici Brio, ton coach pour réussir le Bac Sciences Maths.' },
-    { id: 'tuteur', type: 'phone', short: 1, img: 'promo/tuteur.jpg', eyebrow: 'TUTEUR IA', title: 'Un prof particulier, 24h/24', tag: 'Pose ta question, envoie une photo.',
+    { id: 'intro', type: 'intro', short: 1, title: 'Brio', tag: 'La nouvelle version est là. Le Bac Sciences Maths, comme jamais.',
+      say: 'Voici la nouvelle version de Brio. Le Bac Sciences Maths, comme tu ne l’as jamais préparé.', sayShort: 'Voici la nouvelle version de Brio.' },
+    { id: 'onglets', type: 'fx-tabs', short: 1, eyebrow: 'TOUT EN UNE APPLI', title: 'Tout le Bac, dans une seule appli', tag: 'Cours, QCM, examens, classe, échecs, code…',
+      bullets: ['48 chapitres de cours complets', 'Plus de 800 QCM corrigés', 'Ta progression, sur tous tes appareils'],
+      say: 'Tout est réuni dans une seule application. Les cours complets des quarante-huit chapitres. Plus de huit cents QCM corrigés. Des cartes mémoire, des outils de calcul, ta progression, les examens du régional, une académie d’échecs, un éditeur de code, ta classe en ligne, et même le Coran.',
+      sayShort: 'Cours, QCM, examens, classe en ligne, échecs : tout le Bac dans une seule appli.' },
+    { id: 'tuteur', type: 'phone', img: 'promo/tuteur.jpg', eyebrow: 'TUTEUR IA', title: 'Un prof particulier, 24h/24', tag: 'Pose ta question, envoie une photo.',
       bullets: ['Explications pas à pas', 'Lit la photo de ton exercice', 'Répond à l’écrit et à l’oral'],
-      say: 'Bloqué sur un exercice ? Le tuteur IA t’explique tout, pas à pas, à toute heure. Envoie même la photo de ton exercice.', sayShort: 'Un tuteur IA qui t’explique tout, pas à pas, jour et nuit.' },
-    { id: 'lecon', type: 'fx-lesson', eyebrow: 'LEÇONS EN VIDÉO', title: 'Chaque leçon s’anime', tag: 'Courbes tracées, formules écrites, voix qui explique.',
-      bullets: ['Générées par l’IA Brio', 'Sous-titres et format vertical', 'À télécharger et revoir'],
-      say: 'Chaque leçon peut devenir une vidéo animée : les courbes se tracent, les formules s’écrivent, et la voix de l’IA Brio t’explique tout.' },
-    { id: 'defis', type: 'phone', img: 'promo/defi.jpg', eyebrow: 'QCM & DÉFIS', title: 'Défie tes amis', tag: 'Plus de 800 questions corrigées.',
+      say: 'Bloqué sur un exercice ? Le tuteur IA t’explique tout, pas à pas, à toute heure. Envoie même la photo de ton exercice.' },
+    { id: 'inedit', type: 'fx-inedit', eyebrow: 'SUJETS INÉDITS', title: 'Un nouveau sujet, à chaque fois', tag: 'Comme le vrai régional, jamais le même.',
+      bullets: ['Données et figures exactes', 'Chrono et barème sur 20', 'Corrigé calculé et vérifié'],
+      say: 'Fini les sujets que tu connais par cœur. Brio crée un sujet inédit à chaque fois, avec ses données, ses figures exactes, un chrono et un barème sur vingt. Exactement comme le jour de l’examen.' },
+    { id: 'copie', type: 'fx-copie', short: 1, eyebrow: 'CORRECTION DE TA COPIE', title: 'Corrigée comme par un prof', tag: 'Prends ta copie en photo, Brio fait le reste.',
+      bullets: ['Lit ton écriture, et la relit si besoin', 'Chaque erreur entourée et expliquée', 'Ce qu’il fallait écrire, au bon endroit'],
+      say: 'Ensuite, prends ta copie en photo. Brio lit ton écriture, et la relit quand il hésite. Chaque erreur est entourée à l’encre rouge, avec la raison, et ce qu’il fallait écrire.',
+      sayShort: 'Prends ta copie en photo : Brio la corrige comme un prof, et entoure chaque erreur.' },
+    { id: 'bareme', type: 'fx-bareme', eyebrow: 'BARÈME PAR ÉTAPES', title: 'Chaque point est justifié', tag: 'Méthode, calcul, unité, conclusion.',
+      bullets: ['Les points de méthode comptent', 'Tu vois où tu perds des points', 'Ta note sur 20 et ta mention'],
+      say: 'Ta note est détaillée étape par étape : la méthode, le calcul, l’unité, la conclusion. Tu sais exactement où tu as perdu des points, et comment les récupérer.' },
+    { id: 'modele', type: 'fx-modele', eyebrow: 'COPIE MODÈLE', title: 'La rédaction parfaite', tag: 'Puisque, donc, d’où : comme au Bac.',
+      bullets: ['Rédigée pas à pas', 'Calculs vérifiés', 'Pour apprendre à bien rédiger'],
+      say: 'Pour chaque question, Brio te montre la copie modèle : une rédaction bien structurée, avec puisque, donc, d’où, et des calculs vérifiés.' },
+    { id: 'vidcopie', type: 'fx-vidcopie', short: 1, eyebrow: 'LA VIDÉO DE TA COPIE', title: 'Ton prof t’explique ta copie', tag: 'Exercice par exercice, question par question.',
+      bullets: ['Ta copie à l’écran, agrandie', 'Les erreurs entourées en direct', 'Voix naturelle et sous-titres'],
+      say: 'Et le plus fort : Brio fabrique la vidéo de ta propre copie. Exercice par exercice, question par question, ta copie s’affiche, et chaque erreur est entourée au moment où la voix l’explique. Comme un prof, rien que pour toi.',
+      sayShort: 'Puis il te fait la vidéo de ta propre copie, question par question, comme un prof.' },
+    { id: 'lecon', type: 'fx-lesson', eyebrow: 'LEÇONS EN VIDÉO', title: 'Chaque leçon s’anime, en HD', tag: 'Courbes tracées, formules écrites, voix naturelle.',
+      bullets: ['Vidéos 1080p fluides', 'Sous-titres synchronisés', 'Format vertical pour ton téléphone'],
+      say: 'Chaque leçon peut aussi devenir une vidéo animée en haute définition : les courbes se tracent, les formules s’écrivent, avec une voix naturelle et des sous-titres synchronisés.' },
+    { id: 'classe', type: 'fx-classe', short: 1, eyebrow: 'CLASSE EN LIGNE', title: 'Le cours en direct, qualité studio', tag: 'Caméra, partage d’écran, enregistrement.',
+      bullets: ['Anti-bruit par intelligence artificielle', 'Partage d’écran net, jusqu’en 1440p', 'Séances enregistrées en 1080p'],
+      say: 'Les professeurs ouvrent leur classe en ligne. Le son est nettoyé par une intelligence artificielle anti-bruit, la voix du prof passe toujours en priorité, le partage d’écran est net, et chaque séance peut être enregistrée en haute définition.',
+      sayShort: 'En classe en ligne : son anti-bruit, écran partagé net, séances enregistrées en HD.' },
+    { id: 'rang', type: 'fx-rank', short: 1, eyebrow: 'CONTRÔLES DE CLASSE', title: 'Le même sujet pour toute la classe', tag: 'Notes vérifiées, classement en direct.',
+      bullets: ['Notes vérifiées par le serveur', 'Classement et podium', 'Statistiques pour le professeur'],
+      say: 'Le prof donne un contrôle : toute la classe compose le même sujet inédit. Les notes sont vérifiées par le serveur de Brio, impossibles à truquer, et le classement s’affiche avec le podium.',
+      sayShort: 'Et des contrôles de classe, notés et vérifiés, avec le classement.' },
+    { id: 'defis', type: 'phone', img: 'promo/defi.jpg', eyebrow: 'QCM & DÉFIS', title: 'Défie tes amis', tag: 'Mêmes questions, score et temps comparés.',
       bullets: ['Mêmes questions pour ton ami', 'Envoi direct sur WhatsApp', 'Score et temps comparés'],
-      say: 'Teste-toi avec plus de huit cents questions, puis défie tes amis sur WhatsApp : mêmes questions, et que le meilleur gagne !' },
-    { id: 'exam', type: 'phone', short: 1, img: 'promo/atelier.jpg', eyebrow: 'RÉGIONAL & DEVOIRS', title: 'Ta copie corrigée en photo', tag: 'Comme le jour de l’examen.',
-      bullets: ['Vrais sujets du régional', 'Correction critère par critère', 'Atelier de rédaction'],
-      say: 'Entraîne-toi sur les vrais sujets du régional. Prends ta copie en photo : Brio la corrige, critère par critère.', sayShort: 'Tes copies corrigées en photo, comme au vrai régional.' },
-    { id: 'flamme', type: 'fx-flame', short: 1, eyebrow: 'TA SÉRIE', title: 'Allume ta flamme', tag: 'Chaque jour de travail compte.',
-      bullets: ['Un jour révisé = une flamme', 'Gels de série et paliers', 'La régularité, ça se voit'],
-      say: 'Chaque jour de travail allume ta flamme. Ne casse pas la série !', sayShort: 'Chaque jour de travail allume ta flamme.' },
-    { id: 'rappels', type: 'fx-notif', eyebrow: 'RAPPELS', title: 'Jamais un jour d’oubli', tag: 'Un rappel motivant, au bon moment.',
-      bullets: ['Automatiques sur ton téléphone', 'Seulement si tu n’as pas révisé', 'Personnalisés pour toi'],
-      say: 'Et si tu oublies, Brio te le rappelle, au bon moment, directement sur ton téléphone.' },
-    { id: 'echecs', type: 'fx-chess', short: 1, eyebrow: 'ACADÉMIE D’ÉCHECS', title: 'Muscle ton cerveau', tag: '40 niveaux, de zéro au grand maître.',
+      say: 'Entre deux révisions, défie tes amis sur WhatsApp : mêmes questions, et que le meilleur gagne !' },
+    { id: 'flamme', type: 'fx-flame', eyebrow: 'TA SÉRIE', title: 'Allume ta flamme', tag: 'Chaque jour de travail compte.',
+      bullets: ['Un jour révisé = une flamme', 'Gels de série et paliers', 'Des rappels au bon moment'],
+      say: 'Chaque jour de travail allume ta flamme, et Brio te rappelle de ne pas casser la série.' },
+    { id: 'echecs', type: 'fx-chess', eyebrow: 'ACADÉMIE D’ÉCHECS', title: 'Muscle ton cerveau', tag: '40 niveaux, de zéro au grand maître.',
       bullets: ['Près de 1 500 problèmes prouvés', 'Classement comme sur lichess', 'Problème du jour à partager'],
-      say: 'Pour muscler ton cerveau : une académie d’échecs complète, jusqu’à des mats en sept coups, niveau grand maître.', sayShort: 'Et une académie d’échecs jusqu’au niveau grand maître.' },
-    { id: 'ligue', type: 'phone', img: 'promo/ligue.jpg', eyebrow: 'LIGUE ENTRE AMIS', title: 'Le plus régulier gagne', tag: 'Un classement qui repart chaque lundi.',
-      bullets: ['Crée ta ligue en un clic', 'Invite tes amis par lien', 'XP et flammes comparées'],
-      say: 'Rejoins une ligue avec tes amis : chaque semaine, le plus régulier l’emporte.' },
-    { id: 'sync', type: 'fx-sync', eyebrow: 'TOUS TES APPAREILS', title: 'Ta progression te suit', tag: 'Téléphone, tablette, ordinateur.',
-      bullets: ['Flamme et niveaux synchronisés', 'Reprends là où tu t’es arrêté', 'Sans rien configurer'],
-      say: 'Téléphone, tablette ou ordinateur : ta flamme et tes progrès te suivent partout.' },
+      say: 'Et pour muscler ton cerveau, une académie d’échecs complète, jusqu’au niveau grand maître.' },
     { id: 'premium', type: 'phone', img: 'promo/premium.jpg', eyebrow: 'PREMIUM', title: 'Passe à la vitesse supérieure', tag: 'Une IA encore plus puissante.',
-      bullets: ['Messages illimités', 'Réponses plus détaillées', 'Échecs et éditeur de code'],
-      say: 'Et avec Premium, une intelligence encore plus puissante, sans aucune limite.' },
-    { id: 'outro', type: 'outro', short: 1, title: 'Révise mieux, chaque jour.', tag: 'plan-de-bataille1.pages.dev',
+      bullets: ['Messages illimités', 'Voix Studio', 'Échecs et éditeur de code'],
+      say: 'Avec Premium : une intelligence encore plus puissante, la voix studio, et aucune limite.' },
+    { id: 'outro', type: 'outro', short: 1, title: 'Révise mieux, chaque jour.', tag: '',
       say: 'Brio. Révise mieux, chaque jour. Rejoins-nous dès maintenant !', sayShort: 'Brio. Révise mieux, chaque jour.' }
   ];
+  function promoHost() { try { var h = location.host; if (h && !/^(localhost|127\.|\[::1\])/.test(h)) return h; } catch (e) {} return 'plan-de-bataille1.pages.dev'; }
+  /* ===================================================================
+     PUB v213 — animations des nouveautés (dessinées sur le canevas)
+  =================================================================== */
+  var INK = '#22348a', RED = '#d92d2d', GRN = '#1f9d55', AMB = '#d97a00';
+  function pf(st, a, b) { var e = Math.max(1.2, (st.voiceEnd || st.dur || 6)); return clamp((st.t - a * e) / Math.max(.2, (b - a) * e), 0, 1); }
+  function paper(ctx, x, y, w, h, tilt) { ctx.save(); ctx.translate(x + w / 2, y + h / 2); ctx.rotate(tilt || 0); ctx.translate(-w / 2, -h / 2);
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 14; ctx.fillStyle = '#f7f4ec'; rr(ctx, 0, 0, w, h, 14); ctx.fill(); ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(80,110,170,.16)'; ctx.lineWidth = 1; for (var yy = 46; yy < h - 10; yy += Math.max(26, h / 16)) { ctx.beginPath(); ctx.moveTo(16, yy); ctx.lineTo(w - 16, yy); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(220,80,80,.25)'; ctx.beginPath(); ctx.moveTo(54, 10); ctx.lineTo(54, h - 10); ctx.stroke(); }
+  function hand(ctx, t, x, y, fs, col) { ctx.fillStyle = col || INK; ctx.font = 'italic 500 ' + Math.round(fs) + 'px ' + SERIF; ctx.fillText(t, x, y); }
+  function chip(ctx, x, y, txt, bg, fg, fs) { ctx.font = '800 ' + (fs || 18) + 'px ' + SANS; var w = ctx.measureText(txt).width + 26, h = (fs || 18) * 1.9; ctx.fillStyle = bg; rr(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.fillText(txt, x, y + (fs || 18) * .36); return w; }
+  function tick(ctx, x, y, s, p, col) { ctx.save(); ctx.strokeStyle = col || GRN; ctx.lineWidth = Math.max(3, s * .16); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - s * .5, y);
+    var a = Math.min(1, p * 2); ctx.lineTo(x - s * .5 + s * .35 * a, y + s * .35 * a); if (p > .5) { var b2 = (p - .5) * 2; ctx.lineTo(x - s * .15 + s * .75 * b2, y + s * .35 - s * .8 * b2); } ctx.stroke(); ctx.restore(); }
+
+  /* 1. tous les onglets de l'appli, qui s'allument un par un */
+  var TABS = [['📚', 'Cours', '48 chapitres', '#5b4bd6'], ['✅', 'QCM', '800+ questions', '#1f9d55'], ['🃏', 'Cartes', 'mémoire', '#0e8fb8'], ['🧮', 'Outils', 'calculs, courbes', '#8a5cf6'],
+    ['📈', 'Progrès', 'tes statistiques', '#e0a100'], ['📝', 'Examens', 'régional + inédits', '#d64545'], ['♞', 'Échecs', '40 niveaux', '#3b3355'], ['⟨/⟩', 'Code', 'éditeur', '#1b6b8f'],
+    ['🏫', 'Classe', 'cours en direct', '#c2410c'], ['📖', 'Coran', 'Sourate Yusuf', '#0f766e'], ['★', 'Premium', 'IA puissante', '#b8860b'], ['✦', 'Créations', 'tes pages', '#7c3aed']];
+  function fxTabs(ctx, b, st) {
+    var cols = 3, rows = 4, g = 14, tw = (b.w - g * (cols - 1)) / cols, th = Math.min((b.h - g * (rows - 1)) / rows, tw * .86), y0 = b.y + (b.h - (th * rows + g * (rows - 1))) / 2, last = -1;
+    TABS.forEach(function (T, k) { var p0 = pf(st, .05 + k * .072, .05 + k * .072 + .1); if (p0 <= 0) return; var a = back(p0); last = k;
+      var c = k % cols, r = Math.floor(k / cols), x = b.x + c * (tw + g), y = y0 + r * (th + g);
+      ctx.save(); ctx.translate(x + tw / 2, y + th / 2); ctx.scale(a, a); ctx.globalAlpha = clamp(a, 0, 1);
+      var gr = ctx.createLinearGradient(-tw / 2, -th / 2, tw / 2, th / 2); gr.addColorStop(0, T[3]); gr.addColorStop(1, 'rgba(20,14,40,.9)'); ctx.fillStyle = gr; rr(ctx, -tw / 2, -th / 2, tw, th, 18); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.5; rr(ctx, -tw / 2, -th / 2, tw, th, 18); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(th * .32) + 'px ' + SANS; ctx.fillText(T[0], 0, -th * .06);
+      ctx.font = '800 ' + Math.round(Math.min(26, th * .17)) + 'px ' + SANS; ctx.fillText(T[1], 0, th * .24);
+      ctx.font = '600 ' + Math.round(Math.min(17, th * .115)) + 'px ' + SANS; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillText(T[2], 0, th * .39); ctx.restore(); });
+    if (last >= 0) { var c2 = last % cols, r2 = Math.floor(last / cols), gx = b.x + c2 * (tw + g) + tw / 2, gy = y0 + r2 * (th + g) + th / 2, pu = .5 + .5 * Math.sin(st.time * 6);
+      ctx.save(); ctx.strokeStyle = 'rgba(255,211,107,' + (.5 + .4 * pu) + ')'; ctx.lineWidth = 3; rr(ctx, gx - tw / 2 - 4, gy - th / 2 - 4, tw + 8, th + 8, 21); ctx.stroke(); ctx.restore(); }
+  }
+
+  /* 2. sujet inédit : les données « tournent » puis se fixent, la figure se trace, le chrono défile */
+  function fxInedit(ctx, b, st) {
+    var w = Math.min(b.w, b.h * .86), h = Math.min(b.h - 30, w * 1.18), x = b.x + (b.w - w) / 2, y = b.y + 30 + (b.h - 30 - h) / 2, fs = w * .037;
+    paper(ctx, x, y, w, h, -.015);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#2a2350'; ctx.font = '800 ' + Math.round(fs * 1.15) + 'px ' + SANS; ctx.fillText('Sujet inédit — Physique-Chimie', 70, 40);
+    ctx.font = '600 ' + Math.round(fs * .8) + 'px ' + SANS; ctx.fillStyle = '#6b6880'; ctx.fillText('Durée : 2 h · Barème : /20 · Calculatrice autorisée', 70, 40 + fs * 1.3);
+    var roll = pf(st, .02, .38), seed = Math.floor(st.time * 14), R = function (a, v, dec) { return roll < 1 ? (a[(seed + v) % a.length]) : dec; };
+    var L = ['Exercice 1 — Énergie cinétique (7 pts)', 'Un solide de masse m = ' + R(['0,2', '0,8', '1,5', '0,4', '2,0'], 1, '0,5') + ' kg glisse sur', 'un plan incliné AB = ' + R(['1,6', '3,2', '2,8', '1,2'], 2, '2,4') + ' m, d’angle α = ' + R(['20', '45', '15', '35'], 3, '30') + '°.', '1) Calculer sa vitesse v_B en B.', '2) En déduire la force f sur BC.'];
+    L.forEach(function (l, i) { ctx.fillStyle = i ? '#2a2350' : '#5b4bd6'; ctx.font = (i ? '500 ' : '800 ') + Math.round(fs) + 'px ' + SANS; ctx.fillText(l.replace('v_B', 'vʙ'), 70, 40 + fs * (3.4 + i * 1.65)); });
+    /* figure : plan incliné tracé à la règle */
+    var fp = easeIO(pf(st, .25, .7)), fx0 = 80, fy0 = h * .86, fw = w - 160, fh = fw * Math.tan(30 * Math.PI / 180) * .75;
+    ctx.save(); ctx.strokeStyle = '#2a2350'; ctx.lineWidth = 2.5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(fx0, fy0); ctx.lineTo(fx0 + fw * Math.min(1, fp * 3), fy0); ctx.stroke();
+    if (fp > .33) { var q = Math.min(1, (fp - .33) * 3); ctx.beginPath(); ctx.moveTo(fx0 + fw, fy0); ctx.lineTo(fx0 + fw - fw * q, fy0 - fh * q); ctx.stroke(); }
+    if (fp > .66) { var q2 = Math.min(1, (fp - .66) * 3); ctx.globalAlpha = q2; ctx.beginPath(); ctx.moveTo(fx0, fy0); ctx.lineTo(fx0, fy0 - fh); ctx.setLineDash([6, 6]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = RED; ctx.beginPath(); ctx.arc(fx0 + fw, fy0, 54, Math.PI, Math.PI + Math.atan2(fh, fw), false); ctx.stroke(); ctx.fillStyle = RED; ctx.font = 'italic 700 ' + Math.round(fs * 1.1) + 'px ' + SERIF; ctx.fillText('α', fx0 + fw - 84, fy0 - 12);
+      var bx = fx0 + fw * .35, by = fy0 - fh * .65, an = Math.atan2(fh, fw); ctx.save(); ctx.translate(bx, by); ctx.rotate(an); ctx.fillStyle = '#5b4bd6'; ctx.fillRect(-22, -36, 44, 36); ctx.restore();
+      ctx.fillStyle = '#2a2350'; ctx.font = '800 ' + Math.round(fs) + 'px ' + SANS; ctx.fillText('A', fx0 - 26, fy0 - fh - 4); ctx.fillText('B', fx0 + fw + 8, fy0 + 6); }
+    ctx.restore(); ctx.restore();
+    /* chrono + tampon INÉDIT */
+    var sec = 7200 - Math.floor(st.t * 7), cs = String(Math.floor(sec / 3600)).padStart(2, '0') + ':' + String(Math.floor(sec % 3600 / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    ctx.save(); ctx.globalAlpha = ease(pf(st, .1, .2)); chip(ctx, x + w - 80, y - 8, '⏱ ' + cs, '#2a1858', '#ffd36b', 18); ctx.restore();
+    var sa = back(pf(st, .62, .78)); if (sa > 0) { ctx.save(); ctx.translate(b.x + b.w * .74, b.y + b.h * .5); ctx.rotate(-.22); ctx.scale(sa * 1.0, sa * 1.0); ctx.globalAlpha = clamp(sa, 0, 1) * .92;
+      ctx.strokeStyle = RED; ctx.lineWidth = 5; rr(ctx, -110, -38, 220, 76, 12); ctx.stroke(); ctx.fillStyle = RED; ctx.font = '900 40px ' + SANS; ctx.textAlign = 'center'; ctx.fillText('INÉDIT', 0, 14); ctx.restore(); }
+  }
+
+  /* 3. la copie photographiée : lecture (balayage), erreurs entourées, notes dans la marge, note finale */
+  function copySheet(ctx, b, st, cfg) {
+    var w = Math.min(b.w, b.h * .8), h = Math.min(b.h, w * 1.25), x = b.x + (b.w - w) / 2, y = b.y + (b.h - h) / 2, fs = w * .052, lh = fs * 2.05;
+    paper(ctx, x, y, w, h, .012);
+    var lines = ['Exercice 1', '1) ½ m v² − 0 = m g AB sin α', '    v = √(2 g AB sin α) = 4,9', '2) 0 − ½ m v² = f × BC', '    f = m v² / (2 BC) = 2', '3) P = m g = 5'];
+    ctx.textAlign = 'left'; lines.forEach(function (l, i) { hand(ctx, l, 70, 56 + i * lh, i ? fs : fs * 1.05); });
+    ctx.restore();
+    var L = function (i) { return y + 56 + i * lh - fs * .35; }, cx = x + w * .46;
+    if (cfg.scan) { var sp = pf(st, 0, .28); if (sp < 1) { var sy = y + h * sp; ctx.save(); var gg = ctx.createLinearGradient(0, sy - 40, 0, sy + 4); gg.addColorStop(0, 'rgba(124,92,255,0)'); gg.addColorStop(1, 'rgba(124,92,255,.45)'); ctx.fillStyle = gg; ctx.fillRect(x, sy - 40, w, 44); ctx.fillStyle = '#7c5cff'; ctx.fillRect(x, sy, w, 3); ctx.restore();
+        ctx.save(); chip(ctx, x + w / 2, y - 14, '🔍 Lecture de ta copie…', '#2a1858', '#fff', 17); ctx.restore(); } }
+    var M = cfg.marks || [], lastNy = -1e9;
+    M.forEach(function (m, k) { var p = pf(st, m.at, m.at + .12); if (p <= 0) return; var my = L(m.line), col = m.ok ? GRN : m.kind === 'note' ? AMB : RED;
+      if (m.ok) tick(ctx, x + w - 24, my + 6, 28, p, col); else handCircle(ctx, cx, my, w * .4, lh * .48, p, col, k * 2.1);
+      if (m.note && cfg.notes) { ctx.save(); ctx.globalAlpha = ease((p - .5) * 2); var nx = x + w + 22, ny = Math.max(my - 8, lastNy + 64); lastNy = ny;
+        ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = 'italic 700 ' + Math.round(Math.min(22, Math.max(17, fs * .9))) + 'px ' + SANS; ctx.beginPath(); ctx.moveTo(x + w - 4, my); ctx.lineTo(nx - 6, ny - 6); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillText(m.note, nx, ny); if (m.exp) { ctx.fillStyle = '#86e3ad'; ctx.font = '800 ' + Math.round(Math.min(21, Math.max(16, fs * .85))) + 'px ' + SANS; ctx.fillText('→ ' + m.exp, nx, ny + 26); } ctx.restore(); } });
+    if (cfg.score) { var sp2 = pf(st, cfg.score.at, cfg.score.at + .12); if (sp2 > 0) { var sx = x + w * .8, sy2 = y + 44; handCircle(ctx, sx, sy2, 74, 40, sp2, RED, 7); ctx.save(); ctx.globalAlpha = ease(sp2 * 1.5); ctx.fillStyle = RED; ctx.font = 'italic 800 ' + Math.round(fs * 1.25) + 'px ' + SERIF; ctx.textAlign = 'center'; ctx.fillText(cfg.score.t, sx, sy2 + fs * .42); ctx.restore(); } }
+    return { x: x, y: y, w: w, h: h };
+  }
+  function fxCopie(ctx, b, st) {
+    var vert = st.vert, bb = vert ? { x: b.x + 40, y: b.y + 10, w: b.w - 80, h: b.h - 120 } : { x: b.x - 10, y: b.y + 20, w: b.w * .6, h: b.h - 40 };
+    var r = copySheet(ctx, bb, st, { scan: true, notes: !vert, marks: [{ line: 1, ok: true, at: .32 }, { line: 3, at: .5, note: 'travail résistant', exp: '−f × BC' }, { line: 4, at: .66, kind: 'note', note: 'unité oubliée', exp: 'f = 2 N' }], score: { at: .82, t: '14,5/20' } });
+    if (vert) { var a = ease(pf(st, .55, .7)); if (a > 0) { ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '800 26px ' + SANS; ctx.fillText('✗ travail résistant  →  −f × BC', b.x + b.w / 2, r.y + r.h + 46); ctx.restore(); } }
+  }
+  /* 4. barème par étapes : chaque ligne se remplit */
+  function fxBareme(ctx, b, st) {
+    var R = [['Méthode / loi utilisée', 1, 1], ['Calcul', .75, 1], ['Unité', 0, .5], ['Conclusion', .5, .5]], w = Math.min(b.w, 560), x = b.x + (b.w - w) / 2, rh = Math.min(96, b.h / 6.2), y = b.y + (b.h - rh * 5.6) / 2;
+    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.06)'; rr(ctx, x - 20, y - 24, w + 40, rh * 5.6 + 30, 24); ctx.fill(); ctx.restore();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#ffd36b'; ctx.font = '800 22px ' + SANS; ctx.fillText('Question 2 · Calculer f', x, y + 8);
+    var tot = 0; R.forEach(function (r, k) { var a = ease(pf(st, .12 + k * .16, .24 + k * .16)); if (a <= 0) return; var yy = y + 40 + k * rh, fill = r[1] / r[2], col = fill >= 1 ? '#22c55e' : fill > 0 ? '#f5a524' : '#ef4444';
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(255,255,255,.08)'; rr(ctx, x, yy, w, rh - 14, 14); ctx.fill(); ctx.fillStyle = col; rr(ctx, x, yy, 6, rh - 14, 3); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(rh * .24) + 'px ' + SANS; ctx.fillText((fill >= 1 ? '✓ ' : fill > 0 ? '◐ ' : '✗ ') + r[0], x + 22, yy + rh * .36);
+      ctx.fillStyle = 'rgba(255,255,255,.12)'; rr(ctx, x + 22, yy + rh * .52, w - 170, 12, 6); ctx.fill(); ctx.fillStyle = col; rr(ctx, x + 22, yy + rh * .52, Math.max(6, (w - 170) * fill * a), 12, 6); ctx.fill();
+      ctx.textAlign = 'right'; ctx.fillStyle = col; ctx.font = '800 ' + Math.round(rh * .28) + 'px ' + SANS; ctx.fillText(String(r[1]).replace('.', ',') + ' / ' + String(r[2]).replace('.', ','), x + w - 18, yy + rh * .5); ctx.textAlign = 'left'; ctx.restore(); tot += r[1] * a; });
+    var ta = ease(pf(st, .78, .9)); if (ta > 0) { ctx.save(); ctx.globalAlpha = ta; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '900 ' + Math.round(rh * .5) + 'px ' + SANS; ctx.fillText('= ' + String(Math.round(tot * 4) / 4).replace('.', ',') + ' / 3', x + w / 2, y + 40 + 4 * rh + rh * .55); ctx.restore(); }
+  }
+  /* 5. copie modèle : rédaction tapée, mots de liaison surlignés */
+  function fxModele(ctx, b, st) {
+    var w = Math.min(b.w, b.h * .95), h = Math.min(b.h, w * 1.0), x = b.x + (b.w - w) / 2, y = b.y + (b.h - h) / 2, fs = Math.min(25, w * .045);
+    paper(ctx, x, y, w, h, 0); ctx.restore();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#5b4bd6'; ctx.font = '800 ' + Math.round(fs * 1.05) + 'px ' + SANS; ctx.fillText('📝 Copie modèle — question 2', x + 70, y + 44);
+    var S = [['Puisque', ' le repère est orthonormé,'], ['donc', ' AB · AC = 3×1 + 1×4 = 7.'], ['Or', ' AB = √10 et AC = √17,'], ['d’où', ' cos(BÂC) = 7 / (√10 × √17).'], ['Alors', ' BÂC ≈ 57,5°.']];
+    var tot = S.reduce(function (a, s) { return a + s[0].length + s[1].length; }, 0), shown = Math.floor(tot * pf(st, .08, .85)), used = 0;
+    S.forEach(function (s, i) { var yy = y + 100 + i * fs * 2.1, all = s[0] + s[1], n = Math.max(0, Math.min(all.length, shown - used)); used += all.length; if (!n) return;
+      ctx.font = '800 ' + Math.round(fs) + 'px ' + SANS; var kw = ctx.measureText(s[0]).width; var hk = Math.min(1, n / s[0].length);
+      ctx.fillStyle = 'rgba(255,200,60,.45)'; rr(ctx, x + 66, yy - fs * .95, (kw + 8) * hk, fs * 1.3, 6); ctx.fill();
+      ctx.fillStyle = '#7a4b00'; ctx.fillText(s[0].slice(0, n), x + 70, yy); if (n > s[0].length) { ctx.font = '500 ' + Math.round(fs) + 'px ' + SANS; ctx.fillStyle = '#2a2350'; ctx.fillText(s[1].slice(0, n - s[0].length), x + 70 + kw, yy); } });
+    var va = back(pf(st, .86, .96)); if (va > 0) { ctx.save(); ctx.translate(x + w - 120, y + h - 44); ctx.scale(va, va); chip(ctx, 0, 0, '✓ calculs vérifiés', '#dcfce7', '#166534', 18); ctx.restore(); }
+  }
+  /* 6. la vidéo de TA copie : lecteur vidéo, copie agrandie, cercle tracé pendant la voix, sous-titre */
+  function fxVidCopie(ctx, b, st) {
+    var w = b.w, h = w * 9 / 16; if (h > b.h * .9) { h = b.h * .9; w = h * 16 / 9; } var x = b.x + (b.w - w) / 2, y = b.y + (b.h - h) / 2;
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 14; ctx.fillStyle = '#0d2a1f'; rr(ctx, x, y, w, h, 16); ctx.fill(); ctx.restore();
+    ctx.save(); rr(ctx, x, y, w, h, 16); ctx.clip(); var gg = ctx.createLinearGradient(x, y, x + w, y + h); gg.addColorStop(0, '#0f3b2a'); gg.addColorStop(1, '#1a6b45'); ctx.fillStyle = gg; ctx.fillRect(x, y, w, h);
+    var k = w / 640; ctx.textAlign = 'left'; ctx.fillStyle = '#ffd36b'; ctx.font = '800 ' + Math.round(13 * k) + 'px ' + SANS; ctx.fillText('✦ Brio', x + 22 * k, y + 28 * k);
+    ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(26 * k) + 'px ' + SANS; ctx.fillText('Question 1.2', x + 22 * k, y + 74 * k);
+    ctx.font = '700 ' + Math.round(17 * k) + 'px ' + SANS; ctx.fillStyle = 'rgba(255,255,255,.9)'; ['Note : 2,5 / 5', '✓ Méthode', '✗ Calcul', '✗ Unité'].forEach(function (l, i) { ctx.fillText(l, x + 24 * k, y + (112 + i * 34) * k); });
+    var px = x + 250 * k, py = y + 50 * k, pw = 365 * k, ph = 230 * k; ctx.fillStyle = '#f4f1e8'; rr(ctx, px, py, pw, ph, 10 * k); ctx.fill();
+    ctx.strokeStyle = 'rgba(80,110,170,.2)'; for (var yy = py + 30 * k; yy < py + ph; yy += 30 * k) { ctx.beginPath(); ctx.moveTo(px + 8, yy); ctx.lineTo(px + pw - 8, yy); ctx.stroke(); }
+    hand(ctx, '2) 0 − ½ m v² = f × BC', px + 20 * k, py + 70 * k, 23 * k); hand(ctx, '    f = m v² / (2 BC) = 2', px + 20 * k, py + 130 * k, 23 * k); hand(ctx, '3) P = m g = 5', px + 20 * k, py + 190 * k, 23 * k);
+    var c1 = pf(st, .3, .45), c2 = pf(st, .55, .7); if (c1 > 0) handCircle(ctx, px + pw * .48, py + 64 * k, pw * .45, 24 * k, c1, RED, 1.3); if (c2 > 0) handCircle(ctx, px + pw * .42, py + 124 * k, pw * .4, 22 * k, c2, AMB, 3.1);
+    if (c1 > 0) { ctx.save(); ctx.globalAlpha = ease(c1); ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(px + pw * .9, py + 40 * k, 11 * k, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(13 * k) + 'px ' + SANS; ctx.textAlign = 'center'; ctx.fillText('1', px + pw * .9, py + 45 * k); ctx.restore(); }
+    var sub = c2 > 0 ? 'Attention, ici : unité oubliée. Il fallait écrire f = 2 N.' : c1 > 0 ? 'Regarde ici : le travail de f est résistant, donc négatif.' : 'Question 2. On te demandait : calculer f.';
+    ctx.font = '700 ' + Math.round(17 * k) + 'px ' + SANS; var sw = Math.min(w - 30 * k, ctx.measureText(sub).width + 30 * k); ctx.fillStyle = 'rgba(10,10,20,.8)'; rr(ctx, x + (w - sw) / 2, y + h - 80 * k, sw, 38 * k, 8 * k); ctx.fill(); ctx.fillStyle = '#ffe9a8'; ctx.textAlign = 'center'; ctx.fillText(sub, x + w / 2, y + h - 55 * k);
+    var pr = clamp(st.t / Math.max(2, st.dur), 0, 1); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 20 * k, y + h - 22 * k, w - 40 * k, 5 * k); ctx.fillStyle = '#86e3ad'; ctx.fillRect(x + 20 * k, y + h - 22 * k, (w - 40 * k) * (.32 + pr * .3), 5 * k);
+    ctx.restore();
+    var la = back(pf(st, .05, .18)); if (la > 0) { ctx.save(); ctx.translate(x + w - 70, y - 4); ctx.scale(la, la); chip(ctx, 0, 0, '🎬 Ta copie', '#ffd36b', '#2a1858', 18); ctx.restore(); }
+  }
+  /* 7. classe en ligne : écran partagé net, vignettes, anti-bruit, REC 1080p */
+  function fxClasse(ctx, b, st) {
+    var g = 12, big = { x: b.x, y: b.y, w: b.w, h: b.h * .56 }, sm = (b.w - 2 * g) / 3, sy = big.y + big.h + g, sh = Math.min(sm * .72, b.h * .25);
+    ctx.save(); ctx.fillStyle = '#10131f'; rr(ctx, big.x, big.y, big.w, big.h, 16); ctx.fill(); rr(ctx, big.x, big.y, big.w, big.h, 16); ctx.clip();
+    /* écran partagé : courbe tracée nette sur un repère */
+    var ox = big.x + big.w * .12, oy = big.y + big.h * .82, sx = big.w * .8, syy = big.h * .64; ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1;
+    for (var i = 0; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(ox + sx * i / 10, oy); ctx.lineTo(ox + sx * i / 10, oy - syy); ctx.stroke(); ctx.beginPath(); ctx.moveTo(ox, oy - syy * i / 10); ctx.lineTo(ox + sx, oy - syy * i / 10); ctx.stroke(); }
+    ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3.5; ctx.beginPath(); var dp = easeIO(pf(st, .05, .6));
+    for (var j = 0; j <= 120 * dp; j++) { var u = j / 120, xx = -2.2 + 4.4 * u, yv = (xx * xx * xx - 3 * xx) / 5; var X = ox + sx * u, Y = oy - syy * (.5 + yv * .45); if (j) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); } ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'italic 700 22px ' + SERIF; ctx.textAlign = 'left'; ctx.fillText('f(x) = x³ − 3x', ox + 10, big.y + 34);
+    ctx.restore();
+    chip(ctx, big.x + 112, big.y + big.h - 24, '🖥️ Écran du prof · 1440p', 'rgba(0,0,0,.6)', '#fff', 15);
+    var on = Math.floor(st.time * 1.6) % 2; ctx.save(); ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(0,0,0,.6)'; rr(ctx, big.x + big.w - 150, big.y + 12, 138, 34, 17); ctx.fill(); ctx.fillStyle = on ? '#ff4d4d' : '#922'; ctx.beginPath(); ctx.arc(big.x + big.w - 130, big.y + 29, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 15px ' + SANS; ctx.fillText('REC 1080p', big.x + big.w - 116, big.y + 34); ctx.restore();
+    var P = [['Prof. Alaoui', '#7c5cff', 1], ['Yasmine', '#0e8fb8', 0], ['Amine', '#c2410c', 0]];
+    P.forEach(function (p, k) { var x = b.x + k * (sm + g), a = ease(pf(st, .15 + k * .08, .25 + k * .08)); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#1a1d2e'; rr(ctx, x, sy, sm, sh, 14); ctx.fill();
+      var talk = p[2] && Math.sin(st.time * 9) > -.2, lvl = p[2] ? .6 + .4 * Math.abs(Math.sin(st.time * 7)) : .15; ctx.strokeStyle = 'rgba(134,227,173,' + (talk ? .9 : .2) + ')'; ctx.lineWidth = 3 + lvl * 4; ctx.beginPath(); ctx.arc(x + sm / 2, sy + sh * .42, sh * .24 + lvl * 4, 0, 7); ctx.stroke();
+      ctx.fillStyle = p[1]; ctx.beginPath(); ctx.arc(x + sm / 2, sy + sh * .42, sh * .24, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '800 ' + Math.round(sh * .22) + 'px ' + SANS; ctx.fillText(p[0].replace('Prof. ', '')[0], x + sm / 2, sy + sh * .5);
+      ctx.font = '700 ' + Math.round(Math.min(16, sh * .14)) + 'px ' + SANS; ctx.fillText((p[2] ? '🎙️ ' : '') + p[0], x + sm / 2, sy + sh * .9); ctx.restore(); });
+    /* anti-bruit : signal brouillé → voix propre */
+    var wy = sy + sh + g + 6, wh = b.y + b.h - wy; if (wh > 50) { var cl = ease(pf(st, .45, .7)); ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.06)'; rr(ctx, b.x, wy, b.w, wh, 14); ctx.fill();
+      ctx.strokeStyle = cl > .5 ? '#86e3ad' : '#ef8b8b'; ctx.lineWidth = 2.5; ctx.beginPath(); for (var q = 0; q <= 200; q++) { var xx2 = b.x + 150 + (b.w - 170) * q / 200, tt = q / 200 * 12 + st.time * 4, voice = Math.sin(tt * 2.1) * Math.sin(tt * .35) * .8, noise = (Math.sin(q * 12.9898 + st.time * 40) * 43758.5453 % 1) * 1.4;
+        var v = voice + noise * (1 - cl), Y2 = wy + wh / 2 - v * wh * .3; if (q) ctx.lineTo(xx2, Y2); else ctx.moveTo(xx2, Y2); } ctx.stroke();
+      ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '800 16px ' + SANS; ctx.fillText(cl > .5 ? '✓ Anti-bruit IA' : 'Bruit de fond…', b.x + 14, wy + wh / 2 + 6); ctx.restore(); }
+  }
+  /* 8. contrôle de classe : podium + classement vérifié */
+  function fxRank(ctx, b, st) {
+    var vert = st.vert, pw = Math.min(150, b.w / 3.6), base = b.y + b.h * (vert ? .5 : .52), cx = b.x + b.w / 2, H = [b.h * .24, b.h * .32, b.h * .18], N = [['Salma', '17,5'], ['Yasmine', '19'], ['Amine', '16,25']], C = ['#9aa4b2', '#d4a017', '#c07a3a'], M = ['🥈', '🥇', '🥉'];
+    [0, 1, 2].forEach(function (i) { var a = back(pf(st, .1 + [1, 0, 2][i] * .1, .25 + [1, 0, 2][i] * .1)); if (a <= 0) return; var x = cx + (i - 1) * (pw + 14) - pw / 2, h = H[i] * clamp(a, 0, 1.08);
+      ctx.save(); ctx.fillStyle = C[i]; rr(ctx, x, base - h, pw, h, 12); ctx.fill(); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '900 ' + Math.round(pw * .2) + 'px ' + SANS; ctx.fillText(N[i][1], x + pw / 2, base - h + pw * .3);
+      ctx.font = '700 ' + Math.round(pw * .3) + 'px ' + SANS; ctx.fillText(M[i], x + pw / 2, base - h - pw * .38); ctx.font = '800 ' + Math.round(Math.min(20, pw * .13)) + 'px ' + SANS; ctx.fillText(N[i][0], x + pw / 2, base - h - pw * .1); ctx.restore(); });
+    var T = [['1', 'Yasmine', '19/20'], ['2', 'Salma', '17,5/20'], ['3', 'Amine', '16,25/20'], ['4', 'Karim', '14/20']], tw = Math.min(b.w, 520), tx = cx - tw / 2, ty = base + 24, rh = Math.min(44, (b.y + b.h - ty) / 5);
+    T.forEach(function (r, k) { var a = ease(pf(st, .45 + k * .07, .55 + k * .07)); if (a <= 0) return; var yy = ty + k * rh; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = k % 2 ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.1)'; rr(ctx, tx, yy, tw, rh - 6, 10); ctx.fill();
+      ctx.textAlign = 'left'; ctx.fillStyle = '#ffd36b'; ctx.font = '800 ' + Math.round(rh * .42) + 'px ' + SANS; ctx.fillText(r[0], tx + 16, yy + rh * .56); ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(rh * .42) + 'px ' + SANS; ctx.fillText(r[1], tx + 52, yy + rh * .56);
+      ctx.textAlign = 'right'; ctx.fillText(r[2] + '  🔒', tx + tw - 16, yy + rh * .56); ctx.restore(); });
+    var va = back(pf(st, .74, .86)); if (va > 0) { ctx.save(); ctx.translate(cx, b.y + 18); ctx.scale(va, va); chip(ctx, 0, 0, '🔒 Notes vérifiées par le serveur', '#dcfce7', '#166534', 18); ctx.restore(); }
+  }
   function promoScenes(cut) {
     return PROMO.filter(function (s) { return cut !== 'short' || s.short; }).map(function (s) {
-      var say = cut === 'short' && s.sayShort ? s.sayShort : s.say, o = {}; for (var k in s) o[k] = s[k];
+      var say = cut === 'short' && s.sayShort ? s.sayShort : s.say, o = {}; for (var k in s) o[k] = s[k]; if (s.type === 'outro' && !o.tag) o.tag = promoHost();
       o.segs = splitSentences(say).map(function (x) { return { say: x }; });
       o.minDur = s.type.indexOf('fx-') === 0 ? (cut === 'short' ? 4.2 : 5.6) : (cut === 'short' ? 3.4 : 4.2);
       if (s.type === 'intro') o.minDur = 3.6; if (s.type === 'outro') o.minDur = 4.6;
@@ -2162,7 +2341,7 @@
     ctx.font = '800 26px ' + SANS; ctx.fillStyle = '#ffd36b'; ctx.textAlign = vert ? 'center' : 'left'; ctx.fillText('✦ Brio', vert ? W / 2 : 64, vert ? 70 : 62);
     if (!vert) { var n = st.total, dg = 16, dx0 = W - 64 - (n - 1) * dg; for (var d = 0; d < n; d++) { ctx.fillStyle = d === st.idx ? '#ffd36b' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(dx0 + d * dg, 54, d === st.idx ? 6 : 4, 0, 7); ctx.fill(); } }
     var vis = vert ? { x: 40, y: 110, w: W - 80, h: 660 } : { x: W * .52, y: 86, w: W * .48 - 50, h: H - 130 };
-    var txt = vert ? { x: 56, y: 820, w: W - 112, center: true } : { x: 78, y: 150, w: W * .44 - 60, center: false };
+    var txt = vert ? { x: 56, y: 806, w: W - 112, center: true } : { x: 78, y: 150, w: W * .44 - 60, center: false };
     var vin = ease(st.t / .7);
     ctx.save(); ctx.globalAlpha = vin; ctx.translate(0, (1 - vin) * 40);
     if (sc.type === 'phone') fxPhone(ctx, vis, st, assets && assets[sc.img]);
@@ -2171,6 +2350,14 @@
     else if (sc.type === 'fx-chess') fxChess(ctx, vis, st);
     else if (sc.type === 'fx-sync') fxSync(ctx, vis, st);
     else if (sc.type === 'fx-lesson') fxLesson(ctx, vis, st);
+    else if (sc.type === 'fx-tabs') fxTabs(ctx, vis, st);
+    else if (sc.type === 'fx-inedit') fxInedit(ctx, vis, st);
+    else if (sc.type === 'fx-copie') fxCopie(ctx, vis, st);
+    else if (sc.type === 'fx-bareme') fxBareme(ctx, vis, st);
+    else if (sc.type === 'fx-modele') fxModele(ctx, vis, st);
+    else if (sc.type === 'fx-vidcopie') fxVidCopie(ctx, vis, st);
+    else if (sc.type === 'fx-classe') fxClasse(ctx, vis, st);
+    else if (sc.type === 'fx-rank') fxRank(ctx, vis, st);
     ctx.restore();
     promoText(ctx, sc, st, txt, vert);
   }
@@ -2182,14 +2369,19 @@
     var tl = wrap(ctx, sc.title, b.w); tl.forEach(function (l) { y += fs * 1.1; ctx.fillText(l, x + (b.center ? 0 : (1 - ta) * -24), y); }); ctx.restore(); y += 12;
     if (sc.tag) { var ga = ease((st.t - .4) / .5); ctx.save(); ctx.globalAlpha = ga; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '500 ' + (vert ? 27 : 26) + 'px ' + SANS;
       wrap(ctx, sc.tag, b.w).forEach(function (l) { y += 36; ctx.fillText(l, x, y); }); ctx.restore(); y += 16; }
-    if (vert) return;          /* en vertical : la place va au visuel et aux sous-titres */
     var bs = sc.bullets || [], vEnd = Math.max(1.5, (st.voiceEnd || st.dur) - .3);
+    if (vert) {   /* téléphone : puces centrées sous le titre, les sous-titres restent en bas */
+      bs.slice(0, y > 960 ? 2 : 3).forEach(function (t, k) { var at = .7 + (vEnd - .7) * (k / Math.max(1, bs.length)), a = ease((st.t - at) / .4); if (a <= 0.01) return;
+        ctx.save(); ctx.globalAlpha = a; y += 46; ctx.font = '600 24px ' + SANS; var tw2 = ctx.measureText(t).width, x0 = b.x + b.w / 2 - (tw2 + 44) / 2;
+        ctx.fillStyle = 'rgba(134,227,173,.16)'; rr(ctx, x0, y - 25, 32, 32, 10); ctx.fill(); ctx.textAlign = 'left'; ctx.fillStyle = '#86e3ad'; ctx.font = '800 21px ' + SANS; ctx.fillText('✓', x0 + 8, y - 2);
+        ctx.fillStyle = '#fff'; ctx.font = '600 24px ' + SANS; ctx.fillText(t, x0 + 44, y - 1); ctx.restore(); });
+      return; }
     bs.forEach(function (t, k) { var at = .7 + (vEnd - .7) * (k / Math.max(1, bs.length)), a = ease((st.t - at) / .4); if (a <= 0.01) return;
       ctx.save(); ctx.globalAlpha = a; y += 46; ctx.fillStyle = 'rgba(134,227,173,.16)'; rr(ctx, x, y - 26, 34, 34, 10); ctx.fill();
       ctx.fillStyle = '#86e3ad'; ctx.font = '800 22px ' + SANS; ctx.fillText('✓', x + 8, y - 2); ctx.fillStyle = '#fff'; ctx.font = '600 25px ' + SANS; ctx.fillText(t, x + 50 + (1 - a) * -16, y - 1); ctx.restore(); });
   }
   /* sous-titres de la pub : sous la colonne de texte en 16:9 (le visuel reste dégagé), en bas en 9:16 */
-  function promoSubPos(W, H, st) { var sc = st.scenes && st.scenes[st.idx]; if (H > W || !sc || sc.type === 'intro' || sc.type === 'outro') return null; return { cx: 78 + (W * .44 - 60) / 2, maxW: W * .44 - 40, bottom: H - 56, fs: 26 }; }
+  function promoSubPos(W, H, st) { var sc = st.scenes && st.scenes[st.idx]; if (H > W) return sc && sc.type !== 'intro' && sc.type !== 'outro' ? { cx: W / 2, maxW: W - 90, bottom: H - 44, fs: 30 } : null; if (!sc || sc.type === 'intro' || sc.type === 'outro') return null; return { cx: 78 + (W * .44 - 60) / 2, maxW: W * .44 - 40, bottom: H - 56, fs: 26 }; }
   function drawPromoTitle(ctx, W, H, sc, st) {
     var vert = st.vert, cy = H * (vert ? .44 : .48), a = ease(st.t / .8); ctx.save(); ctx.textAlign = 'center';
     if (sc.type === 'intro') {
@@ -2206,7 +2398,7 @@
       var pa = ease((st.t - .8) / .5), pulse = 1 + .03 * Math.sin(st.time * 5); ctx.globalAlpha = pa; ctx.font = '700 30px ' + SANS; var tw = ctx.measureText(sc.tag).width + 70;
       ctx.save(); ctx.translate(W / 2, y + 26); ctx.scale(pulse, pulse); ctx.fillStyle = '#ffd36b'; rr(ctx, -tw / 2, -32, tw, 64, 32); ctx.fill(); ctx.fillStyle = '#2a1858'; ctx.fillText(sc.tag, 0, 11); ctx.restore();
       ctx.globalAlpha = ease((st.t - 1.3) / .5); ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.font = '600 25px ' + SANS;
-      ctx.fillText('🤖 Tuteur IA · 🎬 Leçons vidéo · 🔥 Flamme · ♞ Échecs', W / 2, y + (vert ? 120 : 104));
+      ctx.fillText(vert ? '📝 Copies corrigées · 🎬 Vidéos · 🏫 Classe' : '📝 Copies corrigées · 🎬 Vidéo de ta copie · 🏫 Classe en ligne · ♞ Échecs', W / 2, y + (vert ? 120 : 104));
     }
     ctx.restore();
   }
@@ -2734,11 +2926,11 @@
   function promoCard(el, media) {
     css(); media = media || {}; var title = String(media.title || 'Brio — Vidéo publicitaire'), head = '<div class="bm-head">🎬 ' + esc(title) + '</div>';
     if (!supported()) { unsupported(el, head, '', 'fr', title); return; }
-    var state = { fmt: media.fmt === 'v' ? 'v' : 'h', cut: media.cut === 'short' ? 'short' : 'full', subs: true };
+    var state = { fmt: media.fmt === 'v' ? 'v' : 'h', cut: media.cut === 'short' ? 'short' : 'full', subs: true, voice: media.voice || 's' };
     function idle() {
       var sc = promoScenes(state.cut);
-      el.innerHTML = head + '<div class="bm-note">Vidéo publicitaire de Brio · ' + sc.length + ' scènes animées (tuteur IA, leçons vidéo, défis, régional, flamme, rappels, échecs, ligue, synchro…), vraies pages du site, musique rythmée et voix off · durée ' + estimate(sc, 1.6) + '.</div>'
-        + optsHTML([{ label: 'Format', k: 'fmt', items: [{ t: '🖥️ YouTube 16:9', v: 'h' }, { t: '📱 Reels · TikTok · Statut 9:16', v: 'v' }] }, { label: 'Durée', k: 'cut', items: [{ t: '⚡ Courte ~30 s', v: 'short' }, { t: '🎞️ Complète', v: 'full' }] }, { label: 'Options', multi: true, items: [{ t: 'Sous-titres', k: 'subs' }] }], state)
+      el.innerHTML = head + '<div class="bm-note">Vidéo publicitaire de Brio · ' + sc.length + ' scènes animées : ' + (state.cut === 'short' ? 'les onglets, la copie corrigée, la vidéo de ta copie, la classe en ligne et les contrôles notés' : 'tous les onglets, le tuteur IA, les sujets inédits, la copie corrigée comme par un prof, le barème par étapes, la copie modèle, la vidéo de ta copie, les leçons en HD, la classe en ligne, les contrôles vérifiés, les défis, la flamme, les échecs et Premium') + ' · musique, voix off et sous-titres · ' + (state.fmt === 'v' ? 'format téléphone 9:16' : 'format ordinateur 16:9') + ' · durée ' + estimate(sc, 1.6) + '.</div>'
+        + optsHTML([{ label: 'Format', k: 'fmt', items: [{ t: '🖥️ Ordinateur · YouTube 16:9', v: 'h' }, { t: '📱 Téléphone · Reels · TikTok · Statut 9:16', v: 'v' }] }, { label: 'Durée', k: 'cut', items: [{ t: '⚡ Courte ~35 s', v: 'short' }, { t: '🎞️ Complète, détaillée', v: 'full' }] }, { label: 'Voix', k: 'voice', items: [{ t: '🎙️ Studio', v: 's' }, { t: '👩 Féminine', v: 'f' }, { t: '👨 Masculine', v: 'm' }] }, { label: 'Options', multi: true, items: [{ t: 'Sous-titres', k: 'subs' }] }], state)
         + '<button class="bm-btn" type="button">▶ Générer la vidéo</button>';
       wireOpts(el, state, idle);
       el.querySelector('.bm-btn').addEventListener('click', go);
@@ -2750,8 +2942,8 @@
       var urls = sc.map(function (s) { return s.img; }).filter(Boolean);
       Promise.all(urls.map(function (u) { return new Promise(function (res) { var im = new Image(); im.onload = function () { res([u, im]); }; im.onerror = function () { res([u, null]); }; im.src = u; }); }))
         .then(function (pairs) { var assets = {}; pairs.forEach(function (p) { if (p[1]) assets[p[0]] = p[1]; });
-          return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, scenes: sc, lang: 'fr', draw: drawPromo, assets: assets, music: 'promo', subtitles: state.subs, subPos: promoSubPos, silentOnFail: true, onProg: prog, bitrate: 4000000, lead: .5, segGap: .18, sceneGap: .45 }); })
-        .then(function (out) { var nm = 'brio-pub-' + (state.cut === 'short' ? '30s' : 'complete') + (vert ? '-vertical' : ''), lab = (vert ? '📱 9:16' : '🖥️ 16:9') + (state.cut === 'short' ? ' · 30 s' : ' · complète');
+          var HD = hdOk(); return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, fps: 25, scenes: sc, lang: 'fr', gender: state.voice === 'm' ? 'male' : state.voice === 'f' ? 'female' : 'studio', draw: drawPromo, assets: assets, music: 'promo', subtitles: state.subs, subPos: promoSubPos, silentOnFail: true, onProg: prog, bitrate: HD ? 6000000 : 4000000, lead: .5, segGap: .18, sceneGap: .45 }); })
+        .then(function (out) { var nm = 'brio-pub-' + (state.cut === 'short' ? '30s' : 'complete') + (vert ? '-vertical' : ''), lab = (vert ? '📱 9:16' : '🖥️ 16:9') + (state.cut === 'short' ? ' · courte' : ' · complète') + ((out.w || 0) * (out.h || 0) > 1280 * 720 ? ' · HD 1080p' : '') + (state.voice === 's' ? ' · 🎙️ Studio' : '');
           if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else resultUI(el, head, out, nm, vert, idle); })
         .catch(function () { if (P) P.fail(); el.innerHTML = head + '<div class="bm-note">La création de la vidéo a échoué (réseau ou navigateur). Réessaie en gardant l’onglet ouvert et au premier plan.</div><button class="bm-btn" type="button">↻ Réessayer</button>'; el.querySelector('.bm-btn').addEventListener('click', idle); });
     }

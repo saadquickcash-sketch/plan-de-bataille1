@@ -552,9 +552,9 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       if(agWantsPromo(text)){ // vidéo de présentation du site : scènes fixes, vraies pages + musique + voix off
         if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); }
         var _pc=cur(); _pc.msgs.push({role:'user',content:text}); if(!_pc.title||_pc.title==='Nouvelle conversation') _pc.title='Vidéo de présentation';
-        _pc.msgs.push({role:'assistant',content:'Avec plaisir ! 🎬 Je prépare la vidéo publicitaire de Brio avec toutes les nouveautés : tuteur IA, leçons en vidéo, défis entre amis, corrections en photo, flamme, rappels, académie d’échecs, ligue et synchro sur tous les appareils — scènes animées, vraies pages, musique rythmée, voix off et sous-titres. Choisis le format (YouTube ou vertical pour Reels/TikTok/Statut) et la durée, puis « Générer la vidéo » en gardant l’onglet au premier plan.'});
+        _pc.msgs.push({role:'assistant',content:'Avec plaisir ! 🎬 Voici la vidéo publicitaire de Brio avec toutes les nouveautés, en détail : tous les onglets de l’appli, le tuteur IA, les sujets inédits, la copie corrigée comme par un prof (erreurs entourées, barème par étapes, copie modèle), la vidéo de ta propre copie, les leçons en HD, la classe en ligne (anti-bruit, écran net, enregistrement 1080p), les contrôles de classe vérifiés avec classement, les défis, la flamme, les échecs et Premium. Animations, musique, voix Studio et sous-titres. Choisis le format — 🖥️ ordinateur (16:9) ou 📱 téléphone (9:16) — et la durée, puis « Générer la vidéo » en gardant l’onglet ouvert.'});
         _pc.t=Date.now(); save(); renderMsgs(); renderList();
-        var _lt=text.toLowerCase(), _fmt=/vertical|reel|tiktok|stor(y|ies)|statut|status|short|9\s*[:/x]\s*16|insta/.test(_lt)?'v':'h', _cut=/court|\b(15|20|30)\s*s(ec|econdes?)?\b|rapide|teaser/.test(_lt)?'short':'full';
+        var _lt=text.toLowerCase(), _fmt=/vertical|reel|tiktok|stor(y|ies)|statut|status|short|9\s*[:/x]\s*16|insta|t[ée]l[ée]phone|mobile|portable|smartphone/.test(_lt)&&!/\b(pc|ordinateur|ordi|youtube|16\s*[:/x]\s*9)\b/.test(_lt)?'v':'h', _cut=/court|\b(15|20|30)\s*s(ec|econdes?)?\b|rapide|teaser/.test(_lt)?'short':'full';
         try{ brioMediaPush({kind:'promo',title:'Brio — Vidéo publicitaire',lang:'fr',fmt:_fmt,cut:_cut}, '🎬 Vidéo publicitaire de Brio'); }catch(_){}
         var _api=activeInput(); if(_api) _api.focus(); return;
       }
@@ -2286,6 +2286,8 @@ function agWantsPromo(t){ var s=(t||'').toString().toLowerCase();
   var kind=/\bvid[ée]os?\b|\bpub(licit[ée]s?|licitaire)?\b|\bpromo(tionnelle?)?\b|b[ae]nde[\s-]?annonce|\bteaser\b|\btrailer\b|\bspot\b|pr[ée]sentation|\bd[ée]mo\b|vitrine|clip\s+de\s+pr[ée]sentation/.test(s);
   var about=/\bsite\b|\bbrio\b|\bappli(cation)?\b|la\s+plateforme|(toutes?|tous?)\s+(les?\s+)?(onglets?|pages?)|\bonglets?\b/.test(s);
   var promoish=/pub(licit[ée]s?|licitaire)?|promo|promotionnelle?|b[ae]nde[\s-]?annonce|teaser|trailer|\bspot\b|pr[ée]sent|vitrine|\bd[ée]mo\b|montre[rz]?\s+(le\s+site|brio|tout|tous?\s+les?\s+onglets?|toutes?\s+les?\s+pages?)/.test(s);
+  /* « la vidéo de publicité », « une pub pour téléphone / pc » : dans Brio, c'est la pub de Brio */
+  if(/vid[ée]os?\s+(de\s+)?(pub\b|publicit|promo)|vid[ée]os?\s+publicitaires?|spot\s+publicitaire|\bpub(licit[ée])?\s+(pour|sur|en)\s+(le\s+|un\s+|l['’])?(pc|ordinateur|ordi|t[ée]l[ée]phone|mobile|portable|youtube|tiktok|instagram|reels?|statut|whatsapp)\b|^\s*(fais|faites|donne|cr[ée]e|g[ée]n[ée]re|montre)[\s-]*(moi|nous)?\s+(la|une|ta)\s+(pub|publicit[ée])\b/.test(s) && !/\b(mon|ma|mes|notre)\s+(projet|entreprise|produit|boutique|exposé|expose)\b/.test(s)) return true;
   if(!about) return false;
   if(kind && (promoish || /\bvid[ée]o/.test(s))) return true;
   return false; }

@@ -74,6 +74,22 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v213 — Nouvelle vidéo publicitaire (toutes les nouveautés, voix Studio, téléphone + ordinateur)
+  - Demande à Brio « fais-moi la vidéo de publicité » : la carte vidéo propose 🖥️ Ordinateur 16:9 ou
+    📱 Téléphone 9:16, Courte (~35 s) ou Complète (~2 min 40), voix 🎙️ Studio (par défaut), Féminine
+    ou Masculine, sous-titres. Rendu HD 1080p sur ordinateur puissant, 25 images/s.
+  - 16 scènes animées dessinées image par image : tous les onglets de l'appli (Cours, QCM, Cartes,
+    Outils, Progrès, Examens, Échecs, Code, Classe, Coran, Premium, Créations), tuteur IA, sujets
+    inédits (données qui changent, figure tracée, chrono, tampon INÉDIT), copie corrigée comme par
+    un prof (lecture, erreurs entourées, notes dans la marge, note finale), barème par étapes, copie
+    modèle (puisque / donc / d'où), vidéo de ta copie, leçons en HD, classe en ligne (écran partagé,
+    anti-bruit, REC 1080p), contrôles de classe (podium, notes 🔒 vérifiées), défis, flamme, échecs,
+    Premium, fin avec l'adresse du site (elle suit automatiquement ton futur nom de domaine).
+  - Version téléphone : visuel en haut, titre + 3 points clés au centre, sous-titres en bas.
+  - Voix Studio : le compte administrateur n'a pas de quota ; un même texte n'est payé qu'une fois
+    (la 2e version, téléphone ou ordinateur, réutilise la voix déjà fabriquée).
+  FICHIERS : brio-video.js, app.js.
+
 v212 — Partage d'écran net · Correction des copies plus fiable · Vidéo de copie « comme un prof »
   SALLE / ENREGISTREMENT :
    - Partage d'écran envoyé jusqu'en 2560×1440, 24 images/s, 4 Mb/s (mode « détail » : texte et
