@@ -118,8 +118,8 @@
        VOIX DU PROF PRIORITAIRE (les autres voix baissent quand il parle, sa liaison passe en premier),
        écran / tableau / image en VP9 net, image partagée en 1080p. */
   var QK = 'brio_salle_q';
-  var QP = { hd: { cam: { w: 1280, h: 720, fps: 30 }, camBr: 1500000, shareBr: 3000000, budget: 4500000, audio: 64000 },
-             eco: { cam: { w: 640, h: 360, fps: 20 }, camBr: 350000, shareBr: 700000, budget: 900000, audio: 32000 } };
+  var QP = { hd: { cam: { w: 1280, h: 720, fps: 30 }, camBr: 1500000, shareBr: 4000000, shareFps: 24, budget: 6000000, audio: 64000 },
+             eco: { cam: { w: 640, h: 360, fps: 20 }, camBr: 350000, shareBr: 800000, shareFps: 10, budget: 1000000, audio: 32000 } };
   function qMode() { try { return localStorage.getItem(QK) === 'eco' ? 'eco' : 'hd'; } catch (e) { return 'hd'; } }
   function qProf() { return QP[qMode()]; }
   function tuneSdp(sdp, kbps) {
@@ -157,10 +157,10 @@
     var q = qProf(), n = Math.max(1, Object.keys(S.peers).length), per = q.budget / n, lvl = p.lvl || 0;
     /* priorité au professeur : un élève envoie davantage vers le prof que vers ses camarades */
     var toProf = !!(S.people[p.uid] && S.people[p.uid].prof), w = S.me.prof ? 1 : toProf ? 1.4 : 0.8;
-    var br = Math.min(i === 0 ? q.shareBr : q.camBr, Math.max(i === 0 ? 300000 : 150000, per * w)) * (lvl === 2 ? 0.35 : lvl === 1 ? 0.6 : 1);
+    var br = Math.min(i === 0 ? q.shareBr : q.camBr, Math.max(i === 0 ? 600000 : 150000, per * (i === 0 ? 1.6 : 1) * w)) * (lvl === 2 ? 0.35 : lvl === 1 ? 0.6 : 1);
     /* réseau très faible entre deux élèves : on suspend la caméra pour sauver le son */
     var active = !(i === 1 && lvl === 2 && !S.me.prof && !toProf);
-    return { maxBitrate: Math.round(br), scale: i === 1 ? (lvl === 2 ? 2 : lvl === 1 ? 1.5 : 1) : 1, fps: i === 0 ? 15 : (lvl === 2 ? 15 : q.cam.fps), active: active };
+    return { maxBitrate: Math.round(br), scale: i === 1 ? (lvl === 2 ? 2 : lvl === 1 ? 1.5 : 1) : 1, fps: i === 0 ? (lvl === 2 ? 8 : lvl === 1 ? 15 : q.shareFps) : (lvl === 2 ? 15 : q.cam.fps), active: active };
   }
   function tuneVideo(p) {
     vtx(p.pc).slice(0, 2).forEach(function (t, i) { var tr = S.share ? S.share[i] : null; if (!tr || !t.sender) return;
@@ -238,7 +238,7 @@
     if (i === 0 && mode === 'rear') { var rs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: qMode() === 'eco' ? 1280 : 1920 }, height: { ideal: qMode() === 'eco' ? 720 : 1080 }, frameRate: { ideal: 15, max: 24 } }, audio: false }); tr = rs.getVideoTracks()[0]; try { tr.contentHint = 'text'; if (tr.contentHint !== 'text') tr.contentHint = 'detail'; } catch (e) {}
       try { var cap = tr.getCapabilities ? tr.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.indexOf('continuous') >= 0) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {} }
     else if (i === 0 && mode === 'image') { tr = await imageTrack(file); }
-    else if (i === 0) { if (!navigator.mediaDevices.getDisplayMedia) throw { code: 'ecran' }; var ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 20 }, width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 } }, audio: false }); tr = ds.getVideoTracks()[0]; try { tr.contentHint = 'text'; if (tr.contentHint !== 'text') tr.contentHint = 'detail'; } catch (e) {} }
+    else if (i === 0) { if (!navigator.mediaDevices.getDisplayMedia) throw { code: 'ecran' }; var ds = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: Q.shareFps, max: 30 }, width: { ideal: 1920, max: 2560 }, height: { ideal: 1080, max: 1440 }, cursor: 'always' }, audio: false, selfBrowserSurface: 'exclude', surfaceSwitching: 'include' }); tr = ds.getVideoTracks()[0]; try { tr.contentHint = 'detail'; } catch (e) {} }   /* « detail » : netteté du texte ET mouvements fluides (échiquier, défilement) */
     else { var cs = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing || 'user', width: { ideal: Q.cam.w }, height: { ideal: Q.cam.h }, frameRate: { ideal: Q.cam.fps, max: 30 }, aspectRatio: { ideal: 16 / 9 } }, audio: false }); tr = cs.getVideoTracks()[0]; try { tr.contentHint = 'motion'; } catch (e) {} }
     if (!S) { tr.stop(); return; }
     if (S.share[i]) try { S.share[i].stop(); } catch (e) {}

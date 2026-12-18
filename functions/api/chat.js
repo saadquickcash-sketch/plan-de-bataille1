@@ -37,6 +37,9 @@ const REQUEST_TIMEOUT_MS = 40000;                       // au-delà, on bascule 
 // Clé PUBLIQUE Firebase (déjà présente dans firebase-config.js du site) — sert à VÉRIFIER
 // les jetons de connexion, jamais à écrire. Surchargeable par la variable AUTH_API_KEY.
 const FIREBASE_API_KEY = 'AIzaSyB_Y5zr_G-BdPP81Hj4IhY2i22hhIPQVLg';
+import { adminToken } from './premium.js';
+import { gradeContext, serverSys, parsePoints, signGrade } from './grade.js';
+
 const ADMIN_EMAIL = 'saad.quickcash@gmail.com';
 
 // Vérifie un jeton d'identité Firebase auprès de Google (pas de secret nécessaire).
@@ -88,7 +91,7 @@ export async function onRequestPost(context) {
   // les consignes (system) sont toujours gardées, même dans une longue conversation ; on garde les 16 derniers échanges
   const sysMsgs = messages.filter(m => m && m.role === 'system').slice(0, 10);
   const convMsgs = messages.filter(m => m && m.role !== 'system').slice(-16);
-  const trimmed = sysMsgs.concat(convMsgs).map(m => {
+  let trimmed = sysMsgs.concat(convMsgs).map(m => {
     const role = (m.role === 'system' || m.role === 'assistant' || m.role === 'user') ? m.role : 'user';
     if (Array.isArray(m.content)) return { role, content: m.content }; // message avec image (vision)
     return { role, content: String(m.content == null ? '' : m.content).slice(0, role === 'system' ? 24000 : 8000) };
@@ -108,6 +111,24 @@ export async function onRequestPost(context) {
   const wantTok = Number.isFinite(+o.maxTokens) ? Math.max(200, Math.min(4096, Math.round(+o.maxTokens))) : 0;
   const tune = { temperature: temp, timeout: hasImage ? 70000 : REQUEST_TIMEOUT_MS };
 
+  /* ---- contrôle de classe : correction faite et SIGNÉE par le serveur ----
+     consignes du serveur (celles du navigateur sont ignorées), corrigé vérifié, points lus ici */
+  let gradeCtx = null;
+  if (o.grade && typeof o.grade === 'object') {
+    try {
+      const um = convMsgs.filter(m => m && m.role === 'user').slice(-1)[0];
+      const parts = um && Array.isArray(um.content) ? um.content : null;
+      const utext = parts ? parts.filter(p => p && p.type === 'text').map(p => String(p.text || '')).join('\n') : String((um && um.content) || '');
+      const nImg = parts ? parts.filter(p => p && p.type === 'image_url').length : 0;
+      const at = await adminToken(env);
+      const gc = at ? await gradeContext(at, authUser.uid, o.grade, utext) : { why: 'serveur non configuré' };
+      if (gc.ok) {
+        gradeCtx = { code: o.grade.code, aid: o.grade.aid, q: o.grade.q, max: gc.max };
+        trimmed = [{ role: 'system', content: serverSys(gc.ctrl, gc.max, nImg, /\[Transcription de la copie, relue et validée/.test(utext)) }, trimmed.filter(m => m.role === 'user').slice(-1)[0] || um];
+      } else gradeCtx = { why: gc.why };
+    } catch (e) { gradeCtx = { why: 'vérification impossible' }; }
+  }
+
   const errors = [];
   for (let i = 0; i < chain.length; i++) {
     const b = chain[i];
@@ -119,7 +140,13 @@ export async function onRequestPost(context) {
         : await callOpenAICompat(b, trimmed, model, maxTokens, tune);
       reply = stripThink(reply);
       if (reply) {
-        return new Response(JSON.stringify({ reply }), {
+        const outBody = { reply };
+        if (gradeCtx && gradeCtx.max) {
+          const pts = parsePoints(reply, gradeCtx.max);
+          if (pts != null) { try { const tok = await signGrade(env, { u: authUser.uid, c: gradeCtx.code, a: gradeCtx.aid, q: gradeCtx.q, p: pts, m: gradeCtx.max, t: Date.now() }); if (tok) outBody.grade = tok; } catch (e) {} }
+          else outBody.gradeWhy = 'réponse illisible';
+        } else if (gradeCtx && gradeCtx.why) outBody.gradeWhy = gradeCtx.why;
+        return new Response(JSON.stringify(outBody), {
           status: 200,
           headers: Object.assign({}, cors, { 'X-AI-Backend': String(b.idx), 'X-AI-Tried': String(i + 1) })
         });

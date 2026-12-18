@@ -15,8 +15,12 @@
   function pbPend(u){ if(!u||u.emailVerified) return false; var p=u.providerData||[]; return !p.length ? false : p.every(function(x){ return x && x.providerId==='password'; }); }
   function user() { try { var u = firebase.auth().currentUser; return u && !pbPend(u) ? u : null; } catch (e) { return null; } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function pickMime(audioOnly) {
-    var L = audioOnly ? ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'] : ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm'];
+  /* qualité de l'enregistrement : HD 1080p (ordinateur puissant) ou 720p ; VP9 = texte d'écran net à débit réduit */
+  function strong() { try { return !/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) && (navigator.hardwareConcurrency || 2) >= 4; } catch (e) { return false; } }
+  /* 1080p VP9 ≈ 11 Mo/min (net pour un écran partagé : texte, plateau, code) ; 720p ≈ 7 Mo/min */
+  var QR = { hd: { w: 1920, h: 1080, fps: 20, vbr: 1500000, abr: 96000 }, sd: { w: 1280, h: 720, fps: 15, vbr: 900000, abr: 96000 } };
+  function pickMime(audioOnly, hd) {
+    var L = audioOnly ? ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'] : hd ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm'] : ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm'];
     for (var i = 0; i < L.length; i++) { try { if (window.MediaRecorder && MediaRecorder.isTypeSupported(L[i])) return L[i]; } catch (e) {} } return '';
   }
   function toField(u8) { try { if (firebase.firestore.Blob && firebase.firestore.Blob.fromUint8Array) return { d: firebase.firestore.Blob.fromUint8Array(u8) }; } catch (e) {}
@@ -42,16 +46,25 @@
     /* un <video> caché par piste, pour pouvoir la dessiner */
     var keep = {}; vids.forEach(function (v) { keep[v.key] = 1; var e = R.els[v.key]; if (!e || e._t !== v.track) { e = R.els[v.key] = document.createElement('video'); e.muted = true; e.playsInline = true; e._t = v.track; e.srcObject = new MediaStream([v.track]); e.play().catch(function () {}); } });
     Object.keys(R.els).forEach(function (k) { if (!keep[k]) { try { R.els[k].srcObject = null; } catch (e) {} delete R.els[k]; } });
-    var main = vids[0] && R.els[vids[0].key];
-    if (main && main.videoWidth) { cx.fillStyle = '#0d0b16'; cx.fillRect(0, 0, W, H); var k = Math.min(W / main.videoWidth, H / main.videoHeight), w = main.videoWidth * k, h = main.videoHeight * k; cx.drawImage(main, (W - w) / 2, (H - h) / 2, w, h);
-      var pip = vids[1] && R.els[vids[1].key]; if (pip && pip.videoWidth) { var pw = W * .24, ph = pw * pip.videoHeight / pip.videoWidth; cx.strokeStyle = '#fff'; cx.lineWidth = 3; cx.drawImage(pip, W - pw - 16, H - ph - 16, pw, ph); cx.strokeRect(W - pw - 16, H - ph - 16, pw, ph); }
-      cx.fillStyle = 'rgba(0,0,0,.5)'; cx.fillRect(14, 14, 340, 30); cx.fillStyle = '#fff'; cx.font = 'bold 16px Arial'; cx.textAlign = 'left'; cx.fillText((vids[0].kind === 'screen' ? '🖥️ ' : '📷 ') + (vids[0].local ? (st.me && st.me.name) : vids[0].name) + ' · ' + R.title, 24, 35);
-    } else drawSlate(cx, W, H, st, R.title);
-    var s = Math.floor((Date.now() - R.t0) / 1000); cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(W - 150, H - 44, 136, 30); cx.fillStyle = '#ff5b5b'; cx.beginPath(); cx.arc(W - 132, H - 29, 7, 0, 7); cx.fill();
-    cx.fillStyle = '#fff'; cx.font = 'bold 16px Arial'; cx.textAlign = 'left'; cx.fillText('REC ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), W - 118, H - 23);
+    var main = vids[0] && R.els[vids[0].key], U = W / 960;   /* textes à la même taille visuelle, quelle que soit la définition */
+    cx.imageSmoothingEnabled = true; try { cx.imageSmoothingQuality = 'high'; } catch (e) {}
+    if (main && main.videoWidth) { cx.fillStyle = '#0d0b16'; cx.fillRect(0, 0, W, H);
+      /* l'écran partagé occupe toute l'image (pas d'agrandissement au-delà de sa taille réelle : pas de flou) */
+      var k = Math.min(W / main.videoWidth, H / main.videoHeight); if (vids[0].kind === 'screen' && k > 1 && k < 1.15) k = 1; var w = Math.round(main.videoWidth * k), h = Math.round(main.videoHeight * k); cx.drawImage(main, Math.round((W - w) / 2), Math.round((H - h) / 2), w, h);
+      var pip = vids[1] && R.els[vids[1].key]; if (pip && pip.videoWidth) { var pw = Math.round(W * .22), ph = Math.round(pw * pip.videoHeight / pip.videoWidth), px = W - pw - 18 * U, py = H - ph - 18 * U;
+        cx.save(); cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 14 * U; cx.fillStyle = '#000'; cx.fillRect(px, py, pw, ph); cx.restore(); cx.drawImage(pip, px, py, pw, ph); cx.strokeStyle = 'rgba(255,255,255,.9)'; cx.lineWidth = 2 * U; cx.strokeRect(px, py, pw, ph); }
+      var lab = (vids[0].kind === 'screen' ? '🖥️ ' : '📷 ') + (vids[0].local ? (st.me && st.me.name) : vids[0].name) + ' · ' + R.title; cx.font = 'bold ' + Math.round(15 * U) + 'px Arial'; var lw = Math.min(W * .6, cx.measureText(lab).width + 24 * U);
+      cx.fillStyle = 'rgba(0,0,0,.42)'; cx.fillRect(12 * U, 12 * U, lw, 28 * U); cx.fillStyle = '#fff'; cx.textAlign = 'left'; cx.fillText(lab, 24 * U, 31 * U, lw - 20 * U);
+    } else { cx.save(); cx.scale(W / 960, H / 540); drawSlate(cx, 960, 540, st, R.title); cx.restore(); }
+    var s = Math.floor((Date.now() - R.t0) / 1000); cx.fillStyle = 'rgba(0,0,0,.45)'; cx.fillRect(W - 150 * U, 12 * U, 136 * U, 28 * U); cx.fillStyle = '#ff5b5b'; cx.beginPath(); cx.arc(W - 132 * U, 26 * U, 6 * U, 0, 7); cx.fill();
+    cx.fillStyle = '#fff'; cx.font = 'bold ' + Math.round(15 * U) + 'px Arial'; cx.textAlign = 'left'; cx.fillText('REC ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'), W - 118 * U, 31 * U);
     /* chapitres automatiques : début d'un partage */
     var key = vids.map(function (v) { return v.key; }).join('|'); if (key !== R.lastKey) { if (vids.length && (!R.lastKey || key.indexOf(R.lastKey) !== 0)) R.marks.push({ t: s, l: (vids[0].kind === 'screen' ? '🖥️ Écran de ' : '📷 Caméra de ') + (vids[0].local ? (st.me && st.me.name) : vids[0].name) }); R.lastKey = key; }
   }
+  function ticker(ms, fn) {
+    try { var src = 'var t=setInterval(function(){postMessage(0)},' + ms + ');onmessage=function(){clearInterval(t)}', url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
+      w.onmessage = function () { try { fn(); } catch (e) {} }; return { w: w, url: url }; } catch (e) { return { i: setInterval(fn, ms) }; } }
+  function stopTick(t) { if (!t) return; try { if (t.w) { t.w.postMessage(0); t.w.terminate(); URL.revokeObjectURL(t.url); } if (t.i) clearInterval(t.i); if (typeof t === 'number') clearInterval(t); } catch (e) {} }
   /* ---------- envoi des morceaux pendant la séance ---------- */
   function pump(R) {
     if (R.busy) return; var size = R.queue.reduce(function (a, b) { return a + b.size; }, 0); if (!size || (size < PART && !R.stopping)) return;
@@ -68,7 +81,7 @@
     active: function () { return !!R; }, elapsed: function () { return R ? Math.floor((Date.now() - R.t0) / 1000) : 0; }, info: function () { return R ? { code: R.code, rid: R.rid, audioOnly: R.audioOnly, err: R.err } : null; },
     start: function (code, title, opt) {
       opt = opt || {}; if (R) return Promise.reject({ code: 'deja' }); var u = user(); if (!u || !window.BrioSalle || !BrioSalle.active()) return Promise.reject({ code: 'salle' });
-      var audioOnly = !!opt.audioOnly, mime = pickMime(audioOnly); if (!mime) return Promise.reject({ code: 'support' });
+      var audioOnly = !!opt.audioOnly, hd = opt.q ? opt.q === 'hd' : strong(), Q = QR[hd ? 'hd' : 'sd'], mime = pickMime(audioOnly, hd); if (!mime) return Promise.reject({ code: 'support' });
       var AC = window.AudioContext || window.webkitAudioContext, ac; try { ac = new AC({ sampleRate: 48000 }); } catch (e) { ac = new AC(); } var dest = ac.createMediaStreamDestination(); try { ac.resume(); } catch (e) {}
       /* mixage « régie » : toutes les voix passent par un compresseur + limiteur → même volume pour chacun, jamais de saturation */
       var bus = ac.createGain(), cmp = ac.createDynamicsCompressor(), mk = ac.createGain(), lmt = ac.createDynamicsCompressor();
@@ -81,16 +94,18 @@
       var sync = function () { if (!R) return; var m = BrioSalle.media(); if (!m) return; if (m.local) add('me', m.local); Object.keys(m.remotes).forEach(function (k) { add(k, m.remotes[k]); }); };
       sync(); R.off = BrioSalle.on(function (st) { if (!R) return; if (!st.active) { API.stop(); return; } sync(); });
       var tracks = dest.stream.getAudioTracks();
-      if (!audioOnly) { R.cv = document.createElement('canvas'); R.cv.width = 960; R.cv.height = 540; R.cx = R.cv.getContext('2d'); frame(R); R.tm = setInterval(function () { if (R) frame(R); }, 83); tracks = R.cv.captureStream(12).getVideoTracks().concat(tracks); }
-      var mr = R.mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: 300000, audioBitsPerSecond: 64000 });
+      if (!audioOnly) { R.cv = document.createElement('canvas'); R.cv.width = Q.w; R.cv.height = Q.h; R.cx = R.cv.getContext('2d', { alpha: false }) || R.cv.getContext('2d'); frame(R);
+        /* horloge dans un « worker » : quand le prof passe sur un autre onglet (lichess, diaporama…), l'image continue à 100 % (les minuteries d'un onglet caché sont bridées à 1 image/s) */
+        R.tm = ticker(Math.round(1000 / Q.fps), function () { if (R) frame(R); }); tracks = R.cv.captureStream(Q.fps).getVideoTracks().concat(tracks); }
+      var mr = R.mr = new MediaRecorder(new MediaStream(tracks), { mimeType: mime, videoBitsPerSecond: Q.vbr, audioBitsPerSecond: Q.abr });
       mr.ondataavailable = function (e) { if (e.data && e.data.size && R) { R.queue.push(e.data); pump(R); } };
       R.cap = setTimeout(function () { API.stop(); }, MAX_MIN * 60000);
-      return recs(code).doc(rid).set({ title: R.title, by: u.uid, byName: me.name || '', room: BrioSalle.room() || 'salle', t0: R.t0, status: 'rec', mime: mime.split(';')[0], audio: audioOnly, n: 0, size: 0, dur: 0, marks: [] })
+      return recs(code).doc(rid).set({ title: R.title, by: u.uid, byName: me.name || '', room: BrioSalle.room() || 'salle', t0: R.t0, status: 'rec', mime: mime.split(';')[0], audio: audioOnly, q: audioOnly ? 'audio' : (hd ? '1080p' : '720p'), n: 0, size: 0, dur: 0, marks: [] })
         .then(function () { mr.start(4000); BrioSalle.setRec(true); return rid; })
-        .catch(function (e) { var r = R; R = null; try { clearInterval(r.tm); r.off(); ac.close(); } catch (x) {} throw e; });
+        .catch(function (e) { var r = R; R = null; try { stopTick(r.tm); r.off(); ac.close(); } catch (x) {} throw e; });
     },
     stop: function () {
-      if (!R || R.stopping) return Promise.resolve(null); var r = R; r.stopping = true; clearInterval(r.tm); clearTimeout(r.cap); try { r.off && r.off(); } catch (e) {}
+      if (!R || R.stopping) return Promise.resolve(null); var r = R; r.stopping = true; stopTick(r.tm); clearTimeout(r.cap); try { r.off && r.off(); } catch (e) {}
       try { if (window.BrioSalle && BrioSalle.active()) BrioSalle.setRec(false); } catch (e) {}
       return new Promise(function (res) {
         r.onDone = function () { var dur = Math.round((Date.now() - r.t0) / 1000);

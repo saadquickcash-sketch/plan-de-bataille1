@@ -445,10 +445,12 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   async function callPremiumAI(msgs, opts){
     var ep=(window.PB_AI_ENDPOINT||'/api/chat');
     var tok=await pbIdToken();
-    var body={messages:msgs, idToken:tok}; if(opts && typeof opts==='object') body.opts=opts;
+    var onMeta=opts&&typeof opts.onMeta==='function'?opts.onMeta:null, o2=null;
+    if(opts && typeof opts==='object'){ o2={}; Object.keys(opts).forEach(function(k){ if(k!=='onMeta') o2[k]=opts[k]; }); }
+    var body={messages:msgs, idToken:tok}; if(o2) body.opts=o2;
     var res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     if(!res.ok) throw new Error('premium '+res.status);
-    var j=await res.json(); if(j&&j.reply&&String(j.reply).trim()) return String(j.reply).trim();
+    var j=await res.json(); if(onMeta){ try{ onMeta(j); }catch(_){} } if(j&&j.reply&&String(j.reply).trim()) return String(j.reply).trim();
     throw new Error('premium empty'); }
   // Appel IA « brut » avec des messages sur mesure (premium puis repli gratuit) — utilisé pour étoffer une vidéo.
   async function callRawAI(msgs, opts){
@@ -1317,7 +1319,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     if(slides.length && /outro/i.test(String(slides[slides.length-1].kind||''))){ var sl=slides[slides.length-1]; if(sl.say&&sl.say.trim()) outro.say=sl.say; slides=slides.slice(0,-1); }
     return [intro].concat(slides, [outro]); }
   function brioNormSlides(raw){ if(!Array.isArray(raw)) return [];
-    return raw.map(function(s){ if(typeof s==='string') return {t:s,p:[],say:'',f:'',kind:''}; return {t:(s.t||s.titre||s.title||'').toString(), p:(s.p||s.points||s.puces||[]).map(String), say:(s.say||s.narration||s.texte||'').toString(), f:(s.f||s.formule||s.formula||'').toString(), g:(s.g||s.graphe||s.courbe||s.graph||'').toString(), v:(s.v||s.visuel||s.animation||s.simulation||'').toString(), steps:(s.steps||s.etapes||s.étapes||[]).map(String), rel:(s.rel||s.relations||[]).map(String), kind:(s.kind||s.type||s.genre||'').toString(), tv:(s.tv||s.variations||'').toString(), ts:(s.ts||s.signes||'').toString(), calc:(s.calc||s.calculs||[]).map(String), q:(s.q&&s.q.q&&Array.isArray(s.q.choices))?s.q:null, pts:s.pts?String(s.pts):'', temps:s.temps?String(s.temps):'', crit:(s.crit||[]).map(String), piege:(s.piege||'').toString(), ann:Array.isArray(s.ann)?s.ann:[], img:(s.img||'').toString(), note:(s.ann&&s.ann.length&&s.note!=null)?String(s.note).slice(0,12):'', note:(s.note||'').toString()}; }).filter(function(s){ return s.t||s.p.length||s.say||s.f||s.q; }); }
+    return raw.map(function(s){ if(typeof s==='string') return {t:s,p:[],say:'',f:'',kind:''}; return {t:(s.t||s.titre||s.title||'').toString(), p:(s.p||s.points||s.puces||[]).map(String), say:(s.say||s.narration||s.texte||'').toString(), f:(s.f||s.formule||s.formula||'').toString(), g:(s.g||s.graphe||s.courbe||s.graph||'').toString(), v:(s.v||s.visuel||s.animation||s.simulation||'').toString(), steps:(s.steps||s.etapes||s.étapes||[]).map(String), rel:(s.rel||s.relations||[]).map(String), kind:(s.kind||s.type||s.genre||'').toString(), tv:(s.tv||s.variations||'').toString(), ts:(s.ts||s.signes||'').toString(), calc:(s.calc||s.calculs||[]).map(String), q:(s.q&&s.q.q&&Array.isArray(s.q.choices))?s.q:null, pts:s.pts?String(s.pts):'', temps:s.temps?String(s.temps):'', crit:(s.crit||[]).map(String), piege:(s.piege||'').toString(), ann:Array.isArray(s.ann)?s.ann:[], parts:Array.isArray(s.parts)?s.parts.map(String):null, img:(s.img||'').toString(), note:(s.ann&&s.ann.length&&s.note!=null)?String(s.note).slice(0,12):'', note:(s.note||'').toString()}; }).filter(function(s){ return s.t||s.p.length||s.say||s.f||s.q; }); }
   // Construit la carte vidéo (persistante) : bouton de génération -> vidéo + téléchargement.
   function brioVideoBuild(el, slides, lang, titre){ slides=brioNormSlides(slides);
     var head='<div class="bm-head">🎬 '+esc(titre)+'</div>';

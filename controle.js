@@ -463,13 +463,20 @@
   }
   async function sendClassResult(d) {
     if (!CLS || d.id !== CLS.id) return; var u = fbUser() || await whenAuth(); if (!u) return;
-    var dbx = firebase.firestore(), cref = dbx.collection('classes').doc(CLS.code), name = '';
-    try { var mm = await cref.collection('members').doc(u.uid).get(); if (mm.exists) name = mm.data().name || ''; } catch (e) {}
-    if (!name) name = (u.displayName || 'Élève');
-    var o = { uid: u.uid, name: String(name).slice(0, 80), n20: Math.max(0, Math.min(20, Math.round((+d.n20 || 0) * 100) / 100)), note: +d.note || 0, total: +d.total || 20, mention: String(d.mention || '').slice(0, 20), t: Date.now(),
-      weak: (d.weak || []).slice().sort(function (a, b) { return b.lost - a.lost; }).slice(0, 8).map(function (w) { return { q: String(w.q || '').slice(0, 80), lost: +w.lost || 0, max: +w.max || 0, sec: String(w.sec || '').replace(/^(Exercice \d+|Physique|Chimie) — /, '').slice(0, 60) }; }) };
-    try { await cref.collection('ctrls').doc(CLS.aid).collection('res').doc(u.uid).set(o); toast('📤 Note envoyée à ton professeur : ' + dec(o.n20) + '/20'); }
-    catch (e) { toast(/permission/.test(String(e && e.code)) ? 'Note non envoyée : tu as déjà composé, ou le contrôle est clos.' : 'Note non envoyée (connexion). Elle reste dans ton historique.'); }
+    /* la note est écrite par le SERVEUR : il additionne les points qu'il a lui-même signés question par question */
+    var weak = (d.weak || []).slice().sort(function (a, b) { return b.lost - a.lost; }).slice(0, 8).map(function (w) { return { q: String(w.q || '').slice(0, 80), lost: +w.lost || 0, max: +w.max || 0, sec: String(w.sec || '').replace(/^(Exercice \d+|Physique|Chimie) — /, '').slice(0, 60) }; });
+    var items = (d.items || []).map(function (it) { return { q: String(it.q), p: +it.p || 0, m: +it.m || 0, tok: it.tok ? String(it.tok) : '' }; });
+    for (var a = 0; a < 3; a++) {
+      try {
+        var tok = await u.getIdToken();
+        var r = await fetch('/api/cls-result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: tok, code: CLS.code, aid: CLS.aid, items: items, weak: weak }) });
+        var j = {}; try { j = await r.json(); } catch (e) {}
+        if (r.ok && j.ok) { toast('📤 Note envoyée à ton professeur : ' + dec(j.n20) + '/20' + (j.nv ? ' (' + j.nv + ' question' + (j.nv > 1 ? 's' : '') + ' à vérifier par le prof)' : '')); return; }
+        if (r.status >= 400 && r.status < 500) { toast('Note non envoyée : ' + (j.error || 'refusée') + ''); return; }
+      } catch (e) {}
+      await new Promise(function (ok) { setTimeout(ok, 1500 * (a + 1)); });
+    }
+    toast('Note non envoyée (connexion). Elle reste dans ton historique.');
   }
   window.addEventListener('pb-exam-graded', function (e) { try { sendClassResult(e.detail || {}); } catch (x) {} });
   /* autre onglet / synchronisation du compte */

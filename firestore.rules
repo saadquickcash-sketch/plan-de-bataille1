@@ -175,19 +175,15 @@ service cloud.firestore {
       match /ctrls/{aid} {
         allow read: if dansClasse(code);
         allow write: if estProf(code);
-        // copie notée : UNE seule tentative par élève (aucune modification) ;
+        // copie notée : UNE seule tentative par élève (aucune modification), écrite par le serveur ;
         // le classement n'est visible par les élèves que si le prof l'a activé (rank)
         match /res/{uid} {
           allow get: if connecte() && (request.auth.uid == uid || estProf(code));
           allow list: if estProf(code)
                       || (estMembre(code) && get(/databases/$(database)/documents/classes/$(code)/ctrls/$(aid)).data.get('rank', false) == true);
-          allow create: if estMembre(code) && request.auth.uid == uid
-                        && request.resource.data.keys().hasOnly(['uid', 'name', 'n20', 'note', 'total', 'mention', 'weak', 't'])
-                        && request.resource.data.uid == uid
-                        && request.resource.data.n20 is number && request.resource.data.n20 >= 0 && request.resource.data.n20 <= 20
-                        && request.resource.data.name is string && request.resource.data.name.size() <= 80
-                        && (!('weak' in request.resource.data) || (request.resource.data.weak is list && request.resource.data.weak.size() <= 8))
-                        && get(/databases/$(database)/documents/classes/$(code)/ctrls/$(aid)).data.get('closed', false) != true;
+          // v212 : la note est écrite UNIQUEMENT par le serveur (/api/cls-result), qui additionne
+          // les points qu'il a lui-même vérifiés et signés question par question.
+          allow create, update: if false;
           allow delete: if estProf(code);
         }
       }

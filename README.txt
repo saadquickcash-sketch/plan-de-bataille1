@@ -74,6 +74,33 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v212 — Partage d'écran net · Correction des copies plus fiable · Vidéo de copie « comme un prof »
+  SALLE / ENREGISTREMENT :
+   - Partage d'écran envoyé jusqu'en 2560×1440, 24 images/s, 4 Mb/s (mode « détail » : texte et
+     plateaux nets). Mode économie : 10 i/s, 0,8 Mb/s.
+   - Enregistrement de séance en 1080p (VP9, 1,5 Mb/s ≈ 11 Mo/min) sur ordinateur, 720p sinon (avant : 960×540 à 0,3 Mb/s) ; horloge
+     dans un « worker » : l'enregistrement ne ralentit plus quand l'onglet est en arrière-plan ;
+     incrustation caméra soignée, textes à l'échelle.
+  CORRECTION DES COPIES :
+   - Barème par étapes (méthode, calcul, résultat, unité, conclusion) : la note = somme des étapes,
+     affichée sous chaque question (✓ / ◐ / ✗ et ce qui manque).
+   - Annotations enrichies : pour chaque erreur, POURQUOI c'est faux et ce qu'il fallait écrire.
+   - 2e lecture automatique quand la photo est peu lisible (relecture lente comparée à la 1re).
+   - Contrôles de classe : notes VÉRIFIÉES PAR LE SERVEUR. /api/chat applique ses propres consignes,
+     vérifie le barème et l'empreinte du corrigé publiés par le prof, lit les points et les signe ;
+     /api/cls-result additionne les points signés et écrit la note (une seule tentative).
+     Le navigateur ne peut plus écrire de note (règles Firestore). Le prof voit 🔒 (vérifiée) ou
+     « ⚠ n non vérifiées » (IA de secours). Aucun nouveau secret : la signature utilise le
+     compte de service Firebase déjà configuré (FIREBASE_SERVICE_ACCOUNT).
+  VIDÉO DE LA COPIE :
+   - Exercice par exercice, question par question : la copie de l'élève RECADRÉE sur la question,
+     chaque erreur entourée au moment exact où la voix l'explique (zone éclairée), pourquoi c'est
+     faux, « Il fallait écrire : … », le barème par étapes, puis la rédaction attendue et un bilan.
+  FICHIERS : brio-salle.js, brio-rec.js, brio-classe.js, examens.html, annot.js, app.js,
+     brio-video.js, copie-video.js, classe-ctrl.js, controle.js, firestore.rules,
+     functions/api/chat.js, functions/api/grade.js (nouveau), functions/api/cls-result.js (nouveau).
+  ⚠ Publier les règles Firestore (regles-firestore-v212.txt).
+
 v211 — Vidéos plus nettes et plus naturelles · Audience précise et riche en analyses
   VIDÉOS (cours, corrigés, vidéo de copie)
   - Image 1080p (rendu vectoriel ×1,5 : texte, formules KaTeX et figures parfaitement nets), H.264 niveau 4.0,

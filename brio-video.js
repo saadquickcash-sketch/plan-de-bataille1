@@ -157,7 +157,7 @@
     t = t.replace(/([0-9A-Za-z)])([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]+)/g, function (m, b, x) { if (x === '²' || x === '³') return m; return b + ' puissance ' + x.split('').map(function (c) { return SUPM[c] || c; }).join('') + ' '; });
     t = t.replace(/\b([A-Z]{1,2}|[a-z])→(?=[\s·∧(),.;:=]|$)/g, ' vecteur $1 ').replace(/(vecteur \w+)\s*·\s*(?=vecteur)/g, '$1 scalaire ').replace(/(vecteur \w+)\s*∧\s*(?=vecteur)/g, '$1 vectoriel ');
     t = t.replace(/\b([fghuv])\s?['′]\s?\(/g, '$1 prime de (').replace(/\b([fghk])\(([a-z0-9])\)/g, '$1 de $2').replace(/\b([fghuvF])['′](?![a-zà-ÿA-Z])/g, '$1 prime ');
-    t = t.replace(/\)\s*\(/g, '), fois (').replace(/(\d)\s?\((?=[a-z])/g, '$1 fois (').replace(/(^|[\s(;,=])[−-]\s?(\d)/g, '$1moins $2');
+    t = t.replace(/\)\s*\(/g, '), fois (').replace(/(\d)\s?\((?=[a-z])/g, '$1 fois (').replace(/(^|[\s(;,=])[−-]\s?(\d)/g, '$1moins $2').replace(/(^|[\s(=])[−](?=[a-zA-Zα-ω])/g, '$1moins ');
     t = t.replace(/≡\s*(\S+)\s*\[(\d+)\]/g, ' congru à $1 modulo $2 ').replace(/\s*⟺\s*/g, ', équivaut à ').replace(/\s*⟹\s*/g, ', donc ').replace(/\s*∈\s*/g, ' appartient à ').replace(/\s*∉\s*/g, ' n’appartient pas à ')
       .replace(/∀/g, ' pour tout ').replace(/∃/g, ' il existe ').replace(/\s*∪\s*/g, ' union ').replace(/\s*∩\s*/g, ' inter ').replace(/\s*⊥\s*/g, ' perpendiculaire à ').replace(/\s*∥\s*/g, ' parallèle à ')
       .replace(/ℝ/g, ' R ').replace(/ℕ/g, ' N ').replace(/ℤ/g, ' Z ').replace(/(\d)\s*%/g, '$1 pour cent').replace(/‖([^‖]{1,20})‖/g, ' norme de $1 ').replace(/↦/g, ' associe ');
@@ -1271,19 +1271,35 @@
     for (var i = 0; i <= N; i++) { var a = -1.9 + end * i / N, wob = 1 + .06 * Math.sin(a * 3 + seed) + .03 * Math.sin(a * 7 + seed * 2); var px = x + Math.cos(a) * rx * wob, py = y + Math.sin(a) * ry * wob; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); }
   function drawCopie(ctx, box, C, sc, st, acc) {
     ctx.save(); rr(ctx, box.x, box.y, box.w, box.h, 18); ctx.fillStyle = '#f4f1e8'; ctx.fill(); ctx.clip();
-    var n = C.ann.length, notesW = box.w > 520 ? Math.min(260, box.w * .36) : 0, ib = { x: box.x + 10, y: box.y + 10, w: box.w - 20 - notesW, h: box.h - 20 - (notesW ? 0 : 110) }, im = C.el, dx = ib.x, dy = ib.y, dw = ib.w, dh = ib.h;
+    var n = C.ann.length, im = C.el, wide = !!(C.exact && im && im.width / im.height > 1.45), botH = wide ? Math.min(150, box.h * .3) : 110;
+    /* copie recadrée sur une question (large) : l'image prend toute la largeur, l'explication en cours s'écrit dessous */
+    var notesW = !wide && box.w > 520 ? Math.min(260, box.w * .36) : 0, ib = { x: box.x + 10, y: box.y + 10, w: box.w - 20 - notesW, h: box.h - 20 - (notesW ? 0 : botH) }, dx = ib.x, dy = ib.y, dw = ib.w, dh = ib.h;
     if (im) { var r = Math.min(ib.w / im.width, ib.h / im.height); dw = im.width * r; dh = im.height * r; dx = ib.x + (ib.w - dw) / 2; dy = ib.y + (ib.h - dh) / 2; ctx.drawImage(im, dx, dy, dw, dh); }
     else { ctx.fillStyle = '#e9e4d6'; ctx.fillRect(ib.x, ib.y, ib.w, ib.h); ctx.fillStyle = '#9a9384'; ctx.font = '700 22px ' + SANS; ctx.textAlign = 'center'; ctx.fillText('📄 Ta copie', ib.x + ib.w / 2, ib.y + ib.h / 2); }
-    var segs = sc.segs.length, fsN = clamp(box.w * .028, 14, 19), ny = box.y + 16;
-    C.ann.forEach(function (a, i) { var si = Math.min(segs - 1, Math.floor((i + 1) * segs / (n + 1))), sg = sc.segs[si], t0 = sg ? sg.start : 0, pr = clamp((st.t - t0) / .9, 0, 1); if (pr <= 0) return;
-      var col = a.ok ? '#1f9d55' : '#d92d2d', x = dx + dw * clamp(+a.x || 50, 2, 98) / 100, y = dy + dh * clamp(+a.y || 50, 2, 98) / 100, rx = Math.max(34, dw * .1), ry = Math.max(20, dh * .045);
+    var segs = sc.segs.length, fsN = clamp(box.w * .028, 14, 19), ny = box.y + 16, cur = -1, curPr = 0;
+    C.ann.forEach(function (a, i) { var si = (C.exact && isFinite(+a.at)) ? clamp(+a.at, 0, segs - 1) : Math.min(segs - 1, Math.floor((i + 1) * segs / (n + 1))), sg = sc.segs[si], t0 = sg ? sg.start : 0, pr = clamp((st.t - t0) / .9, 0, 1); if (pr <= 0) return;
+      var col = a.ok ? '#1f9d55' : a.kind === 'note' ? '#d97a00' : '#d92d2d', x = dx + dw * clamp(+a.x || 50, 2, 98) / 100, y = dy + dh * clamp(+a.y || 50, 2, 98) / 100,
+        rx = a.w ? clamp(dw * a.w / 200 + 12, 30, dw * .47) : Math.max(34, dw * .1), ry = a.h ? clamp(dh * a.h / 200 + 10, 18, dh * .3) : Math.max(20, dh * .045);
+      /* la zone dont la voix parle est éclairée (le reste de la copie s'assombrit un peu) */
+      var live = sc.segs[si] && st.t >= sc.segs[si].start && (si === segs - 1 || !sc.segs[si + 1] || st.t < sc.segs[si + 1].start);
+      if (live && C.exact) { ctx.save(); ctx.fillStyle = 'rgba(30,24,60,' + (.16 * pr) + ')'; ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.ellipse(x, y, rx * 1.15, ry * 1.4, 0, 0, Math.PI * 2, true); ctx.fill('evenodd'); ctx.restore(); }
       if (a.ok) { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 14, y); ctx.lineTo(x - 14 + 10 * Math.min(1, pr * 2), y + 10 * Math.min(1, pr * 2)); if (pr > .5) ctx.lineTo(x - 4 + 22 * (pr - .5) * 2, y + 10 - 26 * (pr - .5) * 2); ctx.stroke(); ctx.restore(); }
       else handCircle(ctx, x, y, rx, ry, pr, col, i * 1.7);
       ctx.save(); ctx.globalAlpha = pr; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x + rx * .8, y - ry - 6, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 15px ' + SANS; ctx.textAlign = 'center'; ctx.fillText(String(i + 1), x + rx * .8, y - ry - 1); ctx.restore();
+      if (wide) { cur = i; curPr = pr; return; }   /* (mode large : seule l'annotation en cours est écrite, dessous) */
       /* note dans la marge (ou en bas) */
       ctx.save(); ctx.globalAlpha = pr; ctx.textAlign = 'left'; ctx.direction = 'ltr'; ctx.font = 'italic 600 ' + fsN + 'px ' + SANS; var nx = notesW ? box.x + box.w - notesW : box.x + 14, nw = notesW ? notesW - 14 : box.w - 28, lines = wrap(ctx, (i + 1) + '. ' + String(a.note || '') + (a.pts ? '  (' + a.pts + ')' : ''), nw).slice(0, 3);
       if (!notesW) { ny = box.y + box.h - 104 + (i % 3) * 34; lines = lines.slice(0, 1); }
-      ctx.fillStyle = col; lines.forEach(function (l, j) { ctx.fillText(l, nx, ny + fsN + j * fsN * 1.2); }); if (notesW) ny += lines.length * fsN * 1.2 + 14; ctx.restore(); });
+      ctx.fillStyle = col; lines.forEach(function (l, j) { ctx.fillText(l, nx, ny + fsN + j * fsN * 1.2); }); if (notesW) ny += lines.length * fsN * 1.2 + 4;
+      if (notesW && a.exp && !a.ok) { ctx.font = '700 ' + Math.round(fsN * .92) + 'px ' + SANS; ctx.fillStyle = '#1f9d55'; var el2 = wrap(ctx, '→ ' + String(a.exp), nw).slice(0, 3); el2.forEach(function (l, j) { ctx.fillText(l, nx, ny + fsN + j * fsN * 1.15); }); ny += el2.length * fsN * 1.15 + 4; }
+      if (notesW) ny += 10; ctx.restore(); });
+    if (wide && cur >= 0) { var a = C.ann[cur], col = a.ok ? '#1f9d55' : a.kind === 'note' ? '#d97a00' : '#d92d2d', bx = box.x + 18, bw = box.w - 36, by = box.y + box.h - botH + 6, f1 = clamp(box.w * .03, 15, 21);
+      ctx.save(); ctx.globalAlpha = curPr; ctx.textAlign = 'left'; ctx.direction = 'ltr';
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx + 13, by + f1 * .55, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 15px ' + SANS; ctx.textAlign = 'center'; ctx.fillText(String(cur + 1), bx + 13, by + f1 * .55 + 5); ctx.textAlign = 'left';
+      ctx.font = 'italic 700 ' + f1 + 'px ' + SANS; ctx.fillStyle = col; var L1 = wrap(ctx, String(a.note || ''), bw - 36).slice(0, 2); L1.forEach(function (l, j) { ctx.fillText(l, bx + 34, by + f1 + j * f1 * 1.2); });
+      var yy = by + f1 + L1.length * f1 * 1.2 + 6;
+      if (a.exp && !a.ok) { ctx.font = '700 ' + Math.round(f1 * .95) + 'px ' + SANS; ctx.fillStyle = '#1f9d55'; wrap(ctx, 'Il fallait écrire : ' + String(a.exp), bw - 36).slice(0, 2).forEach(function (l, j) { ctx.fillText(l, bx + 34, yy + f1 * .9 + j * f1 * 1.15); }); }
+      ctx.restore(); }
     if (C.note) { var lastSeg = sc.segs[segs - 1], tn = lastSeg ? lastSeg.start : 0, pn = clamp((st.t - tn) / .8, 0, 1); if (pn > 0) { var cx = dx + dw - 60, cy = dy + 54; ctx.save(); ctx.globalAlpha = pn; handCircle(ctx, cx, cy, 52, 36, pn, '#d92d2d', 9); ctx.fillStyle = '#d92d2d'; ctx.font = 'italic 800 30px ' + SERIF; ctx.textAlign = 'center'; ctx.fillText(C.note, cx, cy + 10); ctx.restore(); } }
     ctx.restore();
   }
@@ -1860,7 +1876,8 @@
       if (kind === 'intro' || kind === 'outro') items = [];
       var say = String(s.say || '').trim() || [s.t].concat(s.p || []).join('. ');
       var S = splitSentences(say), R = items.length, segs = [];
-      if (copie) { S.forEach(function (x) { segs.push({ say: x, reveal: [] }); }); }   /* copie annotée : une phrase = une annotation */
+      if (copie && Array.isArray(s.parts) && s.parts.length) { s.parts.forEach(function (x) { segs.push({ say: String(x || '').trim() || '…', reveal: [] }); }); copie.exact = true; }   /* copie corrigée : chaque annotation apparaît PILE quand la voix en parle */
+      else if (copie) { S.forEach(function (x) { segs.push({ say: x, reveal: [] }); }); }   /* copie annotée : une phrase = une annotation */
       else if (!R) { var buf = ''; S.forEach(function (x) { if (buf && (buf + ' ' + x).length > 260) { segs.push({ say: buf, reveal: [] }); buf = x; } else buf = buf ? buf + ' ' + x : x; }); if (buf) segs.push({ say: buf, reveal: [] }); }
       else if (S.length > R) {
         segs.push({ say: S[0], reveal: [] }); var rest = S.slice(1);
@@ -1873,7 +1890,7 @@
       segs.forEach(function (x) { var raw = x.say; x.show = mathShow(raw); x.say = mathSay(raw, lang) || x.show; });
       if (!segs.length) segs = [{ say: s.t || '…', reveal: items.map(function (_, i) { return i; }) }];
       items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; if (it.type === 'v' || it.type === 'g' || it.type === 'tab' || it.type === 'copie') it.seg = 0; });   /* figure / courbe visibles dès la 1re phrase */
-      return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis || tab ? 6 : copie ? 4 + 2.2 * copie.ann.length : 0, pts: s.pts || '', temps: s.temps || '', bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
+      return { kind: kind, title: String(s.t || ''), items: items, segs: segs, cap: title, lang: lang, minDur: vis || tab ? 6 : copie ? 4 + (copie.exact ? 1.2 : 2.2) * copie.ann.length : 0, pts: s.pts || '', temps: s.temps || '', bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
     });
   }
 
