@@ -217,7 +217,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       if(img){ var op=document.createElement('a'); op.className='msg-ic'; op.title='Ouvrir l\'image'; op.innerHTML='&#128190;'; op.href=img; op.target='_blank'; op.rel='noopener'; bar.appendChild(op); }
       d.appendChild(bar);
       if(/```/.test(text)){ try{ var _bl=agBlocksFrom(text); var _nm=(_bl.length>1?(_bl.length+' fichiers'):((_bl[0]&&_bl[0].name)||'code')); var fc=document.createElement('div'); fc.className='pb-filecard';
-        fc.innerHTML='<span class="fc-ic">&#128230;</span><span class="fc-meta"><b>'+esc(agGuessTitle(text)||'Projet')+'</b><span class="fc-sub">'+esc(_nm)+'</span></span>';
+        fc.innerHTML='<span class="fc-ic">&#128230;</span><span class="fc-meta"><b>'+esc((agGuessTitle(String(text).replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g,' ').replace(/\\[a-zA-Z]+/g,' ').replace(/[{}^_]/g,' '))||'Projet').replace(/\s+/g,' ').trim().slice(0,60)||'Projet')+'</b><span class="fc-sub">'+esc(_nm)+'</span></span>';
         var _b=document.createElement('button'); _b.className='fc-dl'; _b.textContent='Télécharger'; _b.addEventListener('click',function(e){ e.stopPropagation(); try{ agZipFromText(spoken, agGuessTitle(spoken)||'code'); }catch(_){} }); fc.appendChild(_b); d.appendChild(fc); }catch(_e){} }
       }
     return d; }
@@ -2683,6 +2683,8 @@ var CODE_CSS=''
 + '.cb-prev-x{border:0;background:transparent;font-size:1.5rem;line-height:1;cursor:pointer;color:#333}'
 + '.cb-prev-frame{flex:1;border:0;width:100%;background:#fff}';
 function ensureCodeCss(){ var e=document.getElementById('pbCodeCss'); if(!e){ e=document.createElement('style'); e.id='pbCodeCss'; document.head.appendChild(e); } if((!e.textContent||!e.textContent.length) && typeof CODE_CSS==='string' && CODE_CSS){ e.textContent=CODE_CSS; } }
+/* la discussion déjà enregistrée est affichée AVANT cette ligne : on remplit la feuille de style restée vide */
+try{ (function(){ var e=document.getElementById('pbCodeCss'); if(e && !e.textContent) e.textContent=CODE_CSS; })(); }catch(e){}
 
 var _hljsP=null;
 function ensureHljs(){ if(_hljsP) return _hljsP; _hljsP=new Promise(function(res){ try{
@@ -3598,6 +3600,74 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
       '.cf-msgs .msg-bar{margin-top:10px}'
     ].join('');
     document.head.appendChild(st);
+    pbChatMobile();
+  }
+  /* ===== IA Brio sur téléphone (360–430 px) : rien ne déborde, saisie toujours au-dessus du clavier ===== */
+  function pbChatMobile(){
+    if(document.getElementById('pbChatMob')) return;
+    var m=document.createElement('style'); m.id='pbChatMob'; m.textContent=[
+      /* contenus des réponses : jamais plus larges que la bulle (formules, tableaux, code, liens) */
+      '.cp-msg{min-width:0;overflow-wrap:anywhere;word-break:normal}',
+      '.cp-msg .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 2px 6px;-webkit-overflow-scrolling:touch}',
+      '.cp-msg .katex-display>.katex{white-space:nowrap}',
+      '.cp-msg .katex{max-width:100%}',
+      '.cp-msg table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}',
+      '.cp-msg pre,.cp-msg .cb-code,.cp-msg .cb-pre{max-width:100%;overflow-x:auto}',
+      '.cp-msg img,.cp-msg video,.cp-msg canvas,.cp-msg svg.pb-graph,.cp-msg iframe{max-width:100%;height:auto}',
+      '.cp-msg a{overflow-wrap:anywhere}',
+      '.pb-filecard .fc-meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '@media(max-width:640px){',
+        /* panneau compact → feuille plein écran (suit le clavier grâce à --vvh) */
+        '.chatpanel{left:0;right:0;width:auto;max-height:none;bottom:auto;top:calc(var(--vvt,0px) + 6px);height:calc(var(--vvh,100dvh) - 6px);border-radius:18px 18px 0 0;padding:10px 12px calc(8px + env(safe-area-inset-bottom));z-index:205}',
+        '.chatpanel .cp-msgs{max-height:none;min-height:0;flex:1 1 auto}',
+        '.chatpanel .cp-msg.ai{max-width:100%}',
+        'body:has(.chatpanel.on) .fab,body:has(.chatfull:not([hidden])) .fab{display:none}',
+        'body:has(.chatpanel.on){overflow:hidden}',
+        '.chatpanel .sub{margin:2px 0 6px}',
+        /* suggestions : une seule ligne qui défile au doigt (au lieu de 5 lignes qui cachent la discussion) */
+        '.chatpanel .preset{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin:0 -12px 8px;padding:2px 12px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch;flex:0 0 auto}',
+        '.chatpanel .preset::-webkit-scrollbar{display:none}',
+        '.chatpanel .preset button{flex:0 0 auto;white-space:nowrap;min-height:38px;font-size:.8rem}',
+        /* plein écran : hauteur réelle visible (clavier ouvert compris) */
+        '.chatfull{inset:auto;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh)}',
+        '.cf-side{box-shadow:none}.chatfull.side-open .cf-side{box-shadow:0 0 40px rgba(0,0,0,.4)}',
+        '.cf-top{padding:8px 8px 8px 6px;gap:4px}',
+        '.cf-title{font-size:1rem;min-width:0;flex:1}',
+        '.cf-msgs{padding:14px 12px;gap:14px}',
+        '.cf-msgs .cp-msg{font-size:.97rem}',
+        '.cf-msgs .cp-msg.user{padding:10px 13px}',
+        '.cf-inwrap{padding:8px 8px calc(8px + env(safe-area-inset-bottom))}',
+        '.cf-note{display:none}',
+        '.cp-note{margin-top:4px;font-size:.64rem}',
+        /* zones tactiles confortables */
+        '.cp-ic{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:1.15rem}',
+        '.msg-bar{opacity:1;gap:2px;flex-wrap:wrap}',
+        '.msg-bar button,.msg-ic{min-width:36px;min-height:36px}',
+        /* barre de saisie : texte sur toute la largeur, outils + envoi sur UNE ligne */
+        '.cp-in,.cf-in{flex-wrap:wrap;column-gap:6px;row-gap:6px;padding:6px 6px 6px 8px}',
+        '.cp-in textarea,.cf-in textarea{font-size:16px!important;min-height:44px;max-height:30vh}',   /* 16 px : pas de zoom automatique sur iPhone */
+        '.cp-in .io-btn,.cf-in .io-btn{width:38px;height:38px;font-size:1rem}',
+        '.cp-in .send,.cf-in .cf-send{width:44px;height:40px;margin-left:auto}',
+        '.bg-pill{max-width:100%}',
+        '.cb-copy,.cb-dl{min-height:36px;padding:6px 12px}',
+        '.pb-filecard .fc-dl{min-height:40px}',
+        '.cf-it-x{opacity:.6;min-width:36px;min-height:36px}',
+        '.cf-item{min-height:44px}',
+      '}',
+      '@media(max-width:380px){',
+        '.cp-in .io-btn,.cf-in .io-btn{width:36px;height:36px}',
+        '.cp-in,.cf-in{column-gap:4px}',
+        '.cp-in .send,.cf-in .cf-send{width:42px}',
+      '}'
+    ].join(''); document.head.appendChild(m);
+    /* hauteur visible réelle (le clavier virtuel la réduit) → la saisie reste toujours visible */
+    var vv=window.visualViewport, R=document.documentElement;
+    function fit(){ try{ var h=vv?vv.height:innerHeight, t=vv?vv.offsetTop:0; R.style.setProperty('--vvh',Math.round(h)+'px'); R.style.setProperty('--vvt',Math.round(t)+'px');
+      if(innerWidth<=640){ ['cfMsgs','chatMsgs'].forEach(function(id){ var el=document.getElementById(id); if(el && el._pbBottom) el.scrollTop=el.scrollHeight; }); } }catch(e){} }
+    ['cfMsgs','chatMsgs'].forEach(function(id){ var el=document.getElementById(id); if(!el) return; el._pbBottom=true; el.addEventListener('scroll',function(){ el._pbBottom=el.scrollHeight-el.scrollTop-el.clientHeight<40; },{passive:true}); });
+    if(vv){ vv.addEventListener('resize',fit); vv.addEventListener('scroll',fit); } window.addEventListener('resize',fit); fit();
+    /* le champ de saisie reste visible quand le clavier s'ouvre */
+    ['cfInput','chatInput'].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('focus',function(){ setTimeout(function(){ fit(); try{ el.scrollIntoView({block:'nearest'}); }catch(e){} },300); }); });
   }
 
   /* --- Construit le menu mobile (burger + tiroir) sur toutes les pages --- */

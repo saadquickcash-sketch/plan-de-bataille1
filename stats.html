@@ -64,6 +64,16 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 .pill.ok{background:rgba(47,208,138,.14);color:var(--good)}.pill.warn{background:rgba(255,207,107,.16);color:var(--warn)}.pill.bad{background:rgba(255,107,139,.16);color:var(--bad)}
 .btn.danger{background:linear-gradient(135deg,#ff6b8b,#d6336c);color:#fff}
 .acct-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 12px}
+.rowmsg{border:1px solid var(--border);background:var(--chip);border-radius:10px;width:38px;height:38px;cursor:pointer;font-size:1rem}.rowmsg:hover{border-color:var(--accent)}
+.flm{display:inline-block;font-weight:900;color:#ff9a3d;white-space:nowrap}.flm.off{color:var(--muted);font-weight:700;filter:grayscale(1)}.flm-s{display:block;font-size:.72rem}
+.pill.serious{background:linear-gradient(135deg,#ffd36b,#ff9a3d);color:#3a2100;margin-left:4px}
+.serious{margin:4px 0 14px;padding:16px;border-radius:16px;background:linear-gradient(135deg,rgba(255,211,107,.16),rgba(255,138,0,.10));border:1px solid rgba(255,190,90,.45)}
+.sr-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.sr-medal{font-size:2.4rem;line-height:1}.sr-who{flex:1;min-width:200px}
+.sr-lab{font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#ffcf6b}.sr-name{font-size:1.25rem;font-weight:900;margin:2px 0 6px}
+.sr-stats{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem;color:var(--text)}
+.sr-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.sr-it{border:1px solid var(--border);background:var(--chip);color:var(--text);border-radius:12px;padding:8px 12px;font-family:inherit;font-size:.85rem;cursor:pointer;min-height:40px}.sr-it span{color:var(--muted);margin-left:4px}.sr-it:hover{border-color:var(--accent)}
+.cfm textarea,.cfm .msgsig{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:rgba(0,0,0,.2);color:var(--text);font-family:inherit;font-size:16px;resize:vertical}
+.msghist ul{max-height:150px}
 .rowdel{border:1px solid var(--border);background:var(--chip);color:var(--bad);border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:1rem}
 .rowdel:hover{background:rgba(255,107,139,.16)}
 .acct-cb{width:17px;height:17px;accent-color:var(--accent);cursor:pointer}
@@ -95,7 +105,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 .errs{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}.errs li{background:#10142e;border:1px solid var(--border);border-radius:10px;padding:7px 9px;font-size:.8rem}.errs code{color:#ffb3c4;white-space:normal;word-break:break-word}.errs small{display:block;color:var(--muted);margin-top:3px}
 
 </style>
-<script src="orient.js?v=213"></script></head>
+<script src="orient.js?v=214"></script></head>
 <body>
 <div class="wrap">
   <div class="top">
@@ -152,6 +162,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 
     <div class="card">
       <h2>👤 Comptes inscrits <span class="hint" style="font-weight:600">— tous les élèves qui ont créé un compte (clique une ligne pour le détail)</span></h2>
+      <div id="seriousBox"></div>
       <div class="acct-tools" id="acctTools">
         <button class="btn ghost" id="selUnverified" type="button">☑️ Sélectionner les adresses non confirmées</button>
         <button class="btn danger" id="delSel" type="button" disabled>🗑️ Supprimer la sélection</button>
@@ -159,7 +170,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
       </div>
       <div class="tablewrap">
         <table>
-          <thead><tr><th style="width:34px"><input type="checkbox" id="acctAll" title="Tout sélectionner" aria-label="Tout sélectionner"></th><th>Compte</th><th>Adresse e-mail</th><th>Formule</th><th>Temps (période)</th><th>Onglet favori</th><th>Créé le</th><th>Dernière connexion</th><th></th></tr></thead>
+          <thead><tr><th style="width:34px"><input type="checkbox" id="acctAll" title="Tout sélectionner" aria-label="Tout sélectionner"></th><th>Compte</th><th>🔥 Flamme</th><th>Adresse e-mail</th><th>Formule</th><th>Temps (période)</th><th>Onglet favori</th><th>Créé le</th><th>Dernière connexion</th><th></th><th></th></tr></thead>
           <tbody id="acctBody"></tbody>
         </table>
       </div>
@@ -227,7 +238,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 <script src="vendor/firebase/firebase-app-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-auth-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-firestore-compat.js?v=10125"></script>
-<script src="firebase-config.js?v=213"></script><script src="stats-insights.js?v=213"></script>
+<script src="firebase-config.js?v=214"></script><script src="stats-insights.js?v=214"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -333,7 +344,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
           // on n'affiche QUE l'identité + la formule + les dates (jamais les conversations privées)
           var pl=u.plan||null; var premium = !!(pl && pl.plan==='premium' && (!pl.until || pl.until>Date.now()));
           accounts.push({ uid:d.id, email:(u.email||''), name:(u.name||''), photo:(u.photo||''),
-            premium:premium, until:(pl&&pl.until)||0, createdAt:u.createdAt||0, lastLogin:u.lastLogin||0, updatedAt:u.updatedAt||0 });
+            premium:premium, until:(pl&&pl.until)||0, createdAt:u.createdAt||0, lastLogin:u.lastLogin||0, updatedAt:u.updatedAt||0, flame:flameOf(u) });
         });
       }
       var usersErr = (usersSnap && usersSnap.__err) ? usersSnap.__err : null;
@@ -360,6 +371,23 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
     });
   }
 
+  /* ===== FLAMME (jours consécutifs de travail) : lue dans la synchro du compte (brio_streak_v1) =====
+     série en cours = vivante si le dernier jour travaillé est aujourd'hui ou hier (ou couvert par les gels) */
+  var GOAL=10;
+  function dayStr(t){ t=t==null?Date.now():t; return new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,10); }
+  function dnum(d){ return Math.round(Date.parse(d+'T00:00:00Z')/864e5); }
+  function flameOf(u){
+    var st=null; try{ var raw=u&&u.brioSync&&u.brioSync.brio_streak_v1; st=typeof raw==='string'?JSON.parse(raw):raw; }catch(e){ st=null; }
+    if(!st||typeof st!=='object') return { n:0, best:0, act30:0, last:'', known:false };
+    var today=dnum(dayStr()), last=st.last?dnum(st.last):-1e9, gap=today-last, fr=+st.freezes||0, n=+st.n||0;
+    var alive = gap<=1 || (gap-1<=fr && gap<=3);
+    var hist=st.hist||{}, act30=0; Object.keys(hist).forEach(function(d){ var k=today-dnum(d); if(k>=0 && k<30 && (+hist[d]||0)>=GOAL) act30++; });
+    return { n: alive?n:0, best: Math.max(+st.best||0, n), act30: act30, last: st.last||'', known:true, broken: !alive && n>0 };
+  }
+  /* « le plus sérieux » : la plus longue série EN COURS, puis le plus de jours travaillés sur 30 jours, puis le record */
+  function seriousScore(f){ return f ? f.n*10000 + f.act30*100 + Math.min(99,f.best) : 0; }
+  function flameHtml(f){ if(!f||!f.known) return '<span class="flm off" title="Pas encore de données de flamme (synchronisées à la prochaine connexion de l’élève)">—</span>';
+    return '<span class="flm'+(f.n?'':' off')+'" title="'+(f.n?f.n+' jour(s) de travail d’affilée':'Série éteinte'+(f.broken?' (dernier jour : '+esc(f.last)+')':''))+' · record '+f.best+' · '+f.act30+' jour(s) travaillé(s) sur les 30 derniers">🔥 '+f.n+'</span><small class="dim flm-s">'+f.act30+' j / 30</small>'; }
   // agrège le temps par onglet d'un compte (par uid) à partir des données d'audience
   function analyticsForUid(vis, uid){
     var totalSec=0, pps={}, lbl={}, dev='', last=0;
@@ -443,6 +471,50 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
     [].forEach.call(document.querySelectorAll('#acctBody .acct-cb'),function(c){ c.checked=!!SEL[c.getAttribute('data-uid')]; }); var all=el('acctAll'); if(all){ var cbs=document.querySelectorAll('#acctBody .acct-cb'); all.checked=cbs.length>0 && n===cbs.length; } }
   el('acctBody').addEventListener('change',function(e){ var c=e.target.closest('.acct-cb'); if(!c) return; var id=c.getAttribute('data-uid'); if(c.checked) SEL[id]=1; else delete SEL[id]; updSel(); });
   el('acctBody').addEventListener('click',function(e){ var b=e.target.closest('.rowdel'); if(!b) return; e.stopPropagation(); askDelete([b.getAttribute('data-del')]); });
+  el('acctBody').addEventListener('click',function(e){ var b=e.target.closest('.rowmsg'); if(!b) return; e.stopPropagation(); composeMsg(b.getAttribute('data-msg')); });
+  el('seriousBox').addEventListener('click',function(e){ var b=e.target.closest('[data-msg]'); if(!b) return; composeMsg(b.getAttribute('data-msg'), b.hasAttribute('data-bravo')); });
+
+  /* ===== 🏅 l'élève le plus sérieux + podium de la régularité ===== */
+  function firstName(a){ var n=String(a.name||(a.email||'').split('@')[0]||'').trim(); return n.split(/\s+/)[0]||'toi'; }
+  function renderSerious(list){
+    var box=el('seriousBox'); if(!list.length){ box.innerHTML=''; return; }
+    var t=list[0], f=t.flame, nm=t.name||(t.email||'').split('@')[0]||'Élève';
+    box.innerHTML='<div class="serious"><div class="sr-top"><div class="sr-medal">🏅</div><div class="sr-who"><div class="sr-lab">Élève le plus sérieux</div><div class="sr-name">'+esc(nm)+'</div>'
+      +'<div class="sr-stats"><span>🔥 <b>'+f.n+'</b> jour'+(f.n>1?'s':'')+' de suite</span><span>📅 <b>'+f.act30+'</b> jour'+(f.act30>1?'s':'')+' travaillé'+(f.act30>1?'s':'')+' sur 30</span><span>🏆 record <b>'+f.best+'</b></span></div></div>'
+      +'<button class="btn" type="button" data-msg="'+esc(t.uid)+'" data-bravo>✉️ Le féliciter</button></div>'
+      +(list.length>1?'<div class="sr-list">'+list.slice(1).map(function(a,i){ return '<button type="button" class="sr-it" data-msg="'+esc(a.uid)+'" data-bravo title="Envoyer un message"><b>'+(i+2)+'</b> '+esc(a.name||(a.email||'').split('@')[0]||'Élève')+' <span>🔥 '+a.flame.n+' · '+a.flame.act30+' j/30</span></button>'; }).join('')+'</div>':'')
+      +'<div class="hint" style="margin-top:8px">Régularité = série en cours, puis jours travaillés sur les 30 derniers jours (un jour compte dès 10 XP), puis record.</div></div>';
+  }
+
+  /* ===== ✉️ message de l'administrateur à un élève (affiché dès sa prochaine visite) ===== */
+  var SIGN='Saad Bennis';
+  function composeMsg(uid, bravo){
+    var a=ACCTS[uid]; if(!a) return; var f=a.flame||{}, fn=firstName(a), nm=a.name||(a.email||'').split('@')[0]||'Élève';
+    var tpl = bravo && f.n ? ('Bravo '+fn+' ! 🔥 '+f.n+' jour'+(f.n>1?'s':'')+' de travail d’affilée sur Brio, c’est une vraie régularité de champion. Continue comme ça : c’est exactement ce qui fait la différence au Bac. Je suis fier de toi !')
+      : bravo ? ('Bravo '+fn+' ! Tu as travaillé '+(f.act30||0)+' jours sur les 30 derniers sur Brio. Continue comme ça !') : '';
+    var back=document.createElement('div'); back.className='cfm-back';
+    back.innerHTML='<div class="cfm" role="dialog" aria-modal="true"><h3>✉️ Message à '+esc(nm)+'</h3>'
+      +'<p class="hint" style="margin:0 0 10px">Il s’affichera au premier plan dès '+(/^[aeiouyéèêàâîôûh]/i.test(fn)?'qu’':'que ')+esc(fn)+' ouvrira Brio, puis disparaîtra quand il cliquera « Compris ».</p>'
+      +'<label class="hint">Signé</label><input class="msgsig" maxlength="60" value="'+esc(SIGN)+'">'
+      +'<label class="hint">Message</label><textarea class="msgtxt" maxlength="2000" rows="6" placeholder="Ton message…">'+esc(tpl)+'</textarea>'
+      +'<div class="msgcount hint"></div><div class="msghist"></div><div class="msg" id="msgOut"></div>'
+      +'<div class="row"><button class="btn ghost" type="button" data-x>Annuler</button><button class="btn" type="button" data-send>Envoyer</button></div></div>';
+    document.body.appendChild(back);
+    var ta=back.querySelector('.msgtxt'), cnt=back.querySelector('.msgcount'), out=back.querySelector('#msgOut');
+    function upd(){ cnt.textContent=ta.value.length+' / 2000'; } ta.addEventListener('input',upd); upd(); setTimeout(function(){ ta.focus(); },50);
+    function close(){ back.remove(); } back.querySelector('[data-x]').addEventListener('click',close); back.addEventListener('click',function(e){ if(e.target===back) close(); });
+    /* messages déjà envoyés à cet élève (lu / pas encore lu) */
+    db.collection('admin_msgs').where('to','==',uid).get().then(function(q){ var L=[]; q.forEach(function(d){ var o=d.data(); o.id=d.id; L.push(o); }); L.sort(function(x,y){ return (y.t||0)-(x.t||0); });
+      if(L.length) back.querySelector('.msghist').innerHTML='<div class="hint" style="margin-top:10px">Déjà envoyés :</div><ul>'+L.slice(0,6).map(function(m){ return '<li>'+(m.read?'<span class="pill ok">✓ lu'+(m.readAt?' '+fmtDate(m.readAt):'')+'</span>':'<span class="pill warn">pas encore lu</span>')+' <span class="dim">'+fmtDate(m.t)+'</span> — '+esc(String(m.text||'').slice(0,90))+'</li>'; }).join('')+'</ul>'; }).catch(function(){});
+    back.querySelector('[data-send]').addEventListener('click',function(){
+      var txt=ta.value.trim(), sig=(back.querySelector('.msgsig').value.trim()||SIGN).slice(0,60), btn=this;
+      if(!txt){ out.className='msg bad'; out.textContent='Écris un message.'; return; }
+      btn.disabled=true; out.className='msg'; out.textContent='Envoi…'; SIGN=sig;
+      db.collection('admin_msgs').add({ to:uid, toName:String(nm).slice(0,80), from:sig, text:txt.slice(0,2000), t:Date.now(), read:false })
+        .then(function(){ close(); toast('✉️ Message envoyé à '+nm+' : il le verra dès sa prochaine visite.'); })
+        .catch(function(e){ btn.disabled=false; out.className='msg bad'; out.textContent=(e&&String(e.code||'').indexOf('permission')>=0)?'Refusé : publie les règles Firestore v214 (collection « admin_msgs »).':'Envoi impossible : '+((e&&e.message)||'erreur'); });
+    });
+  }
   el('acctAll').addEventListener('change',function(){ var on=this.checked; SEL={}; if(on) [].forEach.call(document.querySelectorAll('#acctBody .acct-cb'),function(c){ SEL[c.getAttribute('data-uid')]=1; }); updSel(); });
   el('selUnverified').addEventListener('click',function(){ SEL={}; Object.keys(ACCTS).forEach(function(id){ var a=ACCTS[id]; if(a.isAdmin) return; var st=statusOf(a); if(st.c==='warn'||(st.c==='bad')) SEL[id]=1; }); updSel();
     if(!Object.keys(SEL).length) toast('Aucune adresse non confirmée 👍'); });
@@ -517,6 +589,10 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
     /* ---------- Comptes inscrits ---------- */
     var ab=el('acctBody'); ab.innerHTML='';
     accounts.sort(function(a,b){ return (b.lastLogin||b.updatedAt||0)-(a.lastLogin||a.updatedAt||0); });
+    /* l'élève le plus sérieux (hors comptes administrateurs) passe en tête de liste */
+    var cand=accounts.filter(function(a){ return !a.isAdmin && a.flame && (a.flame.n>0 || a.flame.act30>0); }).sort(function(a,b){ return seriousScore(b.flame)-seriousScore(a.flame); });
+    var TOP=cand[0]||null; if(TOP){ accounts.splice(accounts.indexOf(TOP),1); accounts.unshift(TOP); }
+    renderSerious(cand.slice(0,5));
     SEL={}; ACCTS={}; updSel();
     accounts.forEach(function(a,i){
       ACCTS[a.uid]=a;
@@ -527,22 +603,24 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
       var tr=document.createElement('tr');
       var stt = statusOf(a);
       tr.innerHTML='<td>'+(a.isAdmin?'':'<input type="checkbox" class="acct-cb" data-uid="'+esc(a.uid)+'" aria-label="Sélectionner">')+'</td>'
-        +'<td><div class="who">'+avHtml+'<div><div>'+esc(name)+'</div><div class="dim" style="font-size:.78rem">'+esc(a.email||'')+'</div></div></div></td>'
+        +'<td><div class="who">'+avHtml+'<div><div>'+esc(name)+(a===TOP?' <span class="pill serious" title="Meilleure régularité de Brio">🏅 Le plus sérieux</span>':'')+'</div><div class="dim" style="font-size:.78rem">'+esc(a.email||'')+'</div></div></div></td>'
+        +'<td class="flmc">'+flameHtml(a.flame)+'</td>'
         +'<td><span class="pill '+stt.c+'" title="'+esc(stt.t)+'">'+stt.l+'</span></td>'
         +'<td>'+plan+'</td>'
         +'<td><b>'+fmtDur(an.totalSec)+'</b></td>'
         +'<td>'+esc(an.fav)+'</td>'
         +'<td class="dim">'+(a.createdAt?fmtDay(a.createdAt):'—')+'</td>'
         +'<td class="dim">'+(a.lastLogin?fmtDate(a.lastLogin):(a.updatedAt?fmtDate(a.updatedAt):'—'))+'</td>'
+        +'<td>'+(a.isAdmin?'':'<button class="rowmsg" type="button" data-msg="'+esc(a.uid)+'" title="Envoyer un message à cet élève" aria-label="Envoyer un message">✉️</button>')+'</td>'
         +'<td>'+(a.isAdmin?'':'<button class="rowdel" type="button" data-del="'+esc(a.uid)+'" title="Supprimer ce compte" aria-label="Supprimer ce compte">🗑️</button>')+'</td>';
       var det=document.createElement('tr'); det.className='detail hide';
       var rows=Object.keys(an.pps).map(function(k){ return {label:(an.lbl[k]||k),v:an.pps[k]}; }).sort(function(a,b){return b.v-a.v;});
       var lrows=Object.keys(an.lsec).map(function(k){ return {label:(an.llbl[k]||k),v:an.lsec[k]}; }).sort(function(a,b){return b.v-a.v;}).slice(0,20);
-      det.innerHTML='<td colspan="9"><b>⏱️ Temps par onglet</b><div class="mini" id="amini-'+i+'"></div>'
+      det.innerHTML='<td colspan="11"><b>⏱️ Temps par onglet</b><div class="mini" id="amini-'+i+'"></div>'
         +'<b style="display:block;margin-top:14px">📚 Cours travaillés</b>'+(lrows.length?'<div class="mini" id="alsn-'+i+'"></div>':'<p class="hint" style="margin:6px 0 0">Aucun cours ouvert pour l\'instant.</p>')
         +'<b style="display:block;margin-top:14px">🤖 Tuteur IA Brio</b>'+aiSummaryHtml(an.ai)
         +'<div class="foot">'+(an.device?('Appareil : '+esc(an.device)+' · '):'')+'UID : '+esc(a.uid)+(an.totalSec?'':' — aucune activité mesurée depuis la mise à jour du suivi')+'</div></td>';
-      tr.addEventListener('click',function(ev){ if(ev.target.closest('.acct-cb,.rowdel')) return; det.classList.toggle('hide'); if(!det.classList.contains('hide')){ bars(document.getElementById('amini-'+i), rows, fmtDur); if(lrows.length) bars(document.getElementById('alsn-'+i), lrows, fmtDur); } });
+      tr.addEventListener('click',function(ev){ if(ev.target.closest('.acct-cb,.rowdel,.rowmsg')) return; det.classList.toggle('hide'); if(!det.classList.contains('hide')){ bars(document.getElementById('amini-'+i), rows, fmtDur); if(lrows.length) bars(document.getElementById('alsn-'+i), lrows, fmtDur); } });
       ab.appendChild(tr); ab.appendChild(det);
     });
     var af=el('acctFoot');

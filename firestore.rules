@@ -22,6 +22,23 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Messages de l'administrateur à un élève (v214) : SEUL l'administrateur écrit ;
+    // l'élève lit les siens et ne peut que les marquer « lu ».
+    match /admin_msgs/{id} {
+      allow create: if estAdmin()
+                    && request.resource.data.keys().hasOnly(['to', 'toName', 'from', 'text', 't', 'read'])
+                    && request.resource.data.to is string && request.resource.data.to.size() > 0 && request.resource.data.to.size() <= 128
+                    && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000
+                    && request.resource.data.from is string && request.resource.data.from.size() <= 60
+                    && request.resource.data.read == false;
+      allow read: if estAdmin() || (request.auth != null && resource.data.to == request.auth.uid);
+      allow update: if estAdmin()
+                    || (request.auth != null && resource.data.to == request.auth.uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt'])
+                        && request.resource.data.read == true);
+      allow delete: if estAdmin();
+    }
+
     // Codes premium : uniquement l'administrateur (création, liste) ;
     // l'échange d'un code se fait sur le serveur (/api/premium) avec le compte de service.
     match /premium_codes/{code} {

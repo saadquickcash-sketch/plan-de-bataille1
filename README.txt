@@ -74,6 +74,30 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v214 — Vidéos IA plus nettes · IA Brio parfaite sur téléphone · Flammes et « plus sérieux » · Messages de l'admin
+  VIDÉOS GÉNÉRÉES PAR L'IA :
+   - Plus aucun contenu perdu : une diapo trop chargée (plus de 5 points, 6 étapes, 7 lignes de calcul)
+     est coupée en deux diapos « (suite) », la narration partagée au prorata (synchro conservée).
+   - Formules lisibles : une longue égalité « A = B = C » trop large s'écrit en escalier (signes =
+     alignés) au lieu de rapetisser ; une étape/relation trop serrée passe en texte sur plusieurs lignes.
+  IA BRIO SUR TÉLÉPHONE (360–430 px) :
+   - Panneau en plein écran, suggestions sur une ligne qui défile, discussion qui prend la place.
+   - Saisie toujours au-dessus du clavier (hauteur visible réelle), texte en 16 px (pas de zoom iPhone),
+     outils + envoi sur une ligne, boutons ≥ 36–44 px, bouton « Brio » caché pendant la discussion.
+   - Formules, tableaux, code et liens ne débordent plus (défilement horizontal dans la bulle).
+   - Correctif : les blocs de code d'une discussion déjà enregistrée n'avaient pas de style.
+  AUDIENCE :
+   - Colonne 🔥 Flamme pour chaque compte (série en cours, jours travaillés sur 30, record).
+   - « 🏅 Élève le plus sérieux » : encart, badge, mis en tête de liste, + podium de la régularité.
+  MESSAGES DE L'ADMIN (Saad Bennis) :
+   - ✉️ sur chaque compte (et « Le féliciter » dans l'encart) : message pré-rempli, signature modifiable,
+     historique lu / pas encore lu.
+   - L'élève le voit au premier plan dès qu'il ouvre Brio (n'importe quelle page) ; « Compris » ou ×
+     le marque lu en base : il ne réapparaît plus, sur aucun appareil.
+   - Sécurité : seul le compte administrateur peut écrire (règles Firestore « admin_msgs »).
+  FICHIERS : app.js, brio-video.js, stats.html, brio-inbox.js (nouveau), firestore.rules, sw.js, *.html.
+  ⚠ Publier les règles Firestore (regles-firestore-v214.txt).
+
 v213 — Nouvelle vidéo publicitaire (toutes les nouveautés, voix Studio, téléphone + ordinateur)
   - Demande à Brio « fais-moi la vidéo de publicité » : la carte vidéo propose 🖥️ Ordinateur 16:9 ou
     📱 Téléphone 9:16, Courte (~35 s) ou Complète (~2 min 40), voix 🎙️ Studio (par défaut), Féminine

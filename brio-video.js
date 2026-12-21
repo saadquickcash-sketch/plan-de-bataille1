@@ -1495,6 +1495,18 @@
     });
     ctx.restore();
   }
+  /* « A = B = C » trop large → écrite en escalier (une égalité par ligne, signes = alignés) */
+  function alignedTex(tex) {
+    tex = String(tex || ''); if (/\\begin\{/.test(tex) || tex.length < 28) return null;
+    var d = 0, cuts = [], i = 0;
+    while (i < tex.length) { var c = tex[i];
+      if (c === '\\') { var m = /^\\(left|right)\b/.exec(tex.slice(i)); if (m) { d += m[1] === 'left' ? 1 : -1; i += m[0].length; continue; } i += 2; continue; }
+      if (c === '{') d++; else if (c === '}') d--; else if (c === '=' && d === 0) cuts.push(i);
+      i++; }
+    if (cuts.length < 2) return null;
+    var parts = [], last = 0; cuts.forEach(function (k) { parts.push(tex.slice(last, k)); last = k + 1; }); parts.push(tex.slice(last));
+    return '\\begin{aligned}' + parts[0] + ' &= ' + parts.slice(1).join(' \\\\ &= ') + '\\end{aligned}';
+  }
   /* prépare toutes les formules d'une vidéo de leçon (avant l'enregistrement) */
   async function prepareLesson(scenes, vert) {
     for (var c0 = 0; c0 < scenes.length; c0++) for (var c1 = 0; c1 < scenes[c0].items.length; c1++) { var ci = scenes[c0].items[c1]; if (ci.type === 'copie') { try { await prepCopie(ci); } catch (e) {} } }
@@ -1504,7 +1516,8 @@
     var base = vert ? 36 : 34;
     for (var i = 0; i < scenes.length; i++) for (var j = 0; j < scenes[i].items.length; j++) { var it = scenes[i].items[j]; if (!it.tex) continue;
       var px = it.type === 'f' ? base + 14 : it.type === 'rel' ? base + 14 : base + 2;
-      try { it.sh = await texShape(it.tex, px, it.type === 'calc' ? '#f3efe2' : '#ffffff', it.type !== 'step'); it.shBase = base; } catch (e) { it.sh = null; } }
+      try { it.sh = await texShape(it.tex, px, it.type === 'calc' ? '#f3efe2' : '#ffffff', it.type !== 'step'); it.shBase = base; } catch (e) { it.sh = null; }
+      if (it.type === 'f' && it.sh) { var al = alignedTex(it.tex); if (al) { try { it.shAlt = await texShape(al, px, '#ffffff', true); } catch (e) { it.shAlt = null; } } } }
   }
 
   /* ===================================================================
@@ -1843,7 +1856,30 @@
     if (/formules|relations|[àa] apprendre/.test(k)) return 'formules'; if (/m[ée]thode/.test(k)) return 'methode'; if (/exerc|applic/.test(k)) return 'exercice'; if (/correc|solution/.test(k)) return 'correction'; if (/formul|th[ée]or/.test(k)) return 'formule';
     if (/conclu|retenir|r[ée]sum|bilan/.test(k)) return 'conclusion'; if (/d[ée]fin/.test(k)) return 'definition'; return 'cours'; }
 
+  /* diapo trop chargée (plus de 5 points, 6 étapes, 7 lignes de calcul) : coupée en deux diapos « (suite) »
+     au lieu de perdre silencieusement la fin du contenu ; la narration est partagée au prorata */
+  var DMAX = { p: 5, steps: 6, calc: 7, rel: 4 };
+  function densify(slides) {
+    var out = [];
+    (slides || []).forEach(function (s) {
+      if (!s || typeof s !== 'object' || s.q) { out.push(s); return; }
+      var key = null; Object.keys(DMAX).forEach(function (k) { if (!key && Array.isArray(s[k]) && s[k].filter(function (x) { return String(x || '').trim(); }).length > DMAX[k]) key = k; });
+      if (!key) { out.push(s); return; }
+      var arr = s[key].filter(function (x) { return String(x || '').trim(); }), cut = Math.ceil(arr.length / 2), A = {}, B = {};
+      for (var k in s) { A[k] = s[k]; B[k] = s[k]; }
+      A[key] = arr.slice(0, cut); B[key] = arr.slice(cut);
+      /* le visuel (courbe, formule, tableau) reste sur la 1re partie ; la 2e ne garde que la suite du texte */
+      ['g', 'v', 'f', 'tv', 'ts', 'img', 'ann', 'piege'].forEach(function (k) { delete B[k]; });
+      Object.keys(DMAX).forEach(function (k) { if (k !== key) delete B[k]; });
+      B.t = String(s.t || '').replace(/\s*\(suite\)\s*$/i, '') + ' (suite)';
+      var S = splitSentences(String(s.say || '')), n = Math.max(1, Math.round(S.length * cut / arr.length));
+      if (S.length >= 2) { A.say = S.slice(0, Math.min(S.length - 1, n)).join(' '); B.say = S.slice(Math.min(S.length - 1, n)).join(' '); } else { B.say = ''; }
+      densify([A]).forEach(function (x) { out.push(x); }); densify([B]).forEach(function (x) { out.push(x); });
+    });
+    return out;
+  }
   function lessonScenes(slides, lang, title) {
+    slides = densify(slides);
     return slides.map(function (s, si) {
       var kind = kindOf(s.kind || (si === 0 ? 'intro' : si === slides.length - 1 ? 'outro' : 'cours'));
       if (s.say && /(visuels?|graphe|variations|signes|annotation)\s*:/i.test(s.say)) { try { s = lintSlides([s], lang).slides[0] || s; } catch (e) {} }   /* jamais de consigne lue ni sous-titrée */
@@ -2062,9 +2098,12 @@
     list.forEach(function (it) {
       var k = it.sh ? fs / (it.shBase || fs) : 1;
       if (it.type === 'f') {
-        if (it.sh) { var s1 = Math.min(k, (colW - 70) / it.sh.w); var hh = it.sh.h * s1 + 40; out.push({ s: s1, h: hh, w: it.sh.w * s1 }); h += hh + gap; return; }
+        if (it.sh) { var s1 = Math.min(k, (colW - 70) / it.sh.w);
+          if (s1 < k * .66 && it.shAlt) { var sA = Math.min(k, (colW - 70) / it.shAlt.w); if (sA > s1 * 1.18) { it.shOne = it.sh; it.sh = it.shAlt; it.shAlt = null; s1 = sA; } }
+          var hh = it.sh.h * s1 + 40; out.push({ s: s1, h: hh, w: it.sh.w * s1 }); h += hh + gap; return; }
         ctx.font = '700 ' + (fs + 8) + 'px ' + MATHF; var lines = wrap(ctx, math(it.text), colW - 60); var w = 0; lines.forEach(function (l) { w = Math.max(w, ctx.measureText(l).width); });
         var hf = 36 + lines.length * (fs + 8) * 1.08; out.push({ lines: lines, h: hf, w: w }); h += hf + gap; return; }
+      if ((it.type === 'rel' || it.type === 'step' || it.type === 'calc') && it.sh && Math.min(k, (colW - 60) / it.sh.w) < k * .7 && it.text) { it.shOff = it.sh; it.sh = null; k = 1; }   /* formule trop serrée : écrite en texte, sur plusieurs lignes */
       if (it.type === 'rel') {
         ctx.font = '600 ' + Math.round(fs * .74) + 'px ' + SANS; var cl = it.cap ? wrap(ctx, it.cap, colW - 40) : [], ch = cl.length * fs * .9;
         if (it.sh) { var s2 = Math.min(k, (colW - 44) / it.sh.w), hr2 = it.sh.h * s2 + 26 + ch; out.push({ s: s2, h: hr2, cap: cl }); h += hr2 + gap; return; }
