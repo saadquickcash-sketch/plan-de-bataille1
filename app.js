@@ -1,3 +1,9 @@
+/* ===== modules chargés à la demande : Studio photo · Fiche mémo ===== */
+(function(){ var V=''; try{ var cs=document.currentScript; var m=cs&&cs.src&&cs.src.match(/[?&]v=(\d+)/); V=m?m[1]:''; }catch(e){}
+  var L={}; function load(f){ if(L[f]) return L[f]; L[f]=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=f+(V?'?v='+V:''); s.onload=function(){ res(); }; s.onerror=function(){ L[f]=null; rej(new Error('chargement')); }; document.head.appendChild(s); }); return L[f]; }
+  window.PB_openPhoto=function(o){ return load('brio-photo.js').then(function(){ return window.BrioPhoto.open(o||{}); }).catch(function(){ try{ alert('Studio photo indisponible (connexion).'); }catch(e){} }); };
+  window.PB_memo=function(o){ return load('brio-memo.js').then(function(){ return window.BrioMemo.make(o||{}); }).catch(function(){}); };
+})();
 
 /* appli Android Brio (Trusted Web Activity) : on la reconnaît une fois pour toutes */
 try{ if(/[?&]app=android/.test(location.search) || /^android-app:\/\/com\.brio\.bac/.test(document.referrer||'')) localStorage.setItem('brio_isapp','1'); }catch(e){}
@@ -215,7 +221,13 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         ed.addEventListener('click',function(e){ e.stopPropagation(); try{ var _fs=agBlocksFrom(spoken).map(function(b){ return {name:b.name,content:b.code}; }); if(_fs.length) agToEditor(_fs); }catch(_){} });
         bar.appendChild(ed); }
       if(img){ var op=document.createElement('a'); op.className='msg-ic'; op.title='Ouvrir l\'image'; op.innerHTML='&#128190;'; op.href=img; op.target='_blank'; op.rel='noopener'; bar.appendChild(op); }
+      if(String(spoken).length>160){ var mm=document.createElement('button'); mm.className='msg-ic'; mm.title='Fiche mémo visuelle (image)'; mm.innerHTML='&#128450;&#65039;'; mm.addEventListener('click',function(e){ e.stopPropagation(); if(window.PB_memo) window.PB_memo({ text:spoken, title:(typeof agGuessTitle==='function'&&agGuessTitle(spoken))||'' }); }); bar.appendChild(mm); }
       d.appendChild(bar);
+      /* la question précédente contenait une photo d'exercice → « vidéo animée de cette correction » */
+      setTimeout(function(){ try{ var pv=d.previousElementSibling; while(pv && !/\bcp-msg\b/.test(pv.className)) pv=pv.previousElementSibling; if(!pv || !/\buser\b/.test(pv.className) || !pv.querySelector('.cp-img') || d.querySelector('.pb-vidcorr')) return;
+        var vb=document.createElement('button'); vb.type='button'; vb.className='pb-vidcorr'; vb.innerHTML='&#127916; Générer la vidéo animée de cette correction';
+        vb.addEventListener('click',function(e){ e.stopPropagation(); vb.disabled=true; try{ ask('Fais-moi la vidéo animée de cette correction, étape par étape, comme un professeur : reprends exactement les calculs de ta correction ci-dessus.'); }catch(_){ vb.disabled=false; } });
+        d.insertBefore(vb, bar); }catch(_){} },0);
       if(/```/.test(text)){ try{ var _bl=agBlocksFrom(text); var _nm=(_bl.length>1?(_bl.length+' fichiers'):((_bl[0]&&_bl[0].name)||'code')); var fc=document.createElement('div'); fc.className='pb-filecard';
         fc.innerHTML='<span class="fc-ic">&#128230;</span><span class="fc-meta"><b>'+esc((agGuessTitle(String(text).replace(/\$\$[\s\S]*?\$\$|\$[^$\n]*\$/g,' ').replace(/\\[a-zA-Z]+/g,' ').replace(/[{}^_]/g,' '))||'Projet').replace(/\s+/g,' ').trim().slice(0,60)||'Projet')+'</b><span class="fc-sub">'+esc(_nm)+'</span></span>';
         var _b=document.createElement('button'); _b.className='fc-dl'; _b.textContent='Télécharger'; _b.addEventListener('click',function(e){ e.stopPropagation(); try{ agZipFromText(spoken, agGuessTitle(spoken)||'code'); }catch(_){} }); fc.appendChild(_b); d.appendChild(fc); }catch(_e){} }
@@ -772,7 +784,8 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   var MAX_IMGS=6;
   function renderPending(){ [document.getElementById('cpImgPrev'),document.getElementById('cfImgPrev')].forEach(function(box){ if(!box)return; box.innerHTML='';
     pendingImgs.forEach(function(d,idx){ var w=document.createElement('div'); w.className='img-prev'; var im=document.createElement('img'); im.src=d;
-      var x=document.createElement('button'); x.className='img-x'; x.innerHTML='&times;'; x.title='Retirer'; x.addEventListener('click',function(){ pendingImgs.splice(idx,1); renderPending(); }); w.appendChild(im); w.appendChild(x); box.appendChild(w); });
+      var x=document.createElement('button'); x.className='img-x'; x.innerHTML='&times;'; x.title='Retirer'; x.addEventListener('click',function(){ pendingImgs.splice(idx,1); renderPending(); }); w.appendChild(im); w.appendChild(x);
+      var ed=document.createElement('button'); ed.className='img-ed'; ed.type='button'; ed.innerHTML='&#9998;'; ed.title='Retoucher (studio photo)'; ed.addEventListener('click',function(){ if(window.PB_openPhoto) window.PB_openPhoto({ src:d, title:'Retoucher la photo', onDone:function(u){ pendingImgs[idx]=u; renderPending(); } }); }); w.appendChild(ed); box.appendChild(w); });
     if(pendingImgs.length>=1){ var c=document.createElement('button'); c.className='img-add'; c.type='button'; c.title='Ajouter une photo'; c.innerHTML='&#43;'; c.addEventListener('click',function(){ if(fileInput) fileInput.click(); }); box.appendChild(c); }
   }); }
   function addPending(d){ if(!d) return; if(pendingImgs.length>=MAX_IMGS){ try{ toast('Maximum '+MAX_IMGS+' photos par message.'); }catch(_){} return; } pendingImgs.push(d); renderPending(); }
@@ -841,7 +854,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     var meth;
     if(vid){ grade=false;
       meth=' TU PRÉPARES UNE VIDÉO DE CORRECTION ANIMÉE de l\'exercice photographié (narration lue par une voix). N\'écris NI JSON NI balise. Format EXACT, une section par diapo :\n## TYPE | Titre court\n- point bref\nVOIX: phrases dites par la voix (claires, SANS $ ni LaTeX ni symbole : calculs en toutes lettres)\n'
-        +'Lignes optionnelles dans une section : « Formule: $…$ » (une formule clé en LaTeX), « Étape: $calcul en LaTeX$ — justification courte » (2 à 5 étapes), « Graphe: f(x)=… ; [a;b] », « Visuel: type ; clé=valeur » (cercle, tangente, suite, vecteurs, chute, projectile, plan incliné, pendule, ressort, rotation, circuit, champ, laplace, lentille, dosage — avec les VALEURS de l\'exercice). '
+        +'Lignes optionnelles dans une section : « Formule: $…$ » (une formule clé en LaTeX), « Étape: $calcul en LaTeX$ — justification courte » (2 à 5 étapes), « Graphe: f(x)=… ; [a;b] », « Visuel: type ; clé=valeur » (frise ; 1832 = naissance ; 1862 = publication — pour une œuvre/un auteur, carte ; centre = héros ; Personnage = relation — pour les personnages d’une œuvre, cercle, tangente, suite, vecteurs, chute, projectile, plan incliné, pendule, ressort, rotation, circuit, champ, laplace, lentille, dosage — avec les VALEURS de l\'exercice). '
         +'Trame : ## EXEMPLE | L\'énoncé (reformule fidèlement l\'exercice lu sur la photo : données et questions) ; ## MÉTHODE | La méthode (la propriété ou la loi à utiliser, D\'OÙ ELLE VIENT en une ou deux phrases, et pourquoi elle s\'applique ici) ; puis pour CHAQUE question une section ## CORRECTION | Question n avec ses lignes Étape: et une VOIX qui explique chaque étape dans l\'ordre ; ajoute un Visuel quand une animation aide à comprendre (physique : toujours) ; ## CONCLUSION | À retenir (le résultat final et le piège à éviter). '
         +'Si la photo contient la copie (réponses écrites) de l\'élève : signale gentiment ses erreurs dans la VOIX, et ajoute juste après l\'énoncé une section « ## COPIE | Ta copie corrigée » avec 2 à 6 lignes « Annotation: x=35 ; y=42 ; ✗ ; note courte ; -1 pt » (x et y = position APPROXIMATIVE, en % de la largeur et de la hauteur de la PREMIÈRE photo, de l\'endroit à entourer ; ✓ au lieu de ✗ pour un passage juste), une ligne « Note: 12/20 » si tu peux noter, et une VOIX dont chaque phrase commente une annotation, dans le même ordre. N\'écris AUCUN texte avant la première section.'+(multi?(' Il y a '+imgs.length+' photos : traite-les toutes.'):'');
     } else if(grade){
@@ -3616,6 +3629,9 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
       '.cp-msg img,.cp-msg video,.cp-msg canvas,.cp-msg svg.pb-graph,.cp-msg iframe{max-width:100%;height:auto}',
       '.cp-msg a{overflow-wrap:anywhere}',
       '.pb-filecard .fc-meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.img-prev .img-ed{position:absolute;bottom:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:#4b3fa7;color:#fff;border:2px solid var(--surface,#fff);cursor:pointer;font-size:.8rem;line-height:1;padding:0}',
+      '.pb-vidcorr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 4px;min-height:46px;padding:10px 14px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--royal,#4b3fa7) 45%,var(--border,#ddd));background:color-mix(in srgb,var(--royal,#4b3fa7) 8%,transparent);color:var(--text,#222);font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;transition:background .2s,transform .15s}',
+      '.pb-vidcorr:hover{background:color-mix(in srgb,var(--royal,#4b3fa7) 16%,transparent);transform:translateY(-1px)}.pb-vidcorr:disabled{opacity:.6}',
       '@media(max-width:640px){',
         /* panneau compact → feuille plein écran (suit le clavier grâce à --vvh) */
         '.chatpanel{left:0;right:0;width:auto;max-height:none;bottom:auto;top:calc(var(--vvt,0px) + 6px);height:calc(var(--vvh,100dvh) - 6px);border-radius:18px 18px 0 0;padding:10px 12px calc(8px + env(safe-area-inset-bottom));z-index:205}',

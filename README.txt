@@ -74,6 +74,34 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v216 — Couche IA : vidéos plus rapides et silencieuses, thèmes, capsules 20 s, studio photo, fiche mémo
+  ARCHITECTURE (rien de nouveau côté serveur) :
+   brio-video.js  moteur vidéo (WebCodecs + MP4 en mémoire, repli MediaRecorder), voix, animations, thèmes
+   brio-photo.js  studio photo (nouveau, chargé seulement quand on l'ouvre)
+   brio-memo.js   fiche mémo visuelle (nouveau, chargé seulement quand on l'utilise)
+   app.js         chargeur à la demande (PB_openPhoto, PB_memo) + boutons dans le chat
+  VIDÉOS :
+   - Les voix déjà fabriquées sont gardées dans IndexedDB (90 Mo max, les plus anciennes effacées) :
+     régénérer, changer de format, de thème ou de sous-titres = plus aucune synthèse vocale.
+   - Formules (KaTeX) préparées EN MÊME TEMPS que la voix (avant : l'une après l'autre).
+   - Génération 100 % silencieuse : même le moteur de secours (MediaRecorder) n'envoie plus rien aux
+     haut-parleurs ; aucun micro n'est utilisé.
+   - Étapes visibles : 1 Scénario → 2 Voix off (silencieuse) → 3 Animation → 4 Assemblage.
+   - Nouvelle version « ⏱️ Capsule 20 s » (accroche → la notion clé avec son visuel → à retenir).
+   - 3 thèmes : Studio Brio, Tableau noir moderne (cadre bois, craie), Cahier millimétré clair.
+   - Nouvelles animations : frise chronologique et carte des relations (œuvres, personnages),
+     résultat d'un calcul encadré à la craie quand il est écrit.
+   - Mémoire libérée après l'export.
+  STUDIO PHOTO (Outils → Studio photo, ou ✎ sur une photo jointe dans le chat) :
+   amélioration auto, réglages, 9 filtres, détourage + fond uni/dégradé/flou/image + pinceau,
+   scanner de document, gomme magique, consigne en français (IA ou mots-clés), calques (photo,
+   texte, formes, flèches, cadres), recadrage 1:1 4:5 16:9 9:16 libre, rotation, miroir,
+   annuler/rétablir, avant/après, export PNG/JPG/WebP, partage. Tout reste sur l'appareil.
+  SYNERGIE :
+   - Réponse à une photo d'exercice : bouton « 🎬 Générer la vidéo animée de cette correction ».
+   - 🗂️ Fiche mémo : sur chaque explication longue de l'IA et sous chaque vidéo de leçon.
+  FICHIERS : brio-video.js, app.js, outils.html, sw.js, brio-photo.js (nouveau), brio-memo.js (nouveau), *.html.
+
 v215 — Nouvelle page Premium (élégante, claire, mobile-first)
   - Hero : titre axé 1ʳᵉ Bac Sciences Maths (contrôle continu → Examen Régional), statut du compte,
     bandeau de réassurance (programme officiel, accès immédiat, téléphone + ordinateur, sans renouvellement).

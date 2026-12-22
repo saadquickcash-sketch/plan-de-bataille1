@@ -327,7 +327,7 @@
   function fmtN(v, d) { if (!isFinite(v)) return '—'; var s = (+v).toFixed(d == null ? 2 : d); if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, ''); return s.replace('.', ',').replace(/^-/, '−'); }
   function fmtSig(v) { v = Math.max(0, +v || 0); if (v >= 100) return fmtN(v, 0); if (v >= 10) return fmtN(v, 1); if (v >= 1) return fmtN(v, 2); if (v < 1e-9) return '0'; return String(+v.toPrecision(2)).replace('.', ','); }
   function deacc(s) { return String(s || '').toLowerCase().normalize ? String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : String(s || '').toLowerCase(); }
-  var VIS_TYPES = [['droite', /^droite\b|droite (des reels|reelle|numerique|graduee)|intervalle/], ['barycentre', /barycentre/], ['avancement', /avancement|reactif limitant|tableau d.avancement/], ['rc', /\brc\b|charge du condensateur|decharge|dipole rc/], ['secante', /secante|nombre derive|de la secante/], ['limite', /limite|asymptote|zoom/], ['transfo', /transform|translat|dilat/], ['integrale', /integrale|aire sous|riemann/],
+  var VIS_TYPES = [['frise', /^(frise|chronolog|timeline|dates?\b)/], ['carte', /^(carte|schema relationnel|relations?\b|personnages)/], ['droite', /^droite\b|droite (des reels|reelle|numerique|graduee)|intervalle/], ['barycentre', /barycentre/], ['avancement', /avancement|reactif limitant|tableau d.avancement/], ['rc', /\brc\b|charge du condensateur|decharge|dipole rc/], ['secante', /secante|nombre derive|de la secante/], ['limite', /limite|asymptote|zoom/], ['transfo', /transform|translat|dilat/], ['integrale', /integrale|aire sous|riemann/],
     ['trigo', /cercle|trigo/], ['tangente', /tangent|deriv|variation|pente/], ['suite', /suite|toile|recurren/], ['vecteurs', /vecteur|scalaire|chasles/],
     ['chute', /chute|tombe|energie mecanique|lache/], ['projectile', /projectile|tir|lance|parabol|basket/], ['plan', /plan|inclin|skieur|glissade|pente de ski|travail/], ['pendule', /pendule|balancoire/],
     ['ressort', /ressort|oscillat/], ['rotation', /rotation|roue|disque|manege|tourne/], ['circuit', /circuit|generateur|joule|electrique|resistance/], ['champ', /champ|condensateur|deviation|electrostat/],
@@ -783,8 +783,8 @@
     if (p > .8) txt(ctx, 'Ca·Va = Cb·Ve', gx + 12, gy + 22, '#ffd36b', '800 ' + (fs + 2) + 'px ' + MATHF, 'left');
     return 'À l’équivalence, les réactifs ont été introduits dans les proportions stœchiométriques : Ca·Va = Cb·Ve, d’où Ca = Cb·Ve / Va.';
   }
-  var VIS = { secante: visSecante, limite: visLimite, transfo: visTransfo, integrale: visIntegrale, droite: visDroite, barycentre: visBarycentre, avancement: visAvancement, rc: visRC, trigo: visTrigo, tangente: visTangente, suite: visSuite, vecteurs: visVecteurs, chute: visChute, projectile: visProjectile, plan: visPlan, pendule: visPendule, ressort: visRessort, rotation: visRotation, circuit: visCircuit, champ: visChamp, laplace: visLaplace, lentille: visLentille, dosage: visDosage };
-  var VIS_TITLE = { secante: 'De la sécante à la tangente', limite: 'Limite : on zoome', transfo: 'Transformer une courbe', integrale: 'L’intégrale : une aire', droite: 'Droite des réels et intervalles', barycentre: 'Barycentre de deux points', avancement: 'Avancement de la réaction', rc: 'Dipôle RC : charge du condensateur', trigo: 'Cercle trigonométrique', tangente: 'Tangente et variations', suite: 'Suite récurrente', vecteurs: 'Vecteurs', chute: 'Chute libre et énergie', projectile: 'Mouvement d’un projectile', plan: 'Plan incliné : travail et énergie', pendule: 'Pendule : échanges d’énergie', ressort: 'Oscillateur à ressort', rotation: 'Rotation autour d’un axe fixe', circuit: 'Circuit : transferts d’énergie', champ: 'Champ électrostatique', laplace: 'Rails de Laplace', lentille: 'Lentille convergente', dosage: 'Dosage acide-base' };
+  var VIS = { frise: visFrise, carte: visCarte, secante: visSecante, limite: visLimite, transfo: visTransfo, integrale: visIntegrale, droite: visDroite, barycentre: visBarycentre, avancement: visAvancement, rc: visRC, trigo: visTrigo, tangente: visTangente, suite: visSuite, vecteurs: visVecteurs, chute: visChute, projectile: visProjectile, plan: visPlan, pendule: visPendule, ressort: visRessort, rotation: visRotation, circuit: visCircuit, champ: visChamp, laplace: visLaplace, lentille: visLentille, dosage: visDosage };
+  var VIS_TITLE = { frise: 'Frise chronologique', carte: 'Carte des relations', secante: 'De la sécante à la tangente', limite: 'Limite : on zoome', transfo: 'Transformer une courbe', integrale: 'L’intégrale : une aire', droite: 'Droite des réels et intervalles', barycentre: 'Barycentre de deux points', avancement: 'Avancement de la réaction', rc: 'Dipôle RC : charge du condensateur', trigo: 'Cercle trigonométrique', tangente: 'Tangente et variations', suite: 'Suite récurrente', vecteurs: 'Vecteurs', chute: 'Chute libre et énergie', projectile: 'Mouvement d’un projectile', plan: 'Plan incliné : travail et énergie', pendule: 'Pendule : échanges d’énergie', ressort: 'Oscillateur à ressort', rotation: 'Rotation autour d’un axe fixe', circuit: 'Circuit : transferts d’énergie', champ: 'Champ électrostatique', laplace: 'Rails de Laplace', lentille: 'Lentille convergente', dosage: 'Dosage acide-base' };
   /* panneau complet : titre, scène, phrase « à retenir » */
   function drawVis(ctx, box, V, ph) {
     ctx.save(); rr(ctx, box.x, box.y, box.w, box.h, 18); ctx.fillStyle = 'rgba(8,6,20,.42)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -1012,6 +1012,39 @@
   function intervalsOf(s) { var out = []; String(s || '').replace(/([\[\]])\s*([^;\[\]]+?)\s*;\s*([^;\[\]]+?)\s*([\[\]])/g, function (m, l, a, b, r) {
       function num(v) { v = String(v).trim(); if (/^\+?\s*(∞|inf)/i.test(v)) return Infinity; if (/^[-−]\s*(∞|inf)/i.test(v)) return -Infinity; return visVal(v); }
       out.push({ a: num(a), b: num(b), lc: l === '[', rc: r === ']', txt: m.replace(/inf(ini)?/gi, '∞').replace(/-/g, '−') }); return m; }); return out; }
+  /* ---------- LITTÉRATURE : frise chronologique & carte des relations (œuvres, personnages) ---------- */
+  function visPairs(V) { var parts = String(V.raw || '').split(/\s*;\s*/).slice(1), out = []; parts.forEach(function (x) { var m = x.match(/^\s*([^=:]{1,40}?)\s*[=:]\s*(.+)$/); if (m) out.push([m[1].trim(), m[2].trim()]); else if (x.trim()) out.push(['', x.trim()]); }); return out; }
+  function visFrise(ctx, b, V, ph) {
+    var E = visPairs(V).filter(function (e) { return !/^(titre|title|retenir|note)$/i.test(e[0]); }).slice(0, 7); if (!E.length) return '';
+    var p = ph.p, n = E.length, y0 = b.y + b.h * .52, x0 = b.x + 26, x1 = b.x + b.w - 26, fs = clamp(b.w * .03, 14, 21), cols = ['#ffd36b', '#8fd0ff', '#ffb27c', '#d7b3ff', '#86e3ad', '#ff9db3', '#b8e986'];
+    var la = Q(p, 0, .14); arrow(ctx, x0, y0, x0 + (x1 - x0) * easeIO(la), y0, 'rgba(255,255,255,.85)', 3);
+    E.forEach(function (e, i) { var a = Q(p, .12 + i * (.6 / n), .12 + (i + 1) * (.6 / n)); if (a <= 0) return; var x = x0 + 30 + (x1 - x0 - 70) * (n === 1 ? .5 : i / (n - 1)), up = i % 2 === 0, c = cols[i % cols.length];
+      var len = (b.h * .2) * easeIO(a), yy = up ? y0 - len : y0 + len; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.6); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, yy); ctx.stroke();
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y0, 7 + 3 * Math.sin(Math.min(1, a) * Math.PI), 0, 7); ctx.fill();
+      var bw = Math.min(170, (x1 - x0) / Math.max(2, n - 1) * 1.7), lines; ctx.font = '600 ' + Math.round(fs * .82) + 'px ' + SANS; lines = wrap(ctx, e[1], bw).slice(0, 3);
+      var bh = fs * 1.25 + lines.length * fs * .95 + 10, by = up ? yy - bh : yy, bx = clamp(x - bw / 2, b.x + 6, b.x + b.w - bw - 6);
+      ctx.fillStyle = 'rgba(10,8,28,.62)'; rr(ctx, bx, by, bw, bh, 10); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; rr(ctx, bx, by, bw, bh, 10); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = c; ctx.font = '800 ' + fs + 'px ' + SANS; ctx.fillText(e[0] || '•', bx + bw / 2, by + fs * 1.05);
+      ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(fs * .82) + 'px ' + SANS; lines.forEach(function (l, j) { ctx.fillText(l, bx + bw / 2, by + fs * 1.25 + (j + .8) * fs * .95); }); ctx.restore(); });
+    return '';
+  }
+  function visCarte(ctx, b, V, ph) {
+    var E = visPairs(V), center = null; E = E.filter(function (e) { if (/^(centre|center|heros|héros|personnage)$/i.test(deacc(e[0]))) { center = e[1]; return false; } return !/^(titre|title|retenir|note)$/i.test(e[0]); }).slice(0, 7);
+    if (!center && E.length) { center = E[0][0] || E[0][1]; E = E.slice(1); } if (!center) return '';
+    var p = ph.p, cx = b.x + b.w / 2, cy = b.y + b.h / 2, rx = b.w * .36, ry = b.h * .34, fs = clamp(Math.min(b.w, b.h) * .045, 14, 21), cols = ['#8fd0ff', '#ffb27c', '#d7b3ff', '#86e3ad', '#ff9db3', '#ffd36b', '#b8e986'];
+    var ca = back(Q(p, 0, .14));
+    E.forEach(function (e, i) { var a = Q(p, .14 + i * (.6 / Math.max(1, E.length)), .14 + (i + 1) * (.6 / Math.max(1, E.length))); if (a <= 0) return; var ang = -Math.PI / 2 + i * 2 * Math.PI / E.length, nx = cx + Math.cos(ang) * rx, ny = cy + Math.sin(ang) * ry, c = cols[i % cols.length], q = easeIO(a);
+      ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + (nx - cx) * q, cy + (ny - cy) * q); ctx.stroke(); ctx.setLineDash([]);
+      if (a > .6) { var s2 = back(Q(a, .6, 1)); ctx.globalAlpha = Math.min(1, s2); ctx.font = '800 ' + fs + 'px ' + SANS; var w = Math.min(b.w * .34, ctx.measureText(e[0]).width + 26);
+        ctx.fillStyle = 'rgba(10,8,28,.75)'; rr(ctx, nx - w / 2, ny - fs * .95, w, fs * 1.9, fs * .95); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2; rr(ctx, nx - w / 2, ny - fs * .95, w, fs * 1.9, fs * .95); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(e[0], nx, ny + fs * .35);
+        if (e[1]) { ctx.font = 'italic 600 ' + Math.round(fs * .78) + 'px ' + SANS; ctx.fillStyle = c; var mx = (cx + nx) / 2, my = (cy + ny) / 2, lw = ctx.measureText(e[1]).width + 14; ctx.fillStyle = 'rgba(10,8,28,.8)'; rr(ctx, mx - lw / 2, my - fs * .7, lw, fs * 1.25, 6); ctx.fill(); ctx.fillStyle = c; ctx.fillText(e[1], mx, my + fs * .25); } }
+      ctx.restore(); });
+    if (ca > 0) { ctx.save(); ctx.translate(cx, cy); ctx.scale(ca, ca); ctx.font = '900 ' + Math.round(fs * 1.15) + 'px ' + SANS; var cw = ctx.measureText(center).width + 40;
+      var g = ctx.createLinearGradient(-cw / 2, 0, cw / 2, 0); g.addColorStop(0, '#6c5ce7'); g.addColorStop(1, '#b7791f'); ctx.fillStyle = g; rr(ctx, -cw / 2, -fs * 1.2, cw, fs * 2.4, fs * 1.2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(center, 0, fs * .42); ctx.restore(); }
+    return '';
+  }
   function visDroite(ctx, b, V, ph) {
     var specs = [], raw = String(V.raw || '');   /* « I=[-1;3[ » : le « ; » de l'intervalle ne doit pas couper la consigne */
     raw.replace(/\b([A-Z])\s*=\s*([\[\]][^\[\]]{1,30}?[\[\]])/g, function (m, nm, iv) { intervalsOf(iv).forEach(function (x) { x.name = nm; specs.push(x); }); return m; });
@@ -1133,6 +1166,21 @@
     return { slides: S, notes: notes, ai: ai };
   }
   /* versions : express (≈ 2 min, sans appel) et approfondie (sections ajoutées par l'IA) */
+  /* ⏱️ CAPSULE 20 s : accroche → la notion clé (formule / définition, avec son visuel) → à retenir */
+  function shortSay(t, n) { var S = splitSentences(String(t || '')), out = [], w = 0; for (var i = 0; i < S.length; i++) { var k = S[i].split(/\s+/).length; if (out.length && w + k > n) break; out.push(S[i]); w += k; }
+    var r = out.join(' '); var ws = r.split(/\s+/); if (ws.length > n + 3) r = ws.slice(0, n).join(' ').replace(/[,;:]$/, '') + '.'; return r; }
+  function capsule(slides, title, lang) {
+    var ar = lang === 'ar', S = (slides || []).filter(Boolean), kinds = S.map(function (s, i) { return kindOf(s.kind || (i === 0 ? 'intro' : i === S.length - 1 ? 'outro' : 'cours')); });
+    var key = null; ['formule', 'formules', 'definition', 'cours', 'exemple', 'methode'].some(function (want) { for (var i = 0; i < S.length; i++) if (kinds[i] === want && (S[i].f || (S[i].rel && S[i].rel.length) || (S[i].p && S[i].p.length) || S[i].g || S[i].v)) { key = S[i]; return true; } return false; });
+    if (!key) key = S[1] || S[0]; if (!key) return slides;
+    var K = {}; for (var k in key) K[k] = key[k]; K.p = (key.p || []).slice(0, 2); K.rel = (key.rel || []).slice(0, 2); K.steps = (key.steps || []).slice(0, 2); K.calc = (key.calc || []).slice(0, 3); delete K.q; delete K.piege;
+    K.say = shortSay(key.say || [key.t].concat(key.p || []).join('. '), 30);
+    var concl = null; for (var j = S.length - 1; j >= 0; j--) if (/conclusion|formules/.test(kinds[j]) && S[j].p && S[j].p.length) { concl = S[j]; break; }
+    var retain = concl ? String(concl.p[0]) : (key.f ? key.f : (key.rel && key.rel[0]) || (key.p && key.p[0]) || key.t || '');
+    var retainShow = math(retain), retainSay = shortSay(concl && concl.say ? concl.say : (ar ? 'تذكّر جيدا: ' : 'Retiens bien : ') + retainShow + '.', 14);
+    return [{ kind: 'intro', t: title || key.t, p: [], say: ar ? ('في عشرين ثانية: ' + (title || key.t) + '.') : ('En vingt secondes : ' + (title || key.t) + '.') },
+      K, { kind: 'conclusion', t: ar ? 'تذكّر' : 'À retenir', p: [retain], say: retainSay }];
+  }
   function condense(slides) {
     var keepK = /intro|outro|formule|formules|conclusion|question/;
     var cours = 0, ex = 0, out = slides.filter(function (s, i) { var k = kindOf(s.kind || (i === 0 ? 'intro' : i === slides.length - 1 ? 'outro' : 'cours')); if (keepK.test(k)) return true; if (k === 'cours' || k === 'definition') return ++cours <= 2; if (k === 'exemple' || k === 'methode') return ++ex <= 1; return false; });
@@ -1558,8 +1606,24 @@
     for (var i = 0; i < C.length; i++) { try { if (MediaRecorder.isTypeSupported(C[i])) return C[i]; } catch (e) {} } return ''; }
   function decode(ac, ab) { return new Promise(function (res, rej) { try { var p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }); }
   function silence(ac, text) { var secs = clamp(Math.round(String(text || '').split(/\s+/).filter(Boolean).length / 2.6) + 1, 2, 14); return ac.createBuffer(1, Math.ceil(ac.sampleRate * secs), ac.sampleRate); }
+  /* cache des voix (IndexedDB) : même phrase + même voix + même débit → aucune nouvelle synthèse */
+  var TTSV = 'v1', TTSMAX = 90 * 1024 * 1024;
+  function ttsKey(c, lang, gender, rate, ctx) { var h = 2166136261; c = [TTSV, lang, gender || '', rate || 1, ctx || '', c].join('|'); for (var i = 0; i < c.length; i++) { h ^= c.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'tts:' + h.toString(36) + ':' + c.length; }
+  async function ttsGet(k) { try { var r = await mget(k); if (r && r.pcm && r.sr) { ttsTouch(k, 0); return r; } } catch (e) {} return null; }
+  function ttsPut(k, pcm, sr) { try { var i16 = new Int16Array(pcm.length); for (var i = 0; i < pcm.length; i++) { var v = pcm[i]; i16[i] = v < -1 ? -32768 : v > 1 ? 32767 : v * 32767; }
+      idb('readwrite', function (st) { return st.put({ pcm: i16, sr: sr, t: Date.now() }, k); }); ttsTouch(k, i16.byteLength); } catch (e) {} }
+  function ttsTouch(k, size) { try { var ix = JSON.parse(localStorage.getItem('brio_tts_ix') || '{}'); var o = ix[k] || { s: 0 }; if (size) o.s = size; o.t = Date.now(); ix[k] = o;
+      var keys = Object.keys(ix), tot = keys.reduce(function (a, x) { return a + (ix[x].s || 0); }, 0);
+      if (tot > TTSMAX) { keys.sort(function (a, b) { return ix[a].t - ix[b].t; }); while (tot > TTSMAX * .8 && keys.length) { var old = keys.shift(); tot -= ix[old].s || 0; delete ix[old]; (function (kk) { idb('readwrite', function (st) { return st.delete(kk); }); })(old); } }
+      localStorage.setItem('brio_tts_ix', JSON.stringify(ix)); } catch (e) {} }
   async function tts(ac, text, lang, gender, rate, ctx) {
     var c = cleanSay(text) || text; c = String(c).slice(0, 1450);
+    /* (voix Studio : pas de cache local — en cas de quota, la voix de secours ne doit pas rester mémorisée ; le serveur garde déjà les phrases payées) */
+    var ck = gender === 'studio' ? null : ttsKey(c, lang, gender, rate, ctx), hit = ck ? await ttsGet(ck) : null;
+    if (hit) { var hb = ac.createBuffer(1, hit.pcm.length, hit.sr), ch = hb.getChannelData(0); for (var z = 0; z < hit.pcm.length; z++) ch[z] = hit.pcm[z] / 32767; return hb; }
+    var out = await ttsRaw(ac, c, lang, gender, rate, ctx); try { if (ck && out && out.length > 0) ttsPut(ck, out.getChannelData(0), out.sampleRate); } catch (e) {} return out;
+  }
+  async function ttsRaw(ac, c, lang, gender, rate, ctx) {
     /* LA VOIX DE BRIO (mise en scène + voix neuronale locale) ; repli : voix serveur brute */
     if (window.BrioVoice && window.BrioVoice.render) { try { var v = await window.BrioVoice.render(c, lang, ctx || 'lesson', { gender: gender, rate: rate, sampleRate: ac.sampleRate, waitHd: 1 });
       if (v && v.pcm.length) { var b = ac.createBuffer(1, v.pcm.length, v.sr); b.getChannelData(0).set(v.pcm); return b; } } catch (e) {} }
@@ -1592,6 +1656,7 @@
     return { chapters: chapters, cues: cues, checks: checks };
   }
   async function loadTTS(o, ac, scenes) {
+    if (o.ready && typeof o.ready.then === 'function') { var rd = o.ready; o.ready = null; return Promise.all([loadTTS(o, ac, scenes), rd.catch(function () {})]).then(function (r) { return r[0]; }); }
     var jobs = []; scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { if (!sg.buf) jobs.push(sg); }); });
     var done = 0, total = jobs.length || 1;
     /* la 1re fois : on installe d'abord la voix choisie (ex. la voix de Saad) au lieu de prendre la voix en ligne */
@@ -1684,6 +1749,7 @@
       if (i % 6 === 0) { if (o.onProg) o.onProg(0.38 + 0.6 * i / nF, 'enc'); await tick(); }
     }
     await ve.flush(); await ae.flush(); if (err) throw err; muxer.finalize(); try { ve.close(); ae.close(); } catch (e) {}
+    try { F.cv.width = F.cv.height = 0; if (PCV) { PCV.width = PCV.height = 0; PCV = null; } } catch (e) {}   /* mémoire libérée dès l'export */
     var meta = videoMeta(scenes);
     return { blob: new Blob([target.buffer], { type: 'video/mp4' }), mime: 'video/mp4', dur: total, chapters: meta.chapters, cues: meta.cues, checks: meta.checks, fast: true, w: EW, h: EH };
   }
@@ -1755,8 +1821,10 @@
       rec.onerror = function () { try { ac.close(); } catch (e) {} reject(new Error('rec')); };
       try { rec.start(1000); } catch (e) { reject(e); return; }
       var t0 = ac.currentTime + 0.25;
-      scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { var src = ac.createBufferSource(); src.buffer = sg.buf; src.connect(ac.destination); src.connect(adest); src.start(t0 + sc.start + sg.start); }); });
-      if (o.music) { try { music(ac, [ac.destination, adest], t0, total, o.music, voice); } catch (e) {} }
+      /* génération SILENCIEUSE : la voix et la musique vont UNIQUEMENT dans l'enregistrement (rien aux haut-parleurs, aucun micro) */
+      scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { var src = ac.createBufferSource(); src.buffer = sg.buf; src.connect(adest); src.start(t0 + sc.start + sg.start); }); });
+      if (o.music) { try { music(ac, [adest], t0, total, o.music, voice); } catch (e) {} }
+      try { var keep = ac.createGain(); keep.gain.value = 0; keep.connect(ac.destination); var osc = ac.createConstantSource ? ac.createConstantSource() : null; if (osc) { osc.connect(keep); osc.start(); } } catch (e) {}   /* horloge audio active (Safari), volume nul */
       var lastIdx = -1, transAt = 0;
       function frame() {
         var tt = ac.currentTime - t0; if (tt < 0) tt = 0;
@@ -1938,9 +2006,31 @@
     ctx.fillStyle = 'rgba(255,255,255,.045)'; for (var x = 30; x < W; x += 44) for (var y = 30; y < H; y += 44) ctx.fillRect(x, y, 2, 2);
   }
 
+  /* ===== THÈMES VISUELS : Studio Brio (défaut) · Tableau noir moderne · Cahier millimétré clair ===== */
+  function bgTableau(ctx, W, H) {
+    var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#26453c'); g.addColorStop(1, '#17302a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    [[.2, .3, .5], [.75, .2, .35], [.55, .8, .45], [.1, .85, .3]].forEach(function (o) { var r = ctx.createRadialGradient(W * o[0], H * o[1], 0, W * o[0], H * o[1], Math.max(W, H) * o[2]); r.addColorStop(0, 'rgba(255,255,255,.055)'); r.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = r; ctx.fillRect(0, 0, W, H); });
+    ctx.save(); ctx.strokeStyle = '#7a5534'; ctx.lineWidth = 16; ctx.strokeRect(8, 8, W - 16, H - 16); ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 3; ctx.strokeRect(17, 17, W - 34, H - 34);
+    ctx.fillStyle = '#6a4a2e'; ctx.fillRect(W * .62, H - 22, W * .2, 8); ctx.fillStyle = '#f3efe2'; ctx.fillRect(W * .64, H - 27, 46, 7); ctx.restore();   /* rebord + craie */
+  }
+  /* « cahier » : la diapo est dessinée sur fond sombre puis sa CLARTÉ est inversée en gardant les teintes
+     (fond crème, texte encre, couleurs conservées), puis le quadrillage millimétré est posé par-dessus */
+  var PCV = null;
+  function postCahier(ctx) {
+    var cv = ctx.canvas, w = cv.width, h = cv.height; if (!PCV) PCV = document.createElement('canvas'); if (PCV.width !== w || PCV.height !== h) { PCV.width = w; PCV.height = h; }
+    var p = PCV.getContext('2d'); p.globalCompositeOperation = 'copy'; p.drawImage(cv, 0, 0);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'hue'; ctx.drawImage(PCV, 0, 0);
+    ctx.globalCompositeOperation = 'multiply'; var u = Math.max(6, Math.round(Math.min(w, h) / 120)); ctx.lineWidth = Math.max(1, u / 9);
+    for (var x = 0, i = 0; x < w; x += u, i++) { ctx.strokeStyle = i % 5 ? 'rgba(160,190,225,.38)' : 'rgba(120,160,210,.6)'; ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); ctx.stroke(); }
+    for (var y = 0, j = 0; y < h; y += u, j++) { ctx.strokeStyle = j % 5 ? 'rgba(160,190,225,.38)' : 'rgba(120,160,210,.6)'; ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(220,70,70,.55)'; ctx.lineWidth = Math.max(1.5, u / 5); var mx = Math.round(w * (w > h ? .035 : .05)); ctx.beginPath(); ctx.moveTo(mx, 0); ctx.lineTo(mx, h); ctx.stroke();
+    ctx.restore();
+  }
   function drawLesson(ctx, W, H, sc, st, assets, opt) {
     opt = opt || {}; var vert = H > W, rtl = sc.lang === 'ar', k = KIND[sc.kind] || KIND.cours, acc = k.c, M = vert ? 46 : 70;
-    bgLesson(ctx, W, H, k, st.time);
+    if (opt.theme === 't') bgTableau(ctx, W, H); else if (opt.theme === 'c') { ctx.fillStyle = '#15120a'; ctx.fillRect(0, 0, W, H); } else bgLesson(ctx, W, H, k, st.time);
     ctx.textBaseline = 'alphabetic'; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {}
     var L = rtl ? W - M : M, sideR = rtl ? M : W - M;
     /* en-tête */
@@ -2016,6 +2106,10 @@
       if (it.type === 'calc') {   /* ligne écrite à la craie, de gauche à droite, au rythme de la voix */
         var wr3 = ease(since * .7), chalk = '#f3efe2', h3 = it.sh ? Math.max(it.sh.h * lay.s, fs * 1.15) : lay.h;
         if (cur) { ctx.fillStyle = 'rgba(255,240,180,.07)'; rr(ctx, colX - 10, cy - 6, colW + 20, h3 + 10, 10); ctx.fill(); }
+        /* dernière ligne du calcul = le RÉSULTAT : encadré à la craie quand elle est écrite (comme au tableau) */
+        var lastCalc = !(list[n + 1] && list[n + 1].type === 'calc') && n > 0 && list[n - 1].type === 'calc';
+        if (lastCalc && wr3 > .92) { var bxp = easeIO((wr3 - .92) / .08), bwid = (it.sh ? it.sh.w * lay.s : (lay.lines && lay.lines.length ? Math.min(colW, (function () { ctx.font = '600 ' + fs + 'px ' + MATHF; return Math.max.apply(null, lay.lines.map(function (l) { return ctx.measureText(l).width; })); })()) : colW * .6)) + 22, bx0 = rtl ? colX + colW - bwid : colX - 2;
+          ctx.save(); ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([bwid * 2 + (h3 + 12) * 2, 9999]); ctx.lineDashOffset = (1 - bxp) * (bwid * 2 + (h3 + 12) * 2); rr(ctx, bx0, cy - 7, bwid, h3 + 14, 10); ctx.stroke(); ctx.restore(); }
         if (it.sh) { var lx3 = rtl ? colX + colW - 10 - it.sh.w * lay.s : colX + 10; drawShape(ctx, it.sh, lx3, cy + Math.max(0, (fs * 1.15 - it.sh.h * lay.s) / 2), lay.s, wr3);
           if (wr3 < 1) { var dxc = lx3 + it.sh.w * lay.s * wr3; ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.arc(dxc, cy + h3 * .55, 5, 0, 7); ctx.fill(); ctx.globalAlpha = .25; ctx.beginPath(); ctx.arc(dxc + 4, cy + h3 * .7, 9, 0, 7); ctx.fill(); } }
         else { ctx.save(); ctx.beginPath(); ctx.rect(colX, cy - 4, colW * wr3, lay.h + 8); ctx.clip(); ctx.fillStyle = chalk; ctx.font = '600 ' + fs + 'px ' + MATHF; ctx.textAlign = rtl ? 'right' : 'left'; lay.lines.forEach(function (l, j) { ctx.fillText(l, rtl ? colX + colW - 10 : colX + 10, cy + fs * 0.95 + j * fs * 1.28); }); ctx.restore(); }
@@ -2629,7 +2723,12 @@
     + '.bv-chap button.past time{opacity:.55}'
     + '.bmedia video.bm-video.bv-vert{max-height:70vh;width:auto;max-width:100%;margin-left:auto;margin-right:auto}'
     + '.bv-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bv-ghost{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;border-radius:12px;padding:8px 13px;font-weight:700;font-size:.88rem;cursor:pointer}';
-  function css() { if (document.getElementById('bvCss')) return; var s = document.createElement('style'); s.id = 'bvCss'; s.textContent = CSS + CSS2; document.head.appendChild(s); }
+  var CSS3 = '.bv-steps{list-style:none;display:flex;gap:6px;padding:0;margin:8px 0 10px;flex-wrap:wrap}.bv-steps li{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--muted,#777);padding:5px 9px 5px 5px;border-radius:999px;border:1px solid var(--border,#ddd);transition:all .25s}'
+    + '.bv-steps li i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;background:var(--surface-2,#eee)}'
+    + '.bv-steps li.on{color:var(--text,#222);border-color:#6c5ce7;background:rgba(108,92,231,.08)}.bv-steps li.on i{background:#6c5ce7;color:#fff;animation:bvPulse 1.2s infinite}'
+    + '.bv-steps li.ok{color:#1f9d55;border-color:rgba(31,157,85,.4)}.bv-steps li.ok i{background:#1f9d55;color:#fff}.bv-steps li.ok i::before{content:"✓"}.bv-steps li.ok i{font-size:0}.bv-steps li.ok i::before{font-size:.72rem}'
+    + '@keyframes bvPulse{50%{box-shadow:0 0 0 5px rgba(108,92,231,.18)}}@media(max-width:430px){.bv-steps li span{font-size:.72rem}}';
+  function css() { if (document.getElementById('bvCss')) return; var s = document.createElement('style'); s.id = 'bvCss'; s.textContent = CSS + CSS2 + CSS3; document.head.appendChild(s); }
   function optsHTML(groups, state) {
     return '<div class="bv-opts">' + groups.map(function (g) {
       return '<span class="bv-lab">' + esc(g.label) + '</span>' + g.items.map(function (it) { var on = g.multi ? !!state[it.k] : state[g.k] === it.v;
@@ -2642,11 +2741,14 @@
       if (k) state[k] = !state[k]; else state[g] = v; onChange(); }); });
   }
   function estimate(scenes, extra) { var w = 0; scenes.forEach(function (s) { (s.segs || []).forEach(function (g) { w += String(g.say).split(/\s+/).filter(Boolean).length; }); }); var sec = Math.round(w / 2.45 + scenes.length * (extra || 0.9)); return sec < 90 ? '~' + sec + ' s' : '~' + Math.round(sec / 60) + ' min'; }
-  function progressUI(el, head) { el.innerHTML = head + '<div class="bm-stat"><span class="bm-spin"></span> <span class="bm-msg">Préparation de la voix…</span></div><div class="bm-bar"><i></i></div><div class="bm-note">Garde cet onglet <b>ouvert et au premier plan</b> : la vidéo s’enregistre en temps réel.</div>';
-    var bar = el.querySelector('.bm-bar>i'), msg = el.querySelector('.bm-msg');
+  var STEPS = ['Scénario', 'Voix off (silencieuse)', 'Animation', 'Assemblage'];
+  function progressUI(el, head) { el.innerHTML = head + '<ol class="bv-steps">' + STEPS.map(function (t, i) { return '<li data-s="' + i + '"' + (i ? '' : ' class="on"') + '><i>' + (i + 1) + '</i><span>' + t + '</span></li>'; }).join('') + '</ol><div class="bm-stat"><span class="bm-spin"></span> <span class="bm-msg">Préparation de la voix…</span></div><div class="bm-bar"><i></i></div><div class="bm-note">Garde cet onglet <b>ouvert et au premier plan</b> : la vidéo s’enregistre en temps réel.</div>';
+    var bar = el.querySelector('.bm-bar>i'), msg = el.querySelector('.bm-msg'), cur = 0;
     var note = el.querySelector('.bm-note');
-    return function (p, ph) { if (bar) bar.style.width = Math.round(p * 100) + '%'; if (msg) msg.textContent = /^inst/.test(ph || '') ? '🎙️ Installation de la voix de Brio (une seule fois)… ' + (String(ph).split(':')[1] || 0) + ' %' : ph === 'voice' ? 'L’IA Brio prépare la voix…' : ph === 'img' ? 'Chargement des vraies pages…' : ph === 'mix' ? 'Mixage de la voix et de la musique…' : ph === 'enc' ? '⚡ Rendu rapide de la vidéo… ' + Math.round(p * 100) + ' %' : 'Enregistrement de la vidéo… ' + Math.round(p * 100) + ' %';
-      if (note && ph === 'enc' && !note.__f) { note.__f = 1; note.innerHTML = '⚡ <b>Rendu rapide</b> : la vidéo se fabrique plus vite que sa durée — tu peux continuer à utiliser le chat.'; } }; }
+    function step(n) { if (n < cur) return; cur = n; el.querySelectorAll('.bv-steps li').forEach(function (li, i) { li.className = i < n ? 'ok' : i === n ? 'on' : ''; }); }
+    var f = function (p, ph) { step(/^inst|voice/.test(ph || '') ? 1 : ph === 'mix' ? 1 : (ph === 'enc' || ph === 'rec') ? (p > .97 ? 3 : 2) : cur); if (bar) bar.style.width = Math.round(p * 100) + '%'; if (msg) msg.textContent = /^inst/.test(ph || '') ? '🎙️ Installation de la voix de Brio (une seule fois)… ' + (String(ph).split(':')[1] || 0) + ' %' : ph === 'voice' ? 'L’IA Brio prépare la voix…' : ph === 'img' ? 'Chargement des vraies pages…' : ph === 'mix' ? 'Mixage de la voix et de la musique…' : ph === 'enc' ? '⚡ Rendu rapide de la vidéo… ' + Math.round(p * 100) + ' %' : 'Enregistrement de la vidéo… ' + Math.round(p * 100) + ' %';
+      if (note && ph === 'enc' && !note.__f) { note.__f = 1; note.innerHTML = '⚡ <b>Rendu rapide</b> : la vidéo se fabrique plus vite que sa durée, en silence — tu peux continuer à utiliser le chat.'; } };
+    f.step = step; return f; }
   function resultUI(el, head, out, name, vert, again, versions, pick) {
     var url = out.url || (out.url = URL.createObjectURL(out.blob)), ext = String(out.mime || out.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm', fn = name + '.' + ext;
     var vrow = versions && versions.length > 1 ? '<div class="bv-vers"><span>🎞️ Versions enregistrées :</span>' + versions.map(function (v, i) { return '<button type="button" class="bv-o' + (v === out ? ' on' : '') + '" data-ver="' + i + '">' + esc(v.label || (v.vert ? '📱 9:16' : '🖥️ 16:9')) + '</button>'; }).join('') + '</div>' : '';
@@ -2723,7 +2825,7 @@
       var md = HP().media ? HP().media(key) : null; if (md && md.cloud && md.cloud.length && el.querySelector('.bm-btn') && !BUSY[key]) restore(md.cloud.map(function (c) { return { url: c.url, mime: 'video/mp4', name: c.name || 'brio-video', vert: c.vert, label: c.label + ' · ☁️', cloud: true }; })); }); }
     if (!el.__brioListen) { el.__brioListen = true; window.addEventListener('brio-media-saved', function (e) { if (e.detail && e.detail.key === key && el.querySelector('.bm-btn,.bm-stat') && MEM[key]) restore(MEM[key]); }); }
     return {
-      start: function (prog) { BUSY[key] = { subs: [], last: [0, 'voice'] }; return function (v, ph) { prog(v, ph); var B = BUSY[key]; if (!B) return; B.last = [v, ph]; B.subs.forEach(function (g) { try { g(v, ph); } catch (e) {} }); }; },
+      start: function (prog) { BUSY[key] = { subs: [], last: [0, 'voice'] }; var w = function (v, ph) { prog(v, ph); var B = BUSY[key]; if (!B) return; B.last = [v, ph]; B.subs.forEach(function (g) { try { g(v, ph); } catch (e) {} }); }; w.step = prog.step; return w; },
       fail: function () { delete BUSY[key]; },
       done: function (out, meta) { delete BUSY[key]; var v = { blob: out.blob, mime: out.mime, name: meta.name, vert: meta.vert, label: meta.label, t: Date.now(), chapters: out.chapters, cues: out.cues, checks: out.checks, review: out.review, noBurn: out.noBurn, subLang: out.subLang };
         var list = (MEM[key] || []).filter(function (x) { return x.label !== meta.label; }); list.push(v); MEM[key] = list; v.saved = true;
@@ -2758,6 +2860,7 @@
     var AR = ctx && ctx.ask && ctx.ask.lang === 'ar';
     var row = '<div class="bv-tools bv-row2">';
     if (ctx && ctx.ask && ctx.ask.slides) row += '<button type="button" class="bv-tool bv-fyb" data-fy><i>🎤</i><span><b>' + (AR ? 'اشرحه لـ Brio' : 'Explique-le à Brio') + '</b><small>' + (AR ? 'تشرح، Brio يجد ما ينقص' : 'Tu expliques, Brio trouve tes trous') + '</small></span></button>';
+    if (ctx && ctx.ask && ctx.ask.slides) row += '<button type="button" class="bv-tool" data-memo><i>🗂️</i><span><b>' + (AR ? 'بطاقة ملخص' : 'Fiche mémo') + '</b><small>' + (AR ? 'الدرس في صورة واحدة' : 'La leçon en une image') + '</small></span></button>';
     if (ctx && ctx.quiz) row += '<button type="button" class="bv-tool bv-qz" data-qz><i>🧠</i><span><b>' + (AR ? 'تحقق من فهمك' : 'Vérifie que tu as compris') + '</b><small>' + (AR ? '3 أسئلة سريعة مصححة' : '3 questions rapides, corrigées') + '</small></span></button>';
     box.innerHTML += row + '</div>';
     if (ch.length > 2) box.innerHTML += '<details class="bv-toc" open><summary>📑 ' + (AR ? 'الفصول' : 'Chapitres') + ' <span class="n">' + ch.length + '</span><span class="now"></span></summary><div class="bv-chap">'
@@ -2767,6 +2870,7 @@
     el.appendChild(box);
     var bar = el.querySelector('.bv-bar2');
     if (v.cues && v.cues.length && bar) { var sb = document.createElement('button'); sb.type = 'button'; sb.className = 'bv-ic'; sb.setAttribute('data-srt', ''); sb.title = AR ? 'تحميل الترجمة (.srt)' : 'Télécharger les sous-titres (.srt)'; sb.innerHTML = '<span class="e">📝</span>' + (AR ? 'الترجمة' : 'Sous-titres'); var sv = bar.querySelector('.bv-saved2'); bar.insertBefore(sb, sv || null); }
+    var mb = box.querySelector('[data-memo]'); if (mb) mb.addEventListener('click', function () { if (window.PB_memo) window.PB_memo({ slides: ctx.ask.slides, title: ctx.ask.title }); });
     box.querySelectorAll('[data-t]').forEach(function (b) { b.addEventListener('click', function () { if (!vid) return; try { vid.currentTime = +b.getAttribute('data-t') + .05; vid.play().catch(function () {}); } catch (e) {} box.querySelectorAll('[data-t]').forEach(function (x) { x.classList.toggle('on', x === b); }); }); });
     if (vid && ch.length > 2) vid.addEventListener('timeupdate', function () { var t = vid.currentTime, on = null; box.querySelectorAll('[data-t]').forEach(function (b) { if (+b.getAttribute('data-t') <= t + .1) on = b; }); box.querySelectorAll('[data-t]').forEach(function (b) { b.classList.toggle('on', b === on); }); });
     var now = box.querySelector('.bv-toc .now');
@@ -2879,6 +2983,7 @@
     try { var md0 = key && HP().media ? HP().media(key) : null; if (md0 && md0.qa) hist = md0.qa.slice(); } catch (e) {}
     paintHist();
   }
+  function hasImg(sl) { return (sl || []).some(function (s) { return s && (s.img || (s.ann && s.ann.length)); }); }
   function lessonCard(el, slides, lang, title, opts) {
     css(); slides = HP().norm ? HP().norm(slides) : slides; title = title || 'Vidéo de cours'; opts = opts || {};
     var head = '<div class="bm-head">🎬 ' + esc(title) + '</div>', AR = lang === 'ar';
@@ -2891,17 +2996,19 @@
     var pref = {}; try { pref = JSON.parse(localStorage.getItem('brio_video_pref') || '{}') || {}; } catch (e) {}
     var other = AR ? 'fr' : 'ar', both = AR ? 'ar+fr' : 'fr+ar';
     var state = { fmt: opts.fmt === 'v' ? 'v' : (opts.fmt === 'h' ? 'h' : (pref.fmt || 'h')), mus: pref.mus !== false, len: 's', voice: (function () { var own = !!(window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own), g = window.BrioVoice ? BrioVoice.pref().g : 'female', v = g === 'studio' ? 's' : g === 'own' && own ? 'o' : g === 'male' ? 'm' : g === 'female' ? 'f' : 'o';   /* toujours la voix choisie dans 🎙️ */ return v === 's' && !(window.PB_isPremium && window.PB_isPremium()) ? (own ? 'o' : 'f') : v === 'o' && !own ? 'f' : v; })(), rate: pref.rate || '1', sl: AR ? 'ar' : (pref.sl && pref.sl !== 'ar' && pref.sl !== 'ar+fr' ? pref.sl : 'fr') };
-    function savePref() { try { localStorage.setItem('brio_video_pref', JSON.stringify({ fmt: state.fmt, mus: state.mus, rate: state.rate, sl: state.sl === 'none' ? 'none' : state.sl === both ? both : 'fr' })); } catch (e) {} }
+    if (!state.th) state.th = /^[stc]$/.test(pref.th || '') ? pref.th : 's';
+    function savePref() { try { localStorage.setItem('brio_video_pref', JSON.stringify({ th: state.th, fmt: state.fmt, mus: state.mus, rate: state.rate, sl: state.sl === 'none' ? 'none' : state.sl === both ? both : 'fr' })); } catch (e) {} }
     function saveWork() { reviewed = false; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 0, revNotes: [] }); }
-    function current() { return state.len === 'x' ? condense(work) : state.len === 'p' && deep ? deep : work; }
+    function current() { return state.len === 'c' ? capsule(work, title, lang) : state.len === 'x' ? condense(work) : state.len === 'p' && deep ? deep : work; }
     function idle() {
       var cur = current(), sc = lessonScenes(cur, lang, title), nG = cur.filter(function (s) { return s.g || s.v || s.tv || s.ts; }).length, nQ = cur.filter(function (s) { return s.q; }).length, nC = cur.filter(function (s) { return s.calc && s.calc.length; }).length;
       var feat = [nG ? nG + ' animation' + (nG > 1 ? 's' : '') + ' (courbes, tableaux, expériences)' : '', nC ? nC + ' calcul' + (nC > 1 ? 's' : '') + ' au tableau' : '', nQ ? nQ + ' question' + (nQ > 1 ? 's' : '') + ' « À toi de jouer »' : ''].filter(Boolean).join(' · ');
       el.innerHTML = head + '<div class="bm-note">' + cur.length + ' diapositives expliquées par l’IA Brio · durée ' + estimate(sc, 0.9) + (feat ? ' · ' + feat : '') + '. Chaque point apparaît au moment où la voix l’explique.</div>'
         + (opts.exact ? '<div class="bv-rev ok">✅ ' + (AR ? 'محتوى مأخوذ من تصحيح ورقتك' : 'Contenu tiré de la correction de ta copie (rien d’inventé)') + '</div>' : reviewed ? '<div class="bv-rev ok">🔎 ' + (AR ? 'راجعها Brio' : 'Leçon relue par Brio') + (revNotes.length ? ' · ' + revNotes.length + ' correction' + (revNotes.length > 1 ? 's' : '') : ' · rien à corriger') + '</div>' : '<div class="bv-rev">🔎 ' + (AR ? 'سيراجع Brio الدرس قبل إنشاء الفيديو' : 'Brio relira la leçon (maths, figures, cohérence) avant de fabriquer la vidéo') + '</div>')
-        + optsHTML([{ label: 'Version', k: 'len', items: [{ t: '⚡ Express ~2 min', v: 'x' }, { t: 'Standard', v: 's' }, { t: '🔬 Approfondie', v: 'p' }] },
+        + optsHTML([{ label: 'Version', k: 'len', items: [{ t: '⏱️ Capsule 20 s', v: 'c' }, { t: '⚡ Express ~2 min', v: 'x' }, { t: 'Standard', v: 's' }, { t: '🔬 Approfondie', v: 'p' }] },
           { label: 'Format', k: 'fmt', items: [{ t: '🖥️ Horizontal 16:9', v: 'h' }, { t: '📱 Vertical 9:16', v: 'v' }] },
           { label: 'Voix', k: 'voice', items: (window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own ? [{ t: '✨ ' + BrioVoice._voices.own.name, v: 'o' }] : []).concat([{ t: '👩 Féminine', v: 'f' }, { t: '👨 Masculine', v: 'm' }]).concat(window.PB_isPremium && window.PB_isPremium() && window.BrioVoice && BrioVoice._voices && BrioVoice._voices.studio ? [{ t: '🎙️ Studio ★', v: 's' }] : []) },
+          { label: 'Thème', k: 'th', items: [{ t: '✦ Studio Brio', v: 's' }, { t: '🟩 Tableau noir', v: 't' }].concat(hasImg(cur) ? [] : [{ t: '📓 Cahier clair', v: 'c' }]) },
           { label: 'Débit', k: 'rate', items: [{ t: '🐢 Posé', v: '0.88' }, { t: 'Normal', v: '1' }, { t: '⚡ Rapide', v: '1.12' }] },
           { label: 'Sous-titres', k: 'sl', items: [{ t: AR ? 'العربية' : 'Français', v: AR ? 'ar' : 'fr' }, { t: other === 'ar' ? 'العربية' : 'Français', v: other }, { t: AR ? 'عربي + FR' : 'FR + عربي', v: both }, { t: 'Aucun', v: 'none' }] },
           { label: 'Options', multi: true, items: [{ t: 'Musique douce', k: 'mus' }] }], state)
@@ -2951,11 +3058,12 @@
         var scenes = lessonScenes(src, lang, title);
         if (sl !== 'none' && sl.indexOf('+') > 0) { var sec = sl.split('+')[1]; say0(sec === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'); if (!(await translateSubs(scenes, sec, true))) { sl = AR ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } else sl = AR ? 'ar' : 'fr'; }
         else if (sl !== 'none' && sl !== (AR ? 'ar' : 'fr')) { say0(sl === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'); if (!(await translateSubs(scenes, sl))) { sl = AR ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } }
-        say0('Mise en forme des formules et des tableaux (KaTeX)…');
-        try { await prepareLesson(scenes, vert); } catch (e) {}
-        var HD = hdOk(), out = await record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, bitrate: HD ? 5000000 : 3000000, fps: 25, scenes: scenes, lang: lang, subLang: sl, gender: state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
-          draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none' }); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
-        var nm = fname + (state.len === 'x' ? '-express' : state.len === 'p' ? '-approfondie' : '') + (vert ? '-vertical' : ''), lab = (state.len === 'x' ? '⚡ Express · ' : state.len === 'p' ? '🔬 Approfondie · ' : '') + (vert ? '📱 9:16' : '🖥️ 16:9') + ((out.w || 0) * (out.h || 0) > 1280 * 720 ? ' · HD 1080p' : '') + (sl === 'none' ? ' · sans sous-titres' : state.sl.indexOf('+') > 0 ? ' · s-t bilingues' : sl !== (AR ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (state.voice === 'm' ? ' · voix ♂' : state.voice === 's' ? ' · 🎙️ Studio' : '');
+        /* formules (KaTeX) préparées EN MÊME TEMPS que la voix */
+        var ready = prepareLesson(scenes, vert).catch(function () {}); if (prog.step) prog.step(1);
+        var th = state.th === 'c' && !hasImg(src) ? 'c' : state.th === 't' ? 't' : 's';
+        var HD = hdOk(), out = await record({ ready: ready, theme: state.th, W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, bitrate: HD ? 5000000 : 3000000, fps: 25, scenes: scenes, lang: lang, subLang: sl, gender: state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
+          draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none', theme: th }); if (th === 'c') postCahier(c); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
+        var nm = fname + (state.len === 'c' ? '-capsule' : state.len === 'x' ? '-express' : state.len === 'p' ? '-approfondie' : '') + (vert ? '-vertical' : ''), lab = (state.len === 'c' ? '⏱️ Capsule · ' : state.len === 'x' ? '⚡ Express · ' : state.len === 'p' ? '🔬 Approfondie · ' : '') + (vert ? '📱 9:16' : '🖥️ 16:9') + ((out.w || 0) * (out.h || 0) > 1280 * 720 ? ' · HD 1080p' : '') + (sl === 'none' ? ' · sans sous-titres' : state.sl.indexOf('+') > 0 ? ' · s-t bilingues' : sl !== (AR ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (state.voice === 'm' ? ' · voix ♂' : state.voice === 's' ? ' · 🎙️ Studio' : '');
         out.noBurn = sl === 'none'; out.subLang = sl === 'none' ? (AR ? 'ar' : 'fr') : sl; out.review = rv ? { n: rv.notes.length, notes: rv.notes.slice(0, 12), ai: rv.ai } : (reviewed ? { n: revNotes.length, notes: revNotes.slice(0, 12), ai: true } : null);
         if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else { resultUI(el, head, out, nm, vert, idle); extras(el, out, ctxOf()); }
       } catch (e) { try { console.warn('[Brio] vidéo :', e && e.message); } catch (_) {} if (P) P.fail(); unsupported(el, head, say, lang, title); var nt = el.querySelector('.bm-note'); if (nt) nt.innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; }
@@ -2990,5 +3098,5 @@
   }
 
   window.BrioVideo = { parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,
-    drawLesson: drawLesson, drawPromo: drawPromo, measureList: measureList, prepareLesson: prepareLesson, ensureKatex: ensureKatex, lessonAudio: lessonAudio, texShape: texShape, drawShape: drawShape, putImg: putImg, parseTab: parseTab, reviewLesson: reviewLesson, promoSubPos: promoSubPos, parseGraph: parseGraph, compile: compile, splitSentences: splitSentences };
+    capsule: capsule, postCahier: postCahier, drawLesson: drawLesson, drawPromo: drawPromo, measureList: measureList, prepareLesson: prepareLesson, ensureKatex: ensureKatex, lessonAudio: lessonAudio, texShape: texShape, drawShape: drawShape, putImg: putImg, parseTab: parseTab, reviewLesson: reviewLesson, promoSubPos: promoSubPos, parseGraph: parseGraph, compile: compile, splitSentences: splitSentences };
 })();
