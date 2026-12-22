@@ -74,6 +74,20 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v215 — Nouvelle page Premium (élégante, claire, mobile-first)
+  - Hero : titre axé 1ʳᵉ Bac Sciences Maths (contrôle continu → Examen Régional), statut du compte,
+    bandeau de réassurance (programme officiel, accès immédiat, téléphone + ordinateur, sans renouvellement).
+  - Formules Gratuit / Premium (Recommandé, bascule Mensuel 49 DH ↔ Annuel 399 DH) / Premium+ 99 DH,
+    points clés + tableau comparatif détaillé (sans défilement sur 360 px).
+  - Aperçu concret : copie corrigée étape par étape et réponse du tuteur IA (exemples), « Essayer le tuteur ».
+  - Activation en 3 étapes : formule + montant exact → paiement Cash Plus / PayPal avec copie en un clic
+    (nom du receveur, montant, adresse) et preuve WhatsApp pré-remplie → saisie du code avec états
+    (vérification, succès avec date de fin, erreur du serveur, déjà Premium, connexion requise).
+  - FAQ en accordéon (durée, délai d'activation, téléphone/PC, arrêt), mode sombre, animations douces.
+  - Logique inchangée : PB_redeemCode → /api/premium (serveur), Firebase, règles Firestore.
+  - checkout.html : économie annuelle corrigée (189 DH, soit 33 DH / mois).
+  FICHIERS : premium.html, checkout.html, sw.js, *.html (version).
+
 v214 — Vidéos IA plus nettes · IA Brio parfaite sur téléphone · Flammes et « plus sérieux » · Messages de l'admin
   VIDÉOS GÉNÉRÉES PAR L'IA :
    - Plus aucun contenu perdu : une diapo trop chargée (plus de 5 points, 6 étapes, 7 lignes de calcul)
