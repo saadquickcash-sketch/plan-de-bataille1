@@ -1,8 +1,16 @@
-/* ===== modules chargés à la demande : Studio photo · Fiche mémo ===== */
+/* ===== modules chargés à la demande (fiche mémo, moteur vidéo…) ===== */
 (function(){ var V=''; try{ var cs=document.currentScript; var m=cs&&cs.src&&cs.src.match(/[?&]v=(\d+)/); V=m?m[1]:''; }catch(e){}
   var L={}; function load(f){ if(L[f]) return L[f]; L[f]=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=f+(V?'?v='+V:''); s.onload=function(){ res(); }; s.onerror=function(){ L[f]=null; rej(new Error('chargement')); }; document.head.appendChild(s); }); return L[f]; }
-  window.PB_openPhoto=function(o){ return load('brio-photo.js').then(function(){ return window.BrioPhoto.open(o||{}); }).catch(function(){ try{ alert('Studio photo indisponible (connexion).'); }catch(e){} }); };
   window.PB_memo=function(o){ return load('brio-memo.js').then(function(){ return window.BrioMemo.make(o||{}); }).catch(function(){}); };
+  /* moteur vidéo (420 Ko) : chargé SEULEMENT quand une vidéo est demandée ou affichée — avant, il était
+     téléchargé et analysé sur chaque page. Ce « stub » a la même interface que BrioVideo. */
+  if(!window.BrioVideo){
+    var ldV=function(){ return load('brio-video.js').then(function(){ return window.BrioVideo; }); };
+    var later=function(name){ return function(el){ var a=arguments; if(el&&el.nodeType===1&&!el.firstChild) el.innerHTML='<div style="padding:18px;text-align:center;color:var(--muted,#888);font-size:.9rem">⏳ Préparation du lecteur vidéo…</div>';
+      ldV().then(function(V){ if(V&&!V.__stub&&V[name]) V[name].apply(V,a); }).catch(function(){ if(el&&el.nodeType===1) el.innerHTML='<div style="padding:14px;color:#c0392b">Le lecteur vidéo n’a pas pu se charger (connexion ?). Réessaie.</div>'; }); }; };
+    var prom=function(name){ return function(){ var a=arguments; return ldV().then(function(V){ return V[name].apply(V,a); }); }; };
+    window.BrioVideo={ __stub:true, load:ldV, lessonCard:later('lessonCard'), promoCard:later('promoCard'), putImg:prom('putImg'), ensureKatex:prom('ensureKatex'), record:prom('record') };
+  }
 })();
 
 /* appli Android Brio (Trusted Web Activity) : on la reconnaît une fois pour toutes */
@@ -785,7 +793,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   function renderPending(){ [document.getElementById('cpImgPrev'),document.getElementById('cfImgPrev')].forEach(function(box){ if(!box)return; box.innerHTML='';
     pendingImgs.forEach(function(d,idx){ var w=document.createElement('div'); w.className='img-prev'; var im=document.createElement('img'); im.src=d;
       var x=document.createElement('button'); x.className='img-x'; x.innerHTML='&times;'; x.title='Retirer'; x.addEventListener('click',function(){ pendingImgs.splice(idx,1); renderPending(); }); w.appendChild(im); w.appendChild(x);
-      var ed=document.createElement('button'); ed.className='img-ed'; ed.type='button'; ed.innerHTML='&#9998;'; ed.title='Retoucher (studio photo)'; ed.addEventListener('click',function(){ if(window.PB_openPhoto) window.PB_openPhoto({ src:d, title:'Retoucher la photo', onDone:function(u){ pendingImgs[idx]=u; renderPending(); } }); }); w.appendChild(ed); box.appendChild(w); });
+      box.appendChild(w); });
     if(pendingImgs.length>=1){ var c=document.createElement('button'); c.className='img-add'; c.type='button'; c.title='Ajouter une photo'; c.innerHTML='&#43;'; c.addEventListener('click',function(){ if(fileInput) fileInput.click(); }); box.appendChild(c); }
   }); }
   function addPending(d){ if(!d) return; if(pendingImgs.length>=MAX_IMGS){ try{ toast('Maximum '+MAX_IMGS+' photos par message.'); }catch(_){} return; } pendingImgs.push(d); renderPending(); }
@@ -3629,7 +3637,6 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
       '.cp-msg img,.cp-msg video,.cp-msg canvas,.cp-msg svg.pb-graph,.cp-msg iframe{max-width:100%;height:auto}',
       '.cp-msg a{overflow-wrap:anywhere}',
       '.pb-filecard .fc-meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.img-prev .img-ed{position:absolute;bottom:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:#4b3fa7;color:#fff;border:2px solid var(--surface,#fff);cursor:pointer;font-size:.8rem;line-height:1;padding:0}',
       '.pb-vidcorr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0 4px;min-height:46px;padding:10px 14px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--royal,#4b3fa7) 45%,var(--border,#ddd));background:color-mix(in srgb,var(--royal,#4b3fa7) 8%,transparent);color:var(--text,#222);font:inherit;font-weight:800;font-size:.92rem;cursor:pointer;transition:background .2s,transform .15s}',
       '.pb-vidcorr:hover{background:color-mix(in srgb,var(--royal,#4b3fa7) 16%,transparent);transform:translateY(-1px)}.pb-vidcorr:disabled{opacity:.6}',
       '@media(max-width:640px){',

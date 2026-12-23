@@ -16,12 +16,16 @@
   function get(k) { try { var v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); } catch (e) { return null; } }
   function put(k, v) { try { rawSet.call(localStorage, k, JSON.stringify(v)); } catch (e) {} }
   function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  /* pour la flamme, seules les DONNÉES comptent (n, last… sont recalculés et dépendent du jour) : évite les allers-retours sans fin */
+  function sig(k, v) { if (k === 'brio_streak_v1' && v && typeof v === 'object') return JSON.stringify([v.dh || v.hist || {}, v.frozen || [], v.fe == null ? null : v.fe, v.best || 0, v.lostFor || '']); return JSON.stringify(v); }
+  function sameK(k, a, b) { return sig(k, a) === sig(k, b); }
   function prevDay(d) { var t = Date.parse(d + 'T00:00:00Z') - 864e5; return new Date(t).toISOString().slice(0, 10); }
   function maxStr(a, b) { a = a || ''; b = b || ''; return a > b ? a : b; }
 
   /* ---------------- fusions ---------------- */
   var MERGE = {
     brio_streak_v1: function (a, b) {
+      if (window.BrioStreak && window.BrioStreak.merge) return window.BrioStreak.merge(a, b);   /* v217 : XP additionnés par appareil */
       var hist = {}; [a.hist || {}, b.hist || {}].forEach(function (h) { for (var d in h) hist[d] = Math.max(hist[d] || 0, +h[d] || 0); });
       var fz = {}; (a.frozen || []).concat(b.frozen || []).forEach(function (d) { fz[d] = 1; });
       var frozen = Object.keys(fz).sort();
@@ -71,33 +75,97 @@
     try { return MERGE[k](local, remote); } catch (e) { return local; }
   }
 
-  /* ---------------- Firestore ---------------- */
-  var user = null, busy = false, again = false, timer = null, lastPull = 0;
-  /* « prêt » : premier échange avec le compte terminé (ou pas de compte) — la flamme attend ce moment avant de juger les jours manqués */
-  var readyRes, ready = new Promise(function (r) { readyRes = r; }); setTimeout(function () { readyRes(); }, 5000);
-  function ref() { return firebase.firestore().collection('users').doc(user.uid); }
+  /* ---------------- Firestore ----------------
+     v217 : les données vivent dans users/{uid}/data/sync (document à part, petit) :
+       • lecture → fusion → écriture dans une TRANSACTION (deux appareils en même temps : aucun progrès perdu) ;
+       • écoute EN DIRECT : un QCM fait sur le téléphone allume la flamme du PC en quelques secondes ;
+       • un résumé de la flamme est copié dans users/{uid}.flame (page Audience, e-mails de rappel).
+     Anciennes règles Firestore (sous-collection refusée) → repli automatique sur l'ancien champ users/{uid}.brioSync. */
+  var user = null, busy = false, again = false, timer = null, lastPull = 0, mode = null, unsub = null, lastRemote = {};
+  var readyRes, ready = new Promise(function (r) { readyRes = r; }); setTimeout(function () { readyRes(); }, 10000);
+  function uref() { return firebase.firestore().collection('users').doc(user.uid); }
+  function dref() { return uref().collection('data').doc('sync'); }
   function decode(field) { var out = {}; if (!field) return out; KEYS.forEach(function (k) { if (typeof field[k] === 'string') { try { out[k] = JSON.parse(field[k]); } catch (e) {} } }); return out; }
+  function isPerm(e) { return String(e && e.code || '').indexOf('permission') >= 0; }
+  /* fusionne « remote » dans le stockage local ; renvoie {payload, needPush, changed} */
+  function absorb(remote) {
+    var changed = [], payload = {}, needPush = false;
+    KEYS.forEach(function (k) {
+      var l = get(k), r = remote[k], m = merge(k, l, r);
+      if (m == null) return;
+      if (!sameK(k, m, l)) { put(k, m); changed.push(k); }
+      if (!sameK(k, m, r)) needPush = true;
+      payload[k] = JSON.stringify(m);
+    });
+    if (changed.length) { try { window.dispatchEvent(new CustomEvent('brio-sync', { detail: { keys: changed } })); } catch (e) {} }
+    return { payload: payload, needPush: needPush, changed: changed };
+  }
+  function summary() {
+    try { var B = window.BrioStreak; if (!B) return null; var st = B.state(), h = {}, T = Date.parse(B._day() + 'T00:00:00Z');
+      for (var i = 0; i < 35; i++) { var d = new Date(T - i * 864e5).toISOString().slice(0, 10); if (st.hist[d]) h[d] = st.hist[d]; }
+      var f = (st.frozen || []).filter(function (d) { return T - Date.parse(d + 'T00:00:00Z') < 35 * 864e5; });
+      return { n: st.n || 0, last: st.last || '', best: st.best || 0, fz: st.freezes || 0, h: h, f: f, tz: -new Date().getTimezoneOffset(), t: Date.now() };
+    } catch (e) { return null; } }
+  var lastSum = '';
+  function pushSummary() {
+    var s = summary(); if (!s) return; var key = JSON.stringify([s.n, s.last, s.best, s.fz, s.h, s.f]); if (key === lastSum) return;
+    uref().set({ flame: s }, { merge: true }).then(function () { lastSum = key; }).catch(function () {});
+  }
+  function legacySync() {
+    return uref().get().then(function (snap) {
+      var r = absorb(decode(snap.exists ? (snap.data() || {}).brioSync : null)); lastPull = Date.now();
+      if (r.needPush) { r.payload.t = Date.now(); return uref().set({ brioSync: r.payload }, { merge: true }); }
+    });
+  }
+  function v2Sync() {
+    var db = firebase.firestore(), ref = dref();
+    return db.runTransaction(function (tx) {
+      return tx.get(ref).then(function (snap) {
+        var d = snap.exists ? snap.data() : null, rem = decode(d); lastRemote = rem;
+        var r = absorb(rem);
+        if (r.needPush || !snap.exists) { r.payload.t = Date.now(); tx.set(ref, r.payload, { merge: true }); }
+      });
+    }).then(function () { lastPull = Date.now(); });
+  }
+  /* premier contact : décide du mode, récupère l'ancien champ brioSync et le migre */
+  function firstSync() {
+    return Promise.all([uref().get().catch(function () { return null; }), dref().get().then(function (x) { return { ok: true, snap: x }; }, function (e) { return { ok: false, perm: isPerm(e) }; })])
+      .then(function (res) {
+        var us = res[0], legacy = us && us.exists ? (us.data() || {}).brioSync : null, dr = res[1];
+        if (!dr.ok) { mode = dr.perm ? 'legacy' : null; if (mode === 'legacy') return legacySync(); throw new Error('offline'); }
+        mode = 'v2';
+        if (legacy) absorb(decode(legacy));               /* on récupère d'abord l'ancien emplacement */
+        return v2Sync().then(function () {
+          if (legacy) return uref().update({ brioSync: firebase.firestore.FieldValue.delete() }).catch(function () {});
+        }).then(listen);
+      });
+  }
+  function listen() {
+    if (unsub || mode !== 'v2') return;
+    try { unsub = dref().onSnapshot(function (snap) {
+      if (!snap || snap.metadata.hasPendingWrites || !snap.exists) return;
+      lastRemote = decode(snap.data()); var r = absorb(lastRemote); lastPull = Date.now();
+      if (r.needPush) schedule(1500);                  /* cet appareil a des progrès que l'autre n'a pas encore */
+      if (r.changed.length) pushSummary();
+    }, function () { unsub = null; }); } catch (e) {}
+  }
   function sync(reason) {
     if (!user) return Promise.resolve();
     if (busy) { again = true; return Promise.resolve(); }
     busy = true;
-    return ref().get().then(function (snap) {
-      var remote = decode(snap.exists ? (snap.data() || {}).brioSync : null), changed = [], payload = {}, needPush = false;
-      KEYS.forEach(function (k) {
-        var l = get(k), r = remote[k], m = merge(k, l, r);
-        if (m == null) return;
-        if (!same(m, l)) { put(k, m); changed.push(k); }
-        if (!same(m, r)) needPush = true;
-        payload[k] = JSON.stringify(m);
-      });
-      lastPull = Date.now();
-      if (changed.length) { try { window.dispatchEvent(new CustomEvent('brio-sync', { detail: { keys: changed } })); } catch (e) {} }
-      if (needPush) { payload.t = Date.now(); return ref().set({ brioSync: payload }, { merge: true }); }
-    }).catch(function () { /* hors ligne : on réessaiera */ }).then(function () {
+    var job; try { job = mode === 'v2' ? v2Sync() : mode === 'legacy' ? legacySync() : firstSync(); } catch (e) { job = Promise.reject(e); }
+    return job.then(pushSummary).catch(function () { /* hors ligne : on réessaiera */ }).then(function () {
       busy = false; readyRes(); if (again) { again = false; schedule(1500); }
     });
   }
-  function schedule(ms) { clearTimeout(timer); timer = setTimeout(function () { sync('change'); }, ms == null ? 2500 : ms); }
+  function schedule(ms) { clearTimeout(timer); timer = setTimeout(function () { sync('change'); }, ms == null ? 2000 : ms); }
+  /* départ de la page : pas le temps d'une transaction → écriture directe des données fusionnées */
+  function flushNow() {
+    if (!user || !mode) return; var p = {};
+    KEYS.forEach(function (k) { var m = merge(k, get(k), lastRemote[k]); if (m != null) p[k] = JSON.stringify(m); });
+    p.t = Date.now();
+    try { if (mode === 'v2') dref().set(p, { merge: true }); else uref().set({ brioSync: p }, { merge: true }); } catch (e) {}
+  }
 
   /* toute modification locale d'une donnée suivie → envoi groupé quelques secondes plus tard */
   Storage.prototype.setItem = function (k, v) {
@@ -105,16 +173,25 @@
     try { if (this === window.localStorage && WATCH[k] && user) schedule(); } catch (e) {}
     return r;
   };
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && user && Date.now() - lastPull > 20000) sync('focus'); });
-  window.addEventListener('pagehide', function () { if (user && timer) { clearTimeout(timer); sync('leave'); } });
+  document.addEventListener('visibilitychange', function () {
+    if (!user) return;
+    if (document.visibilityState === 'visible' && (!unsub || Date.now() - lastPull > 120000) && Date.now() - lastPull > 15000) sync('focus');
+    if (document.visibilityState === 'hidden' && timer) { clearTimeout(timer); timer = null; flushNow(); }
+  });
+  window.addEventListener('pagehide', function () { if (user && timer) { clearTimeout(timer); timer = null; flushNow(); } });
+  window.addEventListener('online', function () { if (user) sync('online'); });
 
   if (!window.firebase) readyRes();                 /* pas de comptes sur ce site : rien à attendre */
   (function waitFirebase(n) {
     if (window.firebase && firebase.apps && firebase.apps.length && firebase.auth && firebase.firestore) {
-      firebase.auth().onAuthStateChanged(function (u) { user = (u && !pbPend(u)) ? u : null;  /* adresse e-mail non confirmée : pas de synchro */ if (user) sync('login'); else readyRes(); });
+      firebase.auth().onAuthStateChanged(function (u) {
+        if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
+        var nu = (u && !pbPend(u)) ? u : null;  /* adresse e-mail non confirmée : pas de synchro */
+        if (!nu || !user || nu.uid !== user.uid) { mode = null; lastRemote = {}; lastSum = ''; }
+        user = nu; if (user) sync('login'); else readyRes(); });
     } else if (n < 12) setTimeout(function () { waitFirebase(n + 1); }, 250);
     else readyRes();
   })(0);
 
-  window.BrioSync = { ready: ready, now: function () { return sync('manual'); }, keys: KEYS, _merge: merge };
+  window.BrioSync = { ready: ready, now: function () { return sync('manual'); }, keys: KEYS, _merge: merge, mode: function () { return mode; } };
 })();

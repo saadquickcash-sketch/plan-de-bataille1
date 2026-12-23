@@ -53,7 +53,7 @@
   function wrap(g, text, w) { var ws = String(text).split(/\s+/), out = [], cur = ''; ws.forEach(function (x) { var t = cur ? cur + ' ' + x : x; if (g.measureText(t).width > w && cur) { out.push(cur); cur = x; } else cur = t; }); if (cur) out.push(cur); return out; }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   async function shapes(data) {
-    var V = window.BrioVideo, ok = false; try { ok = V && V.ensureKatex && await V.ensureKatex(); } catch (e) { ok = false; }
+    var V = window.BrioVideo, ok = false; try { ok = V && V.ensureKatex && await V.ensureKatex(); } catch (e) { ok = false; } V = window.BrioVideo;   /* stub remplacé par le vrai moteur une fois chargé */
     for (var i = 0; i < data.blocs.length; i++) { var b = data.blocs[i]; b._sh = [];
       for (var j = 0; j < b.formules.length; j++) { var f = b.formules[j], sh = null; if (ok && V.texShape && hasTex(f.indexOf('$') < 0 ? '$' + f + '$' : f)) { try { sh = await V.texShape(texOf(f), 36, '#1d2350', true); } catch (e) { sh = null; } } b._sh.push(sh ? { sh: sh } : { t: toText(texOf(f)) }); } }
   }

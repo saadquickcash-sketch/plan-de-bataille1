@@ -74,6 +74,44 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v217 — Synchro fiable (Premium + flamme), e-mails personnalisés, échecs niveaux 46-50, éditeur tous langages, site plus léger
+  STUDIO PHOTO SUPPRIMÉ (brio-photo.js retiré, bouton ✎ et carte Outils retirés). La fiche mémo reste.
+  SYNCHRONISATION (cause principale trouvée) :
+   - Toutes les données étaient dans UNE fiche users/{uid} (conversations comprises). Firestore refuse toute fiche
+     de plus de 1 Mo : au-delà, TOUTES les écritures du compte échouaient (flamme, dernière connexion…).
+     → Les gros contenus sont maintenant à part : users/{uid}/data/sync (flamme, échecs, cartes, XP…),
+       data/chat (conversations, taille plafonnée), data/pages. Migration automatique à la 1re connexion.
+   - Flamme : les XP de chaque appareil sont ADDITIONNÉS (avant : on gardait le maximum → 6 XP sur le téléphone
+     + 6 XP sur le PC ne suffisaient pas). Série et gels RECALCULÉS à partir des données (même résultat sur tous
+     les appareils) ; un gel utilisé à tort est rendu ; la flamme n'est jugée qu'après la synchro du compte.
+   - Synchro EN DIRECT (écoute Firestore) + écriture en transaction (deux appareils en même temps : rien n'est perdu).
+   - Premium : relié au compte (uid), mis à jour en direct quand il est activé/prolongé ailleurs, revérifié auprès
+     du serveur ; retiré à la déconnexion ; jamais transmis à un autre compte sur le même appareil.
+   - Résumé de la flamme dans users/{uid}.flame (page Audience + e-mails).
+   ⚠️ RÈGLES FIRESTORE À PUBLIER : regles-firestore-v217.txt (nouveau bloc match /data/{doc}). Sans elles, le site
+     continue de marcher comme avant (repli automatique), mais sans la correction de la limite de 1 Mo.
+  E-MAILS PERSONNALISÉS SELON LE STATUT (le script Google existant, emails/Code.gs, réécrit) :
+   - 2 tournées par jour : 18 h (flamme en danger, palier, gel, longue série) et 9 h (flamme perdue, gel utilisé,
+     palier atteint, bienvenue, premiers pas, absence 3/7/14/30 jours, bilan du dimanche, fin de Premium).
+   - Plusieurs versions de chaque message, jamais la même deux fois de suite, prénom + chiffres de l'élève
+     (série, record, XP manquants, jours travaillés…) + astuce du jour différente.
+   - Garde-fous : 1 e-mail/jour, 5/semaine, quota Gmail (les plus urgents d'abord), désinscription respectée.
+   - À FAIRE : coller le nouveau Code.gs dans le projet Apps Script puis exécuter installer() (GUIDE partie 12).
+  ÉCHECS : niveaux 46 à 50 — 30 positions RÉELLES (Steinitz 1895, Morphy–Paulsen 1857, Petrossian 1961, Fischer 1963,
+   Torre–Lasker 1925, Adams–Torre 1920, Marshall 1912, Botvinnik–Capablanca 1938, Short–Timman 1991, Nejmetdinov 1958,
+   Rubinstein 1907…), coup UNIQUE gagnant prouvé par Stockfish 17.1, ≈ 2600 Elo en moyenne (41-45 : ≈ 2000).
+  ÉDITEUR DE CODE : 61 langages colorés, détection automatique au collage, numéros de ligne, fermeture/indentation
+   auto, Ctrl+/ et Ctrl+Entrée, console ; exécution RÉELLE : HTML/CSS/JS, Python (Pyodide), SQL (sql.js), Markdown,
+   JSON ; autres langages : « Simulation IA » signalée comme telle ; 🧠 expliquer / erreurs / améliorer / commenter /
+   complexité / traduire (y compris en pseudo-code « Algorithme… Début… Fin »). Nouveau fichier : code-plus.js.
+   Correctif : « + Ajouter un fichier » copiait le contenu du fichier ouvert dans le nouveau.
+  SITE PLUS LÉGER : brio-video.js (420 Ko) n'est plus chargé sur chaque page (chargé quand une vidéo apparaît) ;
+   mise à jour du site : ~3,7 Mo pré-téléchargés au lieu de ~8,4 Mo (le reste au premier usage, gardé hors-ligne).
+  FICHIERS : app.js, auth.js, sync.js, streak.js, premium.js, stats.html, sw.js, brio-video.js, brio-memo.js, outils.html,
+   code-editor.js, code-plus.js (nouveau), chess-academy.js, chess-legends.js, index.html, code.html, firestore.rules,
+   emails/Code.gs, GUIDE-configuration.txt, *.html (version).
+   SUPPRIMER sur GitHub : brio-photo.js.
+
 v216 — Couche IA : vidéos plus rapides et silencieuses, thèmes, capsules 20 s, studio photo, fiche mémo
   ARCHITECTURE (rien de nouveau côté serveur) :
    brio-video.js  moteur vidéo (WebCodecs + MP4 en mémoire, repli MediaRecorder), voix, animations, thèmes

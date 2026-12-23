@@ -12,7 +12,7 @@
 ========================================================================= */
 (function () {
   'use strict';
-  if (window.BrioVideo) return;
+  if (window.BrioVideo && !window.BrioVideo.__stub) return;   /* (le petit « stub » d'app.js charge ce fichier à la demande) */
   function HP() { return window.__brioV || {}; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }

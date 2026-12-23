@@ -21,7 +21,14 @@
   function fromDn(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  /* ---------------- état ---------------- */
+  /* ---------------- état ----------------
+     v217 — état SANS CONFLIT entre appareils :
+       dh[jour][appareil] = XP gagnés ce jour-là sur CET appareil (on additionne les appareils,
+         on ne prend plus le maximum : 6 XP sur le téléphone + 6 XP sur le PC = flamme allumée) ;
+       frozen = jours protégés par un gel ; fe = nombre total de gels GAGNÉS (ne fait que monter).
+     La série (n), le dernier jour (last) et les gels restants (freezes) sont RECALCULÉS à partir
+     de ces données : deux appareils qui fusionnent obtiennent toujours exactement le même résultat. */
+  var DEV = (function () { try { var d = localStorage.getItem('brio_dev'); if (!d) { d = Math.random().toString(36).slice(2, 8); localStorage.setItem('brio_dev', d); } return d; } catch (e) { return 'x'; } })();
   function migrate() {
     var old = ls('streak', null), st = { n: 0, last: '', best: 0, freezes: 1, hist: {}, frozen: [], v: 1 };
     if (old && old.n > 0 && old.last) {
@@ -32,52 +39,82 @@
     }
     return st;
   }
-  var st = ls(K, null) || migrate();
-  if (!st.hist) st.hist = {}; if (!st.frozen) st.frozen = [];
+  /* forme v2 (dh, fe) à partir de n'importe quelle version */
+  function norm(x) {
+    x = x && typeof x === 'object' ? JSON.parse(JSON.stringify(x)) : { n: 0, last: '', best: 0, freezes: 1, hist: {}, frozen: [] };
+    if (!x.hist) x.hist = {}; if (!Array.isArray(x.frozen)) x.frozen = [];
+    if (!x.dh || typeof x.dh !== 'object') { x.dh = {}; for (var d in x.hist) if (+x.hist[d] > 0) x.dh[d] = { _: +x.hist[d] }; }
+    if (x.fe == null) x.fe = Math.max(0, (x.freezes == null ? 1 : +x.freezes || 0)) + x.frozen.length;
+    x.v = 2; return x;
+  }
+  function total(x, d) { var o = x.dh[d]; if (!o) return 0; var leg = +o._ || 0, sum = 0; for (var k in o) if (k !== '_') sum += +o[k] || 0; return Math.max(leg, sum); }
+  /* recalcule n, last, best, freezes, hist (aucune décision : pure fonction des données) */
+  function derive(x, today) {
+    today = today || day(); var T = dn(today), lit = function (d) { return total(x, d) >= GOAL; };
+    var fz = {}; x.frozen.forEach(function (d) { fz[d] = 1; });
+    var used = 0; x.frozen.forEach(function (d) { if (!lit(d)) used++; });          /* un jour gelé finalement travaillé = gel rendu */
+    x.freezes = Math.max(0, Math.min(MAX_FREEZE, (+x.fe || 0) - used));
+    var start = lit(today) ? T : T - 1, n = 0, d = start, g = 0;
+    while (g++ < 1500) { var ds = fromDn(d); if (lit(ds)) n++; else if (!fz[ds]) break; d--; }
+    if (n > 0) x.last = fromDn(start);
+    else { x.last = ''; for (var k = 0; k < 400; k++) { var q = fromDn(T - k); if (lit(q)) { x.last = q; break; } } if (x.last && T - dn(x.last) > 1) x.last = x.last; }
+    x.n = n; x.best = Math.max(+x.best || 0, n);
+    var h = {}; for (var dd in x.dh) { var tt = total(x, dd); if (tt > 0) h[dd] = tt; } x.hist = h;
+    return x;
+  }
+  /* fusion de deux états (autre appareil) : union des XP par appareil, des gels, max des gels gagnés */
+  function mergeState(a, b) {
+    a = norm(a); b = norm(b); var o = { dh: {}, frozen: [], fe: Math.max(+a.fe || 0, +b.fe || 0), best: Math.max(+a.best || 0, +b.best || 0), v: 2, t: Math.max(a.t || 0, b.t || 0) };
+    [a.dh, b.dh].forEach(function (D) { for (var d in D) { var r = o.dh[d] || (o.dh[d] = {}); for (var k in D[d]) r[k] = Math.max(r[k] || 0, +D[d][k] || 0); } });
+    var sd = {}; Object.keys(o.dh).sort().forEach(function (d) { var r = {}; Object.keys(o.dh[d]).sort().forEach(function (k) { r[k] = o.dh[d][k]; }); sd[d] = r; }); o.dh = sd;   /* ordre canonique */
+    var f = {}; a.frozen.concat(b.frozen).forEach(function (d) { f[d] = 1; }); o.frozen = Object.keys(f).sort();
+    var lf = (a.lostFor || '') > (b.lostFor || '') ? a.lostFor : b.lostFor; if (lf) o.lostFor = lf;
+    var lo = a.lost && b.lost ? ((a.lost.day || '') >= (b.lost.day || '') ? a.lost : b.lost) : (a.lost || b.lost); if (lo) o.lost = lo;
+    return derive(o);
+  }
+  var st = norm(ls(K, null) || migrate()); derive(st);
   function save() {
     /* on ne garde que 400 jours d'historique */
-    var keys = Object.keys(st.hist).sort(); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach(function (k) { delete st.hist[k]; });
+    var keys = Object.keys(st.dh).sort(); if (keys.length > 400) keys.slice(0, keys.length - 400).forEach(function (k) { delete st.dh[k]; });
     if (st.frozen.length > 60) st.frozen = st.frozen.slice(-60);
-    st.t = Date.now(); ss(K, st);
+    derive(st); st.t = Date.now(); ss(K, st);
     ss('streak', { n: st.n, last: st.last, best: st.best });          /* miroir pour badges, Progrès, rappels */
   }
 
-  /* jours manqués : gel de série ou extinction */
-  var events = [];
+  /* jours manqués : gel de série ou extinction — UNIQUEMENT quand les données du compte sont arrivées */
+  var events = [], synced = false;
   function reconcile() {
-    var t = day(); if (!st.last) return;
-    var gap = dn(t) - dn(st.last); if (gap <= 1) return;
-    var missed = gap - 1;
-    if (st.n > 0 && missed <= (st.freezes || 0)) {
-      st.freezes -= missed;
-      for (var i = 1; i <= missed; i++) st.frozen.push(fromDn(dn(st.last) + i));
-      st.last = fromDn(dn(t) - 1);
-      events.push({ type: 'freeze', n: missed });
-    } else {
-      if (st.n > 0) { st.lost = { n: st.n, day: t }; events.push({ type: 'lost', n: st.n }); }
-      st.n = 0; st.last = '';
-    }
-    save();
+    if (!synced) { derive(st); return; }
+    var t = day(), T = dn(t), lit = function (d) { return total(st, d) >= GOAL; }, fz = {}; st.frozen.forEach(function (d) { fz[d] = 1; });
+    var L = -1; for (var k = 1; k < 400; k++) { var q = fromDn(T - k); if (lit(q) || fz[q]) { L = T - k; break; } }
+    if (L < 0 || T - L <= 1) { derive(st); return; }
+    var missed = []; for (var d = L + 1; d < T; d++) missed.push(fromDn(d));
+    var before = derive(JSON.parse(JSON.stringify(st)), fromDn(L)).n;              /* série en cours au jour L */
+    if (before > 0 && missed.length <= st.freezes) {
+      missed.forEach(function (d) { st.frozen.push(d); }); st.frozen.sort();
+      events.push({ type: 'freeze', n: missed.length }); save();
+    } else if (before > 0 && st.lostFor !== fromDn(L)) {
+      st.lostFor = fromDn(L); st.lost = { n: before, day: t }; events.push({ type: 'lost', n: before }); save();
+    } else derive(st);
   }
   /* les jours manqués sont évalués au démarrage (après la synchro du compte, voir boot) */
 
-  function todayXP() { return st.hist[day()] || 0; }
-  function litToday() { return st.last === day(); }
-  function weekXP() { var t = dn(day()), wd = (new Date().getDay() + 6) % 7, s = 0; for (var i = 0; i <= wd; i++) s += st.hist[fromDn(t - i)] || 0; return s; }
+  function todayXP() { return total(st, day()); }
+  function litToday() { return st.n > 0 && st.last === day(); }
+  function weekXP() { var t = dn(day()), wd = (new Date().getDay() + 6) % 7, s = 0; for (var i = 0; i <= wd; i++) s += total(st, fromDn(t - i)); return s; }
   function nextMile(n) { for (var i = 0; i < MILES.length; i++) if (MILES[i] > n) return MILES[i]; return n + 100; }
 
   /* ---------------- activité ---------------- */
   function activity(xp, reason) {
     xp = Math.max(0, Math.round(xp || 0)); if (!xp) return;
     reconcile();
-    var t = day(), before = st.hist[t] || 0, wasLit = litToday();
-    st.hist[t] = before + xp;
-    var lit = false, prevN = st.n, gotFreeze = false, mile = 0;
-    if (!wasLit && st.hist[t] >= GOAL) {
-      var gap = st.last ? dn(t) - dn(st.last) : 99;
-      st.n = gap === 1 ? st.n + 1 : 1;
-      st.last = t; st.best = Math.max(st.best || 0, st.n); lit = true;
-      if (st.n % 7 === 0 && (st.freezes || 0) < MAX_FREEZE) { st.freezes = (st.freezes || 0) + 1; gotFreeze = true; }
+    var t = day(), wasLit = litToday(), prevN = st.n;
+    var r = st.dh[t] || (st.dh[t] = {}); r[DEV] = (r[DEV] || 0) + xp;
+    derive(st);
+    var lit = false, gotFreeze = false, mile = 0;
+    if (!wasLit && litToday()) {
+      lit = true;
+      if (st.n % 7 === 0 && st.freezes < MAX_FREEZE) { st.fe = (+st.fe || 0) + 1; gotFreeze = true; }
       if (MILES.indexOf(st.n) >= 0) { mile = st.n; }
       delete st.lost;
     }
@@ -268,8 +305,8 @@
   function renderAll() { css(); renderPill(); renderCard(); }
   function boot() {
     renderAll();
-    var go = function () { var n = ls(K, null); if (n) { st = n; if (!st.hist) st.hist = {}; if (!st.frozen) st.frozen = []; } reconcile(); renderAll(); showEvents(); };
-    var r = window.BrioSync && window.BrioSync.ready;
+    var go = function () { var n = ls(K, null); if (n) st = norm(n); synced = true; reconcile(); renderAll(); showEvents(); };
+    var r = window.BrioSync && window.BrioSync.ready;  /* (sync.js est chargé après : on regarde au moment du boot) */
     if (r && r.then) r.then(go, go); else go();
    setInterval(function () { var before = st.last; reconcile(); if (before !== st.last) renderAll(); }, 60000);
   }
@@ -277,13 +314,14 @@
   /* données arrivées d'un autre appareil du même compte */
   window.addEventListener('brio-sync', function (e) {
     if (!e.detail || e.detail.keys.indexOf(K) < 0) return;
-    var n = ls(K, null); if (!n) return; st = n; if (!st.hist) st.hist = {}; if (!st.frozen) st.frozen = [];
+    var n = ls(K, null); if (!n) return; st = norm(n);
     reconcile(); renderAll();
   });
 
   window.BrioStreak = {
     activity: activity, state: function () { reconcile(); return JSON.parse(JSON.stringify(st)); },
-    litToday: litToday, todayXP: todayXP, weekXP: weekXP, open: openPanel, flame: flame, goal: GOAL, _day: day
+    litToday: litToday, todayXP: todayXP, weekXP: weekXP, open: openPanel, flame: flame, goal: GOAL, _day: day,
+    merge: mergeState, derive: function (x, t) { return derive(norm(x), t); }, total: function (x, d) { return total(norm(x), d); }, dev: DEV
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

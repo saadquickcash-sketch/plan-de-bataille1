@@ -298,6 +298,38 @@ function analyse(raw) {
   function freshClaim(u){ try{ if((u.providerData||[]).some(function(p){ return p.providerId==='password'; })) u.getIdTokenResult().then(function(r){ if(r && r.claims && r.claims.email_verified!==true) u.getIdToken(true); }).catch(function(){}); }catch(e){} }
   try{ if(/[?&]verifie=1/.test(location.search)){ history.replaceState(null,'',location.pathname+location.search.replace(/[?&]verifie=1/,'').replace(/^&/,'?')+location.hash); } }catch(e){}
   function docRef(uid){ return db.collection('users').doc(uid); }
+  /* v217 — gros contenus (conversations, pages) rangés À PART dans users/{uid}/data/{chat|pages} :
+     la fiche users/{uid} reste petite (< 1 Mo, limite Firestore) — avant, une fiche trop grosse
+     faisait échouer TOUTES les écritures du compte (flamme, Premium, dernière connexion…). */
+  var BIG_V2=null;                         /* null = inconnu, true = règles v217 publiées, false = anciennes règles */
+  function bigRef(uid,name){ return docRef(uid).collection('data').doc(name); }
+  /* taille en OCTETS (l'arabe prend 2 octets par lettre) — Firestore : 1 Mo maximum par document */
+  function bytes(t){ try{ return new TextEncoder().encode(t).length; }catch(e){ return unescape(encodeURIComponent(t)).length; } }
+  function fitJson(arr, max){ arr=(arr||[]).slice(); var j=JSON.stringify(arr);
+    while(bytes(j)>max && arr.length>1){ arr.pop(); j=JSON.stringify(arr); }
+    if(bytes(j)>max && arr.length===1){ try{ var c=JSON.parse(JSON.stringify(arr[0])); while(bytes(JSON.stringify([c]))>max && c.msgs && c.msgs.length>2) c.msgs.splice(0,2); arr=[c]; j=JSON.stringify(arr); }catch(e){} }
+    return { arr:arr, j:j }; }
+  function loadBig(uid,name){ return bigRef(uid,name).get().then(function(x){ BIG_V2=true; var d=x.exists?x.data():null; if(d && typeof d.j==='string'){ try{ return JSON.parse(d.j); }catch(e){} } return null; })
+    .catch(function(e){ if(String(e&&e.code||'').indexOf('permission')>=0) BIG_V2=false; return null; }); }
+  function saveBig(uid,name,arr,max){ var f=fitJson(arr,max||850000), legacy={}; legacy[name==='chat'?'convos':'pages']=f.arr; legacy.updatedAt=Date.now();
+    if(BIG_V2===false) return docRef(uid).set(legacy,{merge:true}).catch(function(){});
+    return bigRef(uid,name).set({ j:f.j, n:f.arr.length, t:Date.now() }).then(function(){ BIG_V2=true; }).catch(function(e){
+      if(String(e&&e.code||'').indexOf('permission')>=0){ BIG_V2=false; return docRef(uid).set(legacy,{merge:true}).catch(function(){}); } }); }
+  function byNewest(a){ return (a||[]).slice().sort(function(x,y){ return (y.t||0)-(x.t||0); }); }
+  /* le Premium appartient au COMPTE : on le relie à l'identifiant (uid) */
+  var PLAN_UNSUB=null;
+  function watchPlan(user){
+    if(PLAN_UNSUB){ try{ PLAN_UNSUB(); }catch(e){} PLAN_UNSUB=null; }
+    if(!user || BIG_V2!==true) return;      /* écoute en direct seulement quand la fiche est allégée */
+    try{ PLAN_UNSUB=docRef(user.uid).onSnapshot(function(snap){
+      if(!snap || snap.metadata.hasPendingWrites || !window.PB_plan) return;
+      var cu=auth.currentUser; if(!cu || cu.uid!==user.uid) return;
+      var d=snap.data()||{}, rp=d.plan;
+      var rActive=rp && rp.plan==='premium' && (!rp.until || rp.until>Date.now());
+      if(rActive){ var o=JSON.parse(JSON.stringify(rp)); o.uid=user.uid; window.PB_plan.setAll(o); }
+      else if(window.PB_plan.isPremium()) serverPlan(user);          /* jamais retiré sans confirmation du serveur */
+    }, function(){}); }catch(e){}
+  }
   /* état du plan relu par le serveur (GET /api/premium) — seule source qui peut retirer le Premium d'un appareil */
   function serverPlan(user){
     if(!window.PB_plan || !user || !user.getIdToken) return;
@@ -306,10 +338,14 @@ function analyse(raw) {
       .then(function(j){
         if(!j || j.ok!==true) return;                                   // erreur / serveur indisponible : on ne touche à rien
         var cu=null; try{ cu=auth.currentUser; }catch(e){} if(!cu || cu.uid!==user.uid) return;   // compte changé entre-temps
-        if(j.active && j.plan && j.plan.plan==='premium'){ window.PB_plan.setAll(j.plan); }
+        try{ localStorage.setItem('brio_plan_chk', String(Date.now())); }catch(e){}
+        if(j.active && j.plan && j.plan.plan==='premium'){ var o=JSON.parse(JSON.stringify(j.plan)); o.uid=user.uid; window.PB_plan.setAll(o); }
         else if(j.active===false && window.PB_plan.isPremium()){ window.PB_plan.setAll({plan:'free',until:0}); }
       }).catch(function(){});
   }
+  /* revérification régulière (Premium activé ou prolongé sur un autre appareil, ou réparé par le serveur) */
+  function planCheckDue(ms){ var t=0; try{ t=+localStorage.getItem('brio_plan_chk')||0; }catch(e){} return Date.now()-t>ms; }
+  document.addEventListener('visibilitychange',function(){ var u=auth.currentUser; if(document.visibilityState==='visible' && u && !needsVerify(u) && !PLAN_UNSUB && planCheckDue(10*60000)) serverPlan(u); });
   auth.onAuthStateChanged(function(user){
     stopPoll();
     if(user && needsVerify(user)){
@@ -321,6 +357,7 @@ function analyse(raw) {
     }
     if(verifyBox) verifyBox.hidden=true; if(acctBtn) acctBtn.classList.remove('pending');
     if(user){
+      try{ var lp0=window.PB_plan&&window.PB_plan.getAll(); if(lp0 && lp0.plan==='premium' && lp0.uid && lp0.uid!==user.uid) window.PB_plan.setAll({plan:'free',until:0}); }catch(e){}
       if(forms) forms.hidden=true; if(profile) profile.hidden=false; if(setup) setup.hidden=true;
       setHead('Ton compte Brio',''); freshClaim(user);
       try{ if(sessionStorage.getItem('brio_welcome')==='1'){ sessionStorage.removeItem('brio_welcome'); var wb=document.getElementById('pbWelcome'); if(!wb && profile){ wb=document.createElement('div'); wb.id='pbWelcome'; wb.className='auth-msg ok'; wb.style.marginTop='0'; wb.style.marginBottom='12px'; profile.insertBefore(wb, profile.firstChild); }
@@ -339,7 +376,7 @@ function analyse(raw) {
       /* ✉️ e-mails de Brio (contact.brio.bac@gmail.com) : choix de les recevoir + nous écrire */
       try{ var lo2=document.getElementById('authLogout');
         if(lo2 && !document.getElementById('pbMailPref')){ var mp=document.createElement('div'); mp.id='pbMailPref'; mp.style.cssText='display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:14px;font-size:.86rem';
-          mp.innerHTML='<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="pbMailOk" checked> ✉️ Recevoir les e-mails de Brio <small style="color:var(--muted)">(nouveautés, rappels si tu t’absentes)</small></label><a href="mailto:contact.brio.bac@gmail.com?subject=Brio" style="color:var(--royal);font-weight:700;text-decoration:none">💬 Nous écrire : contact.brio.bac@gmail.com</a>';
+          mp.innerHTML='<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="pbMailOk" checked> ✉️ Recevoir les e-mails de Brio <small style="color:var(--muted)">(flamme en danger, bilan de la semaine, fin de Premium — 1 par jour maximum)</small></label><a href="mailto:contact.brio.bac@gmail.com?subject=Brio" style="color:var(--royal);font-weight:700;text-decoration:none">💬 Nous écrire : contact.brio.bac@gmail.com</a>';
           lo2.parentNode.insertBefore(mp, lo2); }
         var cb=document.getElementById('pbMailOk'); if(cb && !cb._b){ cb._b=1;
           docRef(user.uid).get().then(function(x){ var m=x.exists&&x.data().mail; cb.checked=!(m&&m.optout); }).catch(function(){});
@@ -356,33 +393,49 @@ function analyse(raw) {
         docRef(user.uid).set(acct,{merge:true});
       }catch(e){}
       docRef(user.uid).get().then(function(snap){
-        var d=snap.exists?snap.data():null;
-        if(d && Array.isArray(d.convos) && d.convos.length && window.PB_chat && window.PB_chat.setAll){ window.PB_chat.setAll(d.convos); }
-        else if(window.PB_chat && window.PB_chat.getAll){ var local=window.PB_chat.getAll(); if(local&&local.length){ docRef(user.uid).set({convos:local.slice(0,40),updatedAt:Date.now(),email:user.email||''},{merge:true}); } }
-        if(d && Array.isArray(d.pages) && d.pages.length && window.PB_pages && window.PB_pages.setAll){ window.PB_pages.setAll(d.pages); }
-        else if(window.PB_pages && window.PB_pages.getAll){ var lp=window.PB_pages.getAll(); if(lp&&lp.length){ docRef(user.uid).set({pages:lp.slice(0,60),updatedAt:Date.now()},{merge:true}); } }
+        var d=snap.exists?snap.data():null, uid=user.uid;
         if(d && d.profile && typeof d.profile==='object' && window.PB_profile && window.PB_profile.setAll){ window.PB_profile.setAll(d.profile); }
-        else if(window.PB_profile && window.PB_profile.getAll){ var pf=window.PB_profile.getAll(); if(pf && Object.keys(pf).length){ docRef(user.uid).set({profile:pf,updatedAt:Date.now()},{merge:true}); } }
+        else if(window.PB_profile && window.PB_profile.getAll){ var pf=window.PB_profile.getAll(); if(pf && Object.keys(pf).length){ docRef(uid).set({profile:pf,updatedAt:Date.now()},{merge:true}); } }
         if(d && d.custom && typeof d.custom==='object' && window.PB_custom && window.PB_custom.setAll){ window.PB_custom.setAll(d.custom); }
-        else if(window.PB_custom && window.PB_custom.getAll){ var cu=window.PB_custom.getAll(); if(cu && Object.keys(cu).length){ docRef(user.uid).set({custom:cu,updatedAt:Date.now()},{merge:true}); } }
+        else if(window.PB_custom && window.PB_custom.getAll){ var cu=window.PB_custom.getAll(); if(cu && Object.keys(cu).length){ docRef(uid).set({custom:cu,updatedAt:Date.now()},{merge:true}); } }
         if(window.PB_plan){ var remote=d && d.plan && typeof d.plan==='object' ? d.plan : null; var localp=window.PB_plan.getAll();
           var rActive=remote && remote.plan==='premium' && (!remote.until || remote.until>Date.now());
           var lActive=localp && localp.plan==='premium' && (!localp.until || localp.until>Date.now());
           // le plan Premium du compte est écrit UNIQUEMENT par le serveur (/api/premium) : on s'aligne dessus
-          if(rActive){ window.PB_plan.setAll(remote); }
-          /* Premium sur cet appareil mais pas (encore) visible dans la fiche lue : on ne retire JAMAIS le Premium
-             sur cette seule lecture — on demande au serveur (source de vérité). Le Premium n'est retiré que si le
-             serveur confirme que le compte n'en a pas ; serveur injoignable → on garde. */
-          else if(lActive){ serverPlan(user); }
+          if(rActive){ var ro=JSON.parse(JSON.stringify(remote)); ro.uid=uid; window.PB_plan.setAll(ro); }
+          /* Premium sur cet appareil mais pas visible dans la fiche : on demande au serveur (source de vérité).
+             Pas de Premium nulle part : on redemande quand même au serveur toutes les 12 h (activation réparée). */
+          else if(lActive || planCheckDue(12*3600000)){ serverPlan(user); }
           try{ if(window.PB_updatePremiumBadges) window.PB_updatePremiumBadges(); }catch(e){}
         }
+        /* conversations + pages : nouvel emplacement (data/chat, data/pages), migration depuis l'ancienne fiche */
+        var legC=d && Array.isArray(d.convos) ? d.convos : null, legP=d && Array.isArray(d.pages) ? d.pages : null;
+        Promise.all([loadBig(uid,'chat'), loadBig(uid,'pages')]).then(function(r){
+          var cu2=auth.currentUser; if(!cu2 || cu2.uid!==uid) return;
+          var rc=r[0], rp=r[1];
+          var remoteC = rc || legC, remoteP = rp || legP;
+          var localC = window.PB_chat && window.PB_chat.getAll ? window.PB_chat.getAll() : null;
+          if(remoteC && remoteC.length && window.PB_chat && window.PB_chat.setAll){ window.PB_chat.setAll(byNewest(remoteC)); }
+          else if(localC && localC.length){ saveBig(uid,'chat',byNewest(localC).slice(0,40)); }
+          if(remoteP && remoteP.length && window.PB_pages && window.PB_pages.setAll){ window.PB_pages.setAll(remoteP); }
+          else if(window.PB_pages && window.PB_pages.getAll){ var lp=window.PB_pages.getAll(); if(lp&&lp.length) saveBig(uid,'pages',lp.slice(0,60),400000); }
+          if(BIG_V2===true){
+            var jobs=[]; if(legC && !rc) jobs.push(saveBig(uid,'chat',byNewest(legC).slice(0,40))); if(legP && !rp) jobs.push(saveBig(uid,'pages',legP,400000));
+            Promise.all(jobs).then(function(){ if(BIG_V2!==true) return; var del={}; var FV=firebase.firestore.FieldValue;
+              if(legC) del.convos=FV.delete(); if(legP) del.pages=FV.delete();               if(Object.keys(del).length) return docRef(uid).update(del).catch(function(){}); })
+              .then(function(){ watchPlan(user); });
+          }
+        });
       }).catch(function(){ serverPlan(user); });
       window.PB_onPlanChange=null;   /* le plan n'est plus écrit depuis le navigateur (règles Firestore) */
-      window.PB_onChatChange=function(cv){ docRef(user.uid).set({convos:cv,updatedAt:Date.now(),email:user.email||''},{merge:true}).catch(function(){}); };
-      window.PB_onPagesChange=function(pg){ docRef(user.uid).set({pages:pg.slice(0,60),updatedAt:Date.now()},{merge:true}).catch(function(){}); };
+      var chatT=null; window.PB_onChatChange=function(cv){ clearTimeout(chatT); chatT=setTimeout(function(){ saveBig(user.uid,'chat',byNewest(cv).slice(0,40)); },1200); };
+      window.PB_onPagesChange=function(pg){ saveBig(user.uid,'pages',pg.slice(0,60),400000); };
       window.PB_onProfileChange=function(pf){ docRef(user.uid).set({profile:pf,updatedAt:Date.now()},{merge:true}).catch(function(){}); };
       window.PB_onCustomChange=function(cu){ docRef(user.uid).set({custom:cu,updatedAt:Date.now()},{merge:true}).catch(function(){}); };
     } else {
+      if(PLAN_UNSUB){ try{ PLAN_UNSUB(); }catch(e){} PLAN_UNSUB=null; }
+      /* déconnexion : le Premium reste attaché au compte, pas à l'appareil */
+      try{ if(window.PB_plan && window.PB_plan.getAll().plan==='premium') window.PB_plan.setAll({plan:'free',until:0}); }catch(e){}
       setMode(mode==='signup'?'signup':'login');
       window.PB_onChatChange=null; window.PB_onPagesChange=null; window.PB_onProfileChange=null; window.PB_onCustomChange=null; window.PB_onPlanChange=null; window.PB_USERNAME=null;
       if(forms) forms.hidden=false; if(profile) profile.hidden=true; if(setup) setup.hidden=true;

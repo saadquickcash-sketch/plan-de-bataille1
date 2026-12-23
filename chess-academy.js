@@ -1181,7 +1181,7 @@
   })();
 
   /* =====================================================================
-     NIVEAUX 41 à 45 — « LÉGENDES » : positions RÉELLES tirées de parties
+     NIVEAUX 41 à 50 — « LÉGENDES » : positions RÉELLES tirées de parties
      historiques célèbres (chess-legends.js, solution = coup joué dans la
      partie, prouvée par Stockfish) + les problèmes les plus durs de la banque.
   ===================================================================== */
@@ -1192,6 +1192,11 @@
     var bank = PZ.filter(function (p) { return p.m && !usedIds[p.id]; });
     function take(list, n) { var out = []; for (var i = 0; i < list.length && out.length < n; i++) { if (usedIds[list[i].id]) continue; usedIds[list[i].id] = 1; out.push(list[i]); } return out; }
     function legLesson(p, k, n) {
+      if (!p.m) return { id: 'lg-' + p.id, pid: p.id, type: 'line', puzzle: true, leg: true, orient: 'w', fen: p.fen, pm: 0, pr: p.r,
+        title: '🏛️ ' + p.short + ' · ' + k + '/' + n,
+        intro: '<b>Position réelle</b> — ' + p.game + '.<br>' + p.ctx + (p.flip ? '<br><i>Couleurs inversées : tu joues le camp gagnant avec les Blancs.</i>' : '') + '<br>Difficulté estimée : <b>≈ ' + p.r + ' Elo</b>. Un seul coup gagne : les autres laissent l’adversaire s’en sortir.',
+        task: 'Les Blancs jouent et <b>gagnent</b> — retrouve ' + (p.w > 1 ? 'les <b>' + p.w + ' coups</b> de la combinaison' : 'le <b>coup</b>') + ' joué' + (p.w > 1 ? 's' : '') + ' dans la partie.',
+        line: p.line, done: 'Bravo ! C’est exactement ' + (p.w > 1 ? 'la combinaison' : 'le coup') + ' de la partie.' };
       return { id: 'lg-' + p.id, pid: p.id, type: 'line', puzzle: true, orient: 'w', fen: p.fen, pm: p.m, pr: p.r,
         title: '🏛️ ' + p.short + ' · ' + k + '/' + n,
         intro: '<b>Position réelle</b> — ' + p.game + '.<br>' + p.ctx + (p.flip ? '<br><i>Couleurs inversées : tu joues le camp gagnant avec les Blancs.</i>' : '') + '<br>Difficulté estimée : <b>≈ ' + p.r + ' Elo</b>.',
@@ -1216,7 +1221,23 @@
         info: { t: 'Voir loin', i: 'L’« Immortelle de Rubinstein » (1907) : après avoir sacrifié sa Dame, Rubinstein termine par un <b>coup calme</b> de Tour. Des combinaisons où la première idée paraît impossible. Les grands joueurs <b>visualisent la position finale</b> avant de jouer. Méthode : imagine le mat que tu veux donner, puis remonte coup par coup jusqu’à la position devant toi.' } },
       { id: 'l45', icon: '🧠', title: 'Le sommet : niveau 2700+', sub: 'Coups calmes, mats en 7, sacrifices en cascade : le plus dur de Brio',
         leg: lvl(45), bank: hard(function (p) { return p.m >= 6 && p.t && p.t.q; }).concat(hard(function (p) { return p.m === 7; })), nb: 7,
-        info: { t: 'Le dernier niveau', i: 'Ici, la clé est souvent un <b>coup calme</b> : pas d’échec, pas de prise, juste une menace imparable. Puis des séquences de <b>six ou sept coups</b> sans aucune erreur permise. Prends ton temps : un grand maître passe parfois vingt minutes sur une seule position. Si tu termines ce niveau, ton calcul est celui d’un joueur titré.' } }
+        info: { t: 'Le niveau 2700+', i: 'Ici, la clé est souvent un <b>coup calme</b> : pas d’échec, pas de prise, juste une menace imparable. Puis des séquences de <b>six ou sept coups</b> sans aucune erreur permise. Prends ton temps : un grand maître passe parfois vingt minutes sur une seule position.' } },
+      /* v217 — niveaux 46 à 50 : encore plus durs, UNIQUEMENT des positions réelles (Stockfish : un seul coup gagne à chaque étape) */
+      { id: 'l46', icon: '⚔️', title: 'Légendes V : l’attaque de Steinitz', sub: 'Hastings 1895 et Greco : chaque coup est une menace',
+        leg: lvl(46), bank: [], nb: 0,
+        info: { t: 'L’attaque à la Steinitz', i: 'Le premier champion du monde disait : on n’attaque que quand on a un <b>avantage</b> — mais alors, il faut attaquer <b>sans relâche</b>. Dans ces positions réelles, un seul coup garde l’initiative. Cherche les pièces adverses <b>surchargées</b> (qui défendent deux choses à la fois) et les cases que ton adversaire ne peut plus contrôler.' } },
+      { id: 'l47', icon: '💣', title: 'Légendes VI : les sacrifices qui foudroient', sub: 'Morphy 1857, Petrossian 1961, Fischer 1963',
+        leg: lvl(47), bank: [], nb: 0,
+        info: { t: 'Le sacrifice décisif', i: 'Morphy donne sa Dame, Petrossian aussi, Fischer joue une Tour en prise : ces sacrifices ne sont pas des paris. Le joueur a vu que, après la prise, le Roi adverse <b>s’ouvre</b> et que ses propres pièces arrivent <b>plus vite</b> que la défense. Avant de sacrifier, compte les attaquants et les défenseurs autour du Roi.' } },
+      { id: 'l48', icon: '🌀', title: 'Légendes VII : le moulin et la surcharge', sub: 'Torre–Lasker 1925, Adams–Torre 1920, Levitsky–Marshall 1912',
+        leg: lvl(48), bank: [], nb: 0,
+        info: { t: 'Moulin, surcharge, déviation', i: 'Le <b>moulin</b> : une Tour donne échec à la découverte, revient, redonne échec… et prend une pièce à chaque passage. La <b>surcharge</b> : une pièce adverse a deux missions et ne peut en remplir qu’une. Repère la pièce noire « indispensable », puis attaque-la de toutes les façons possibles.' } },
+      { id: 'l49', icon: '👑', title: 'Légendes VIII : le Roi au combat', sub: 'Botvinnik–Capablanca 1938, Polougaïevski–Nejmetdinov 1958',
+        leg: lvl(49), bank: [], nb: 0,
+        info: { t: 'Chasses au Roi et Roi actif', i: 'Botvinnik sacrifie pour pousser son pion à la promotion ; Nejmetdinov traque le Roi blanc à travers tout l’échiquier. Dans une chasse, <b>chaque échec</b> doit réduire les cases du Roi. Et quand c’est TON Roi qui doit marcher pour échapper aux échecs, choisis la case où il ne pourra plus être harcelé.' } },
+      { id: 'l50', icon: '🧠', title: 'Le sommet : les coups introuvables', sub: 'Short 1991, Petrossian 1961, Morphy 1857, Rubinstein 1907 : niveau 2800+',
+        leg: lvl(50), bank: [], nb: 0,
+        info: { t: 'Le dernier niveau de Brio', i: 'Ce sont les coups que même un ordinateur ne trouve pas en calculant peu : la marche du Roi de Short (Rg5 !!), la Dame de Petrossian en f6, le Fou de Morphy… Ici, il faut <b>imaginer</b> la position gagnante avant de la calculer. Si tu termines ce niveau, tu as rejoué les plus beaux coups de l’histoire des échecs.' } }
     ];
     defs.forEach(function (d) {
       var legs = d.leg.filter(function (p) { if (usedIds[p.id]) return false; usedIds[p.id] = 1; return true; }), extra = take(d.bank, d.nb);
@@ -1386,7 +1407,7 @@
     if (ls.intro) h += '<div class="ac-l-intro">'+ ls.intro +'</div>';
     if (ls.task) h += '<div class="ac-l-task"><span class="ac-l-task-ic">🎯</span><div>'+ ls.task +'</div></div>';
     if (ls.type === 'quiz') h += '<div class="ac-quiz" id="acadQuiz"></div>';
-    if (ls.type === 'line') h += '<div class="ac-line"><div class="ac-line-h">'+ (ls.puzzle ? ('🧩 Ta solution — '+ (ls.mist ? 'le bon coup' : ls.pm ? 'mat en '+ ls.pm : 'gain de matériel')) : '📋 La ligne, coup par coup')
+    if (ls.type === 'line') h += '<div class="ac-line"><div class="ac-line-h">'+ (ls.puzzle ? ('🧩 Ta solution — '+ (ls.mist ? 'le bon coup' : ls.pm ? 'mat en '+ ls.pm : ls.leg ? 'la combinaison de la partie' : 'gain de matériel')) : '📋 La ligne, coup par coup')
        + ' <span class="ac-line-side">(tu joues les '+ (orientOf(ls) === 'b' ? 'Noirs ♚' : 'Blancs ♔') +')</span></div>'
        + '<ol class="ac-line-list" id="acLineMoves"></ol></div>';
     h += '<div class="ac-l-actions" id="acadActions"></div>';

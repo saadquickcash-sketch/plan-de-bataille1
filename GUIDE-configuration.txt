@@ -647,18 +647,29 @@ Chaque membre règle par classe : messages oui/non, appels oui/non.
 
 
 ========================================================================
-12. E-MAILS AUTOMATIQUES (contact.brio.bac@gmail.com) — gratuit, ~10 min
+12. E-MAILS PERSONNALISÉS (contact.brio.bac@gmail.com) — gratuit, ~10 min
 ========================================================================
 
-Envoyés depuis contact.brio.bac@gmail.com par un script Google (Apps Script) :
-  • « Beaucoup de nouveautés » à tous les inscrits (campagne) ;
-  • bienvenue aux nouveaux inscrits ;
-  • relance quand un élève n'est pas venu depuis 5 jours (puis 12 et 26 jours au plus),
-    12 e-mails différents qui tournent, personnalisés (prénom, record de série…) ;
-  • rappel 3 jours avant la fin d'un Premium.
-Chaque e-mail : lien « ne plus recevoir », réponse possible vers contact.brio.bac.
-Limite Gmail gratuite : ~100 e-mails/jour (le reste part automatiquement le lendemain).
+Envoyés depuis contact.brio.bac@gmail.com par un script Google (Apps Script).
+v217 : chaque élève reçoit un message selon SON statut :
+  • 18 h — flamme en danger (« ta flamme de N jours s'éteint à minuit »), palier à atteindre,
+    gel de série qui va servir, très longue série ;
+  • 9 h — flamme perdue (rallume-la), gel utilisé hier, palier atteint (bravo), bienvenue,
+    premiers pas, absence de 3 / 7 / 14 / 30 jours, bilan de la semaine (dimanche), fin de Premium ;
+  • plusieurs versions de chaque message + une « astuce du jour » différente à chaque fois.
+Garde-fous : 1 e-mail par jour au maximum, 5 par semaine au maximum, jamais deux fois la même
+version d'affilée, lien « ne plus recevoir » dans chaque e-mail, plus rien après 60 jours d'absence.
+Limite Gmail gratuite : ~100 e-mails/jour → les plus urgents partent d'abord (flammes en danger).
 
+DÉJÀ INSTALLÉ (v195) ? Mise à jour en 3 minutes :
+  a. https://script.google.com (connecté à contact.brio.bac@gmail.com) → projet « Brio E-mails ».
+  b. Remplace TOUT le contenu de Code.gs par le nouveau fichier emails/Code.gs → 💾 Enregistrer.
+  c. Choisis la fonction « installer » → Exécuter (crée les 2 tâches : 9 h et 18 h).
+  d. Fonction « apercu » → Exécuter : tu reçois un exemplaire de chaque situation (12 e-mails).
+  e. Fonction « simulation » → Exécuter : le journal montre qui recevrait quoi aujourd'hui (rien n'est envoyé).
+  Inutile de redéployer l'application Web : le lien de désabonnement reste le même.
+
+PREMIÈRE INSTALLATION :
 1. Firebase (avec TON compte habituel) → ⚙️ Paramètres du projet → « Utilisateurs et
    autorisations » → « Ajouter un membre » → contact.brio.bac@gmail.com → rôle « Éditeur ».
 2. Connecté à contact.brio.bac@gmail.com : https://script.google.com → « Nouveau projet »
@@ -671,5 +682,4 @@ Limite Gmail gratuite : ~100 e-mails/jour (le reste part automatiquement le lend
 6. En haut, choisis la fonction « installer » → Exécuter → autoriser (Paramètres avancés
    → « Accéder à Brio E-mails » → Autoriser).
 7. Fonction « apercu » → Exécuter : tu reçois un exemplaire de chaque e-mail.
-8. Fonction « envoyerNouveautes » → Exécuter : la campagne part (100/jour).
-
+8. (Facultatif) fonction « envoyerNouveautes » : campagne « nouveautés » à tous, avec le quota restant.

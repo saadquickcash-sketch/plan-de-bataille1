@@ -39,7 +39,7 @@
 
   window.PB_plan = {
     getAll:function(){ var p=lsGet(PLAN_KEY)||{plan:'free',until:0}; if(p.plan!=='premium'){ p.plan='free'; } return p; },
-    setAll:function(o){ if(o&&typeof o==='object'){ lsSet(PLAN_KEY, o); try{ updateBadges(); }catch(e){} try{ window.dispatchEvent(new CustomEvent('pb-plan',{detail:o})); }catch(e){} } },
+    setAll:function(o){ if(o&&typeof o==='object'){ o=JSON.parse(JSON.stringify(o)); try{ var cu=window.firebase&&firebase.auth&&firebase.auth().currentUser; if(cu&&o.plan==='premium'&&!o.uid) o.uid=cu.uid; }catch(e){} var prev=lsGet(PLAN_KEY); if(prev&&JSON.stringify(prev)===JSON.stringify(o)) return; lsSet(PLAN_KEY, o); try{ updateBadges(); }catch(e){} try{ window.dispatchEvent(new CustomEvent('pb-plan',{detail:o})); }catch(e){} } },
     isPremium:function(){ return planActive(this.getAll(), Date.now()); },
     setPremiumUntil:function(until, code){ var o={plan:'premium', until:until||0, since:Date.now(), code:code||''}; this.setAll(o); if(window.PB_onPlanChange){ try{ window.PB_onPlanChange(o); }catch(e){} } return o; },
     reset:function(){ var o={plan:'free',until:0}; this.setAll(o); if(window.PB_onPlanChange){ try{ window.PB_onPlanChange(o); }catch(e){} } return o; }

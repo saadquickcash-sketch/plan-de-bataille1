@@ -20,6 +20,15 @@ service cloud.firestore {
       allow update: if request.auth != null && request.auth.uid == uid
                     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(champsServeur());
       allow delete: if request.auth != null && request.auth.uid == uid;
+
+      // v217 — données volumineuses À PART (la fiche du compte reste petite) :
+      //   data/sync  = flamme, échecs, cartes, XP… · data/chat = conversations · data/pages = pages enregistrées
+      // Seul le propriétaire du compte lit/écrit ; aucun champ serveur (plan, rôle) ici.
+      match /data/{doc} {
+        allow read, delete: if request.auth != null && request.auth.uid == uid;
+        allow create, update: if request.auth != null && request.auth.uid == uid
+                              && doc in ['sync', 'chat', 'pages'];
+      }
     }
 
     // Messages de l'administrateur à un élève (v214) : SEUL l'administrateur écrit ;

@@ -105,7 +105,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 .errs{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:6px}.errs li{background:#10142e;border:1px solid var(--border);border-radius:10px;padding:7px 9px;font-size:.8rem}.errs code{color:#ffb3c4;white-space:normal;word-break:break-word}.errs small{display:block;color:var(--muted);margin-top:3px}
 
 </style>
-<script src="orient.js?v=216"></script></head>
+<script src="orient.js?v=217"></script></head>
 <body>
 <div class="wrap">
   <div class="top">
@@ -238,7 +238,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
 <script src="vendor/firebase/firebase-app-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-auth-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-firestore-compat.js?v=10125"></script>
-<script src="firebase-config.js?v=216"></script><script src="stats-insights.js?v=216"></script>
+<script src="firebase-config.js?v=217"></script><script src="stats-insights.js?v=217"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -377,7 +377,7 @@ tbody tr:hover{background:rgba(108,140,255,.07)}
   function dayStr(t){ t=t==null?Date.now():t; return new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,10); }
   function dnum(d){ return Math.round(Date.parse(d+'T00:00:00Z')/864e5); }
   function flameOf(u){
-    var st=null; try{ var raw=u&&u.brioSync&&u.brioSync.brio_streak_v1; st=typeof raw==='string'?JSON.parse(raw):raw; }catch(e){ st=null; }
+    var st=null; try{ if(u&&u.flame&&typeof u.flame==='object'){ var f=u.flame; st={ n:f.n, last:f.last, best:f.best, freezes:f.fz, hist:f.h||{} }; } else { var raw=u&&u.brioSync&&u.brioSync.brio_streak_v1; st=typeof raw==='string'?JSON.parse(raw):raw; } }catch(e){ st=null; }
     if(!st||typeof st!=='object') return { n:0, best:0, act30:0, last:'', known:false };
     var today=dnum(dayStr()), last=st.last?dnum(st.last):-1e9, gap=today-last, fr=+st.freezes||0, n=+st.n||0;
     var alive = gap<=1 || (gap-1<=fr && gap<=3);
