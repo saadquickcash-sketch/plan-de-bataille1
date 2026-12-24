@@ -74,6 +74,23 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v219 — Histoire-Géographie : les 16 leçons officielles en cours complets « examen régional »
+  - hg-lecons.js (moteur, léger) + hg-data-1.js … hg-data-4.js (contenu ≈ 235 Ko, chargé SEULEMENT quand on ouvre
+    الاجتماعيات, puis gardé hors-ligne par le service worker).
+  - Histoire (leçons 1-8) et Géographie (leçons 9-16) réécrites en arabe académique (740 à 1 200 mots chacune) :
+    تمهيد + 3 إشكاليات, محاور I/II/III détaillés (اقتصاديا / اجتماعيا / سياسيا / عسكريا ; المظاهر / العوامل / المشاكل),
+    dates, acteurs, traités, conférences, chiffres clés, 1 à 3 tableaux par leçon, خاتمة qui ouvre sur la leçon suivante.
+  - 3 onglets : 📖 الدرس الكامل | 🗺️ الخطاطة التركيبية | 📚 المصطلحات (11 à 14 définitions par leçon).
+  - خطاطة : boîtes par axe (couleurs), flèches de causalité, synthèse ; 🔍 agrandir, ⬇ image PNG, 🖨️ imprimer/PDF.
+  - Téléphone (360-430 px) : chaque ligne de tableau devient une fiche lisible (plus de défilement horizontal).
+  - Conservés : « أخطاء شائعة », exercices corrigés, boutons Écouter / Demander à Brio / Fiche express.
+    Les 2 dossiers (العولمة ; الشراكة المغرب–الاتحاد الأوربي) sont inchangés.
+  - Choix assumé : l'ancien résumé reste dans revision.html comme secours hors-ligne (le retirer ne gagnait que 48 Ko,
+    4 % de la page, et laissait des leçons vides si le contenu n'était pas encore en cache).
+  - À FAIRE relire par un professeur de الاجتماعيات (contenu écrit de mémoire ; chiffres récents arrondis).
+  FICHIERS : hg-lecons.js, hg-data-1.js, hg-data-2.js, hg-data-3.js, hg-data-4.js (nouveaux), revision.html, sw.js,
+  *.html (version), README.txt, version.json.
+
 v218 — Tuteur IA façon « Gemini » (réponse en direct, suites proposées, modes, PDF) + vraies images dans les vidéos
   Critique faite avant de coder : le studio photo demandé dans le prompt n'a PAS été remis (supprimé en v217) ;
   pas de vidéos « tous domaines » (cinéma, business…) : le chat répond sur tout, les vidéos restent des cours.
