@@ -74,6 +74,17 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v225 — Examens : 3 nouveaux régionaux officiels (arabe Rabat-Salé-Kénitra 2024, islamique Tanger-Tétouan-Al Hoceïma 2024, islamique Marrakech-Safi 2024)
+  - data/regionaux-ar.js : + ar-rabatsale-2024 (« آثار الثورة الرقمية », محمد آيت عبو) — RSN 23, عناصر الإجابة الرسمية ERSN 23.
+  - NOUVEAU data/regionaux-ei.js (GÉNÉRÉ par gen/ei/build.py, versets tirés de quran.json, police BrioQuran) :
+     · isl-tangertetouan-2024 (الأسرة، يوسف 21) — corrigé officiel de l'académie ;
+     · isl-marrakechsafi-2024 (الشعوذة) — sujet officiel ; le PDF « corrigé » reçu appartient à un AUTRE examen
+       (académie Dakhla-Oued Ed-Dahab, مدونة الأسرة) : il n'a pas été utilisé ; les éléments de réponse sont des
+       propositions Brio étiquetées, réparties selon le barème officiel du sujet (corrigeOfficiel:false).
+  - Mots corrigés selon le sens et signalés : « والمسؤولة » → « والمسؤولية » (Tanger), « قال رَسولَ اللهِ » → « رَسولُ » (Marrakech).
+  - Numérotation officielle des sous-questions (3-أ, 3-ب…) : champ q.num, géré par exam-sheet.js et examens.html.
+  - exam-sheet.js : correction d'un bug — deux impressions à moins de 1,5 s d'intervalle pouvaient donner une page blanche.
+
 v224 — Examens : 3 nouveaux régionaux officiels (Souss-Massa FR 2024, arabe Tanger-Tétouan-Al Hoceïma 2024, arabe Casablanca-Settat 2024)
   - data/regionaux-fr.js : + fr-soussmassa-2024 (La Boîte à merveilles, l'Achoura et les punaises) — sujet SR02 transcrit
     au mot près, barème officiel ; corrigé fourni (Said El Alami, non officiel) + proposition de rédaction Brio étiquetée.

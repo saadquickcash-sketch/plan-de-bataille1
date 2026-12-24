@@ -104,7 +104,7 @@
       if (sec.fig) h += figHTML(sec.fig);
       (sec.questions || []).forEach(function (q, qi) {
         var k = si + '-' + qi;
-        h += '<div class="xs-q" data-k="' + k + '"><span class="xs-qn">' + (qi + 1) + '.</span><span class="xs-qt">' + esc(q.q) + '</span><span class="xs-qp">' + fmtPts(+q.points || 0, ar) + '</span>'
+        h += '<div class="xs-q" data-k="' + k + '"><span class="xs-qn">' + esc(q.num || (qi + 1)) + '.</span><span class="xs-qt">' + esc(q.q) + '</span><span class="xs-qp">' + fmtPts(+q.points || 0, ar) + '</span>'
           + (q.qHtml ? '<div class="xs-qx">' + q.qHtml + '</div>' : '') + (q.fig ? '<div class="xs-qx">' + figHTML(q.fig) + '</div>' : '');
         if (o.lines) { var n = Math.max(2, Math.min(q.redaction ? 30 : 10, q.lines || (q.redaction ? 24 : 3))); h += '<div class="xs-lines">' + new Array(n + 1).join('<i></i>') + '</div>'; }
         if (o.reveal) h += '<button type="button" class="xs-rev" data-rev="' + k + '">' + (ar ? '👁 عرض الجواب' : '👁 Voir la réponse') + '</button><div class="xs-ans">' + (q.correction || '') + '</div>';
@@ -119,7 +119,7 @@
     (x.sections || []).forEach(function (sec) {
       h += '<div class="xs-sec"><h3><span>' + esc(sec.titre) + '</span><span>' + (ar ? '(' + sec.points + ' ن)' : '(' + sec.points + ' pts)') + '</span></h3>';
       if (sec.figCorr) h += figHTML(sec.figCorr);
-      (sec.questions || []).forEach(function (q, qi) { h += '<div class="xs-cq"><b>' + (qi + 1) + '. ' + fmtPts(+q.points || 0, ar) + '</b><div class="xs-ans">' + (q.correction || '') + '</div></div>'; });
+      (sec.questions || []).forEach(function (q, qi) { h += '<div class="xs-cq"><b>' + esc(q.num || (qi + 1)) + '. ' + fmtPts(+q.points || 0, ar) + '</b><div class="xs-ans">' + (q.correction || '') + '</div></div>'; });
       h += '</div>';
     });
     return h;
@@ -138,7 +138,7 @@
     css(); var old = document.getElementById('xsPrint'); if (old) old.remove();
     var d = document.createElement('div'); d.id = 'xsPrint'; d.innerHTML = page(x, part, { lines: !!lines && part !== 'corr', reveal: false });
     document.body.appendChild(d); document.documentElement.classList.add('xs-printing');
-    var done = function () { document.documentElement.classList.remove('xs-printing'); var e = document.getElementById('xsPrint'); if (e) e.remove(); window.removeEventListener('afterprint', done); };
+    var fin = false, done = function () { if (fin) return; fin = true; window.removeEventListener('afterprint', done); if (d.parentNode) d.remove(); if (!document.getElementById('xsPrint')) document.documentElement.classList.remove('xs-printing'); };
     window.addEventListener('afterprint', done);
     setTimeout(function () { try { window.print(); } catch (e) {} setTimeout(function () { if (!window.matchMedia || !window.matchMedia('print').matches) done(); }, 1500); }, 60);
   }
@@ -155,7 +155,7 @@
       (sec.questions || []).forEach(function (q, qi) {
         var k = si + '-' + qi, mx = +q.points || 0, step = mx >= 4 ? 0.5 : 0.25, opts = '';
         for (var v = 0; v <= mx + 1e-9; v += step) { var vv = r2(v); opts += '<option value="' + vv + '"' + (saved[k] != null && +saved[k] === vv ? ' selected' : '') + '>' + String(vv).replace('.', ',') + '</option>'; }
-        h += '<div class="xs-cq"><b>' + (qi + 1) + '. ' + esc(q.q) + '</b><div class="xs-self"><div><span class="xs-self-h">' + (ar ? 'جوابي' : 'Ma réponse') + '</span>' + (ans[k] ? esc(ans[k]) : '<i>—</i>') + '</div><div class="c"><span class="xs-self-h">' + (ar ? 'التصحيح' : 'Corrigé') + '</span>' + (q.correction || '') + '</div></div>'
+        h += '<div class="xs-cq"><b>' + esc(q.num || (qi + 1)) + '. ' + esc(q.q) + '</b><div class="xs-self"><div><span class="xs-self-h">' + (ar ? 'جوابي' : 'Ma réponse') + '</span>' + (ans[k] ? esc(ans[k]) : '<i>—</i>') + '</div><div class="c"><span class="xs-self-h">' + (ar ? 'التصحيح' : 'Corrigé') + '</span>' + (q.correction || '') + '</div></div>'
           + '<label class="xs-pick">' + (ar ? 'نقطتي:' : 'Mes points :') + ' <select data-sg="' + k + '">' + opts + '</select> / ' + String(mx).replace('.', ',') + '</label></div>';
       });
       h += '</div>';
