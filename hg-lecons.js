@@ -13,8 +13,12 @@
   'use strict';
   if (window.BrioHG) return;
   var V = ''; try { var cs = document.currentScript, m = cs && cs.src && cs.src.match(/[?&]v=(\d+)/); V = m ? m[1] : ''; } catch (e) {}
-  var FILES = ['hg-data-1.js', 'hg-data-2.js', 'hg-data-3.js', 'hg-data-4.js'], loaded = {}, applied = {};
-  window.BRIO_HG = window.BRIO_HG || {};
+  /* une config par matière : même moteur pour الاجتماعيات et التربية الإسلامية */
+  var SUBJ = {
+    hg: { files: ['hg-data-1.js', 'hg-data-2.js', 'hg-data-3.js', 'hg-data-4.js', 'hg-data-5.js'], store: 'BRIO_HG', t3: '📚 المصطلحات', cls: '' },
+    islam: { files: ['isl-data-1.js'], store: 'BRIO_ISL', t3: '📜 الشواهد والمفاهيم', cls: ' isl-v2' }
+  }, loaded = {}, applied = {};
+  window.BRIO_HG = window.BRIO_HG || {}; window.BRIO_ISL = window.BRIO_ISL || {};
   var TONES = ['#6c4bd8', '#0f8b8d', '#d9822b', '#c0392b', '#2e7d32', '#1565c0'];
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
@@ -52,6 +56,22 @@
       '.hgs-zoom{position:fixed;inset:0;z-index:2147482500;background:rgba(15,10,35,.72);display:flex;flex-direction:column}.hgs-zoom-bar{display:flex;gap:8px;justify-content:center;padding:10px;flex-wrap:wrap}',
       '.hgs-zoom-bar button{min-width:44px;min-height:44px;border:0;border-radius:12px;background:#fff;color:#1d1640;font:700 1rem system-ui;cursor:pointer;padding:0 14px}',
       '.hgs-zoom-in{flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch}.hgs-zoom-in>.hgs-sheet{background:var(--surface,#fff);border-radius:16px;padding:16px;transform-origin:top center;margin:0 auto;max-width:1100px}',
+      '@font-face{font-family:"BrioQuran";src:url(fonts/amiri-quran-arabic.woff2) format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}',
+      /* التربية الإسلامية : encadrés, versets (texte othmani vérifié), arbres لغة/اصطلاحا */
+      '.isl-v2 .isl-q{font-family:"BrioQuran","Amiri Quran","Amiri",serif;font-size:1.18em;line-height:2.2;color:#0b6b3a}.isl-v2 .isl-ref{font-size:.86em;color:var(--muted);white-space:nowrap}.isl-an{font-family:"BrioQuran","Amiri Quran","Amiri",serif;font-size:.8em;color:#0b6b3a;opacity:.8}',
+      '.isl-box{border-radius:14px;padding:12px 16px;margin:12px 0;border:1px solid var(--border)}.isl-box>h4:first-child,.isl-box>b:first-child{display:block;margin:0 0 6px}',
+      '.isl-ayah{background:color-mix(in srgb,#0b6b3a 7%,var(--surface,#fff));border-color:color-mix(in srgb,#0b6b3a 35%,transparent);border-right:5px solid #0b6b3a}',
+      '.isl-ayah .isl-q{display:block;text-align:center;font-size:1.28em}.isl-ayah .isl-ref{display:block;text-align:left;margin-top:2px}.isl-lab{font-weight:800;font-size:.9rem;color:#0b6b3a}',
+      '.isl-hadith{background:color-mix(in srgb,#b7791f 8%,var(--surface,#fff));border-right:5px solid #b7791f}.isl-hadith .isl-lab{color:#8a5a12}.isl-hadith q{font-family:"Amiri",serif;font-size:1.1em;line-height:2;quotes:"«" "»"}.isl-hadith cite{display:block;font-style:normal;font-size:.86rem;color:var(--muted);margin-top:4px}',
+      '.isl-yusuf{background:color-mix(in srgb,#1565c0 7%,var(--surface,#fff));border-right:5px solid #1565c0}.isl-yusuf>b:first-child{color:#1565c0}',
+      '.isl-qiyam{background:color-mix(in srgb,#6c4bd8 7%,var(--surface,#fff));border:2px solid color-mix(in srgb,#6c4bd8 40%,transparent)}.isl-qiyam h3{margin:0 0 8px}',
+      '.isl-madamin{background:var(--card,#fff)}.isl-madkhal{display:inline-block;font-weight:800;font-size:.85rem;background:#0b6b3a;color:#fff;border-radius:999px;padding:2px 12px;margin-bottom:6px}',
+      '.isl-num{font-weight:800;color:var(--royal,#4b3fa7)}.isl-v2 h4.isl-sub{font-size:1.04rem;margin:18px 0 6px;padding-bottom:3px;border-bottom:2px dashed var(--border)}',
+      '.isl-tree{margin:12px 0 16px;text-align:center}.it-root{display:inline-block;font-weight:800;padding:7px 18px;border-radius:12px;background:var(--royal,#4b3fa7);color:#fff;position:relative}.it-root:after{content:"";position:absolute;left:50%;bottom:-16px;height:16px;border-left:2px solid var(--royal,#4b3fa7)}',
+      '.it-br{display:flex;gap:12px;justify-content:center;flex-wrap:nowrap;margin-top:16px;padding-top:16px;position:relative;text-align:right}.it-br:before{content:"";position:absolute;top:0;right:calc(50% / var(--n));left:calc(50% / var(--n));border-top:2px solid var(--royal,#4b3fa7)}',
+      '.it-n{flex:1 1 0;min-width:0;position:relative;border:2px solid var(--tone,#4b3fa7);border-radius:12px;padding:8px 12px;background:color-mix(in srgb,var(--tone,#4b3fa7) 7%,var(--surface,#fff))}.it-n:before{content:"";position:absolute;top:-18px;left:50%;height:16px;border-left:2px solid var(--royal,#4b3fa7)}.it-n>b{display:block;color:var(--tone,#4b3fa7);margin-bottom:2px}.it-n p{margin:0;font-size:.95rem;line-height:1.75}',
+      '.isl-sh h4{margin:14px 0 8px}.isl-sh .isl-box{margin:8px 0}',
+      '@media(max-width:560px){.it-br{flex-direction:column;gap:8px;padding-top:0;margin-top:16px;padding-right:18px}.it-br:before{top:0;bottom:22px;right:6px;left:auto;border-top:0;border-right:2px solid var(--royal,#4b3fa7)}.it-n:before{top:50%;left:auto;right:-14px;height:0;width:12px;border-left:0;border-top:2px solid var(--royal,#4b3fa7)}.isl-tree{text-align:right}.it-root{margin-right:0}.it-root:after{left:auto;right:5px}.isl-ayah .isl-q{font-size:1.15em}}',
       /* mobile : chaque ligne de tableau devient une fiche lisible (plus de défilement horizontal) */
       '@media(max-width:560px){.hg-v2 .ltab-wrap{overflow:visible;border:0}.hg-v2 table.ltab{min-width:0}.hg-v2 .ltab thead{display:none}.hg-v2 .ltab,.hg-v2 .ltab tbody,.hg-v2 .ltab tr,.hg-v2 .ltab td,.hg-v2 .ltab tbody th{display:block;width:auto}',
       '.hg-v2 .ltab tr{border:1px solid var(--border);border-radius:12px;margin:0 0 10px;overflow:hidden;background:var(--card,#fff)}.hg-v2 .ltab td,.hg-v2 .ltab tbody th{border:0;border-top:1px solid var(--border);padding:7px 12px}',
@@ -131,22 +151,24 @@
   function gloHTML(L) {
     return '<p class="hg-glo-note">مصطلحات ومفاهيم الإطار المرجعي لهذا الدرس : احفظ التعريف واستعمله في الموضوع المقالي.</p><dl class="hg-glo">' + (L.glo || []).map(function (g) { return '<div class="hg-term"><dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + '</dd></div>'; }).join('') + '</dl>';
   }
-  function apply(i) {
-    var L = window.BRIO_HG[i], body = document.getElementById('lz-hg-' + i); if (!L || !body || applied[i] || body.dataset.hgV2) return; if (L.sch && !L.sch.id) L.sch.id = 'lecon-' + (i + 1);
-    applied[i] = 1; body.dataset.hgV2 = '1'; css();
+  function apply(i, sj) {
+    sj = sj || 'hg'; var C = SUBJ[sj], L = window[C.store][i], body = document.getElementById('lz-' + sj + '-' + i), key = sj + i;
+    if (!L || !body || applied[key] || body.dataset.hgV2) return; if (L.sch && !L.sch.id) L.sch.id = (sj === 'hg' ? '' : sj + '-') + 'lecon-' + (i + 1);
+    applied[key] = 1; body.dataset.hgV2 = '1'; css();
     /* on garde « أخطاء شائعة », les exercices et les boutons existants ; le reste est remplacé */
     /* (la DERNIÈRE « أخطاء شائعة » avant les boutons : certaines leçons en ont une au milieu de l'ancien cours) ;
        tout ce qui suit les boutons (source cachée de la « Fiche express ») est conservé tel quel */
     var kids = Array.prototype.slice.call(body.childNodes), acts = body.querySelector(':scope > .lz-actions'), ai = acts ? kids.indexOf(acts) : kids.length, kw = -1, keep = [];
     for (var j = 0; j < ai; j++) if (kids[j].nodeType === 1 && kids[j].classList.contains('kwarn')) kw = j;
+    if (kw < 0) for (j = 0; j < ai; j++) if (kids[j].nodeType === 1 && kids[j].tagName === 'H4' && /تمارين/.test(kids[j].textContent)) kw = j;
     if (kw >= 0) keep = kids.slice(kw, ai);
     kids.slice(0, kw >= 0 ? kw : ai).forEach(function (n) { n.remove(); });
-    var wrap = document.createElement('div'); wrap.className = 'hg-v2';
+    var wrap = document.createElement('div'); wrap.className = 'hg-v2' + C.cls;
     var id = 'hg' + i;
-    wrap.innerHTML = '<div class="hg-tabs" role="tablist"><button class="hg-tab on" role="tab" aria-selected="true" data-p="l">📖 الدرس الكامل</button><button class="hg-tab" role="tab" aria-selected="false" data-p="s">🗺️ الخطاطة التركيبية</button><button class="hg-tab" role="tab" aria-selected="false" data-p="g">📚 المصطلحات</button></div>'
-      + '<div class="hg-pane" data-p="l" role="tabpanel">' + lessonHTML(L) + '</div>'
+    wrap.innerHTML = '<div class="hg-tabs" role="tablist"><button class="hg-tab on" role="tab" aria-selected="true" data-p="l">📖 الدرس الكامل</button><button class="hg-tab" role="tab" aria-selected="false" data-p="s">🗺️ الخطاطة التركيبية</button><button class="hg-tab" role="tab" aria-selected="false" data-p="g">' + C.t3 + '</button></div>'
+      + '<div class="hg-pane" data-p="l" role="tabpanel">' + (L.html || lessonHTML(L)) + '</div>'
       + '<div class="hg-pane no-read hgs" data-p="s" role="tabpanel" hidden><div class="hgs-bar"><button type="button" data-a="zoom">🔍 تكبير</button><button type="button" data-a="png">⬇ تحميل صورة</button><button type="button" data-a="print">🖨️ طباعة / PDF</button></div>' + schemaHTML(L.sch) + '</div>'
-      + '<div class="hg-pane no-read" data-p="g" role="tabpanel" hidden>' + gloHTML(L) + '</div>';
+      + '<div class="hg-pane no-read" data-p="g" role="tabpanel" hidden>' + (L.g || gloHTML(L)) + '</div>';
     wrap.querySelectorAll('table.ltab').forEach(function (t) { var hs = Array.prototype.map.call(t.querySelectorAll('thead th'), function (x) { return x.textContent.trim(); }); if (!hs.length) return;
       t.querySelectorAll('tbody tr').forEach(function (tr) { Array.prototype.forEach.call(tr.children, function (c, k) { if (c.tagName === 'TD' && hs[k] && !(k === 0 && hs.length === 1)) c.setAttribute('data-l', hs[k]); }); }); });
     body.insertBefore(wrap, acts || null);
@@ -157,18 +179,20 @@
     wrap.querySelector('.hgs-bar').addEventListener('click', function (e) { var b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'zoom') zoom(L.sch); else if (b.dataset.a === 'png') download(L.sch); else printSchema(L.sch); });
     var head = body.parentNode && body.parentNode.querySelector('.lz-head .tag'); if (head) { head.textContent = 'Cours complet ✓'; }
   }
-  function applyAll() { Object.keys(window.BRIO_HG).forEach(function (k) { apply(+k); }); }
-  function loadAll() {
-    return Promise.all(FILES.map(function (f) { if (loaded[f]) return loaded[f]; return (loaded[f] = new Promise(function (res) { var s = document.createElement('script'); s.src = f + (V ? '?v=' + V : ''); s.onload = function () { res(); }; s.onerror = function () { res(); }; document.head.appendChild(s); })); }))
-      .then(applyAll);
+  function applyAll(sj) { Object.keys(window[SUBJ[sj].store]).forEach(function (k) { apply(+k, sj); }); }
+  function loadAll(sj) {
+    sj = sj || 'hg';
+    return Promise.all(SUBJ[sj].files.map(function (f) { if (loaded[f]) return loaded[f]; return (loaded[f] = new Promise(function (res) { var s = document.createElement('script'); s.src = f + (V ? '?v=' + V : ''); s.onload = function () { res(); }; s.onerror = function () { res(); }; document.head.appendChild(s); })); }))
+      .then(function () { applyAll(sj); });
   }
-  function want() { var p = document.querySelector('[data-panel="hg"]'); if (!p) return; loadAll(); }
   function boot() {
-    var p = document.querySelector('[data-panel="hg"]'); if (!p) return;
-    var tab = document.querySelector('.subject-tab[data-subj="hg"]'); if (tab) tab.addEventListener('click', want, { once: true });
-    p.addEventListener('click', function (e) { if (e.target.closest('.lz-head')) want(); }, { capture: true });
-    if (p.classList.contains('on') || /hg/.test(location.hash)) want();
+    Object.keys(SUBJ).forEach(function (sj) {
+      var p = document.querySelector('[data-panel="' + sj + '"]'); if (!p) return; var want = function () { loadAll(sj); };
+      var tab = document.querySelector('.subject-tab[data-subj="' + sj + '"]'); if (tab) tab.addEventListener('click', want, { once: true });
+      p.addEventListener('click', function (e) { if (e.target.closest('.lz-head')) want(); }, { capture: true });
+      if (p.classList.contains('on') || new RegExp('(^|[#&=])' + sj + '\\b').test(location.hash)) want();
+    });
   }
-  window.BrioHG = { load: loadAll, apply: apply, schemaPNG: schemaPNG, schemaHTML: schemaHTML };
+  window.BrioHG = { load: loadAll, apply: apply, schemaPNG: schemaPNG, schemaHTML: schemaHTML, subjects: SUBJ };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

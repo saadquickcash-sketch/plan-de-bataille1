@@ -74,6 +74,24 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v220 — التربية الإسلامية : refonte complète (lot 1 : مدخل التزكية) + الاجتماعيات : les 2 dossiers
+  CRITIQUE faite avant de coder : le prompt disait que seule la leçon 18 d'HG restait ; en réalité la leçon 9
+  (ملف العولمة) était dans le même cas → les DEUX dossiers ont été refaits.
+  - hg-data-5.js : ملف العولمة (9) et ملف الشراكة المغرب–الاتحاد الأوربي (18), même format que les 16 leçons.
+  - Moteur commun (hg-lecons.js) : même onglets / خطاطة / zoom / PNG / impression pour الاجتماعيات et التربية الإسلامية.
+  - isl-data-1.js : leçons 1-4 (الإيمان والغيب، والعلم، والفلسفة، وعمارة الأرض), 820 à 1 350 mots chacune :
+    نصوص الانطلاق → مضامين النصوص → المحاور (sous-points 1- 2- 3-) → القيم والأحكام + « نحو الامتحان الجهوي ».
+    Mini-arbres لغة/اصطلاحا, شروط, أنواع (en colonne sur téléphone), encadrés de versets et de hadiths,
+    encadré « الربط بسورة يوسف » dans chaque leçon. Onglets : الدرس الكامل | الخطاطة التركيبية | الشواهد والمفاهيم.
+  - VERSETS : aucun n'est tapé à la main. Ils sont copiés automatiquement, par leur référence, depuis le texte
+    othmani de quran-json 3.1.2 (source : quranenc.com) ; un test vérifie les 75 citations mot par mot.
+    Les tanwīn « ouverts » sont recodés en Unicode standard (U+08F0-08F2) pour s'afficher correctement.
+  - Police coranique embarquée : fonts/amiri-quran-arabic.woff2 (45 Ko, licence OFL jointe) → s'affiche même
+    hors-ligne ou si Google Fonts est bloqué (sans elle, certaines lettres othmanies disparaissaient).
+  - Hadiths : uniquement des hadiths authentiques connus (Bukhari, Muslim…), source indiquée ; À FAIRE RELIRE
+    par un professeur d'التربية الإسلامية, comme les définitions.
+  FICHIERS : hg-lecons.js, hg-data-5.js, isl-data-1.js, fonts/ (nouveaux), sw.js, *.html (version), README.txt, version.json.
+
 v219 — Histoire-Géographie : les 16 leçons officielles en cours complets « examen régional »
   - hg-lecons.js (moteur, léger) + hg-data-1.js … hg-data-4.js (contenu ≈ 235 Ko, chargé SEULEMENT quand on ouvre
     الاجتماعيات, puis gardé hors-ligne par le service worker).
