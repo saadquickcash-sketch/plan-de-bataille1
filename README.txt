@@ -74,6 +74,15 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v226 — Examens : 4 régionaux officiels d'histoire-géographie 2024 (Tanger-Tétouan-Al Hoceïma, Casablanca-Settat, Rabat-Salé-Kénitra, Oriental)
+  - NOUVEAU data/regionaux-hg.js (source : gen/hg/*.js) : documents complets (tableaux, textes, sources), questions,
+    barèmes et éléments de réponse officiels de chaque académie ; numérotation officielle des sous-questions.
+  - Casablanca-Settat : le document 4 (diagramme en barres) est repris tel quel du sujet :
+    data/img-hg-casasettat-2024-doc4.png (ajouté au cache hors-ligne).
+  - Tanger : deux slips du corrigé officiel signalés par une « ملاحظة Brio » (14,5 تريليون en 2021 et 6.786 مليار أورو).
+  - Rabat : coefficient non imprimé sur le sujet → affiché « — ».
+  - Le PDF « sujet Oriental » a été reçu en double (fichier identique) : un seul examen intégré.
+
 v225 — Examens : 3 nouveaux régionaux officiels (arabe Rabat-Salé-Kénitra 2024, islamique Tanger-Tétouan-Al Hoceïma 2024, islamique Marrakech-Safi 2024)
   - data/regionaux-ar.js : + ar-rabatsale-2024 (« آثار الثورة الرقمية », محمد آيت عبو) — RSN 23, عناصر الإجابة الرسمية ERSN 23.
   - NOUVEAU data/regionaux-ei.js (GÉNÉRÉ par gen/ei/build.py, versets tirés de quran.json, police BrioQuran) :
