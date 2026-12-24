@@ -74,6 +74,17 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v221 — التربية الإسلامية : les 20 leçons + ملف سورة يوسف en cours complets (fin de la refonte)
+  - isl-data-2.js مدخل الاقتداء (5-8), isl-data-3.js مدخل الاستجابة (9-12, références à la مدونة الأسرة 2004
+    et au دستور 2011), isl-data-4.js مدخل القسط (13-16), isl-data-5.js مدخل الحكمة (17-20),
+    isl-data-6.js : NOUVELLE leçon 21 « ملف سورة يوسف » : 14 مقاطع (mêmes découpages que la page youssef.html),
+    verset clé, معاني الكلمات, المضامين, القيم, et tableau de liaison avec les 5 مداخل ; lien vers la page d'écoute.
+  - 277 citations coraniques, toutes générées depuis le texte othmani de référence et vérifiées par test.
+  - Tableaux : sur téléphone, seuls les tableaux à 3 colonnes ou plus deviennent des fiches ; les tableaux
+    « mot / sens » restent des tableaux compacts.
+  - Compteur de la matière : 21 leçons.
+  FICHIERS : isl-data-2…6.js (nouveaux), hg-lecons.js, revision.html, sw.js, *.html (version), README.txt, version.json.
+
 v220 — التربية الإسلامية : refonte complète (lot 1 : مدخل التزكية) + الاجتماعيات : les 2 dossiers
   CRITIQUE faite avant de coder : le prompt disait que seule la leçon 18 d'HG restait ; en réalité la leçon 9
   (ملف العولمة) était dans le même cas → les DEUX dossiers ont été refaits.

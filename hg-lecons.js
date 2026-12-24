@@ -16,7 +16,7 @@
   /* une config par matière : même moteur pour الاجتماعيات et التربية الإسلامية */
   var SUBJ = {
     hg: { files: ['hg-data-1.js', 'hg-data-2.js', 'hg-data-3.js', 'hg-data-4.js', 'hg-data-5.js'], store: 'BRIO_HG', t3: '📚 المصطلحات', cls: '' },
-    islam: { files: ['isl-data-1.js'], store: 'BRIO_ISL', t3: '📜 الشواهد والمفاهيم', cls: ' isl-v2' }
+    islam: { files: ['isl-data-1.js', 'isl-data-2.js', 'isl-data-3.js', 'isl-data-4.js', 'isl-data-5.js', 'isl-data-6.js'], store: 'BRIO_ISL', t3: '📜 الشواهد والمفاهيم', cls: ' isl-v2' }
   }, loaded = {}, applied = {};
   window.BRIO_HG = window.BRIO_HG || {}; window.BRIO_ISL = window.BRIO_ISL || {};
   var TONES = ['#6c4bd8', '#0f8b8d', '#d9822b', '#c0392b', '#2e7d32', '#1565c0'];
@@ -73,9 +73,9 @@
       '.isl-sh h4{margin:14px 0 8px}.isl-sh .isl-box{margin:8px 0}',
       '@media(max-width:560px){.it-br{flex-direction:column;gap:8px;padding-top:0;margin-top:16px;padding-right:18px}.it-br:before{top:0;bottom:22px;right:6px;left:auto;border-top:0;border-right:2px solid var(--royal,#4b3fa7)}.it-n:before{top:50%;left:auto;right:-14px;height:0;width:12px;border-left:0;border-top:2px solid var(--royal,#4b3fa7)}.isl-tree{text-align:right}.it-root{margin-right:0}.it-root:after{left:auto;right:5px}.isl-ayah .isl-q{font-size:1.15em}}',
       /* mobile : chaque ligne de tableau devient une fiche lisible (plus de défilement horizontal) */
-      '@media(max-width:560px){.hg-v2 .ltab-wrap{overflow:visible;border:0}.hg-v2 table.ltab{min-width:0}.hg-v2 .ltab thead{display:none}.hg-v2 .ltab,.hg-v2 .ltab tbody,.hg-v2 .ltab tr,.hg-v2 .ltab td,.hg-v2 .ltab tbody th{display:block;width:auto}',
-      '.hg-v2 .ltab tr{border:1px solid var(--border);border-radius:12px;margin:0 0 10px;overflow:hidden;background:var(--card,#fff)}.hg-v2 .ltab td,.hg-v2 .ltab tbody th{border:0;border-top:1px solid var(--border);padding:7px 12px}',
-      '.hg-v2 .ltab tbody th{border-top:0;background:color-mix(in srgb,var(--royal,#4b3fa7) 12%,var(--surface,#fff));font-size:1rem}.hg-v2 .ltab td[data-l]:before{content:attr(data-l);display:block;font-weight:800;font-size:.82rem;color:var(--royal,#4b3fa7)}}',
+      '@media(max-width:560px){.hg-v2 .ltab-wrap.cards{overflow:visible;border:0}.hg-v2 table.ltab{min-width:0}.hg-v2 .ltab.cards thead{display:none}.hg-v2 .ltab.cards,.hg-v2 .ltab.cards tbody,.hg-v2 .ltab.cards tr,.hg-v2 .ltab.cards td,.hg-v2 .ltab.cards tbody th{display:block;width:auto}',
+      '.hg-v2 .ltab.cards tr{border:1px solid var(--border);border-radius:12px;margin:0 0 10px;overflow:hidden;background:var(--card,#fff)}.hg-v2 .ltab.cards td,.hg-v2 .ltab.cards tbody th{border:0;border-top:1px solid var(--border);padding:7px 12px}',
+      '.hg-v2 .ltab.cards tbody th{border-top:0;background:color-mix(in srgb,var(--royal,#4b3fa7) 12%,var(--surface,#fff));font-size:1rem}.hg-v2 .ltab.cards td[data-l]:before{content:attr(data-l);display:block;font-weight:800;font-size:.82rem;color:var(--royal,#4b3fa7)}}',
       '@media(max-width:560px){.hg-v2{font-size:1rem}.hg-tab{font-size:.86rem;padding:8px 8px}.hgs-n{flex-basis:100%}.hg-v2 h3.hg-ax{font-size:1.08rem}}'
     ].join(''); document.head.appendChild(st);
   }
@@ -169,7 +169,7 @@
       + '<div class="hg-pane" data-p="l" role="tabpanel">' + (L.html || lessonHTML(L)) + '</div>'
       + '<div class="hg-pane no-read hgs" data-p="s" role="tabpanel" hidden><div class="hgs-bar"><button type="button" data-a="zoom">🔍 تكبير</button><button type="button" data-a="png">⬇ تحميل صورة</button><button type="button" data-a="print">🖨️ طباعة / PDF</button></div>' + schemaHTML(L.sch) + '</div>'
       + '<div class="hg-pane no-read" data-p="g" role="tabpanel" hidden>' + (L.g || gloHTML(L)) + '</div>';
-    wrap.querySelectorAll('table.ltab').forEach(function (t) { var hs = Array.prototype.map.call(t.querySelectorAll('thead th'), function (x) { return x.textContent.trim(); }); if (!hs.length) return;
+    wrap.querySelectorAll('table.ltab').forEach(function (t) { var hs = Array.prototype.map.call(t.querySelectorAll('thead th'), function (x) { return x.textContent.trim(); }); if (hs.length < 3) return; t.classList.add('cards'); if (t.parentNode.classList.contains('ltab-wrap')) t.parentNode.classList.add('cards');
       t.querySelectorAll('tbody tr').forEach(function (tr) { Array.prototype.forEach.call(tr.children, function (c, k) { if (c.tagName === 'TD' && hs[k] && !(k === 0 && hs.length === 1)) c.setAttribute('data-l', hs[k]); }); }); });
     body.insertBefore(wrap, acts || null);
     var lp = wrap.querySelector('.hg-pane[data-p="l"]'); keep.forEach(function (n) { lp.appendChild(n); });
