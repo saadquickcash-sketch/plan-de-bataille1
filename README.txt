@@ -74,6 +74,26 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v218 — Tuteur IA façon « Gemini » (réponse en direct, suites proposées, modes, PDF) + vraies images dans les vidéos
+  Critique faite avant de coder : le studio photo demandé dans le prompt n'a PAS été remis (supprimé en v217) ;
+  pas de vidéos « tous domaines » (cinéma, business…) : le chat répond sur tout, les vidéos restent des cours.
+  TUTEUR IA :
+   - Réponse EN DIRECT (le texte s'écrit pendant que l'IA répond) pour l'IA Premium — functions/api/chat.js relaie
+     le flux SSE de Gemini / Groq / OpenAI (basculement de clé possible tant qu'aucun mot n'est parti ; anciens appels inchangés).
+   - Bouton Envoyer → ■ Arrêter pendant l'écriture : la réponse s'interrompt et garde le début.
+   - Suites proposées PAR L'IA à la fin de chaque explication (2-3 boutons cliquables, adaptés à la réponse).
+   - Réponses directes dès la 1re phrase, structurées (titres, listes, tableaux, « À retenir »).
+   - Sélecteur de mode : ✦ Assistant · 🧠 Raisonnement (solution complète vérifiée, réponse plus longue) · 🎬 Vidéo IA.
+   - 📄 PDF / Word (.docx) / texte / Markdown / CSV / code : lu dans le navigateur (pdf.js chargé à la demande) ;
+     pages scannées envoyées en photo ; résumé, quiz, vidéo ou fiche en 1 clic ; le document reste dans la conversation.
+   - Historique : recherche (titres ET contenu) et ✎ renommer. Plein écran : colonne de lecture centrée (820 px),
+     barre de saisie flottante, tableaux et code défilables, titres de conversation sans LaTeX brut.
+  VIDÉOS : 📷 vraies images (Wikimedia Commons, licences libres, auteur + licence affichés dans la vidéo) pour les
+   diapos où l'IA l'indique (lieux, personnes, êtres vivants, phénomènes…), jamais pour une formule ; aperçu dans la
+   carte vidéo, l'élève retire d'un toucher celles qui ne conviennent pas ; mouvement de caméra lent, voile, vignettage,
+   fondu d'entrée (thème Studio Brio). La musique baissait déjà sous la voix.
+  FICHIERS : app.js, brio-chat.js (nouveau), brio-video.js, functions/api/chat.js, sw.js, *.html (version).
+
 v217 — Synchro fiable (Premium + flamme), e-mails personnalisés, échecs niveaux 46-50, éditeur tous langages, site plus léger
   STUDIO PHOTO SUPPRIMÉ (brio-photo.js retiré, bouton ✎ et carte Outils retirés). La fiche mémo reste.
   SYNCHRONISATION (cause principale trouvée) :

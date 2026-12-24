@@ -130,6 +130,23 @@ export async function onRequestPost(context) {
   }
 
   const errors = [];
+  /* ---- v218 : réponse EN DIRECT (le texte s'affiche au fur et à mesure) ----
+     Le navigateur demande opts.stream = true. On essaie les clés dans l'ordre : tant qu'aucun mot n'est parti,
+     on peut encore basculer vers la clé suivante. Jamais pour une correction notée (gradeCtx). */
+  if (o.stream === true && !gradeCtx) {
+    for (let i = 0; i < chain.length; i++) {
+      const b = chain[i];
+      const model = hasImage ? b.visionModel : b.model;
+      const maxTokens = Math.max(hasImage ? b.visionMax : b.textMax, wantTok);
+      try {
+        const up = b.isGemini ? await openGeminiStream(b, trimmed, model, maxTokens, tune) : await openOpenAIStream(b, trimmed, model, maxTokens, tune);
+        if (!up) { errors.push('clé#' + b.idx + ' : flux vide'); continue; }
+        const stream = relayStream(up.body, b.isGemini ? 'gemini' : 'openai', up.ctrl);
+        return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-AI-Stream': '1', 'X-AI-Backend': String(b.idx), 'X-Accel-Buffering': 'no' } });
+      } catch (e) { errors.push('clé#' + b.idx + ' : ' + ((e && e.message) ? e.message : 'erreur')); }
+    }
+    /* aucune clé ne diffuse : on retombe sur la réponse classique ci-dessous */
+  }
   for (let i = 0; i < chain.length; i++) {
     const b = chain[i];
     const model = hasImage ? b.visionModel : b.model;
@@ -160,6 +177,70 @@ export async function onRequestPost(context) {
 
   // Toutes les clés ont échoué
   return bad(502, "Toutes les IA configurées sont momentanément indisponibles. " + redactKeys(errors.join(' | ')).slice(0, 400));
+}
+
+/* ---------- v218 : flux SSE des fournisseurs → texte brut relayé au navigateur ---------- */
+async function openWithHeadTimeout(url, opts, ms) {
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms || REQUEST_TIMEOUT_MS);
+  let res; try { res = await fetch(url, Object.assign({}, opts, { signal: ctrl.signal })); }
+  catch (e) { clearTimeout(t); throw new Error(e && e.name === 'AbortError' ? 'délai dépassé' : (e && e.message) || 'réseau'); }
+  clearTimeout(t);                                     /* les en-têtes sont arrivés : plus de délai global */
+  if (!res.ok) { let d = ''; try { d = (await res.text()).slice(0, 200); } catch (e) {} throw new Error('HTTP ' + res.status + ' ' + redactKeys(d)); }
+  if (!res.body) return null;
+  return { body: res.body, ctrl };
+}
+async function openOpenAIStream(backend, trimmed, model, maxTokens, tune) {
+  return openWithHeadTimeout(backend.base, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + backend.key },
+    body: JSON.stringify({ model: model || backend.model, messages: trimmed, temperature: tune.temperature != null ? tune.temperature : 0.6, max_tokens: maxTokens || 1800, stream: true }) }, tune.timeout);
+}
+async function openGeminiStream(backend, trimmed, model, maxTokens, tune) {
+  const wanted = model || backend.model || 'gemini-flash-latest';
+  const sysText = trimmed.filter(m => m.role === 'system').map(m => (typeof m.content === 'string' ? m.content : '')).join('\n\n');
+  const toParts = (content) => { if (Array.isArray(content)) { const parts = []; for (const p of content) { if (p && p.type === 'text') parts.push({ text: p.text || '' }); else if (p && p.type === 'image_url' && p.image_url && p.image_url.url) { const mm = /^data:([^;]+);base64,(.*)$/.exec(p.image_url.url); if (mm) parts.push({ inline_data: { mime_type: mm[1], data: mm[2] } }); } } return parts.length ? parts : [{ text: '' }]; } return [{ text: String(content == null ? '' : content) }]; };
+  const payload = { contents: trimmed.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: toParts(m.content) })),
+    generationConfig: { temperature: tune.temperature != null ? tune.temperature : 0.6, maxOutputTokens: (maxTokens || 1600) + (/2\.5|latest|gemini-3/i.test(wanted) ? 3072 : 0) } };
+  if (sysText) payload.systemInstruction = { parts: [{ text: sysText }] };
+  const candidates = [wanted].concat(GEMINI_FALLBACK_MODELS.filter(m => m !== wanted)); let last = null;
+  for (const m of candidates) {
+    try { return await openWithHeadTimeout('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(m) + ':streamGenerateContent?alt=sse',
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': backend.key }, body: JSON.stringify(payload) }, tune.timeout); }
+    catch (e) { last = e; if (!/HTTP (404|429|500|503)/.test(String(e && e.message))) throw e; await new Promise(r => setTimeout(r, 300)); }
+  }
+  throw last || new Error('Gemini : aucun modèle disponible.');
+}
+/* lit le flux SSE, extrait le texte, retire un éventuel <think>…</think>, et le renvoie au fur et à mesure */
+function relayStream(body, kind, ctrl) {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let buf = '', full = '', sent = 0, idle = null;
+  return new ReadableStream({
+    async start(controller) {
+      const reader = body.getReader();
+      const arm = () => { clearTimeout(idle); idle = setTimeout(() => { try { ctrl && ctrl.abort(); } catch (e) {} }, 45000); };
+      const flush = (final) => {
+        let clean = stripThink(full);
+        if (!final) { const lt = clean.lastIndexOf('<'); if (lt >= 0 && clean.length - lt < 8 && '<think>'.indexOf(clean.slice(lt)) === 0) clean = clean.slice(0, lt); if (/<think>/i.test(full) && !/<\/think>/i.test(full)) return; }
+        if (clean.length > sent) { controller.enqueue(enc.encode(clean.slice(sent))); sent = clean.length; }
+      };
+      try {
+        arm();
+        while (true) {
+          const { value, done } = await reader.read(); if (done) break; arm();
+          buf += dec.decode(value, { stream: true });
+          let i; while ((i = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+            if (!line.startsWith('data:')) continue; const data = line.slice(5).trim(); if (!data || data === '[DONE]') continue;
+            try { const j = JSON.parse(data);
+              if (kind === 'gemini') { const ps = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts; if (Array.isArray(ps)) full += ps.map(p => (p && p.text && !p.thought) ? p.text : '').join(''); }
+              else { const d = j.choices && j.choices[0] && (j.choices[0].delta || j.choices[0].message); if (d && typeof d.content === 'string') full += d.content; }
+            } catch (e) {}
+          }
+          flush(false);
+        }
+      } catch (e) { /* coupure : on garde ce qui est déjà parti */ }
+      clearTimeout(idle); flush(true); controller.close();
+    },
+    cancel() { try { ctrl && ctrl.abort(); } catch (e) {} }   /* l'élève a cliqué « Arrêter » */
+  });
 }
 
 /* ---------- Construit la liste des « backends » (une par clé configurée) ---------- */

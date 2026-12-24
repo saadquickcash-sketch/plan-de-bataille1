@@ -2,6 +2,10 @@
 (function(){ var V=''; try{ var cs=document.currentScript; var m=cs&&cs.src&&cs.src.match(/[?&]v=(\d+)/); V=m?m[1]:''; }catch(e){}
   var L={}; function load(f){ if(L[f]) return L[f]; L[f]=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=f+(V?'?v='+V:''); s.onload=function(){ res(); }; s.onerror=function(){ L[f]=null; rej(new Error('chargement')); }; document.head.appendChild(s); }); return L[f]; }
   window.PB_memo=function(o){ return load('brio-memo.js').then(function(){ return window.BrioMemo.make(o||{}); }).catch(function(){}); };
+  /* v218 : interface du tuteur (sélecteur de mode, documents PDF/texte, recherche dans l'historique) */
+  window.PB_takeDoc=function(f){ return load('brio-chat.js').then(function(){ return window.BrioChat.takeDoc(f); }).catch(function(){ try{ alert('Impossible de lire ce document (connexion ?).'); }catch(e){} }); };
+  var chatUI=function(){ if(document.getElementById('chatMsgs')||document.getElementById('cfMsgs')) load('brio-chat.js').catch(function(){}); };
+  if(document.readyState==='complete') setTimeout(chatUI,600); else window.addEventListener('load',function(){ setTimeout(chatUI,600); });
   /* moteur vidéo (420 Ko) : chargé SEULEMENT quand une vidéo est demandée ou affichée — avant, il était
      téléchargé et analysé sur chaque page. Ce « stub » a la même interface que BrioVideo. */
   if(!window.BrioVideo){
@@ -177,7 +181,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       function sClean(s){ var r={t:(s.t||'').toString().slice(0,120),p:(s.p||[]).slice(0,6).map(function(x){return String(x).slice(0,160);}),say:(s.say||'').toString().slice(0,1300),f:(s.f||'').toString().slice(0,120),g:(s.g||'').toString().slice(0,120),v:(s.v||'').toString().slice(0,200),steps:(s.steps||[]).slice(0,6).map(function(x){return String(x).slice(0,140);}),rel:(s.rel||[]).slice(0,4).map(function(x){return String(x).slice(0,160);}),kind:(s.kind||'').toString().slice(0,16)};
         if(s.tv) r.tv=String(s.tv).slice(0,400); if(s.ts) r.ts=String(s.ts).slice(0,400); if(s.calc&&s.calc.length) r.calc=s.calc.slice(0,7).map(function(x){return String(x).slice(0,180);});
         if(s.pts) r.pts=String(s.pts).slice(0,6); if(s.temps) r.temps=String(s.temps).slice(0,4); if(s.crit&&s.crit.length) r.crit=s.crit.slice(0,4).map(function(x){return String(x).slice(0,150);}); if(s.piege) r.piege=String(s.piege).slice(0,180);
-        if(s.ann&&s.ann.length) r.ann=s.ann.slice(0,8).map(function(a){ return {x:+a.x||0,y:+a.y||0,ok:!!a.ok,note:String(a.note||'').slice(0,120),pts:String(a.pts||'').slice(0,8)}; }); if(s.img&&/^idb:/.test(s.img)) r.img=String(s.img).slice(0,40); if(s.note) r.note=String(s.note).slice(0,12);
+        if(s.ann&&s.ann.length) r.ann=s.ann.slice(0,8).map(function(a){ return {x:+a.x||0,y:+a.y||0,ok:!!a.ok,note:String(a.note||'').slice(0,120),pts:String(a.pts||'').slice(0,8)}; }); if(s.img&&/^idb:/.test(s.img)) r.img=String(s.img).slice(0,40); if(s.photo) r.photo=String(s.photo).slice(0,80); if(s.note) r.note=String(s.note).slice(0,12);
         if(s.q&&s.q.q) r.q={q:String(s.q.q).slice(0,300),choices:(s.q.choices||[]).slice(0,4).map(function(c){return String(c).slice(0,160);}),ans:+s.q.ans||0,exp:String(s.q.exp||'').slice(0,400)}; return r; }
       o.slides=(md.slides||[]).slice(0,30).map(sClean); if(Array.isArray(md.orig)) o.orig=md.orig.slice(0,30).map(sClean);
       if(md.reviewed) o.reviewed=1; if(Array.isArray(md.revNotes)) o.revNotes=md.revNotes.slice(0,12).map(function(x){return String(x).slice(0,160);}); }
@@ -344,7 +348,9 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       +' RÉVISION CIBLÉE (très important) : quand l\'élève veut revoir ses points faibles, ne traite PAS tous les chapitres — concentre-toi sur UN SEUL chapitre précis à la fois, le plus urgent (le plus faible dans la MÉMOIRE). Pour l\'emmener exactement à ce chapitre, utilise l\'outil "aller" avec le TITRE EXACT du chapitre : [[PB]]{"outil":"aller","args":{"page":"revision","matiere":"maths|pc|svt|...","lecon":"le titre exact du chapitre"}}[[/PB]]. Fais le rappel + des exercices + un QCM sur CE chapitre uniquement, puis propose de passer au chapitre faible suivant. N\'ouvre jamais « tous les chapitres » d\'un coup ; sois précis.'
       +' PLANNING INTELLIGENT : quand tu crées un planning, sers-toi de la MÉMOIRE DE L\'ÉLÈVE pour le PERSONNALISER — réserve des créneaux PRÉCIS aux chapitres exacts où il est faible (nomme chaque chapitre, et propose de l\'ouvrir avec l\'outil "aller"), équilibre selon les coefficients (Maths, Physique-Chimie d\'abord), rends-le concret (tableau jour par jour) et motivant. Rends-le DIFFÉRENT à chaque fois (structure, conseils, ordre variés) — jamais deux plannings identiques. Termine en proposant de lancer un QCM interactif court pour démarrer.'
       +' QCM DYNAMIQUE : chaque QCM ou série d\'exercices que tu génères doit contenir des questions NOUVELLES et VARIÉES — change les énoncés, les nombres, l\'ordre, les angles et la difficulté à chaque fois. Ne repose JAMAIS exactement les mêmes questions que la fois précédente.';
-    return SYS+extra+cap+proto+teach+agMemText()+' '+pageCtx(); }
+    var style=' STYLE DE RÉPONSE (v218) : va droit au but dès la PREMIÈRE phrase — la réponse ou l\'idée clé d\'abord, sans formule de politesse ni remplissage (pas de « Bien sûr ! », « Excellente question », « Je vais t\'expliquer »). Ensuite structure : titres courts (##), listes, **gras** pour les mots clés, tableaux Markdown quand on compare, formules en LaTeX ($…$ ou $$…$$). Pour une explication, termine par une ligne « **À retenir :** … ». Ton clair, rigoureux, bienveillant ; phrases courtes. Tu sais répondre sur TOUS les sujets (études, culture, langues, code, vie pratique), en restant exact et prudent.'
+      +' SUITES PROPOSÉES : à la toute fin d\'une réponse d\'explication (pas après un outil [[PB]]), ajoute UNE ligne seule au format EXACT [[SUIVI]]suite 1|suite 2|suite 3[[/SUIVI]] : 2 ou 3 demandes que l\'élève pourrait taper ensuite pour approfondir, s\'entraîner ou créer (exercice corrigé, QCM, vidéo, fiche…), écrites à la 1re personne comme s\'il les tapait, 7 mots maximum chacune, dans SA langue. Jamais de texte autour de cette balise.';
+    return SYS+extra+cap+proto+teach+style+agMemText()+' '+pageCtx(); }
   /* ---- Langue : répondre TOUJOURS dans la langue de l'élève (arabe / français) ---- */
   function detectLang(t){ t=String(t||''); var ar=(t.match(/[؀-ۿ]/g)||[]).length; var la=(t.match(/[A-Za-zÀ-ÖØ-öø-ÿ]/g)||[]).length; return (ar>0 && ar>=la) ? 'ar' : 'fr'; }
   function langLockMsg(lang){
@@ -357,6 +363,9 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
 
   function msgsForAPI(c){ var base=[{role:'system',content:sysText()}];
     try{ if(_webCtx) base.push({role:'system',content:_webCtx}); }catch(e){}
+    /* v218 : document joint (PDF, texte…) — reste disponible pour toute la conversation */
+    try{ if(c.doc && c.doc.text){ base.push({role:'system',content:'DOCUMENT JOINT PAR L\'ÉLÈVE : « '+c.doc.name+' »'+(c.doc.pages?' ('+c.doc.pages+' pages)':'')+'. Appuie-toi sur CE document pour répondre ; cite la page ([p. N]) quand c\'est utile ; s\'il ne contient pas la réponse, dis-le. Contenu'+(c.doc.cut?' (extrait — le document est plus long)':'')+' :\n'+c.doc.text}); } }catch(e){}
+    try{ var _md=window.PB_chatMode&&window.PB_chatMode(); if(_md==='raison') base.push({role:'system',content:'MODE RAISONNEMENT (choisi par l\'élève) : résous de façon RIGOUREUSE et COMPLÈTE, étape par étape, en justifiant chaque passage (théorème, propriété, loi utilisée). Vérifie chaque calcul (unités, signes, domaine). Signale les pièges. Termine par un encadré **Réponse :** clair. Ici, donne directement la solution complète (pas seulement un indice).'}); }catch(e){}
     try{ var lastU=''; for(var i=c.msgs.length-1;i>=0;i--){ if(c.msgs[i].role==='user'){ lastU=c.msgs[i].content||''; break; } }
       var g=agRetrieve(lastU); if(g){ base.push({role:'system',content:g}); }
       try{ var _oc=window.PB_oeuvreCtx&&window.PB_oeuvreCtx(lastU); if(_oc){ base.push({role:'system',content:_oc}); } }catch(_){}
@@ -369,7 +378,8 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         +'(b) {"type":"suite","f":"sqrt(2+x)","u0":0,"n":8,"xmin":-1,"xmax":4} pour u(n+1)=f(u(n)) (toile d\'araignée) ; (c) {"type":"trigo","angle":60} cercle trigonométrique ; (d) {"type":"projectile","v0":15,"angle":45}. '
         +'N\'utilise JAMAIS de $ dans les champs de la balise et n\'enveloppe pas la balise dans des $.'}); }
       else if(pendingForceMedia==='mp3'){ base.push({role:'system',content:'AUDIO MP3 (impératif) : l\'élève veut un fichier audio à écouter. Tu DOIS déclencher l\'outil. Écris AU PLUS une courte phrase, puis termine EXACTEMENT par [[PB]]{"outil":"mp3","args":{"titre":"…","texte":"le texte EXACT à lire, clair, sans LaTeX ni symboles","lang":"fr"}}[[/PB]]. N\'écris JAMAIS de lien Markdown, ni « Télécharger », ni fausse URL ; n\'invente pas d\'autre balise ; n\'enveloppe pas la balise dans des $. Pour l\'arabe mets "lang":"ar".'}); }
-      else if(pendingForceMedia==='video'){ var _vm=pendingMediaMin||0, _vsec=_vm?Math.min(22,Math.max(8,_vm*2)):12, _vwords=_vm?_vm*145:0, _vper=_vm?Math.round(_vwords/_vsec):0;
+      if(pendingForceMedia==='video'){ base.push({role:'system',content:'VRAIES IMAGES (v218) : pour les diapositives où une VRAIE PHOTO aide à comprendre (lieu, personnage historique, auteur, animal, plante, organe, cellule au microscope, phénomène naturel, expérience de laboratoire, objet technique, œuvre d\'art), ajoute le champ "photo" (ou une ligne « PHOTO: … » en format texte) = 2 à 4 mots-clés EN ANGLAIS, précis, pour trouver une photo libre sur Wikimedia Commons (ex. "chloroplast microscope", "Victor Hugo portrait", "lunar eclipse"). JAMAIS pour une formule, un calcul, une démonstration ou une notion abstraite. 0 à 6 photos par vidéo.'}); }
+      if(pendingForceMedia==='video'){ var _vm=pendingMediaMin||0, _vsec=_vm?Math.min(22,Math.max(8,_vm*2)):12, _vwords=_vm?_vm*145:0, _vper=_vm?Math.round(_vwords/_vsec):0;
         var _vdur=_vm?(' DURÉE IMPÉRATIVE : l\'élève veut une vidéo d\'environ '+_vm+' minute(s). Comme la durée de la vidéo = durée de ta narration lue à voix haute (~145 mots/minute), tu DOIS écrire AU TOTAL environ '+_vwords+' mots de narration (champs VOIX), répartis sur '+_vsec+' sections, soit en moyenne ~'+_vper+' mots de VOIX par section. DÉVELOPPE vraiment : explique en profondeur, reformule, détaille chaque étape, ajoute plusieurs exemples et exercices corrigés — comme un vrai cours de '+_vm+' minutes. Ne sois pas bref.'):' Mets 8 à 14 sections (jusqu\'à ~20 si l\'élève veut « détaillé/complet/long »), et développe la narration VOIX (3 à 6 phrases par section).';
         if(pendingCourse&&pendingCourse.text){ base.push({role:'system',content:'COURS OFFICIEL DU SITE BRIO pour ce chapitre (« '+pendingCourse.title+' ») — la vidéo DOIT s\'appuyer fidèlement sur ce cours : mêmes définitions, mêmes propriétés, mêmes notations, et reprends ses exemples ou exercices quand c\'est possible (tu peux reformuler et expliquer davantage, mais ne contredis jamais le cours). Les « Relations à apprendre » doivent venir de ce cours. Le cours commence par une partie « COMPRENDRE L\'ORIGINE » (question de départ, intuition, construction de la relation, sens, piège) : la vidéo DOIT reprendre ce cheminement AVANT de donner les formules.\n\n'+pendingCourse.text}); }
         if(pendingExpress){ base.push({role:'system',content:'VIDÉO EXPRESS DE RÉVISION (≈ 60 secondes, format vertical type TikTok) : 5 à 6 sections TRÈS courtes, rythmées, chacune avec une VOIX de 1 à 2 phrases maximum : ## INTRO | une accroche (la question de départ : une situation réelle qui intrigue) ; ## COURS | d\'où vient la notion, en une image ; 1 ou 2 ## COURS | la relation obtenue en une ou deux étapes logiques, puis ce qu\'elle signifie (avec Formule: ou Visuel: si utile) ; ## FORMULES | Relations à apprendre (2 relations max) ; ## CONCLUSION | Le piège à éviter + un mini-défi à résoudre dans sa tête. Pas d\'exercice long, pas de correction détaillée. Cette consigne EXPRESS REMPLACE la trame « vrai cours complet » décrite ci-dessous : n\'en garde que le FORMAT des sections (## TYPE | Titre, puces, VOIX:, Formule:, Visuel:).'}); }
@@ -455,7 +465,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       if(userCount!==1) return;              // seulement au tout premier échange
       c._titled=true;
       pbTitleAI(firstText).then(function(tt){
-        if(!tt) return;
+        if(!tt) return; tt=String(tt).replace(/\^\{?2\}?/g,'²').replace(/\^\{?3\}?/g,'³').replace(/\$/g,'').replace(/\\(?:mathbb|text|mathrm)\{([^}]*)\}/g,'$1').replace(/\\[a-zA-Z]+/g,'').replace(/[{}]/g,'').replace(/\s+/g,' ').trim(); if(!tt) return;
         c.title=tt; try{ save(); }catch(_){} try{ renderList(); }catch(_){}
         try{ if(cfTitle && cur() && cur().id===c.id) cfTitle.textContent=tt; }catch(_){}
         try{ if(window.PB_onChatChange) window.PB_onChatChange(strip(convos)); }catch(_){}
@@ -465,11 +475,16 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   async function callPremiumAI(msgs, opts){
     var ep=(window.PB_AI_ENDPOINT||'/api/chat');
     var tok=await pbIdToken();
-    var onMeta=opts&&typeof opts.onMeta==='function'?opts.onMeta:null, o2=null;
-    if(opts && typeof opts==='object'){ o2={}; Object.keys(opts).forEach(function(k){ if(k!=='onMeta') o2[k]=opts[k]; }); }
+    var onMeta=opts&&typeof opts.onMeta==='function'?opts.onMeta:null, onDelta=opts&&typeof opts.onDelta==='function'?opts.onDelta:null, sig=opts&&opts.signal, o2=null;
+    if(opts && typeof opts==='object'){ o2={}; Object.keys(opts).forEach(function(k){ if(k!=='onMeta'&&k!=='onDelta'&&k!=='signal') o2[k]=opts[k]; }); if(onDelta) o2.stream=true; }
     var body={messages:msgs, idToken:tok}; if(o2) body.opts=o2;
-    var res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    var res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:sig||undefined});
     if(!res.ok) throw new Error('premium '+res.status);
+    /* v218 : réponse diffusée EN DIRECT (texte brut, morceau par morceau) */
+    if(res.headers.get('X-AI-Stream')==='1' && res.body && res.body.getReader){
+      var rd=res.body.getReader(), dec=new TextDecoder(), acc='';
+      while(true){ var ch=await rd.read(); if(ch.done) break; acc+=dec.decode(ch.value,{stream:true}); if(onDelta){ try{ onDelta(acc); }catch(_){} } }
+      acc+=dec.decode(); if(acc.trim()) return acc.trim(); throw new Error('premium empty'); }
     var j=await res.json(); if(onMeta){ try{ onMeta(j); }catch(_){} } if(j&&j.reply&&String(j.reply).trim()) return String(j.reply).trim();
     throw new Error('premium empty'); }
   // Appel IA « brut » avec des messages sur mesure (premium puis repli gratuit) — utilisé pour étoffer une vidéo.
@@ -501,7 +516,10 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     // Badge « avancée » dès le départ pour un abonné (pas de clignotement « gratuite »
     // pendant l'attente) ; on ne repasse en « gratuite » que si l'IA premium échoue vraiment.
     try{ window.PB_LAST_AI=_isPrem?'premium':'free'; if(window.PB_paintAiBadge) window.PB_paintAiBadge(); }catch(_){}
-    if(_isPrem){ try{ var prem=await callPremiumAI(msgs); if(prem){ try{ window.PB_LAST_AI='premium'; }catch(_){} return prem; } }catch(ep){} }
+    if(_isPrem){ try{ var _lo=_live?{onDelta:_live.onDelta, signal:_live.ctrl.signal}:null; if(_lo && _live.maxTok){ _lo.maxTokens=_live.maxTok; _lo.temperature=_live.temp; }
+        var prem=await callPremiumAI(msgs,_lo||undefined); if(prem){ try{ window.PB_LAST_AI='premium'; }catch(_){} return prem; } }
+      catch(ep){ if((ep&&ep.name==='AbortError')||(_live&&_live.stopped)){ var _pt=(_live&&_live.text)||''; return _pt ? _pt+'\n\n*(réponse arrêtée)*' : '*(Réponse arrêtée.)*'; } } }
+    if(_live&&_live.stopped) return '*(Réponse arrêtée.)*';
     try{ window.PB_LAST_AI='free'; if(window.PB_paintAiBadge) window.PB_paintAiBadge(); }catch(_){}
     try{ var ok=await ensurePuter(); if(ok){
       var mdl=['gpt-4o-mini',null];
@@ -566,6 +584,20 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     if(nodes) nodes.forEach(function(n){ if(n){ if(n._iv){ clearInterval(n._iv); n._iv=null; } if(n.parentNode) n.parentNode.removeChild(n); } });
   }
   function activeInput(){ return (full&&!full.hidden)?cfInput:input; }
+  /* ===== v218 : réponse en direct ===== */
+  var _live=null;
+  function liveVisible(t){ t=String(t||''); var k=t.search(/\[\[(PB|MEM|SUIVI)\]\]/); if(k>=0) t=t.slice(0,k); t=t.replace(/\[\[?[A-Z\/]*$/,'');
+    if(/^\s*(\{|\[\{|```json)/.test(t)) return ''; return t.replace(/\s+$/,''); }
+  function liveRender(vis, typ){ if(!_live || !vis) return; var box=agActiveBox(); if(!box) return;
+    if(!_live.el){ rmTyping(typ); var d=document.createElement('div'); d.className='cp-msg ai pb-live'; _live.el=d; try{ agStop(box); var sb=document.getElementById('agStopBtn'); if(sb) sb.addEventListener('click',stopGen); }catch(_){} }
+    if(!_live.el.isConnected){ var sbt=document.getElementById('agStopBtn'); if(sbt && sbt.parentNode===box) box.insertBefore(_live.el,sbt); else box.appendChild(_live.el); }
+    var nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<140;
+    try{ _live.el.innerHTML=fmtInlineLight(vis)+'<span class="cb-cur">▍</span>'; }catch(_){ _live.el.textContent=vis; }
+    if(nearBottom) box.scrollTop=box.scrollHeight; }
+  function liveEnd(){ if(_live && _live.el && _live.el.parentNode) _live.el.parentNode.removeChild(_live.el); try{ agStopHide(); }catch(_){} _live=null; markBusy(false); }
+  function stopGen(){ if(_live){ _live.stopped=true; try{ _live.ctrl.abort(); }catch(_){} } try{ genCancel=true; }catch(_){} }
+  window.PB_stopGen=stopGen;
+  function markBusy(on){ document.querySelectorAll('#chatSend,#cfSend').forEach(function(b){ b.classList.toggle('is-stop',!!on); b.setAttribute('aria-label',on?'Arrêter':'Envoyer'); b.title=on?'Arrêter la réponse':'Envoyer'; b.innerHTML=on?'&#9632;':'&#10148;'; }); }
   async function ask(text, raw){ text=(text||'').trim(); var imgs=pendingImgs.slice(); var img=imgs[0]||null; if((!text&&!imgs.length)||busy) return;
     pendingForceQuiz=false; pendingForceMedia=null; pendingExpress=false;
     if(!img && !raw){
@@ -596,6 +628,8 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       pendingExpress=(pendingForceMedia==='video') && /express|\b60\s*s(ec(ondes?)?)?\b|une\s+minute|\b1\s*min(ute)?\b|tiktok|\breels?\b|\bshorts?\b|r[ée]vision\s+(rapide|flash)|vid[ée]o\s+flash/i.test(text); if(pendingExpress) pendingMediaMin=1;
       pendingCourse=null; if(pendingForceMedia==='video'){ try{ pendingCourse=await brioCourseFor(text); }catch(_){ pendingCourse=null; } }
     }
+    /* v218 : mode « Vidéo IA » choisi dans le sélecteur → la demande devient une vidéo de cours */
+    try{ if(!raw && !img && window.PB_chatMode && window.PB_chatMode()==='video' && !pendingForceMedia){ try{ if(window.BrioChat) window.BrioChat.setMode('auto'); }catch(_){} pendingForceMedia='video'; pendingForceQuiz=false; pendingForcePage=null; pendingMediaMin=agWantsMinutes(text); try{ pendingCourse=await brioCourseFor(text); }catch(_){ pendingCourse=null; } } }catch(_){}
     /* photo d'exercice + « vidéo » : correction animée de l'exercice photographié */
     if(img && !raw && /\bvid[ée]o|\bfilm\b|en\s+anim/i.test(text||'')){ pendingForceMedia='video'; pendingForceQuiz=false; pendingForcePage=null; pendingMediaMin=agWantsMinutes(text); }
     if(window.PB_isPremium && !window.PB_isPremium() && window.PB_quota){
@@ -612,13 +646,23 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       window.PB_trackAI({ images:(imgs&&imgs.length)||0, premium:!!(window.PB_isPremium&&window.PB_isPremium()), subject:(_asl||_asub||'') });
     } }catch(_){}
     if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); } setPending(null);
-    var c=cur(); var um={role:'user',content:text||(imgs.length>1?('📸 '+imgs.length+' photos envoyées'):'(photo envoyée)')}; if(img){ um.img=img; try{ if(window.BrioScan && img.length>160000) um.img=await window.BrioScan.thumb(img,760); }catch(_){} } c.msgs.push(um);   /* historique : miniature (la photo HD part à l'IA) */
+    var c=cur(); var _doc=window.PB_takePendingDoc?window.PB_takePendingDoc():null; if(_doc){ c.doc=_doc; if(!text) text='Résume ce document de façon structurée.'; }
+    var um={role:'user',content:(_doc?'📄 '+_doc.name+' — ':'')+(text||(imgs.length>1?('📸 '+imgs.length+' photos envoyées'):'(photo envoyée)'))}; if(img){ um.img=img; try{ if(window.BrioScan && img.length>160000) um.img=await window.BrioScan.thumb(img,760); }catch(_){} } c.msgs.push(um);   /* historique : miniature (la photo HD part à l'IA) */
     if(!c.title||c.title==='Nouvelle conversation') c.title=(text||(imgs.length>1?'Correction de copie':'Photo — exercice')).slice(0,42); c.t=Date.now(); save(); renderMsgs(); renderList();
-    var typ=addTyping(text, imgs.length);
+    var typ=addTyping(text, imgs.length), _streamed=false;
+    /* v218 : réponse en direct + bouton « Arrêter » (le texte s'affiche pendant que l'IA écrit) */
+    _live={ ctrl:(window.AbortController?new AbortController():{signal:null,abort:function(){}}), text:'', stopped:false, el:null, last:0,
+      maxTok:(window.PB_chatMode&&window.PB_chatMode()==='raison')?3600:0, temp:0.35 };
+    var _hideLive=!!pendingForceMedia;
+    _live.onDelta=function(acc){ if(!_live) return; _live.text=acc; if(_hideLive) return; var vis=liveVisible(acc); if(!vis) return;
+      var now=Date.now(); if(now-_live.last<60) return; _live.last=now; liveRender(vis, typ); };
+    markBusy(true);
     try{ var raw;
       if(imgs.length){ raw=await callVision(text,imgs); }
       else { _webCtx=''; try{ _webCtx=await fetchWebContext(text); }catch(_w){ _webCtx=''; } raw=await callAI(c); }
-      rmTyping(typ);
+      if(_live && _live.text && !_hideLive){ liveRender(liveVisible(_live.text), typ); _streamed=true; }
+      liveEnd(); rmTyping(typ);
+      var _sv=agSplitSuivi(raw); raw=_sv.text; var _suivi=_sv.items;
       var pr=agParse(raw); var hasAct = pr.actions && pr.actions.length;
       // Réponse = UNIQUEMENT une balise (pas de texte) -> clean vide : NE PAS retomber sur le brut (sinon la balise fuite).
       var clean = (pr.clean && pr.clean.trim()) ? pr.clean : (hasAct ? '' : raw);
@@ -680,7 +724,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         var boxc=agActiveBox(); if(boxc){ boxc.appendChild(agSurveyBuild(boxc,conv.title||'Questionnaire',conv.questions)); boxc.scrollTop=boxc.scrollHeight; }
         pendingForcePage=null; pendingForceQuiz=false; pendingForceMedia=null; busy=false; var aic=activeInput(); if(aic) aic.focus(); return;
       }
-      if(clean && clean.trim()){ try{ await typeReveal(clean); }catch(_){}
+      if(clean && clean.trim()){ if(!_streamed){ try{ await typeReveal(clean); }catch(_){} }
         c.msgs.push({role:'assistant',content:clean}); c.t=Date.now(); save(); renderMsgs(); renderList();
         try{ agCaptureNote(clean, text); }catch(_){}
       }
@@ -688,12 +732,13 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       var madePage=false;
       if(hasAct){ pr.actions.forEach(function(a){ try{ if(agRun(a, clean)){ var tn=(a.outil||a.tool||'').toString().toLowerCase(); if(tn.indexOf('page')>=0||tn.indexOf('onglet')>=0) madePage=true; } }catch(_){} }); }
       if(pendingForcePage && !madePage){ try{ agCreatePage({titre:pendingForcePage}, clean); }catch(_){} }
-      else if(!hasAct){ try{ agChips(); }catch(_){} }
+      else if(!hasAct){ try{ if(_suivi && _suivi.length) agChipsCtx(_suivi); else agChips(); }catch(_){} }
       pendingForcePage=null; pendingForceQuiz=false; pendingForceMedia=null; busy=false; var ai1=activeInput(); if(ai1) ai1.focus(); return;
     }
-    catch(e){ rmTyping(typ); c.msgs.push({role:'assistant',content: img ? 'Je n\'ai pas pu analyser l\'image (service occupé). Réessaie dans un instant, ou décris-moi l\'exercice en texte.' : 'Le service IA gratuit est momentanément indisponible. Réessaie dans un instant, ou reformule ta question.'}); }
+    catch(e){ liveEnd(); rmTyping(typ); c.msgs.push({role:'assistant',content: img ? 'Je n\'ai pas pu analyser l\'image (service occupé). Réessaie dans un instant, ou décris-moi l\'exercice en texte.' : 'Le service IA gratuit est momentanément indisponible. Réessaie dans un instant, ou reformule ta question.'}); }
     c.t=Date.now(); save(); renderMsgs(); renderList(); busy=false; var ai=activeInput(); if(ai) ai.focus();
   }
+  window.PB_ask=function(t){ return ask(t); };
   function autoGrow(el){ if(!el)return; el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,150)+'px'; }
   function openPanel(){ if(full&&!full.hidden) return; panel.classList.add('on'); ensurePuter(); setTimeout(function(){ input&&input.focus(); },40); }
   function openFull(){ if(!full)return; full.hidden=false; document.body.classList.add('noscroll'); panel.classList.remove('on'); ensurePuter(); render(); setTimeout(function(){ cfInput&&cfInput.focus(); },40); }
@@ -715,9 +760,9 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   var cfn=document.getElementById('cfNew'); if(cfn)cfn.addEventListener('click',function(){ newConvo(true); render(); cfInput&&cfInput.focus(); });
   var cfr=document.getElementById('cfReduce'); if(cfr)cfr.addEventListener('click',function(){ closeFull(); openPanel(); });
   var cfc=document.getElementById('cfClose'); if(cfc)cfc.addEventListener('click',closeFull);
-  if(send)send.addEventListener('click',function(){ ask(input.value); });
+  if(send)send.addEventListener('click',function(){ if(busy){ stopGen(); return; } ask(input.value); });
   if(input)input.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); ask(input.value); } });
-  if(cfSend)cfSend.addEventListener('click',function(){ ask(cfInput.value); });
+  if(cfSend)cfSend.addEventListener('click',function(){ if(busy){ stopGen(); return; } ask(cfInput.value); });
   if(cfInput){ cfInput.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); ask(cfInput.value); } }); cfInput.addEventListener('input',function(){ autoGrow(cfInput); }); }
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&full&&!full.hidden) closeFull(); });
   document.querySelectorAll('.preset button[data-ask]').forEach(function(b){
@@ -798,15 +843,16 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   }); }
   function addPending(d){ if(!d) return; if(pendingImgs.length>=MAX_IMGS){ try{ toast('Maximum '+MAX_IMGS+' photos par message.'); }catch(_){} return; } pendingImgs.push(d); renderPending(); }
   function setPending(d){ if(d===null||d===undefined){ pendingImgs=[]; renderPending(); return; } addPending(d); }
+  window.PB_addPendingImg=function(d){ addPending(d); };
   function resizeImg(file){ return new Promise(function(res,rej){ var img=new Image(); var url=URL.createObjectURL(file);
     img.onload=function(){ var mx=1024,w=img.width,h=img.height,sc=Math.min(1,mx/Math.max(w,h)); var cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(h*sc));
       var cv=document.createElement('canvas'); cv.width=cw; cv.height=ch; cv.getContext('2d').drawImage(img,0,0,cw,ch); URL.revokeObjectURL(url);
       try{ res(cv.toDataURL('image/jpeg',0.82)); }catch(e){ rej(e); } };
     img.onerror=function(){ URL.revokeObjectURL(url); rej('img'); }; img.src=url; }); }
   /* photo pour Brio : si c'est une feuille (exercice, copie), le scanner la redresse et la rend nette (2048 px) */
-  function takeFile(f){ if(!f||f.type.indexOf('image')!==0) return; var pr=window.BrioScan ? window.BrioScan.forChat(f).then(function(d){ return d || resizeImg(f); }) : resizeImg(f); pr.then(function(d){ addPending(d); openPanel(); }).catch(function(){ resizeImg(f).then(function(d){ addPending(d); openPanel(); }).catch(function(){}); }); }
+  function takeFile(f){ if(f && f.type.indexOf('image')!==0){ if(window.PB_takeDoc){ window.PB_takeDoc(f).then(function(){ openPanel(); }); } return; } if(!f) return; var pr=window.BrioScan ? window.BrioScan.forChat(f).then(function(d){ return d || resizeImg(f); }) : resizeImg(f); pr.then(function(d){ addPending(d); openPanel(); }).catch(function(){ resizeImg(f).then(function(d){ addPending(d); openPanel(); }).catch(function(){}); }); }
   var fileInput=document.getElementById('chatFile');
-  if(fileInput){ try{ fileInput.multiple=true; }catch(_){} fileInput.addEventListener('change',function(){ var fs=fileInput.files; if(fs){ for(var i=0;i<fs.length;i++) takeFile(fs[i]); } fileInput.value=''; }); }
+  if(fileInput){ try{ fileInput.multiple=true; fileInput.accept='image/*,.pdf,.txt,.md,.csv,.docx,.json,.html,.htm,.py,.js,.java,.c,.cpp,.tex'; }catch(_){} fileInput.addEventListener('change',function(){ var fs=fileInput.files; if(fs){ for(var i=0;i<fs.length;i++) takeFile(fs[i]); } fileInput.value=''; }); }
   document.querySelectorAll('.attach-btn').forEach(function(b){ b.addEventListener('click',function(){ if(fileInput) fileInput.click(); }); });
   document.addEventListener('paste',function(e){ var open=panel.classList.contains('on')||(full&&!full.hidden); if(!open) return; var it=e.clipboardData&&e.clipboardData.items; if(!it)return; for(var i=0;i<it.length;i++){ if(it[i].type&&it[i].type.indexOf('image')===0){ var f=it[i].getAsFile(); if(f){ takeFile(f); e.preventDefault(); } } } });
   [panel,full].forEach(function(z){ if(!z)return; z.addEventListener('dragover',function(e){ e.preventDefault(); z.classList.add('drag'); }); z.addEventListener('dragleave',function(){ z.classList.remove('drag'); }); z.addEventListener('drop',function(e){ e.preventDefault(); z.classList.remove('drag'); var fs=e.dataTransfer&&e.dataTransfer.files; if(fs){ for(var i=0;i<fs.length;i++) takeFile(fs[i]); } }); });
@@ -1336,11 +1382,11 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     var intro={t:titre, p:ar?['درس مصوّر من Brio']:['Capsule vidéo — Brio'], say:(ar?('مرحبا! في هذا الدرس، يشرح لك الذكاء الاصطناعي Brio: '+titre+'. لنبدأ.'):('Bonjour ! Dans cette vidéo, l\'IA Brio t\'explique : '+titre+'. C\'est parti !')), kind:'intro'};
     var outro={t:(ar?'أحسنت!':'Bravo !'), p:[ar?'راجِع جيّدًا مع Brio':'Révise bien avec Brio'], say:(ar?'أحسنت! أعد مشاهدة الفيديو إن احتجت، ثم اختبر نفسك. إلى اللقاء مع بريو.':'Bravo, tu as tout vu ! Revois la vidéo si besoin, puis teste-toi avec un QCM. À bientôt sur Brio.'), kind:'outro'};
     /* l'IA a déjà écrit une INTRO : on la garde (sans doublon « Bonjour ») avec le vrai titre */
-    if(slides.length && /intro/i.test(String(slides[0].kind||''))){ var s0=slides[0]; intro.say=(s0.say&&s0.say.trim())?s0.say:intro.say; if(s0.p&&s0.p.length) intro.p=s0.p.slice(0,2); slides=slides.slice(1); }
+    if(slides.length && /intro/i.test(String(slides[0].kind||''))){ var s0=slides[0]; intro.say=(s0.say&&s0.say.trim())?s0.say:intro.say; if(s0.p&&s0.p.length) intro.p=s0.p.slice(0,2); if(s0.photo) intro.photo=s0.photo; slides=slides.slice(1); }
     if(slides.length && /outro/i.test(String(slides[slides.length-1].kind||''))){ var sl=slides[slides.length-1]; if(sl.say&&sl.say.trim()) outro.say=sl.say; slides=slides.slice(0,-1); }
     return [intro].concat(slides, [outro]); }
   function brioNormSlides(raw){ if(!Array.isArray(raw)) return [];
-    return raw.map(function(s){ if(typeof s==='string') return {t:s,p:[],say:'',f:'',kind:''}; return {t:(s.t||s.titre||s.title||'').toString(), p:(s.p||s.points||s.puces||[]).map(String), say:(s.say||s.narration||s.texte||'').toString(), f:(s.f||s.formule||s.formula||'').toString(), g:(s.g||s.graphe||s.courbe||s.graph||'').toString(), v:(s.v||s.visuel||s.animation||s.simulation||'').toString(), steps:(s.steps||s.etapes||s.étapes||[]).map(String), rel:(s.rel||s.relations||[]).map(String), kind:(s.kind||s.type||s.genre||'').toString(), tv:(s.tv||s.variations||'').toString(), ts:(s.ts||s.signes||'').toString(), calc:(s.calc||s.calculs||[]).map(String), q:(s.q&&s.q.q&&Array.isArray(s.q.choices))?s.q:null, pts:s.pts?String(s.pts):'', temps:s.temps?String(s.temps):'', crit:(s.crit||[]).map(String), piege:(s.piege||'').toString(), ann:Array.isArray(s.ann)?s.ann:[], parts:Array.isArray(s.parts)?s.parts.map(String):null, img:(s.img||'').toString(), note:(s.ann&&s.ann.length&&s.note!=null)?String(s.note).slice(0,12):'', note:(s.note||'').toString()}; }).filter(function(s){ return s.t||s.p.length||s.say||s.f||s.q; }); }
+    return raw.map(function(s){ if(typeof s==='string') return {t:s,p:[],say:'',f:'',kind:''}; return {t:(s.t||s.titre||s.title||'').toString(), p:(s.p||s.points||s.puces||[]).map(String), say:(s.say||s.narration||s.texte||'').toString(), f:(s.f||s.formule||s.formula||'').toString(), g:(s.g||s.graphe||s.courbe||s.graph||'').toString(), v:(s.v||s.visuel||s.animation||s.simulation||'').toString(), steps:(s.steps||s.etapes||s.étapes||[]).map(String), rel:(s.rel||s.relations||[]).map(String), kind:(s.kind||s.type||s.genre||'').toString(), tv:(s.tv||s.variations||'').toString(), ts:(s.ts||s.signes||'').toString(), calc:(s.calc||s.calculs||[]).map(String), q:(s.q&&s.q.q&&Array.isArray(s.q.choices))?s.q:null, pts:s.pts?String(s.pts):'', temps:s.temps?String(s.temps):'', crit:(s.crit||[]).map(String), piege:(s.piege||'').toString(), ann:Array.isArray(s.ann)?s.ann:[], parts:Array.isArray(s.parts)?s.parts.map(String):null, img:(s.img||'').toString(), photo:(s.photo||s.photos||'').toString().replace(/["<>]/g,'').slice(0,80), note:(s.ann&&s.ann.length&&s.note!=null)?String(s.note).slice(0,12):'', note:(s.note||'').toString()}; }).filter(function(s){ return s.t||s.p.length||s.say||s.f||s.q; }); }
   // Construit la carte vidéo (persistante) : bouton de génération -> vidéo + téléchargement.
   function brioVideoBuild(el, slides, lang, titre){ slides=brioNormSlides(slides);
     var head='<div class="bm-head">🎬 '+esc(titre)+'</div>';
@@ -2075,6 +2121,14 @@ function typeReveal(fullText){ return new Promise(function(resolve){
     if(i>=total){ clearInterval(iv); if(d.parentNode) d.parentNode.removeChild(d); agStopHide(); resolve(); }
   }, 20);
 }); }
+/* v218 : suites proposées par l'IA ([[SUIVI]]a|b|c[[/SUIVI]]) → boutons cliquables */
+function agSplitSuivi(raw){ raw=String(raw==null?'':raw); var items=[];
+  raw=raw.replace(/\[\[SUIVI\]\]([\s\S]*?)(\[\[\/SUIVI\]\]|$)/g,function(m,a){ String(a).split(/\||\n/).forEach(function(x){ x=x.replace(/^[\s\-•*\d.)]+/,'').replace(/[*_`]/g,'').trim(); if(x && x.length<=80 && items.length<3) items.push(x); }); return ''; });
+  return { text:raw.replace(/\s+$/,''), items:items }; }
+function agChipsCtx(items){ ensureChatCss(); var box=agActiveBox(); if(!box||!items||!items.length) return;
+  var row=document.createElement('div'); row.className='cp-chips pb-suivi';
+  items.forEach(function(t){ var c=document.createElement('button'); c.className='cp-chip'; c.type='button'; c.textContent=t; c.addEventListener('click',function(){ if(row.parentNode) row.parentNode.removeChild(row); if(window.PB_ask) window.PB_ask(t); }); row.appendChild(c); });
+  box.appendChild(row); box.scrollTop=box.scrollHeight; }
 function agChips(){ ensureChatCss(); var box=agActiveBox(); if(!box) return;
   var row=document.createElement('div'); row.className='cp-chips';
   ['Donne un exemple concret','Un exercice pour m\'entraîner','Explique plus simplement','Teste-moi (QCM interactif)'].forEach(function(t){
@@ -2360,6 +2414,7 @@ function agTextToVideo(clean){
       slides.push(cur); continue; }
     if(!cur) continue;
     var mv=t.match(/^(?:🎙️|🎤|▶️|voix|narration|dire|narrateur)\s*[:\-]\s*(.+)$/i); if(mv){ var _vt=mv[1].trim(), _cut=_vt.search(/(?:^|\s)(?:visuel|graphe|variations|signes|annotation|bar[èe]me|correcteur)\s*:/i); if(_cut>=0){ var _dir=_vt.slice(_cut).trim(); _vt=_vt.slice(0,_cut).trim(); lines.splice(i+1,0,_dir); } if(_vt) cur.say=(cur.say?cur.say+' ':'')+_vt; continue; }
+    var mph=t.replace(/^[-*•]\s+/,'').match(/^(?:photo|image|📷)\s*[:\-–]\s*(.+)$/i); if(mph){ if(!cur.photo) cur.photo=mph[1].replace(/[`*"]/g,'').trim().slice(0,80); continue; }
     var mf=t.replace(/^[-*•]\s+/,'').match(/^(?:formule|📐)\s*[:\-]\s*(.+)$/i); if(mf){ if(!cur.f) cur.f=mf[1].replace(/[`$]/g,'').trim(); continue; }
     var mvz=t.replace(/^[-*•]\s+/,'').match(/^(?:visuel|animation|simulation|exp[ée]rience|🎞️)\s*[:\-]\s*(.+)$/i); if(mvz){ if(!cur.v) cur.v=mvz[1].replace(/[`*]/g,'').trim().slice(0,200); continue; }
     var mg=t.replace(/^[-*•]\s+/,'').match(/^(?:graphe?|courbe|graph|📈)\s*[:\-]\s*(.+)$/i); if(mg){ if(!cur.g) cur.g=mg[1].replace(/[`$*]/g,'').trim().slice(0,120); continue; }
@@ -3243,6 +3298,7 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
   // Ponts pour la synchronisation avec le compte (auth.js) — multi-conversations
   window.PB_chat={
     getAll:function(){ return convos; },
+    renameCurrent:function(t){ var c=cur(); if(!c||!t) return; c.title=String(t).slice(0,60); c._titled=true; save(); render(); },
     setAll:function(arr){ if(Array.isArray(arr)&&arr.length){ convos=arr; if(!byId(curId)) curId=convos[0].id; try{ localStorage.setItem('pb_convos',JSON.stringify(convos.slice(0,40))); }catch(e){} render(); } }
   };
 })();
