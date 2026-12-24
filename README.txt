@@ -74,6 +74,31 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v222 — Examens : feuille « format officiel », impression A4, révision, auto-correction (lot 1) + 3 examens blancs de français
+  CRITIQUE faite avant de coder :
+   - l'espace Examens existant (chronomètre, correction par l'IA, carnet d'erreurs, statistiques, 16 sujets
+     officiels Fès-Meknès 2021-2024) fonctionne : il n'a PAS été réécrit, on lui a AJOUTÉ un module ;
+   - les nouveaux sujets sont des EXAMENS BLANCS Brio : en-tête « Examen régional blanc — non officiel »,
+     sans le nom du ministère et sans académie ni session réelle (sinon ce seraient de faux sujets officiels) ;
+   - « La Boîte à merveilles » et « Antigone » sont protégées par le droit d'auteur : pas d'extrait recopié,
+     le sujet désigne le passage à lire dans le livre + un rappel (résumé) rédigé par Brio ; même principe pour
+     « Le Dernier Jour d'un condamné » (pas de texte recopié de mémoire).
+  - exam-sheet.js (nouveau) : bouton « 📄 Feuille · révision · impression A4 » sur chaque sujet :
+     en-tête encadré + grille (filière, matière, session, durée, coefficient, barème), texte en double cadre,
+     barème en marge de chaque question ; FR en LTR, arabe / HG / islamique en RTL.
+     Révision : « Voir la réponse » par question + « Afficher / masquer tout le corrigé ».
+     Examen réel : lance le chronomètre et la correction IA d'origine.
+     Auto-correction : ma réponse à côté du corrigé, points au barème (pas de 0,25 / 0,5), note /20 + mention,
+     enregistrée dans l'historique (exam_log) avec les points Brio, comme une correction IA.
+     Impression A4 (@page A4, 14 mm × 15 mm) : sujet seul (lignes manuscrites en option), corrigé seul,
+     sujet + corrigé (saut de page) ; interface masquée, noir sur blanc, questions jamais coupées,
+     pied de page « examen — Brio ».
+  - Filtres ajoutés : session, type (officiels / examens blancs / devoirs surveillés), œuvre-thème, statut (à faire / terminés).
+  - examens-blancs-fr.js : 3 examens blancs complets (La Boîte à merveilles ch. III, Antigone — le Prologue,
+    Le Dernier Jour d'un condamné ch. XLIII) : 10 questions + production écrite, corrigé, barème officiel et
+    rédaction modèle complète.
+  FICHIERS : exam-sheet.js, examens-blancs-fr.js (nouveaux), examens.html, sw.js, *.html (version), README.txt, version.json.
+
 v221 — التربية الإسلامية : les 20 leçons + ملف سورة يوسف en cours complets (fin de la refonte)
   - isl-data-2.js مدخل الاقتداء (5-8), isl-data-3.js مدخل الاستجابة (9-12, références à la مدونة الأسرة 2004
     et au دستور 2011), isl-data-4.js مدخل القسط (13-16), isl-data-5.js مدخل الحكمة (17-20),
