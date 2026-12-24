@@ -43,7 +43,8 @@
       '.xs-sec{margin:14px 0 6px}.xs-sec h3{display:flex;justify-content:space-between;gap:10px;font-size:1.04em;margin:0 0 8px;padding:4px 8px;border:1.5px solid #111;background:#f2f2f2}',
       '.xs-q{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;margin:0 0 8px;break-inside:avoid;page-break-inside:avoid}',
       '.xs-qn{font-weight:700}.xs-qp{font:700 .82em system-ui,sans-serif;border:1px solid #111;border-radius:4px;padding:0 5px;height:fit-content;white-space:nowrap}',
-      '.xs-qx{grid-column:2/4}.xs-qx table{border-collapse:collapse;margin:4px 0}.xs-qx td,.xs-qx th{border:1px solid #111;padding:3px 6px}',
+      '.xs-qx table,.xs-ans table{width:100%;table-layout:fixed;border-collapse:collapse}.xs-qx th,.xs-qx td,.xs-ans th,.xs-ans td{overflow-wrap:anywhere;hyphens:auto}.xs-ans td,.xs-ans th{border:1px solid #888;padding:3px 5px}@media(max-width:600px){.xs-qx table,.xs-ans table{font-size:.82em}}',
+      '.xs-qx input,.xs-qx textarea{width:100%;min-width:60px;border:1px solid #bbb;border-radius:4px;font:inherit;padding:2px 4px;box-sizing:border-box}.xs-qx{grid-column:2/4;overflow-x:auto}.xs-qx table{border-collapse:collapse;margin:4px 0}.xs-qx td,.xs-qx th{border:1px solid #111;padding:3px 6px}',
       '.xs-doc{border:1.5px solid #111;margin:0 0 10px}.xs-doc>b{display:block;padding:3px 8px;border-bottom:1px solid #111;background:#f2f2f2}.xs-doc>div{padding:6px 10px}',
       '.xs-doc table,.xs-page table.ltab{border-collapse:collapse;width:100%}.xs-doc td,.xs-doc th,.xs-page table.ltab td,.xs-page table.ltab th{border:1px solid #111;padding:3px 6px;text-align:center}',
       '.xs-lines{grid-column:1/4;margin:4px 0 0}.xs-lines i{display:block;height:8mm;border-bottom:1px dotted #555}',
@@ -65,7 +66,7 @@
       'html.xs-printing #xsPrint{display:block!important}#xsPrint .xs-page{box-shadow:none;margin:0;padding:0 0 10mm;max-width:none;border-radius:0}',
       '#xsPrint .xs-page{font-size:11pt}#xsPrint .xs-page.ar{font-size:11.5pt}#xsPrint *{color:#000!important;background:transparent!important;box-shadow:none!important}',
       '#xsPrint .xs-sec h3,#xsPrint .xs-doc>b{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
-      '#xsPrint .xs-rev,#xsPrint .xs-pick{display:none!important}#xsPrint .xs-ans{border-inline-start:2px solid #000;font-family:inherit;font-size:.96em;padding:3px 8px}',
+      '#xsPrint .xs-qx input,#xsPrint .xs-qx textarea{border:0!important;width:100%;min-height:7mm;resize:none;font:inherit}#xsPrint .xs-rev,#xsPrint .xs-pick{display:none!important}#xsPrint .xs-ans{border-inline-start:2px solid #000;font-family:inherit;font-size:.96em;padding:3px 8px}',
       '#xsPrint .xs-break{break-before:page;page-break-before:always}#xsPrint .xs-hd,#xsPrint table{break-inside:avoid;page-break-inside:avoid}#xsPrint .xs-sec h3,#xsPrint .xs-txt h4,#xsPrint .xs-doc>b{break-after:avoid;page-break-after:avoid}#xsPrint .xs-txt p{orphans:3;widows:3}',
       '#xsPrint .xs-foot-print{display:block;position:fixed;bottom:0;left:0;right:0;text-align:center;font:8pt Georgia,serif;color:#444!important;border-top:.5pt solid #999;padding-top:2mm}}'
     ].join('\n'); document.head.appendChild(st);
@@ -85,8 +86,8 @@
       top = ar ? ['<b>Brio</b><br>منصة المراجعة — الأولى باكالوريا', '<b>امتحان جهوي تجريبي</b><br>وفق الإطار المرجعي للامتحان الجهوي الموحد', 'موضوع تدريبي من إعداد Brio<br><b>ليس موضوعا رسميا</b>']
                : ['<b>Brio</b><br>Plateforme de révision — 1<sup>re</sup> Bac', '<b>Examen régional blanc</b><br>conforme au cadre de référence de l\'examen régional normalisé', 'Sujet d\'entraînement rédigé par Brio<br><b>Non officiel</b>'];
     }
-    var cells = ar ? [['الشعبة', 'الشعب العلمية والتقنية'], ['المادة', x.matiere], ['الدورة', (sess || '—') + (x.annee ? ' ' + x.annee : '')], ['مدة الإنجاز', hm(x.durationMin, true)], ['المعامل', x.coef], ['التنقيط', '/' + tot]]
-                   : [['Filière', 'Sciences (toutes options)'], ['Matière', x.matiere], ['Session', (sess || '—') + (x.annee ? ' ' + x.annee : '')], ['Durée', hm(x.durationMin)], ['Coefficient', x.coef], ['Barème', '/' + tot]];
+    var cells = ar ? [['الشعبة', x.filiere || 'الشعب العلمية والتقنية'], ['المادة', x.matiere], ['الدورة', (sess || '—') + (x.annee ? ' ' + x.annee : '')], ['مدة الإنجاز', hm(x.durationMin, true)], ['المعامل', x.coef], ['التنقيط', '/' + tot]]
+                   : [['Filière', x.filiere || 'Sciences (toutes options)'], ['Matière', x.matiere], ['Session', (sess || '—') + (x.annee ? ' ' + x.annee : '')], ['Durée', hm(x.durationMin)], ['Coefficient', x.coef], ['Barème', '/' + tot]];
     return '<div class="xs-hd"><div class="xs-hd-top">' + top.map(function (t) { return '<div>' + t + '</div>'; }).join('') + '</div><div class="xs-hd-grid">' + cells.map(function (c) { return '<div><b>' + esc(c[0]) + ' :</b> ' + esc(c[1]) + '</div>'; }).join('') + '</div></div>';
   }
 

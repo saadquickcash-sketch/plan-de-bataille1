@@ -74,6 +74,21 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v223 — Examens : 100 % sujets officiels — 3 régionaux de français ajoutés, examens inventés retirés
+  - SUPPRIMÉ : examens-blancs-fr.js (les 3 « examens blancs Brio » de la v222). Plus aucun sujet inventé.
+  - data/regionaux-fr.js (nouveau) : transcription fidèle des sujets PDF fournis :
+     · Casablanca-Settat, session normale 2025 — Le Dernier Jour d'un condamné (chap. XIII, départ de la chaîne) ;
+     · Oriental, session normale 2025 — La Boîte à merveilles (Rahma perd Zineb) ;
+     · Marrakech-Safi, session normale juin 2024 — La Boîte à merveilles (le cabochon de verre).
+    Texte support intégral avec notes, consignes, questions, barèmes, tableaux à compléter, grilles d'évaluation.
+    Corrigés : ceux fournis (« proposés par Said El Alami, professeur de français ») — affichés comme tels, pas
+    comme corrigés officiels ; + « Proposition de rédaction conforme au barème officiel » rédigée par Brio.
+    Oriental : un mot abîmé sur la photo (« lar…es ») marqué [ILLISIBLE_A_VERIFIER].
+  - Feuille d'examen : la filière et le coefficient exacts du sujet (ex. 3/4) apparaissent dans l'en-tête ;
+    tableaux à compléter lisibles sur téléphone et imprimables (cases vides en A4).
+  FICHIERS : data/regionaux-fr.js (nouveau), examens-blancs-fr.js (À SUPPRIMER du dépôt), exam-sheet.js,
+  examens.html, sw.js, *.html (version), README.txt, version.json.
+
 v222 — Examens : feuille « format officiel », impression A4, révision, auto-correction (lot 1) + 3 examens blancs de français
   CRITIQUE faite avant de coder :
    - l'espace Examens existant (chronomètre, correction par l'IA, carnet d'erreurs, statistiques, 16 sujets
@@ -94,7 +109,7 @@ v222 — Examens : feuille « format officiel », impression A4, révision, auto
      sujet + corrigé (saut de page) ; interface masquée, noir sur blanc, questions jamais coupées,
      pied de page « examen — Brio ».
   - Filtres ajoutés : session, type (officiels / examens blancs / devoirs surveillés), œuvre-thème, statut (à faire / terminés).
-  - examens-blancs-fr.js : 3 examens blancs complets (La Boîte à merveilles ch. III, Antigone — le Prologue,
+  - (retirés en v223) examens-blancs-fr.js : 3 examens blancs (La Boîte à merveilles ch. III, Antigone — le Prologue,
     Le Dernier Jour d'un condamné ch. XLIII) : 10 questions + production écrite, corrigé, barème officiel et
     rédaction modèle complète.
   FICHIERS : exam-sheet.js, examens-blancs-fr.js (nouveaux), examens.html, sw.js, *.html (version), README.txt, version.json.
