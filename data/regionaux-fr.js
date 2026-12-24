@@ -4,7 +4,7 @@
    Corrigés : documents fournis, « proposés par Said El Alami, professeur de français » — ce ne sont PAS
    des corrigés officiels du ministère et ils sont présentés comme tels.
    Les rédactions modèles sont des « Propositions de rédaction conformes au barème officiel » rédigées par Brio.
-   Passage illisible sur un scan : [ILLISIBLE_A_VERIFIER] (jamais deviné).
+   Mot abîmé sur un scan : rétabli d'après le sens et signalé dans la note de source (ex. Oriental 2025 : « larmes »).
 ========================================================================= */
 window.PB_EXAMS = window.PB_EXAMS || [];
 (function () {
@@ -80,10 +80,10 @@ window.PB_EXAMS = window.PB_EXAMS || [];
         + '<p>- Que s\'est-il passé ? demanda mon père.</p>'
         + '<p>Ma mère reprit :</p>'
         + '<p>- Tu connais Allal le fournier qui demeure à Kalklyine ? Si, si, tu dois le connaître. Il est marié à Khadija, la sœur de notre voisine Rahma. Ce sont des gens honnêtes, pieux et bien élevés. Mariés depuis trois ans, ils désiraient vivement avoir un enfant. La pauvre Khadija a consulté les guérisseurs, les fqihs, les sorciers et les chouafas sans résultat. Il y a un an, ils sont allés en pèlerinage à Sidi Ali Bou Serghine. Khadija se baigna dans la source, promit au saint de sacrifier un agneau si Dieu exauçait son vœu. Elle a eu son bébé. Depuis six jours, la joie du <b>ménage</b><sup>2</sup> est à son comble. Rahma était donc invitée au baptême et à la cérémonie du Nom. Elle habilla de neuf sa fille Zineb et elles partirent de bonne heure ce matin. Elles arrivèrent à Rsif. La foule barrait le chemin. Rahma et sa fille furent prises dans cette <b>cohue</b><sup>3</sup>. Une fois à l\'air libre, Rahma constata la disparition de Zineb ! Elle appela, cria, ... Les gens vinrent au secours de la mère affligée, mais la fille restait introuvable.</p>'
-        + '<p>Rahma revint tout en lar[…]es <b>[ILLISIBLE_A_VERIFIER]</b>, nous la consolâmes de notre mieux. Allal le jardinier se dépêcha de prévenir le mari de Rahma. Pendant ce temps, nous, faibles femmes, nous ne pouvions que pleurer, offrir notre <b>compassion</b><sup>4</sup> à la malheureuse mère.</p>'
+        + '<p>Rahma revint tout en larmes, nous la consolâmes de notre mieux. Allal le jardinier se dépêcha de prévenir le mari de Rahma. Pendant ce temps, nous, faibles femmes, nous ne pouvions que pleurer, offrir notre <b>compassion</b><sup>4</sup> à la malheureuse mère.</p>'
         + '<p>J\'avais le cœur gros. Fatma Bziouya et moi, nous partîmes à Moulay Idriss. Dans de pareilles circonstances, il faut frapper à la porte de Dieu et de ses Saints. Une vieille femme surprit notre douleur, elle nous en demanda le motif. Nous la mîmes au courant du triste événement. Elle nous prit par la main et nous emmena à Dar Kitoun, la maison des Idrissides, lieu d\'asile de toutes les abandonnées. Là, nous trouvâmes Zineb. Rahma retrouva toute sa gaieté lorsque sa fille lui fut rendue.</p>'
         + '<p class="fn"><sup>1</sup> <b>affres de l\'angoisse</b> : douleurs, fortes souffrances morales.<br><sup>2</sup> <b>ménage</b> : couple (ici Allal et Khadija).<br><sup>3</sup> <b>cohue</b> : foule, grand nombre de personnes.<br><sup>4</sup> <b>compassion</b> : partage de la souffrance des autres.</p>',
-      source: 'Ahmed Sefrioui, La Boîte à merveilles (1954) — la source n\'est pas imprimée sur le sujet. Un mot est abîmé sur la photo du sujet (« lar…es ») : à vérifier sur l\'original.'
+      source: 'Ahmed Sefrioui, La Boîte à merveilles (1954) — la source n\'est pas imprimée sur le sujet. Le mot « larmes » (abîmé sur la photo du sujet) a été rétabli d\'après le sens.'
     },
     sections: [
       { titre: 'I. ETUDE DE TEXTE', points: 10, questions: [
@@ -171,6 +171,58 @@ window.PB_EXAMS = window.PB_EXAMS || [];
               + '<p><b>D\'abord</b>, le pardon apaise les conflits. Répondre au mal par le mal entraîne une suite de vengeances sans fin, alors que pardonner arrête la querelle. <b>Par exemple</b>, dans <i>La Boîte à merveilles</i>, Lalla Zoubida et Rahma, brouillées après une dispute, finissent par se réconcilier, et la vie de Dar Chouafa redevient paisible. <b>De plus</b>, le pardon libère celui qui pardonne : la rancune ronge le cœur, tandis que l\'indulgence apporte la paix intérieure.</p>'
               + '<p><b>Cependant</b>, pardonner ne veut pas dire tout accepter. <b>En effet</b>, certaines fautes graves, comme une agression ou un vol, doivent être jugées par la justice, sinon on encourage l\'injustice. On peut <b>aussi</b> pardonner sans oublier : je pardonne à un ami qui m\'a trahi, mais je reste prudent avec lui.</p>'
               + '<p><b>En conclusion</b>, la mère a raison de prôner le pardon, qui rapproche les gens et évite les haines ; mais il faut savoir défendre ses droits quand la faute est trop grave.</p>') }
+      ]}
+    ]
+  });
+  /* ================= 4. Souss-Massa — session normale (juin) 2024 ================= */
+  window.PB_EXAMS.push({
+    id: 'fr-soussmassa-2024', subject: 'francais', matiere: 'Français', lang: 'fr', official: true, statutOfficiel: 'officiel',
+    region: 'Souss-Massa', annee: 2024, session: 'Ordinaire', theme: 'La Boîte à merveilles',
+    coef: '4 (3 en sc. économiques et gestion)', filiere: 'Lettres et sciences humaines, sciences expérimentales, sciences mathématiques, technologies, arts appliqués, sciences économiques et gestion (candidats scolarisés)',
+    label: 'Régional Souss-Massa 2024 — officiel', durationMin: 120, total: 20,
+    consignes: 'Examen régional unifié du baccalauréat — session ordinaire (juin 2024), Académie Souss-Massa, 1re année du baccalauréat (candidats scolarisés), sujet SR02. Durée : 2 heures. Coefficient : sciences économiques et gestion (3), autres filières (4).',
+    texte: {
+      titre: 'TEXTE',
+      html: '<p>Après les jours de liesse de l\'Achoura, la vie reprit son cours normal, c\'est-à-dire retomba dans sa grisaille, retrouva sa monotonie. La chaleur commença à sévir. Des colonies de mouches envahirent la maison, la remplirent de leurs chiures. Les punaises qui sommeillaient dans les vieilles boiseries firent leur apparition. C\'étaient de pauvres punaises épuisées par le jeûne et le froid de l\'hiver. Elles étaient d\'un brun poussiéreux et toutes plates, comme vidées de leur sang.</p>'
+        + '<p>Quand nous nous installâmes dans cette pièce, leur tribu jouissait d\'une grande prospérité. Ma mère leur déclara une guerre totale. Elle utilisa tous les moyens pour en venir à bout. Elle employa des méthodes brutales : chaux vive, talismans*, poudres diverses achetées chez un faiseur de miracles, invocations*. Seules quelques familles avaient résisté au massacre. Leurs membres dégénérés traînaient une existence lamentable le long des chevrons et des solives de notre plafond. Ils ne se reproduisaient plus et quand par inadvertance l\'un d\'eux s\'aventurait loin des hauteurs, il se savait condamné. Venir à portée des doigts de l\'homme était une manière de suicide, une façon comme une autre de fuir au plus vite ce monde et ses misères.</p>'
+        + '<p><u>Cependant</u>, les mouches prospéraient de jour en jour. Tous les matins, ma mère les chassait à grands coups de torchon. Elles sortaient par la fenêtre avec le bourdonnement de colère. Le rideau déplié, nous étions à l\'abri de ces déplaisantes bestioles. Quelques-unes plus rusées continuaient à faire des rondes dans la pénombre de la pièce.</p>'
+        + '<p>Dès la première journée de chaleur, ma mère enleva la natte de jonc, la roula et la cacha derrière le lit. Les matelas reposaient directement sur le sol lavé à grande eau.</p>'
+        + '<p class="fn">*<b>Un talisman</b> : objet préparé rituellement pour lui conférer une action magique (amulette, fétiche, porte-bonheur)<br>*<b>Invocations</b> : prières et appels adressés à certains saints ou <i>chorfas</i> ou être invisibles pour obtenir leur soutien.</p>',
+      source: 'Ahmed Sefrioui, La Boîte à merveilles (1954) — la source n\'est pas imprimée sur le sujet.'
+    },
+    sections: [
+      { titre: 'I- ÉTUDE DE TEXTE : 10 points (01pt. X 10)', points: 10, questions: [
+        { q: 'Recopiez et complétez le tableau suivant : (01pt.)', points: 1, lines: 2,
+          qHtml: tab(['Titre de l\'œuvre', 'Auteur', 'Genre littéraire', 'La Ville où se déroule l\'histoire']),
+          correction: '<table><tr><th>Titre de l\'œuvre</th><th>Auteur</th><th>Genre littéraire</th><th>Ville de l\'histoire</th></tr><tr><td>La Boîte à merveilles</td><td>Ahmed Sefrioui</td><td>Roman autobiographique</td><td>Fès</td></tr></table>' + CORR_SRC },
+        { q: 'A partir de votre lecture de l\'œuvre, répondez par Vrai ou Faux : a- L\'auteur est un écrivain marocain d\'expression arabe ; b- Les événements racontés dans l\'œuvre se déroulent après l\'indépendance du Maroc ; c- Le narrateur est aussi personnage principal ; d- Le personnage principal passe la majorité de son temps avec les femmes. (01pt.)', points: 1, lines: 2,
+          correction: 'a) Faux (Sefrioui écrit en français) ; b) Faux (l\'histoire se passe pendant le Protectorat, dans les années 1920-1930) ; c) Vrai ; d) Vrai.' },
+        { q: 'L\'ambiance de la fête s\'est-elle prolongée après l\'Achoura ? (0,5pt.) Justifiez votre réponse à partir du texte. (0,5pt.)', points: 1, lines: 3,
+          correction: 'Non. Justification : la vie « reprit son cours normal », « retrouva sa monotonie ».' },
+        { q: 'Est-ce que la mère a pu réduire le nombre de punaises ? (0,5pt.) Justifiez votre réponse à partir du texte. (0,5pt.)', points: 1, lines: 3,
+          correction: 'Oui. Justification : « Seules quelques familles avaient résisté au massacre. »' },
+        { q: 'A) Le mot "cependant" souligné dans le texte exprime un rapport logique de : a- simultanéité ; b- opposition ; c- cause ; d- conséquence. Recopiez la bonne réponse. (0,5pt.) B) Donnez un équivalent de "cependant" qui exprime le même rapport logique. (0,5pt.)', points: 1, lines: 2,
+          correction: 'A) b. l\'opposition. B) pourtant, néanmoins, toutefois.' },
+        { q: 'Relevez et recopiez deux mots intrus (qui n\'appartiennent pas) au champ lexical de la guerre : chassait ; massacre ; monotonie ; envahirent ; prospéraient ; grands coups. (01pt.)', points: 1, lines: 2,
+          correction: 'Monotonie ; prospéraient.' },
+        { q: '« Elle employa des méthodes brutales : chaux vive, talismans, poudres diverses achetées chez un faiseur de miracles, invocations. » A) Quelle figure de style reconnaissez-vous dans l\'énoncé ci-dessus ? (0,5pt.) B) Cette figure de style met en valeur : a- la détermination de la mère à éliminer ces bestioles ; b- la détermination de la mère à préserver ces bestioles ; c- la détermination de la mère à favoriser la reproduction de ces bestioles. Recopiez la bonne réponse. (0,5pt.)', points: 1, lines: 2,
+          correction: 'A) Une énumération (accumulation). B) a. la détermination de la mère à éliminer ces bestioles.' },
+        { q: 'Le passé simple dans l\'énoncé ci-dessus exprime : a- La durée des actions ; b- la succession des actions ; c- la répétition des actions. Recopiez la bonne réponse. (01pt.)', points: 1, lines: 1,
+          qHtml: '<p>[…<i>ma mère <u>enleva</u> la natte de jonc, la <u>roula</u> et la <u>cacha</u> derrière le lit.</i>]</p>',
+          correction: 'b. la succession des actions.' },
+        { q: 'Proposez un titre convenable au texte. (01pt.)', points: 1, lines: 1,
+          correction: 'Exemples : « La guerre contre les punaises » ; « Le retour de la monotonie ».' },
+        { q: 'Pour combattre les punaises, la mère utilise les talismans et les invocations. Approuvez-vous ce comportement superstitieux de la mère? Justifiez par un argument. (01pt.)', points: 1, lines: 3,
+          correction: 'Réponse personnelle. Exemple : Non, car les talismans n\'ont aucune efficacité prouvée ; ce sont l\'hygiène et les produits adaptés qui éliminent les insectes.' }
+      ]},
+      { titre: 'II. PRODUCTION ÉCRITE : (10 points)', points: 10, questions: [
+        { q: 'Sujet : Certains pensent que les vacances d\'été sont une occasion pour que les élèves se reposent et s\'amusent pleinement. Rédigez un texte argumentatif où vous développez ce point de vue en se demandant si les vacances estivales ne seraient pas aussi le seul moment convenable pour se préparer, avec plaisir, à l\'année scolaire suivante (lectures, écritures, révisions…).', points: 10, redaction: true, lines: 22,
+          qHtml: '<p><i><b>Lors de la rédaction, vous tenez compte des critères suivants</b></i></p><table><thead><tr><th>Critères d\'évaluation du discours</th><th></th><th>Critères d\'évaluation de la langue</th><th></th></tr></thead><tbody><tr><td>Conformité de la production à la consigne d\'écriture<br>Cohérence de l\'argumentation<br>Structure du texte (organisation et progression du texte)</td><td>5 pts</td><td>Vocabulaire (usage de termes précis et variés)<br>Syntaxe (construction des phrases correctes)<br>Ponctuation (usage d\'une ponctuation adéquate)<br>Respect des règles orthographiques et grammaticales.<br>Conjugaison (emploi des temps verbaux)</td><td>5 pts</td></tr></tbody></table>',
+          correction: '<b>Barème (sujet officiel)</b> : discours (conformité à la consigne, cohérence de l\'argumentation, structure du texte) 5 pts · langue (vocabulaire, syntaxe, ponctuation, orthographe et grammaire, conjugaison) 5 pts.<br><br><b>Plan conseillé (corrigé fourni)</b> — <i>Introduction</i> : poser le débat. <i>Développement</i> : 1) les vacances, temps nécessaire de repos, de loisirs et de vie familiale (exemples) ; 2) un temps utile aussi pour lire, écrire, revoir les bases, à condition de rester modéré (une heure par jour, lectures plaisir). <i>Conclusion</i> : défendre un équilibre entre détente et préparation.'
+            + propo('<p>Après une année d\'efforts, de cours et de contrôles, beaucoup pensent que les vacances d\'été doivent servir uniquement à se reposer et à s\'amuser. Mais ne sont-elles pas aussi le moment idéal pour se préparer, avec plaisir, à l\'année suivante ? Je pense que les vacances doivent d\'abord reposer, mais qu\'elles peuvent aussi être utiles.</p>'
+              + '<p><b>D\'abord</b>, le repos est indispensable. <b>En effet</b>, le corps et l\'esprit ont besoin de récupérer après dix mois de travail. Dormir suffisamment, faire du sport, aller à la plage ou voyager avec sa famille permet de retrouver de l\'énergie. <b>De plus</b>, les vacances sont un temps précieux pour la vie familiale et l\'amitié, que l\'année scolaire laisse souvent de côté.</p>'
+              + '<p><b>Cependant</b>, trois mois sans aucune activité intellectuelle font oublier beaucoup de connaissances. <b>C\'est pourquoi</b> les vacances sont aussi le moment convenable pour lire des romans choisis librement, écrire un journal de voyage ou revoir quelques bases en mathématiques et en langues. <b>Par exemple</b>, lire à l\'avance l\'œuvre au programme permet d\'aborder l\'année avec confiance. Il suffit d\'y consacrer une heure par jour, sans pression, pour que ce travail reste un plaisir.</p>'
+              + '<p><b>En somme</b>, les vacances réussies sont celles qui équilibrent détente et préparation : on se repose, on s\'amuse, mais on garde le goût d\'apprendre pour revenir en classe reposé et prêt.</p>') }
       ]}
     ]
   });

@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v224 — Examens : 3 nouveaux régionaux officiels (Souss-Massa FR 2024, arabe Tanger-Tétouan-Al Hoceïma 2024, arabe Casablanca-Settat 2024)
+  - data/regionaux-fr.js : + fr-soussmassa-2024 (La Boîte à merveilles, l'Achoura et les punaises) — sujet SR02 transcrit
+    au mot près, barème officiel ; corrigé fourni (Said El Alami, non officiel) + proposition de rédaction Brio étiquetée.
+  - NOUVEAU data/regionaux-ar.js : ar-tangertetouan-2024 (« في معنى الحداثة », محمد المصباحي) et ar-casasettat-2024
+    (« صدى عالمي لكرم المنكوبين… زلزال الحوز », الشرق الأوسط) — نص كامل، أسئلة، سلم التنقيط، وعناصر الإجابة الرسمية
+    (دليل التصحيح الرسمي للأكاديمية). Les ajouts Brio (إنشاء نموذجي، أمثلة جمل) sont étiquetés « اقتراح Brio ».
+  - Oriental 2025 : mot abîmé rétabli d'après le sens (« Rahma revint tout en larmes ») ; règle : mot peu lisible →
+    corrigé selon le sens et signalé dans la note de source.
+  - examens.html : description/en-tête ne parlent plus d'« examens blancs » (il n'y en a plus).
+
 v223 — Examens : 100 % sujets officiels — 3 régionaux de français ajoutés, examens inventés retirés
   - SUPPRIMÉ : examens-blancs-fr.js (les 3 « examens blancs Brio » de la v222). Plus aucun sujet inventé.
   - data/regionaux-fr.js (nouveau) : transcription fidèle des sujets PDF fournis :
