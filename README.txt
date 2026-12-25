@@ -74,6 +74,15 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v227 — Examens : 3 régionaux officiels de français (Tanger-Tétouan-Al Hoceïma 2024 et 2023, Rabat-Salé-Kénitra 2024)
+  - data/regionaux-fr.js : + fr-tangertetouan-2024 (La Boîte à merveilles, le grand ménage du Msid), fr-rabatsale-2024
+    (RSN 01, Moulay Larbi et Salama), fr-tangertetouan-2023 (Antigone, Créon et Antigone) — textes intégraux du sujet,
+    questions, barèmes et ÉLÉMENTS DE RÉPONSE OFFICIELS des académies ; grille de production écrite officielle ;
+    propositions de rédaction Brio étiquetées.
+  - Tanger 2024, question 6 : coquille du sujet « De type de proposition… » rétablie en « De quel type… » (signalé).
+  - Doublons reçus (fichiers identiques) : sujet et corrigé Tanger 2024 en double, corrigé Tanger 2023 en double.
+  - Rabat 2024 : coefficient non imprimé sur le sujet → « — ».
+
 v226 — Examens : 4 régionaux officiels d'histoire-géographie 2024 (Tanger-Tétouan-Al Hoceïma, Casablanca-Settat, Rabat-Salé-Kénitra, Oriental)
   - NOUVEAU data/regionaux-hg.js (source : gen/hg/*.js) : documents complets (tableaux, textes, sources), questions,
     barèmes et éléments de réponse officiels de chaque académie ; numérotation officielle des sous-questions.

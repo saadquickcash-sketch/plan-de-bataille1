@@ -1,8 +1,9 @@
 /* =========================================================================
    Brio — EXAMENS RÉGIONAUX OFFICIELS de Français (1re année du baccalauréat)
    Transcription fidèle des sujets officiels fournis en PDF (texte, consignes, questions, barème).
-   Corrigés : documents fournis, « proposés par Said El Alami, professeur de français » — ce ne sont PAS
-   des corrigés officiels du ministère et ils sont présentés comme tels.
+   Corrigés : pour Casablanca-Settat 2025, Oriental 2025, Marrakech-Safi 2024 et Souss-Massa 2024, documents fournis
+   « proposés par Said El Alami » (NON officiels, présentés comme tels) ; pour Tanger-Tétouan-Al Hoceïma 2023/2024 et
+   Rabat-Salé-Kénitra 2024, corrigés officiels des académies.
    Les rédactions modèles sont des « Propositions de rédaction conformes au barème officiel » rédigées par Brio.
    Mot abîmé sur un scan : rétabli d'après le sens et signalé dans la note de source (ex. Oriental 2025 : « larmes »).
 ========================================================================= */
@@ -223,6 +224,186 @@ window.PB_EXAMS = window.PB_EXAMS || [];
               + '<p><b>D\'abord</b>, le repos est indispensable. <b>En effet</b>, le corps et l\'esprit ont besoin de récupérer après dix mois de travail. Dormir suffisamment, faire du sport, aller à la plage ou voyager avec sa famille permet de retrouver de l\'énergie. <b>De plus</b>, les vacances sont un temps précieux pour la vie familiale et l\'amitié, que l\'année scolaire laisse souvent de côté.</p>'
               + '<p><b>Cependant</b>, trois mois sans aucune activité intellectuelle font oublier beaucoup de connaissances. <b>C\'est pourquoi</b> les vacances sont aussi le moment convenable pour lire des romans choisis librement, écrire un journal de voyage ou revoir quelques bases en mathématiques et en langues. <b>Par exemple</b>, lire à l\'avance l\'œuvre au programme permet d\'aborder l\'année avec confiance. Il suffit d\'y consacrer une heure par jour, sans pression, pour que ce travail reste un plaisir.</p>'
               + '<p><b>En somme</b>, les vacances réussies sont celles qui équilibrent détente et préparation : on se repose, on s\'amuse, mais on garde le goût d\'apprendre pour revenir en classe reposé et prêt.</p>') }
+      ]}
+    ]
+  });
+
+  /* ---------- grille officielle (Tanger-Tétouan-Al Hoceïma 2023 et 2024) ---------- */
+  var GRILLE_TT = '<p><i><b>La correction de l\'épreuve de production écrite tiendra compte des critères suivants :</b></i></p><table><thead><tr><th colspan="3">Barème de notation</th></tr></thead><tbody>'
+    + '<tr><td><b>Critères d\'évaluation du discours :</b><br>- Conformité de la production à la consigne d\'écriture<br>- Cohérence de l\'argumentation<br>- Structure du texte (organisation et progression du texte)</td><td><br>1 pt<br>2 pts<br>2 pts</td><td>5 points</td></tr>'
+    + '<tr><td><b>Critères d\'évaluation de la langue :</b><br>- Syntaxe (construction de phrases correctes)<br>- Vocabulaire (usage de termes précis et variés)<br>Orthographe d\'usage et grammaticale (respect des règles)<br>- Conjugaison (emploi des temps)<br>- Ponctuation (usage d\'une ponctuation adéquate)</td><td><br>1 pt<br>1 pt<br>1 pt<br>1 pt<br>1 pt</td><td>5 points</td></tr></tbody></table>';
+  var IMPORTANT_TT = '<br><b>IMPORTANT :</b><br>• Les correcteurs sont priés de respecter le barème de notation de l\'épreuve de production écrite avec la précision et la rigueur requises.<br>• Les correcteurs sont invités à accepter <u>tout plan argumentatif mis en œuvre par le candidat (binaire, dialectique, analytique, …)</u>.<br>• La note globale de la production écrite doit correspondre à la somme des notes partielles (les critères).<br>• Il est recommandé d\'éviter tout recours <u><b>injustifié</b></u> à la mention « hors sujet ».';
+  var OFF_TT = '<p class="fn"><i>Éléments de réponse (à titre indicatif) et barème de notation : corrigé officiel de l\'Académie régionale d\'éducation et de formation de Tanger-Tétouan-Al Hoceïma.</i></p>';
+  var OFF_RSK = '<p class="fn"><i>Éléments de réponse : corrigé officiel (ERSN 01) — Académie régionale d\'éducation et de formation de Rabat-Salé-Kénitra, Centre régional des examens.</i></p>';
+
+  /* ================= 5. Tanger-Tétouan-Al Hoceïma — session ordinaire 2024 ================= */
+  window.PB_EXAMS.push({
+    id: 'fr-tangertetouan-2024', subject: 'francais', matiere: 'Français', lang: 'fr', official: true, statutOfficiel: 'officiel',
+    region: 'Tanger-Tétouan-Al Hoceïma', annee: 2024, session: 'Ordinaire', theme: 'La Boîte à merveilles',
+    coef: '4/3', filiere: 'Toutes les options des filières scientifiques, techniques et littéraires (جميع مسالك الشعبة العلمية والتقنية والادبية)',
+    label: 'Régional Tanger-Tétouan-Al Hoceïma 2024 — officiel', durationMin: 120, total: 20,
+    consignes: 'Examen régional unifié de la 1re année du cycle du baccalauréat — session ordinaire 2024, Académie de Tanger-Tétouan-Al Hoceïma. Matière : première langue étrangère (français). Toutes les options des filières scientifiques, techniques et littéraires. Coefficient : 4/3. Durée : 2 heures.',
+    texte: {
+      titre: 'TEXTE',
+      html: '<p>Des mains s\'agrippèrent à ma balayette. Je résistai de toutes mes forces, mais la lutte s\'avérait inégale. Je lâchai le précieux instrument et me trouvai assis dans une flaque d\'eau qui me gelait le derrière. Je ne songeai pas à pleurer, je me relevai, décidé à reprendre mon bien. Je me jetai dans la mêlée, mais la voix du maître domina le tumulte. [...]</p>'
+        + '<p>Le maître nous imposa silence, nous releva de nos fonctions et voyant nos mines dépitées, nous conseilla d\'attendre qu\'il eût besoin de nous. Nous attendîmes dans un coin. Le fqih décréta que, seuls, les grands étaient admis à passer les murs au lait de chaux. Nous attendîmes jusqu\'au soir que le maître nous chargeât de rendre le moindre service. Il n\'en fut rien.</p>'
+        + '<p>Les murs étaient blanchis. Le lendemain, des équipes furent de nouveau constituées, chaque groupe avait sa spécialité. Je devins un personnage important. Je fus nommé chef des frotteurs. On procéda au lavage du sol. Une vingtaine d\'élèves, chargés d\'énormes seaux, faisait la corvée d\'eau. Ils allaient la chercher à la fontaine d\'une zaouïa située à cinquante pas de notre école.</p>'
+        + '<p>Le sol fut inondé. Je pris très au sérieux mon travail et, pour donner l\'exemple, je maniai avec énergie ma balayette. J\'en avais mal aux reins. De temps à autre, je me redressais tout rouge. Les muscles des bras me faisaient mal. Au repos, je les sentais trembler. Dans l\'eau jusqu\'aux chevilles, pieds nus, bousculé par celui-ci, insulté par celui-là, j\'étais heureux ! Adieu les leçons, les récitations collectives, les planchettes rigides, rébarbatives, inhumaines ! [...]</p>'
+        + '<p>Le soir, je revins à la maison mort de fatigue, mais très fier de ma journée.</p>'
+        + '<p>Devant mes parents je me vantai de mes multiples exploits. Je réussis à les convaincre que sans moi aucun résultat sérieux n\'aurait été obtenu. Mon père me félicita. Il dit à ma mère que je devenais vraiment un homme. Je me mis au lit.</p>',
+      source: 'Ahmed Sefrioui, La Boîte à merveilles — la source n\'est pas imprimée sur le sujet. Question 6 : « De type de proposition… » (coquille du sujet) rétabli d\'après le sens en « De quel type de proposition… ».'
+    },
+    sections: [
+      { titre: 'I - ETUDE DE TEXTE (10 points)', points: 10, questions: [
+        { q: 'Pour identifier l\'auteur et son œuvre, complétez le tableau ci-dessous. (0,25 pt x 4)', points: 1, lines: 2,
+          qHtml: tab(['Auteur', 'Titre', 'Genre littéraire', 'Date d\'écriture']),
+          correction: 'Ahmed Sefrioui – La boîte à merveilles – Roman autobiographique – 1952. (0,25 pt ×4)' + OFF_TT },
+        { num: '2-a', q: 'Pour situer le passage dans l\'œuvre, répondez aux questions suivantes : a. Quel événement les élèves du Msid se préparaient-ils à célébrer ? (0,5 pt)', points: 0.5, lines: 1,
+          correction: 'a) Achoura. (0,5 pt)' },
+        { num: '2-b', q: 'b. Qui a fait don au Msid d\'une charge d\'âne de chaux? (0,5 pt)', points: 0.5, lines: 1,
+          correction: 'b) Le père d\'un élève. (0,5 pt)' },
+        { num: '3', q: 'Comment Sidi Mohammed a-t-il réagi quand on lui a pris sa balayette ? (1pt)', points: 1, lines: 2,
+          correction: 'Il a résisté / Il a décidé de reprendre son bien / Il se jeta dans la mêlée / Il a réagi avec acharnement, force et énergie... (1 pt)' },
+        { num: '4-a', q: 'a. Qui a mis fin à la dispute des enfants ? (0,5 pt)', points: 0.5, lines: 1,
+          correction: 'a) Le fqih / le maitre. (0,5 pt)' },
+        { num: '4-b', q: 'b. De quoi a-t-il chargé les grands et que devaient faire les petits ? Les grands : (0,25 pt) Les petits : (0,25 pt)', points: 0.5, lines: 2,
+          correction: 'b) Les grands : Ils étaient chargés de blanchir les murs au lait de chaux. (0,25 pt)<br>Les petits : Ils devaient attendre. (0,25 pt)' },
+        { num: '5-a', q: 'a. Quelle était la nouvelle fonction de Sidi Mohammed? (0,5 pt)', points: 0.5, lines: 1,
+          correction: 'a) Chef des frotteurs. (0,5 pt)' },
+        { num: '5-b', q: 'b. Ce nouveau travail était dur pour Sidi Mohammed. Citez deux énoncés du texte qui le montrent. Énoncé 1 : (0,25 pt) Énoncé 2 : (0,25 pt)', points: 0.5, lines: 2,
+          correction: 'b) J\'en avais mal aux reins - Je me redressais tout rouge - Les muscles des bras me faisaient mal - Je les sentais trembler - Mort de fatigue ... (0,25 pt x 2)' },
+        { num: '6', q: '« Il dit à ma mère que je devenais vraiment un homme.» De quel type de proposition subordonnée s\'agit-il dans cette phrase ? (1 pt)', points: 1, lines: 1,
+          correction: 'Proposition subordonnée complétive. (1 pt)' },
+        { num: '7', q: 'Relevez, dans le texte, quatre mots ou expressions appartenant au champ lexical "du travail". (0,25 pt x 4)', points: 1, lines: 2,
+          correction: 'ma balayette – instrument - fonctions - chef – lavage- la corvée - spécialité - groupe - service - exploits - chargeât ... (0,25 pt x 4)' },
+        { num: '8', q: '« Le soir, je revins à la maison mort de fatigue. » Quelle figure de style reconnaissez-vous dans cet énoncé ? (1pt)', points: 1, lines: 1,
+          correction: 'Une hyperbole. (1pt)' },
+        { num: '9', q: 'Maâlem Abdeslem félicitait et encourageait son fils. Comment trouvez-vous son comportement ? Justifiez votre réponse. (1pt)', points: 1, lines: 3,
+          correction: 'Accepter toute réponse convenablement justifiée. (1pt)' },
+        { num: '10', q: 'Sidi Mohammed accomplissait des tâches dures, et pourtant il était heureux. À sa place auriez-vous eu la même attitude? Justifiez votre réponse. (1pt)', points: 1, lines: 3,
+          correction: 'Accepter toute réponse convenablement justifiée. (1pt)' }
+      ]},
+      { titre: 'II- PRODUCTION ECRITE (10 points)', points: 10, questions: [
+        { q: 'Sujet : Pour plus de confiance, de productivité et de réussite, certains préfèrent le travail en groupe, tandis que d\'autres optent pour le travail individuel. Et vous, que choisissez-vous ? Rédigez un texte argumentatif dans lequel vous développez votre point de vue en l\'appuyant par des arguments pertinents et des exemples précis.', points: 10, redaction: true, lines: 24,
+          qHtml: GRILLE_TT,
+          correction: GRILLE_TT + IMPORTANT_TT + OFF_TT
+            + propo('<p>À l\'école comme au travail, une question revient souvent : vaut-il mieux travailler seul ou en groupe ? Si le travail individuel a ses mérites, je pense que le travail en groupe apporte davantage de confiance, de productivité et de réussite.</p>'
+              + '<p><b>D\'abord</b>, le groupe donne confiance. <b>En effet</b>, quand un élève hésite, ses camarades l\'encouragent et l\'aident à dépasser ses difficultés. <b>Par exemple</b>, un élève timide ose plus facilement présenter un exposé lorsqu\'il le prépare avec d\'autres.</p>'
+              + '<p><b>Ensuite</b>, le travail en groupe est plus productif. Chacun apporte ses idées et ses compétences : l\'un est fort en recherche, l\'autre en rédaction, un troisième en présentation. <b>Ainsi</b>, un projet de club scientifique avance plus vite quand les tâches sont partagées.</p>'
+              + '<p><b>Certes</b>, le travail individuel favorise la concentration et l\'autonomie, et il est parfois nécessaire, comme le jour de l\'examen. <b>Cependant</b>, c\'est souvent en révisant en groupe que l\'on comprend ses erreurs et que l\'on progresse.</p>'
+              + '<p><b>En conclusion</b>, je préfère le travail en groupe, à condition qu\'il soit bien organisé et que chacun prenne sa part ; il prépare aussi à la vie professionnelle, où l\'on réussit rarement seul.</p>') }
+      ]}
+    ]
+  });
+
+  /* ================= 6. Rabat-Salé-Kénitra — session ordinaire 2024 (RSN 01) ================= */
+  window.PB_EXAMS.push({
+    id: 'fr-rabatsale-2024', subject: 'francais', matiere: 'Français', lang: 'fr', official: true, statutOfficiel: 'officiel',
+    region: 'Rabat-Salé-Kénitra', annee: 2024, session: 'Ordinaire', theme: 'La Boîte à merveilles',
+    coef: '—', filiere: 'Filières littéraires, scientifiques et techniques – candidats officiels (الشعب الأدبية والعلمية والتقنية - رسميون)',
+    label: 'Régional Rabat-Salé-Kénitra 2024 — officiel', durationMin: 120, total: 20,
+    consignes: 'Examen régional unifié du baccalauréat — session ordinaire 2024 — sujet principal ordinaire (RSN 01), Académie régionale de Rabat-Salé-Kénitra, Centre régional des examens. Matière : langue française. Catégorie : filières littéraires, scientifiques et techniques – candidats officiels. Durée : de 8 h à 10 h (2 heures). Le coefficient n\'est pas imprimé sur le sujet.',
+    texte: {
+      titre: 'Texte',
+      html: '<p>« Tout le monde soupira de nouveau et Salama poursuivit :<br>- Tout commença le jour où Kebira, la fille de mon vénéré maître Moulay Abdeslem, me chargea de lui acheter du henné. J\'étais à peine arrivée au souk des épices que quelqu\'un me toucha discrètement l\'épaule. Je me retournai, Moulay Larbi se tenait devant moi, souriant et affable comme à l\'ordinaire. Nous échangeâmes les salutations d\'usage. Nous parlâmes longuement du mauvais temps qui avait sévi, si vous vous en souvenez bien, un mois durant. Je lui demandai de tes nouvelles, Lalla Aïcha !<br>- Elle va bien, me dit-il. Il baissa ensuite les yeux et prit une attitude résignée.<br>- Qu\'as-tu, Moulay Larbi ? Me cacherais-tu quelque chose de grave sur les gens de ta maison ?<br>- Non, répondit Moulay Larbi, je ne te cache rien, mais tu l\'as deviné, je suis bien tourmenté. Si tu le voulais, tu pourrais m\'aider à calmer mon âme. Comme vous le pensez, j\'étais de plus en plus intriguée. Un âne chargé de sacs de sucre passa entre nous deux, nous sépara. Je me plaquai contre le mur et fis signe à Moulay Larbi de me rejoindre. Il échangea quelques insultes avec un passant qui l\'avait bousculé et vint finalement tout près de moi pour m\'entretenir de ce qui le préoccupait.<br>- Oui, me dit-il, tu pourrais m\'aider. Ma situation prospère de jour en jour. Je gagne largement de quoi faire vivre une famille et même plusieurs ménages. La grande douleur de ma vie, c\'est de n\'avoir pas d\'enfant. Bien sûr, j\'estime et je respecte Lalla Aicha, mon épouse actuelle ; cette estime et ce respect, je les crois partagés, mais je ne peux envisager avec sérénité l\'avenir tant que je n\'ai pas d\'héritier. Je l\'interrompis pour lui conseiller de voir un médecin.<br>- Ne m\'interromps pas, Salama, me dit-il, je ne crois ni aux médecins, ni aux remèdes. Dans mon cas, il n\'y a qu\'un seul remède, et si tu voulais, tu pourrais m\'aider à me le procurer. J\'ouvris de grands yeux et fis celle qui ne comprenait pas.<br>- Le remède, poursuivit Moulay Larbi, consiste à me trouver une seconde épouse.<br>- Je ne peux faire cela, Moulay Larbi, j\'aime trop Lalla Aïcha pour être à l\'origine de son chagrin.<br>- Lalla Aicha n\'aura pas de chagrin, elle souhaite me voir père d\'un enfant. Pourtant, je te demanderais de tenir secrète notre conversation. Il ne serait pas convenable de la mettre au courant d\'un événement dont les conséquences pourraient blesser son amour-propre.</p>'
+        + '<p>Avant que j\'aie pu répondre à son argument, il me glissa entre les doigts une pièce d\'argent toute neuve. Il s\'en alla en me recommandant de bien réfléchir à cette affaire et de passer le voir à son atelier dans le courant de la semaine. »</p>',
+      source: 'Ahmed Sefrioui, La Boîte à merveilles — la source n\'est pas imprimée sur le sujet.'
+    },
+    sections: [
+      { titre: 'I. ETUDE DE TEXTE : (10 points) — A. Contextualiser (2points)', points: 2, questions: [
+        { q: 'Complétez le tableau ci-dessous : (0.25 x4)', points: 1, lines: 2,
+          qHtml: tab(['Titre de l\'œuvre', 'Auteur', 'Genre littéraire', 'Date de parution']),
+          correction: '<table><tr><th>Titre de l\'œuvre</th><th>Auteur</th><th>Genre littéraire</th><th>Date de parution</th></tr><tr><td><u><i>La Boîte A Merveilles</i></u></td><td>Ahmed SEFRIOUI</td><td>Roman autobiographique</td><td>1954</td></tr></table>' + OFF_RSK },
+        { q: 'Pour situer le passage, cochez vrai ou faux : (0.25x4)', points: 1, lines: 1,
+          qHtml: '<table><thead><tr><th style="width:62%">Enoncés</th><th style="width:19%">Vrai</th><th style="width:19%">Faux</th></tr></thead><tbody>'
+            + ['-L\'action racontée dans le texte se déroule au printemps.', '-Le narrateur et sa mère ont été invités chez Lalla Aicha.', '-Poussées par leur malheur, Lalla Aicha et Lalla Zoubida ont visité le voyant Sidi El Arafi.', '-Moulay Larbi est un tisserand.'].map(function (e, i) { return '<tr><td>' + e + '</td><td>' + cell('Vrai ' + (i + 1), 1).replace('<textarea ', '<textarea style="min-width:0;padding:4px" ') + '</td><td>' + cell('Faux ' + (i + 1), 1).replace('<textarea ', '<textarea style="min-width:0;padding:4px" ') + '</td></tr>'; }).join('') + '</tbody></table>',
+          correction: '<table><tr><th style="width:62%">Enoncés</th><th style="width:19%">Vrai</th><th style="width:19%">Faux</th></tr><tr><td>-L\'action racontée dans le texte se déroule en printemps.</td><td></td><td>X</td></tr><tr><td>-Le narrateur et sa mère ont été invités chez Lalla Aicha.</td><td>X</td><td></td></tr><tr><td>-Poussées par leur malheur, Lalla Aicha et Lalla Zoubida ont visité le voyant Sidi El Arafi.</td><td>X</td><td></td></tr><tr><td>-Moulay Larbi est un tisserand.</td><td></td><td>X</td></tr></table>' }
+      ]},
+      { titre: 'B. Analyser (6 points)', points: 6, questions: [
+        { num: '3', q: 'Que comptait faire Salama avant de rencontrer Moulay Larbi ? (1pt)', points: 1, lines: 2,
+          correction: 'Avant de rencontrer Moulay Laarbi, Salama se trouvait au souk des épices et comptait acheter du henné pour Kebira. (1pt)' },
+        { num: '4', q: 'Dans le texte, Salama raconte une scène où Moulay Larbi lui demande un « remède ». a- Lequel ? b. Quelle en est la principale raison ? (0.5x2)', points: 1, lines: 2,
+          correction: 'a. Le remède que demande Moulay Laarbi est de lui trouver une seconde épouse.<br>b. La principale raison est son désir d\'avoir un enfant. (0.5x2)' },
+        { num: '5', q: 'Relevez, dans le texte, un indice justifiant chacune des affirmations suivantes : (0.5x2)', points: 1, lines: 2,
+          qHtml: '<table><thead><tr><th>Affirmation</th><th>Indice du texte</th></tr></thead><tbody><tr><td>-Moulay Larbi préfère la discrétion dans sa demande pour ne pas offenser sa femme.</td><td>' + cell('Indice 1', 3) + '</td></tr><tr><td>-Salama hésite à aider Moulay Larbi dans la réalisation de son projet.</td><td>' + cell('Indice 2', 3) + '</td></tr></tbody></table>',
+          correction: '<table><tr><th>Affirmation</th><th>Indice du texte</th></tr><tr><td>-Moulay Larbi préfère la discrétion dans sa demande pour ne pas offenser sa femme.</td><td><i>« je te demanderais de tenir secrète notre conversation » , « Il ne serait pas convenable de la mettre au courant d\'un événement dont les conséquences pourraient blesser son amour-propre »</i> <b>Accepter les deux indices</b></td></tr><tr><td>-Salama hésite à aider Moulay Larbi dans la réalisation de son projet.</td><td><i>« - Je ne peux faire cela », « j\'aime trop Lalla Aïcha pour être à l\'origine de son chagrin »</i> <b>Accepter les deux indices</b></td></tr></table>' },
+        { num: '6', q: 'Pour persuader Salama, Moulay Larbi avance plusieurs arguments. Relevez-en deux. (0.5x2)', points: 1, lines: 2,
+          correction: 'Parmi les arguments de Moulay Laarbi : (0.5x2)<br>✓ <i>« Ma situation prospère de jour en jour »</i><br>✓ <i>« Je gagne largement de quoi faire vivre une famille et même plusieurs ménages »</i><br>✓ <i>« Lalla Aicha n\'aura pas de chagrin, elle souhaite me voir père d\'un enfant »</i><br>✓ Il veut avoir un héritier.' },
+        { num: '7', q: 'Relevez dans le texte quatre mots appartenant au champ lexical des sentiments. (1pt)', points: 1, lines: 1,
+          correction: 'Champ lexical des sentiments : « chagrin, douleur, tourmenté, souriant » (1pt)' },
+        { num: '8', q: 'Mettez au discours indirect la phrase suivante : Moulay Larbi poursuivit : « Le remède, consiste à me trouver une seconde épouse » (1pt)', points: 1, lines: 2,
+          correction: 'Discours indirect : Moulay Laarbi poursuivit que le remède consistait à lui trouver une seconde épouse (1pt)' }
+      ]},
+      { titre: 'C. Réagir : (2points)', points: 2, questions: [
+        { num: '9', q: 'Moulay Larbi estime convenable de ne rien dire à sa femme au sujet de son projet. Lui donneriez-vous raison ? Justifiez votre point de vue à l\'aide d\'un argument. (1pt)', points: 1, lines: 3,
+          correction: 'Accepter toute réponse plausible et correctement formulée. (1pt)' },
+        { num: '10', q: 'Eu égard à la raison principale de Moulay Larbi, trouvez-vous Lalla Aicha capable d\'approuver sa décision ? Justifiez votre point de vue à l\'aide d\'un argument. (1pt)', points: 1, lines: 3,
+          correction: 'Accepter toute réponse plausible et correctement formulée. (1pt)' }
+      ]},
+      { titre: 'II. PRODUCTION ECRITE (10 points)', points: 10, questions: [
+        { q: 'Sujet : Dans La Boîte A Merveilles, les parents de Zineb lui ont adopté un chat et Sidi Mohammed désire attraper un moineau pour en faire son compagnon. Ainsi, de nos jours, certaines familles ont tendance à autoriser un animal de compagnie à l\'un de leurs membres. Approuvez-vous ce choix ? Développez votre réflexion en l\'appuyant à l\'aide d\'arguments pertinents et d\'exemples précis.', points: 10, redaction: true, lines: 24,
+          correction: '<b>Les critères d\'évaluation</b><table><tr><td>Respect de la consigne : <b>1 pt</b></td></tr><tr><td>Cohérence de l\'argumentation : <b>2 pts</b></td></tr><tr><td>Respect de la structure argumentative du texte : <b>2pts</b></td></tr><tr><td>Langue correcte (vocabulaire, syntaxe, orthographe, conjugaison et ponctuation) : <b>5pts</b></td></tr></table>' + OFF_RSK
+            + propo('<p>Dans <i>La Boîte à merveilles</i>, Zineb reçoit un chat et Sidi Mohammed rêve d\'un moineau pour compagnon. Aujourd\'hui encore, beaucoup de familles autorisent un enfant à avoir un animal. J\'approuve ce choix, à condition que l\'animal soit bien traité.</p>'
+              + '<p><b>Tout d\'abord</b>, l\'animal de compagnie est un ami fidèle. <b>En effet</b>, il tient compagnie à l\'enfant, le console quand il est triste et lui apporte de la joie, comme le moineau dont rêvait le petit Sidi Mohammed, souvent seul.</p>'
+              + '<p><b>De plus</b>, s\'occuper d\'un animal rend responsable. L\'enfant apprend à le nourrir, à le soigner et à respecter des horaires. <b>Par exemple</b>, promener un chien chaque jour développe la régularité et le sens du devoir.</p>'
+              + '<p><b>Certes</b>, un animal coûte de l\'argent, demande du temps et peut poser des problèmes d\'hygiène ou d\'allergie. <b>Toutefois</b>, ces difficultés disparaissent si la famille choisit un animal adapté à son logement et partage les tâches.</p>'
+              + '<p><b>En définitive</b>, accueillir un animal est une bonne décision lorsqu\'elle est réfléchie : l\'enfant y gagne un compagnon et une leçon de responsabilité.</p>') }
+      ]}
+    ]
+  });
+
+  /* ================= 7. Tanger-Tétouan-Al Hoceïma — session ordinaire 2023 ================= */
+  window.PB_EXAMS.push({
+    id: 'fr-tangertetouan-2023', subject: 'francais', matiere: 'Français', lang: 'fr', official: true, statutOfficiel: 'officiel',
+    region: 'Tanger-Tétouan-Al Hoceïma', annee: 2023, session: 'Ordinaire', theme: 'Antigone',
+    coef: '4/3', filiere: 'Toutes les options des filières scientifiques et techniques (جميع مسالك الشعب العلمية والتقنية)',
+    label: 'Régional Tanger-Tétouan-Al Hoceïma 2023 — officiel', durationMin: 120, total: 20,
+    consignes: 'Examen régional unifié de la 1re année du cycle du baccalauréat — session ordinaire 2023, Académie de Tanger-Tétouan-Al Hoceïma. Matière : première langue étrangère (français). Toutes les options des filières scientifiques et techniques. Coefficient : 4/3. Durée : 2 heures.',
+    texte: {
+      titre: 'TEXTE',
+      html: '<p style="text-align:center"><b>CRÉON</b>, <i>lui serre le bras.</i></p><p>Ecoute-moi bien. J\'ai le mauvais rôle, c\'est entendu, et tu as le bon. Et tu le sens. Mais n\'en profite tout de même pas trop, petite peste... Si j\'étais une bonne brute ordinaire de tyran, il y aurait déjà longtemps qu\'on t\'aurait arraché la langue, tiré les membres aux tenailles, ou jetée dans un trou. Mais tu vois dans mes yeux quelque chose qui hésite, tu vois que je te laisse parler au lieu d\'appeler mes soldats ; alors, tu nargues, tu attaques tant que tu peux. Où veux-tu en venir, petite furie ?</p>'
+        + '<p style="text-align:center"><b>ANTIGONE</b></p><p>Lâchez-moi. Vous me faites mal au bras avec votre main.</p>'
+        + '<p style="text-align:center"><b>CRÉON</b>, <i>qui serre plus fort.</i></p><p>Non. Moi, je suis le plus fort comme cela, j\'en profite aussi.</p>'
+        + '<p style="text-align:center"><b>ANTIGONE</b>, <i>pousse un petit cri.</i></p><p>Aïe !</p>'
+        + '<p style="text-align:center"><b>CRÉON</b>, <i>dont les yeux rient.</i></p><p>C\'est peut-être ce que je devrais faire après tout, tout simplement, te tordre le poignet, te tirer les cheveux comme on fait aux filles dans les jeux. <i>(Il la regarde encore. Il redevient grave. Il lui dit tout près.)</i> Je suis ton oncle, c\'est entendu, mais nous ne sommes pas tendres les uns pour les autres, dans la famille. Cela ne te semble pas drôle, tout de même, ce roi bafoué qui t\'écoute, ce vieil homme qui peut tout et qui en a vu tuer d\'autres, je t\'assure, et d\'aussi attendrissants que toi, et qui est là, à se donner toute cette peine pour essayer de t\'empêcher de mourir ?</p>'
+        + '<p style="text-align:center"><b>ANTIGONE</b>, <i>après un temps.</i></p><p>Vous serrez trop, maintenant. Cela ne me fait même plus mal. Je n\'ai plus de bras.</p>'
+        + '<p style="text-align:center"><b>CRÉON</b>, <i>la regarde et la lâche avec un petit sourire. Il murmure.</i></p><p>Dieu sait pourtant si j\'ai autre chose à faire aujourd\'hui, mais je vais tout de même perdre le temps qu\'il faudra et te sauver, petite peste. […] Au lendemain d\'une révolution ratée, il y a du pain sur la planche, je te l\'assure. Mais les affaires urgentes attendront. Je ne veux pas te laisser mourir dans une histoire de politique. Tu vaux mieux que cela. […] Tu crois que cela ne me dégoûte pas autant que toi, cette viande qui pourrit au soleil ? Le soir, quand le vent vient de la mer, on la sent déjà du palais. Cela me soulève le coeur. Pourtant, je ne vais même pas fermer ma fenêtre. C\'est ignoble, et je peux même le dire à toi, c\'est bête, monstrueusement bête, mais il faut que tout Thèbes sente cela pendant quelque temps. Tu penses bien que je l\'aurais fait enterrer, ton frère, ne fût-ce que pour l\'hygiène ! Mais pour que les brutes que je gouverne comprennent, il faut que cela pue le cadavre de Polynice dans toute la ville, pendant un mois.</p>'
+        + '<p style="text-align:center"><b>ANTIGONE</b></p><p>Vous êtes odieux !</p>',
+      source: 'Jean Anouilh, Antigone — la source n\'est pas imprimée sur le sujet.'
+    },
+    sections: [
+      { titre: 'I - ETUDE DE TEXTE (10 points)', points: 10, questions: [
+        { q: 'Lisez attentivement le texte et répondez à ces questions. Pour identifier l\'auteur et son œuvre, complétez le tableau suivant : (0,25 pt x 4)', points: 1, lines: 2,
+          qHtml: tab(['Auteur', 'Titre de l\'œuvre', 'Genre littéraire', 'Date d\'écriture']),
+          correction: 'Jean Anouilh – Antigone – Tragédie moderne – 1942 (0,25 pt ×4)' + OFF_TT },
+        { q: 'Pour situer le passage dans l\'œuvre, répondez par « vrai » ou par « faux ». a- Antigone a été arrêtée lors de sa première tentative d\'enterrement. (0,5 pt) b-Créon veut faire disparaître les gardes pour étouffer l\'affaire. (0,5 pt)', points: 1, lines: 1,
+          correction: 'a) Faux b) Vrai. (0,5 pt ×2)' },
+        { q: 'Dans sa première réplique, de quoi Créon menace-t-il Antigone ? Menace 1 : (0,5 pt) Menace 2 : (0,5 pt)', points: 1, lines: 2,
+          correction: '« arraché la langue » / « tiré les membres aux tenailles » /« jetée dans un trou » (0,5pt x 2)' },
+        { q: 'Que reproche Créon à Antigone ? (1 pt)', points: 1, lines: 2,
+          correction: 'Il lui reproche de profiter de son hésitation/ de l\'attaquer / de le narguer... (1 pt)' },
+        { q: 'Relevez, dans le texte, deux énoncés qui montrent que Créon veut sauver Antigone ? (0,5 pt x 2)', points: 1, lines: 2,
+          correction: '« se donner toute cette peine pour essayer de t\'empêcher de mourir? », « je vais tout de même perdre le temps qu\'il faudra et te sauver », «Je ne veux pas te laisser mourir », « Tu vaux mieux que cela » (0,5 pt x 2)' },
+        { q: 'Pour quelle raison, Créon ne voulait-il pas enterrer le cadavre Polynice ? (1 pt)', points: 1, lines: 2,
+          correction: 'Pour une raison politique / à cause de la politique / pour donner l\'exemple / pour que les brutes comprennent / pour servir de leçon...' },
+        { q: '« Il y\'a du pain sur la planche.» Cette phrase signifie : - Une tâche complexe et difficile. - Une tâche unique et difficile. - Une tâche ennuyeuse et inutile. Choisissez la bonne réponse. (1 pt)', points: 1, lines: 1,
+          correction: 'Une tâche complexe et difficile. (1 pt)' },
+        { q: '« Cela me soulève le cœur. » La figure de style employée dans cet énoncé est : a- Une anaphore. b- Une antithèse. c- Une hyperbole. Recopiez la bonne réponse. (1pt)', points: 1, lines: 1,
+          correction: 'c- Une hyperbole. (1pt)' },
+        { q: 'Antigone insulte son oncle en le traitant d\'odieux ? Approuvez-vous cet acte ? Justifiez votre réponse. (1pt)', points: 1, lines: 3,
+          correction: 'Accepter toute réponse convenablement justifiée. (1pt)' },
+        { q: 'Créon reconnaît que la relation entre les membres de sa famille n\'est pas tendre. Trouvez-vous cela normal ? Justifiez votre réponse. (1pt)', points: 1, lines: 3,
+          correction: 'Accepter toute réponse convenablement justifiée. (1pt)' }
+      ]},
+      { titre: 'II - PRODUCTION ECRITE (10 points)', points: 10, questions: [
+        { q: 'Sujet : Obsédées et aveuglées par la richesse, la célébrité et le pouvoir, certaines personnes renoncent facilement aux principes et aux valeurs auxquels ils ont toujours cru. Qu\'en pensez-vous? Rédigez un texte argumentatif dans lequel vous développez votre point de vue en l\'appuyant par des arguments pertinents et des exemples précis.', points: 10, redaction: true, lines: 24,
+          qHtml: GRILLE_TT,
+          correction: GRILLE_TT + IMPORTANT_TT + OFF_TT
+            + propo('<p>Richesse, célébrité, pouvoir : ces ambitions font rêver beaucoup de monde. Pourtant, certains finissent par trahir leurs principes pour les obtenir. Je pense qu\'il s\'agit d\'un vrai danger, même si l\'ambition n\'est pas mauvaise en soi.</p>'
+              + '<p><b>D\'abord</b>, l\'attrait de l\'argent pousse parfois à abandonner l\'honnêteté. <b>En effet</b>, des responsables acceptent des pots-de-vin, des commerçants trompent leurs clients pour gagner plus. <b>Ainsi</b>, la soif de richesse fait oublier le respect des autres.</p>'
+              + '<p><b>Ensuite</b>, la célébrité peut aveugler. Sur les réseaux sociaux, certaines personnes sont prêtes à mentir, à se moquer des plus faibles ou à exposer leur vie privée pour obtenir des abonnés. <b>De même</b>, le pouvoir peut corrompre : dans <i>Antigone</i>, Créon laisse pourrir le corps de Polynice pour imposer son autorité, au mépris de la morale et de la famille.</p>'
+              + '<p><b>Cependant</b>, tout le monde ne cède pas. De nombreux sportifs, artistes ou dirigeants restent fidèles à leurs valeurs et utilisent leur réussite pour aider les autres. Cela prouve que l\'éducation, la conscience et l\'entourage protègent contre la tentation.</p>'
+              + '<p><b>En conclusion</b>, la richesse, la célébrité et le pouvoir sont de bons serviteurs mais de mauvais maîtres : il faut les rechercher sans jamais sacrifier ses principes.</p>') }
       ]}
     ]
   });
