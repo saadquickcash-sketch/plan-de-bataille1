@@ -73,16 +73,35 @@
   function baseG() { return VOICES.own ? 'own' : 'female'; }
   function resolveG(g) { return g === 'studio' && !studioOk() ? baseG() : g; }
   var STUDIO_MSG = { premium: 'La Voix Studio est réservée aux comptes Premium : Brio parle avec la voix de Saad.', auth: 'Connecte-toi pour utiliser la Voix Studio.', jour: 'Quota Studio du jour atteint : Brio continue avec la voix de Saad (de retour demain).', quota: 'Crédits Studio du mois épuisés : Brio continue avec la voix de Saad.', non_configure: '', origine: '' };
-  async function studioFetch(text, lang) {
-    var k = lang + '|' + text; if (studioMem[k]) return studioMem[k].slice(0);
+  /* CASTING STUDIO (miroir de la liste blanche du serveur /api/studio) */
+  var CAST = [
+    { key: 'studio', name: 'Voix Studio', lang: 'fr', role: 'Narrateur posé · histoire, culture, cours approfondis' },
+    { key: 'nicolas', name: 'Nicolas', lang: 'fr', role: 'Dynamique · capsules, sciences, tech' },
+    { key: 'elodie', name: 'Élodie', lang: 'fr', role: 'Claire, expressive · pédagogie, littérature, récit' },
+    { key: 'tariq', name: 'Tariq', lang: 'ar', role: 'فصحى رصينة · التاريخ والجغرافيا، التربية الإسلامية' },
+    { key: 'hoda', name: 'Hoda', lang: 'ar', role: 'فصحى واضحة · الشرح، اللغة العربية، الحوار' }];
+  var castP = null;
+  function studioCast() { if (castP) return castP; castP = fetch('/api/studio', { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.voices) j.voices.forEach(function (v) { CAST.forEach(function (c) { if (c.key === v.key && v.name) c.name = v.name; }); }); return CAST; })
+      .catch(function () { return CAST; }); return castP; }
+  /* au plus 3 synthèses Studio en même temps (quota de concurrence ElevenLabs) */
+  var SLOTS = 3, busyN = 0, waitQ = [];
+  function slot() { return new Promise(function (res) { if (busyN < SLOTS) { busyN++; res(); } else waitQ.push(res); }); }
+  function free() { var n = waitQ.shift(); if (n) n(); else busyN = Math.max(0, busyN - 1); }
+  async function studioFetch(text, lang, vk) {
+    vk = vk || 'studio'; var k = vk + '|' + lang + '|' + text; if (studioMem[k]) return studioMem[k].slice(0);
     var u = fbUser(); if (!u) throw { studio: 'auth' }; var tok = await u.getIdToken();
-    for (var a = 0; a < 4; a++) {
-      var r = await fetch('/api/studio', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ text: text, voice: 'studio', lang: lang }) });
-      if (r.ok) { var ab = await r.arrayBuffer(); studioMem[k] = ab.slice(0); return ab; }
-      var j = {}; try { j = await r.json(); } catch (e) {}
-      if (j.error === 'eleven' && (j.status === 429 || j.status >= 500) && a < 3) { await new Promise(function (z) { setTimeout(z, 900 * (a + 1)); }); continue; }   /* trop de demandes simultanées : on réessaie */
-      throw { studio: j.error || 'eleven' }; }
-    throw { studio: 'eleven' };
+    await slot();
+    try {
+      for (var a = 0; a < 5; a++) {
+        var r = null; try { r = await fetch('/api/studio', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ text: text, voice: vk, lang: lang }) }); } catch (ne) { r = null; }
+        if (r && r.ok) { var ab = await r.arrayBuffer(); studioMem[k] = ab.slice(0); return ab; }
+        var j = {}; if (r) { try { j = await r.json(); } catch (e) {} }
+        var again = !r || j.error === 'occupe' || (j.error === 'eleven' && (j.status === 429 || j.status >= 500));
+        if (again && a < 4) { await new Promise(function (z) { setTimeout(z, 800 * Math.pow(1.7, a) + Math.random() * 400); }); continue; }   /* réseau / trop de demandes simultanées : on réessaie */
+        throw { studio: !r ? 'reseau' : (j.error || 'eleven') }; }
+      throw { studio: 'eleven' };
+    } finally { free(); }
   }
   function studioFail(e) { var c = (e && e.studio) || 'eleven'; if (c === 'eleven') return; if (!studioOff) { studioOff = c; if (STUDIO_MSG[c]) toast(STUDIO_MSG[c]); } }
   /* ElevenLabs lit mieux des phrases entières : on regroupe les petits groupes de souffle */
@@ -496,8 +515,8 @@
   function decode(ab) { var c = decodeCtx(); return new Promise(function (res, rej) { try { var p = c.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }); }
 
   /* une unité → son traité. engine: 'hd' (modèle local) | 'srv' (voix serveur) */
-  function renderUnit(u, lang, engine, g) {
-    if (engine === 'studio') return studioFetch(u.t, lang).then(decode).then(function (b) { var sr = b.sampleRate, pcm = trim(b.getChannelData(0), sr);
+  function renderUnit(u, lang, engine, g, vk) {
+    if (engine === 'studio') return studioFetch(u.t, lang, vk).then(decode).then(function (b) { var sr = b.sampleRate, pcm = trim(b.getChannelData(0), sr);
       return master(fade(new Float32Array(pcm), sr), sr, u.db).then(function (o) { return { pcm: o, sr: sr }; }); });
     if (engine === 'hd') {
       var V = VOICES[g], f = Math.pow(2, u.st / 12);
@@ -576,8 +595,11 @@
       try { await install(g); engine = 'hd'; } catch (e) {}
     }
     if (engine === 'srv' && lang === 'fr' && p.hd) autoInstall(g);
+    var vk = o.voice && /^(studio|nicolas|elodie|tariq|hoda)$/.test(o.voice) ? o.voice : 'studio';
+    if (o.strict && g !== 'studio') throw { studio: studioOff || (isPrem() ? 'auth' : 'premium') };   /* casting Studio demandé : jamais de bascule silencieuse */
     for (var i = 0; i < units.length; i++) { var u = units[i], r;
-      try { r = await renderUnit(u, lang, engine, g); } catch (e) {
+      try { r = await renderUnit(u, lang, engine, g, vk); } catch (e) {
+        if (engine === 'studio' && o.strict) throw (e && e.studio ? e : { studio: 'eleven' });
         if (engine === 'studio') { studioFail(e); g = baseG(); engine = await chooseEngine(lang, g); if (engine === 'srv' && lang === 'fr' && p.hd && window.caches) { try { await install(g); engine = 'hd'; } catch (e4) {} } r = await renderUnit(u, lang, engine, g); }
         else { if (engine !== 'hd') throw e; engine = 'srv'; r = await renderUnit(u, lang, 'srv', g); } }
       var pcm = toRate(r.pcm, r.sr, SR), gap = Math.round(SR * ((i < units.length - 1 ? u.pause : 0) + (units[i + 1] && units[i + 1].before || 0)) / 1000);
@@ -706,7 +728,8 @@
     pref: pref, set: function (p) { var q = pref(); for (var k in p) q[k] = p[k]; save(q); }, url: url,
     speak: speak, stop: stop, pause: pause, resume: resume, render: render, wav: wav, open: open,
     installed: installed, install: install, uninstall: uninstall, plan: plan,
-    _dsp: { trim: trim, resample: resample, master: master }, prep: prep, _files: FILES, _voices: VOICES, ensure: ensure, _hf: HF
+    _dsp: { trim: trim, resample: resample, master: master }, prep: prep, _files: FILES, _voices: VOICES, ensure: ensure, _hf: HF,
+    cast: function () { return CAST.slice(); }, studioCast: studioCast, studioOk: studioOk, studioMsg: STUDIO_MSG
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

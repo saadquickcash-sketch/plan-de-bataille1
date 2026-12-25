@@ -26,7 +26,112 @@
   function wrap(ctx, text, maxW) { var words = String(text || '').split(/\s+/).filter(Boolean), lines = [], cur = '';
     for (var i = 0; i < words.length; i++) { var t = cur ? cur + ' ' + words[i] : words[i]; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = words[i]; } else cur = t; }
     if (cur) lines.push(cur); return lines.length ? lines : ['']; }
-  var SANS = 'system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif', SERIF = 'Newsreader,Georgia,"Times New Roman",serif', MATHF = '"Cambria Math","STIX Two Math","Latin Modern Math",Georgia,serif';
+  /* ---------- ARABE : affichage propre (sans tashkeel), isolement des segments LTR, police Cairo ---------- */
+  var AR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+  function noHarakat(s) { return String(s == null ? '' : s).replace(/[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, ''); }
+  /* « x = 2 », « 1914 - 1918 », « v = d/t » dans une phrase arabe : chaque segment latin/math est isolé (LRI…PDI)
+     et ses espaces deviennent insécables → le retour à la ligne ne le coupe jamais et l'ordre reste juste.
+     Les chaînes ne sont JAMAIS inversées à la main : c'est le moteur bidi du navigateur qui place les lettres. */
+  var LTR_RUN = /[A-Za-z0-9\u00C0-\u024F\u0370-\u03FF\u2070-\u209F\u2200-\u22FF][A-Za-z0-9\u00C0-\u024F\u0370-\u03FF\u2070-\u209F\u2200-\u22FF.,%°²³√∞πΔ+\-−×÷=≈≠<>≤≥()\[\]{}\/^_'’|]*(?:[ \u00A0]+[A-Za-z0-9\u00C0-\u024F\u0370-\u03FF\u2070-\u209F\u2200-\u22FF.,%°²³√∞πΔ+\-−×÷=≈≠<>≤≥()\[\]{}\/^_'’|]+)*/g;
+  function bidiAr(s) { s = String(s == null ? '' : s); if (!AR_RE.test(s) || /[\u2066-\u2069]/.test(s)) return s;
+    return s.split(/(\$[^$]*\$)/).map(function (part, i) { if (i % 2) return part;
+      return part.replace(LTR_RUN, function (m) { var t = m.replace(/[.,:]+$/, ''), tail = m.slice(t.length);
+        if (!/[A-Za-z\u00C0-\u024F\u0370-\u03FF=+×÷<>≤≥]/.test(t) && !/\s/.test(t)) return m;   /* nombre seul (1914, 20 %) : le bidi natif suffit */
+        return '\u2066' + t.replace(/ /g, '\u00A0') + '\u2069' + tail; }); }).join(''); }
+  function arShow(s) { s = String(s == null ? '' : s); var h = (s.match(/[\u064B-\u0652]/g) || []).length, l = (s.match(/[\u0621-\u064A]/g) || []).length;
+    return bidiAr(/[﴿﴾]/.test(s) || (l && h / l > 0.45) ? s : noHarakat(s)); }   /* versets / textes entièrement vocalisés : tashkeel conservé */
+  function arFix(s, lang) { return lang === 'ar' || AR_RE.test(String(s || '')) ? arShow(s) : s; }
+  var SPKC = { studio: '#ffd36b', nicolas: '#6ee7f9', elodie: '#f9a8d4', tariq: '#ffd36b', hoda: '#a7f3d0' };
+  var CAIRO_P = null;
+  function loadArFonts() { if (CAIRO_P) return CAIRO_P; try { if (!document.fonts || !document.fonts.load) return Promise.resolve(false); } catch (e) { return Promise.resolve(false); }
+    CAIRO_P = Promise.all(['400', '700', '800'].map(function (w) { return document.fonts.load(w + ' 40px BrioCairo', 'بسم الله ١٢٣'); }))
+      .then(function () { return document.fonts.ready; }).then(function () { return true; }).catch(function () { return false; }); return CAIRO_P; }
+  function scenesAr(scenes) { try { return scenes.some(function (sc) { return sc.lang === 'ar' || AR_RE.test(String(sc.title || '')) || (sc.segs || []).some(function (g) { return AR_RE.test(String(g.show || g.sub || '')); }); }); } catch (e) { return false; } }
+  /* JSON renvoyé par l'IA (arabe compris) : réparation tolérante avant JSON.parse */
+  function jsonRepair(s) { s = String(s || '').replace(/^\uFEFF/, '').replace(/```(?:json)?/gi, ''); var out = '', ins = false, esc = false, typo = false;
+    for (var i = 0; i < s.length; i++) { var c = s[i];
+      if (ins) { if (esc) { out += c; esc = false; continue; } if (c === '\\') { out += c; esc = true; continue; } if (c === '"' || (typo && c === '”')) { ins = false; typo = false; out += '"'; continue; }
+        if (c === '\n') { out += '\\n'; continue; } if (c === '\r') continue; if (c === '\t') { out += ' '; continue; } if (c.charCodeAt(0) < 32) continue; out += c; continue; }
+      if (c === '“' || c === '„') { typo = true; c = '"'; } else if (c === '”') c = '"'; if (c === '"') ins = true; out += c; }
+    return out.replace(/,\s*([\]}])/g, '$1'); }
+  function parseJSONLoose(raw, open, close) { var s = String(raw || ''), a = s.indexOf(open || '['), b = s.lastIndexOf(close || ']'); if (a < 0 || b <= a) return null; var sub = s.slice(a, b + 1);
+    try { return JSON.parse(sub); } catch (e) {} try { return JSON.parse(jsonRepair(sub)); } catch (e2) {} try { return JSON.parse(jsonRepair(sub).replace(/\\(?!["\\\/bfnrtu])/g, '\\\\')); } catch (e3) {} return null; }
+
+  /* ---------- CASTING STUDIO (5 voix ElevenLabs, comptes Premium) ---------- */
+  var CAST0 = [{ key: 'studio', name: 'Voix Studio', lang: 'fr', ic: '🎙️', role: 'narrateur posé' }, { key: 'nicolas', name: 'Nicolas', lang: 'fr', ic: '⚡', role: 'dynamique' }, { key: 'elodie', name: 'Élodie', lang: 'fr', ic: '✨', role: 'claire, expressive' },
+    { key: 'tariq', name: 'Tariq', lang: 'ar', ic: '🎙️', role: 'فصحى رصينة' }, { key: 'hoda', name: 'Hoda', lang: 'ar', ic: '✨', role: 'فصحى واضحة' }];
+  function castList(lang) { var C = CAST0; try { if (window.BrioVoice && BrioVoice.cast) { var m = {}; BrioVoice.cast().forEach(function (c) { m[c.key] = c.name; }); C = CAST0.map(function (c) { return Object.assign({}, c, { name: m[c.key] || c.name }); }); } } catch (e) {}
+    return lang ? C.filter(function (c) { return c.lang === lang; }) : C; }
+  function castName(k) { var c = castList().filter(function (x) { return x.key === k; })[0]; return c ? c.name : k; }
+  function studioReady() { try { return !!(window.PB_isPremium && window.PB_isPremium() && window.BrioVoice && BrioVoice._voices && BrioVoice._voices.studio); } catch (e) { return false; } }
+  function detectLang(slides, title) { var t = String(title || '') + ' ' + (slides || []).map(function (s) { return [s.t, s.say].concat(s.p || []).join(' '); }).join(' '), ar = (t.match(/[\u0600-\u06FF]/g) || []).length, la = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length; return ar > la * 0.25 ? 'ar' : 'fr'; }
+  /* choix automatique : langue + style du sujet → une voix, ou un duo quand le format s'y prête */
+  function autoCast(slides, lang, title, len) {
+    var t = deacc(String(title || '') + ' ' + (slides || []).map(function (s) { return [s.t, s.say].concat(s.p || []).join(' '); }).join(' ')).slice(0, 6000);
+    var duo = /\b(debat|dialogue|interview|entretien|question.?reponse|questions?\s*\/\s*reponses?|professeur et (un |l')?eleve|prof et eleve|deux presentateurs|face a face|pour ou contre)\b/.test(t) || /حوار|مناظرة|سؤال وجواب|أسئلة وأجوبة|الأستاذ والتلميذ|المعلم والتلميذ/.test(String(title || '') + ' ' + (slides || []).map(function (s) { return s.t || ''; }).join(' '));
+    if (lang === 'ar') { var hist = /تاريخ|جغرافيا|التربية الإسلامية|الإسلام|سورة|القرآن|الحديث|السيرة|الحماية|الاستعمار|الحرب|حضارة|وثائقي|الإيمان|الصحابة/.test(String(title || '') + ' ' + (slides || []).map(function (s) { return (s.t || '') + ' ' + (s.say || ''); }).join(' ').slice(0, 4000));
+      return duo ? { mode: 'duo', voices: hist ? ['tariq', 'hoda'] : ['hoda', 'tariq'] } : { mode: 'single', voice: hist ? 'tariq' : 'hoda' }; }
+    var lit = /\b(roman|poeme|poesie|litterature|antigone|boite a merveilles|dernier jour|hugo|sefrioui|anouilh|recit|personnage|narrat|conte|theatre|tragedie|francais)\b/.test(t),
+      hist2 = /\b(histoire|guerre|empire|revolution|civilisation|antiquite|siecle|documentaire|culture|philosoph|protectorat|geographi)\b/.test(t),
+      sci = /\b(math|derive|limite|fonction|equation|physique|chimie|svt|vecteur|suite|trigo|energie|vitesse|force|atome|cellule|code|programm|informatique|tech|business|economie)\b/.test(t);
+    if (duo) return { mode: 'duo', voices: lit ? ['elodie', 'studio'] : hist2 ? ['studio', 'elodie'] : ['nicolas', 'elodie'] };
+    if (lit) return { mode: 'single', voice: 'elodie' };
+    if (hist2 && len !== 'c' && len !== 'x') return { mode: 'single', voice: 'studio' };
+    if (sci || len === 'c' || len === 'x') return { mode: 'single', voice: 'nicolas' };
+    return { mode: 'single', voice: len === 'p' ? 'studio' : 'elodie' };
+  }
+  /* multi-voix : l'IA réécrit la narration en répliques (dialogue / alternance) ; repli : une voix par diapo, en alternance */
+  async function dialogize(slides, lang, title, voices, say0) {
+    var names = voices.map(castName), out = slides.map(function (s) { return Object.assign({}, s); });
+    function alternate() { var j = 0; out.forEach(function (s) { if (s.q || (s.ann && s.ann.length)) { s.voice = voices[0]; s.spk = names[0]; return; } s.voice = voices[j % voices.length]; s.spk = names[j % voices.length]; j++; }); return { slides: out, ai: false }; }
+    if (typeof window.PB_rawAI !== 'function') return alternate();
+    if (say0) say0(lang === 'ar' ? '🎭 Brio يكتب الحوار بين ' + names.join(' و') + '…' : '🎭 Brio écrit le dialogue entre ' + names.join(', ') + '…');
+    var src = out.map(function (s, i) { return { i: i, titre: s.t || '', points: (s.p || []).slice(0, 5), narration: String(s.say || '').slice(0, 900), skip: !!(s.q || (s.ann && s.ann.length)) }; });
+    var cast = voices.map(function (v, k) { return { voiceId: v, speakerName: names[k] }; });
+    var sys = lang === 'ar'
+      ? 'أنت كاتب سيناريو تربوي. حوّل نص السرد لكل شريحة إلى حوار طبيعي بين المتحدثين المذكورين (أستاذ/تلميذ، أو مقدّمان، أو سؤال وجواب حسب السياق)، دون حذف أي معلومة ودون إضافة معلومات غير موجودة. اكتب بالعربية الفصحى السليمة. في الحقل "tts" ضع النص نفسه مع تشكيل خفيف على الكلمات الملتبسة فقط لضمان نطق سليم، وفي الحقل "text" النص نفسه بلا تشكيل. 1 إلى 4 مداخلات لكل شريحة، والشرائح التي فيها "skip":true تبقى بمداخلة واحدة لأول متحدث. أجب بـ JSON فقط: [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…","tts":"…"}]}]'
+      : 'Tu es scénariste pédagogique. Transforme la narration de CHAQUE diapo en un dialogue naturel entre les voix indiquées (professeur/élève, deux présentateurs ou questions/réponses selon le sujet), SANS retirer ni inventer d\'information. 1 à 4 répliques par diapo ; les diapos marquées "skip":true gardent une seule réplique du premier intervenant. Pas de symboles ni de LaTeX dans les répliques (écris les formules en toutes lettres). Réponds UNIQUEMENT en JSON : [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…"}]}]';
+    var raw = ''; try { raw = await window.PB_rawAI([{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify({ titre: title, voix: cast, diapos: src }) }]); } catch (e) { return alternate(); }
+    var J = parseJSONLoose(raw, '[', ']'); if (!Array.isArray(J) || !J.length) return alternate();
+    var ok = 0, allowed = {}; voices.forEach(function (v, k) { allowed[v] = names[k]; });
+    J.forEach(function (x) { if (!x || !Array.isArray(x.lines)) return; var s = out[+x.i]; if (!s || s.q || (s.ann && s.ann.length)) return;
+      var L = x.lines.map(function (l, k) { var v = allowed[l && l.voiceId] ? l.voiceId : voices[k % voices.length], txt = String((l && (lang === 'ar' && l.tts ? l.tts : l.text)) || '').trim(); return txt ? { v: v, spk: allowed[v], text: txt.slice(0, 700) } : null; }).filter(Boolean).slice(0, 6);
+      if (L.length) { s.lines = L; ok++; } });
+    if (!ok) return alternate();
+    out.forEach(function (s) { if (!s.lines) { s.voice = voices[0]; s.spk = names[0]; } }); return { slides: out, ai: true };
+  }
+  /* l'arabe dit par Tariq / Hoda : tashkeel léger sur les mots ambigus (le texte affiché, lui, reste sans tashkeel) */
+  async function arDiacritize(slides, say0) {
+    if (typeof window.PB_rawAI !== 'function') return slides;
+    var need = slides.map(function (s, i) { return { i: i, say: String(s.say || '') }; }).filter(function (x) { return x.say && !/[\u064B-\u0652]/.test(x.say); }); if (!need.length) return slides;
+    if (say0) say0('✍️ Brio يضيف تشكيلا خفيفا لنطق سليم…');
+    var raw = ''; try { raw = await window.PB_rawAI([{ role: 'system', content: 'أضف تشكيلا خفيفا (على الكلمات الملتبسة وأواخر الكلمات المهمة فقط) إلى كل نص، دون تغيير أي كلمة أو ترتيبها أو علامات الترقيم. أجب بـ JSON فقط: [{"i":0,"say":"…"}]' }, { role: 'user', content: JSON.stringify(need) }]); } catch (e) { return slides; }
+    var J = parseJSONLoose(raw, '[', ']'); if (!Array.isArray(J)) return slides;
+    var out = slides.map(function (s) { return Object.assign({}, s); });
+    J.forEach(function (x) { if (!x || out[+x.i] == null) return; var nv = String(x.say || ''); if (noHarakat(nv).replace(/\s+/g, '') === noHarakat(out[+x.i].say).replace(/\s+/g, '')) out[+x.i].say = nv; });   /* sécurité : mêmes mots exactement */
+    return out; }
+  /* traduction complète du scénario (Langue : Français ⇄ العربية) */
+  async function translateLesson(slides, target, title) {
+    if (typeof window.PB_rawAI !== 'function') throw new Error('ia');
+    var src = slides.map(function (s, i) { return { i: i, t: s.t || '', p: (s.p || []).slice(0, 6), say: s.say || '', piege: s.piege || '', q: s.q ? { q: s.q.q, choices: s.q.choices, exp: s.q.exp || '' } : undefined }; });
+    var sys = target === 'ar'
+      ? 'ترجم هذه الشرائح إلى العربية الفصحى السليمة (العناوين والنقاط والسرد والأسئلة)، مع الحفاظ على المعنى العلمي الدقيق والأرقام والصيغ الرياضية كما هي (x² و v = d/t …). ضع في "say" تشكيلا خفيفا على الكلمات الملتبسة فقط. أجب بـ JSON فقط بنفس البنية: [{"i":0,"t":"…","p":["…"],"say":"…","piege":"…","q":{"q":"…","choices":["…"],"exp":"…"}}]'
+      : 'Traduis ces diapositives en français clair (titres, points, narration, questions), en gardant le sens scientifique exact, les nombres et les formules (x², v = d/t…). Réponds UNIQUEMENT en JSON avec la même structure : [{"i":0,"t":"…","p":["…"],"say":"…","piege":"…","q":{"q":"…","choices":["…"],"exp":"…"}}]';
+    var raw = await window.PB_rawAI([{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify({ titre: title, diapos: src }) }]);
+    var J = parseJSONLoose(raw, '[', ']'); if (!Array.isArray(J) || !J.length) throw new Error('json');
+    var out = slides.map(function (s) { return Object.assign({}, s); }), n = 0;
+    J.forEach(function (x) { var s = x && out[+x.i]; if (!s) return; if (x.t) s.t = String(x.t); if (Array.isArray(x.p) && x.p.length) s.p = x.p.map(String); if (x.say) s.say = String(x.say); if (x.piege) s.piege = String(x.piege);
+      if (s.q && x.q && x.q.q && Array.isArray(x.q.choices) && x.q.choices.length === s.q.choices.length) s.q = Object.assign({}, s.q, { q: String(x.q.q), choices: x.q.choices.map(String), exp: String(x.q.exp || '') }); delete s.lines; delete s.voice; delete s.spk; n++; });
+    if (n < Math.ceil(slides.length * .7)) throw new Error('incomplet'); return out; }
+  function drawSpeaker(ctx, W, H, sg, st, rtl) {   /* repère discret : qui parle */
+    var a = clamp(st.segT * 3, 0, 1) * (1 - easeIO(clamp((st.segT - (sg.dur || 2) - .2) / .3, 0, 1))); if (a <= 0.02) return;
+    var fs = H > W ? 22 : 19, name = String(sg.spk || ''); ctx.save(); ctx.globalAlpha = .92 * a; ctx.font = '800 ' + fs + 'px ' + SANS; try { ctx.direction = AR_RE.test(name) || rtl ? 'rtl' : 'ltr'; } catch (e) {}
+    var w = ctx.measureText(name).width + fs * 2.6, h = fs * 1.85, sb = st._sub, y = (sb ? sb.top : H - (H > W ? 150 : 74)) - h - 8, x = sb ? (rtl ? sb.r - w : sb.l) : (rtl ? W - w - 40 : 40);   /* posé au-dessus du sous-titre, côté début de lecture */
+    ctx.fillStyle = 'rgba(12,10,28,.62)'; rr(ctx, x, y, w, h, h / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
+    var cx = rtl ? x + w - fs * .95 : x + fs * .95, cy = y + h / 2, pulse = .75 + .25 * Math.sin(st.time * 9);
+    ctx.fillStyle = sg.spkC || '#ffd36b'; ctx.beginPath(); ctx.arc(cx, cy, fs * .28 * pulse + 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = rtl ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillText(name, rtl ? x + w - fs * 1.75 : x + fs * 1.75, cy + 1); ctx.restore(); }
+  var SANS = '"BrioCairo",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif', SERIF = 'Newsreader,Georgia,"Times New Roman",serif', MATHF = '"Cambria Math","STIX Two Math","Latin Modern Math",Georgia,serif';
   /* ===================================================================
      MATHS À L'ORAL ET EN SOUS-TITRES
      L'IA écrit parfois du LaTeX ($\tfrac{1}{2}\times 2\times 3^{2}=9$) ou des
@@ -1616,17 +1721,19 @@
       var keys = Object.keys(ix), tot = keys.reduce(function (a, x) { return a + (ix[x].s || 0); }, 0);
       if (tot > TTSMAX) { keys.sort(function (a, b) { return ix[a].t - ix[b].t; }); while (tot > TTSMAX * .8 && keys.length) { var old = keys.shift(); tot -= ix[old].s || 0; delete ix[old]; (function (kk) { idb('readwrite', function (st) { return st.delete(kk); }); })(old); } }
       localStorage.setItem('brio_tts_ix', JSON.stringify(ix)); } catch (e) {} }
-  async function tts(ac, text, lang, gender, rate, ctx) {
-    var c = cleanSay(text) || text; c = String(c).slice(0, 1450);
+  async function tts(ac, text, lang, gender, rate, ctx, vk, strict) {
+    var c = cleanSay(text) || text; c = String(c).slice(0, 1450); if (vk) gender = 'studio';
     /* (voix Studio : pas de cache local — en cas de quota, la voix de secours ne doit pas rester mémorisée ; le serveur garde déjà les phrases payées) */
     var ck = gender === 'studio' ? null : ttsKey(c, lang, gender, rate, ctx), hit = ck ? await ttsGet(ck) : null;
     if (hit) { var hb = ac.createBuffer(1, hit.pcm.length, hit.sr), ch = hb.getChannelData(0); for (var z = 0; z < hit.pcm.length; z++) ch[z] = hit.pcm[z] / 32767; return hb; }
-    var out = await ttsRaw(ac, c, lang, gender, rate, ctx); try { if (ck && out && out.length > 0) ttsPut(ck, out.getChannelData(0), out.sampleRate); } catch (e) {} return out;
+    var out = await ttsRaw(ac, c, lang, gender, rate, ctx, vk, strict); try { if (ck && out && out.length > 0) ttsPut(ck, out.getChannelData(0), out.sampleRate); } catch (e) {} return out;
   }
-  async function ttsRaw(ac, c, lang, gender, rate, ctx) {
-    /* LA VOIX DE BRIO (mise en scène + voix neuronale locale) ; repli : voix serveur brute */
-    if (window.BrioVoice && window.BrioVoice.render) { try { var v = await window.BrioVoice.render(c, lang, ctx || 'lesson', { gender: gender, rate: rate, sampleRate: ac.sampleRate, waitHd: 1 });
-      if (v && v.pcm.length) { var b = ac.createBuffer(1, v.pcm.length, v.sr); b.getChannelData(0).set(v.pcm); return b; } } catch (e) {} }
+  async function ttsRaw(ac, c, lang, gender, rate, ctx, vk, strict) {
+    /* LA VOIX DE BRIO (mise en scène + voix neuronale locale) ; repli : voix serveur brute.
+       Casting Studio (vk) : mode strict → une erreur ElevenLabs remonte (message clair + « Réessayer ») au lieu d'une bascule silencieuse. */
+    if (window.BrioVoice && window.BrioVoice.render) { try { var v = await window.BrioVoice.render(c, lang, ctx || 'lesson', { gender: gender, rate: rate, sampleRate: ac.sampleRate, waitHd: 1, voice: vk, strict: !!strict });
+      if (v && v.pcm.length) { var b = ac.createBuffer(1, v.pcm.length, v.sr); b.getChannelData(0).set(v.pcm); return b; } } catch (e) { if (strict && e && e.studio) throw e; } }
+    if (strict) throw { studio: 'eleven' };
     var r = await fetch('/api/tts?lang=' + encodeURIComponent(lang) + '&ctx=' + (ctx || 'lesson') + (gender === 'male' ? '&g=male' : '') + (rate && rate !== 1 ? '&r=' + rate : '') + '&text=' + encodeURIComponent(c));
     if (!r || !r.ok) throw new Error('tts_' + (r ? r.status : 'net'));
     return decode(ac, await r.arrayBuffer());
@@ -1660,10 +1767,11 @@
     var jobs = []; scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { if (!sg.buf) jobs.push(sg); }); });
     var done = 0, total = jobs.length || 1;
     /* la 1re fois : on installe d'abord la voix choisie (ex. la voix de Saad) au lieu de prendre la voix en ligne */
-    if (jobs.length && window.BrioVoice && BrioVoice.ensure && !/^ar/i.test(o.lang || 'fr')) {
+    if (jobs.length && window.BrioVoice && BrioVoice.ensure && !/^ar/i.test(o.lang || 'fr') && !o.voiceKey && !jobs.some(function (sg) { return sg.voice; })) {
       try { await BrioVoice.ensure(o.gender, function (f) { if (o.onProg) o.onProg(0.02, 'inst:' + Math.round(f * 100)); }); } catch (e) { try { console.warn('[Brio] voix HD indisponible :', e && e.message); } catch (_) {} } }
-    await pool(jobs, 4, async function (sg) {
-      try { sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate, o.ctx); }
+    var cast = jobs.some(function (sg) { return sg.voice; }) || o.gender === 'studio';
+    await pool(jobs, cast ? 3 : 4, async function (sg) {   /* Studio : 3 synthèses simultanées au plus */
+      try { sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate, o.ctx, sg.voice || o.voiceKey, !!(sg.voice || o.voiceKey) && o.strictVoice); }
       catch (e) { if (!o.silentOnFail) throw e; sg.buf = silence(ac, sg.say); }
       done++; if (o.onProg) o.onProg(0.02 + 0.3 * done / total, 'voice');
     });
@@ -1695,6 +1803,7 @@
         var nx = dir * PW * (1 - x); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40 * S; ctx.shadowOffsetX = -dir * 12 * S; ctx.drawImage(tmp, nx, 0); ctx.restore(); }
       ctx.setTransform(S, 0, 0, S, 0, 0);
       if (o.subtitles && sg && !sc.bigText && !hold) drawSubs(ctx, W, H, sg, st, o);
+      if (o.multi && sg && sg.spk && !hold) drawSpeaker(ctx, W, H, sg, st, rtlV);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     } };
   }
@@ -1800,8 +1909,9 @@
     return { blob: wavOf(buf), ext: 'wav', dur: buf.duration };
   }
   async function record(o) {
+    if (o.lang === 'ar' || scenesAr(o.scenes || [])) { try { await loadArFonts(); } catch (e) {} }   /* police arabe chargée AVANT la 1re image */
     if (!o.realtime && fastCapable()) {
-      try { return await recordFast(o); } catch (e) { try { console.warn('[Brio] rendu rapide indisponible, passage en temps réel :', e && e.message); } catch (_) {} if (o.onProg) o.onProg(0.3, 'voice'); }
+      try { return await recordFast(o); } catch (e) { if (e && e.studio) throw e; try { console.warn('[Brio] rendu rapide indisponible, passage en temps réel :', e && e.message); } catch (_) {} if (o.onProg) o.onProg(0.3, 'voice'); }
     }
     return await recordRT(o);
   }
@@ -1838,6 +1948,7 @@
         ctx.save(); try { o.draw(ctx, W, H, sc, st, o.assets); } catch (e) {} ctx.restore();
         var tx = tt - transAt; if (idx > 0 && tx < 0.55) { var x = easeIO(tx / 0.55); ctx.save(); ctx.globalAlpha = 1 - x; ctx.translate(W / 2, H / 2); ctx.scale(1 + 0.04 * x, 1 + 0.04 * x); ctx.drawImage(snap, -W / 2, -H / 2); ctx.restore(); }
         if (o.subtitles && sg && !sc.bigText) drawSubs(ctx, W, H, sg, st, o);
+        if (o.multi && sg && sg.spk) drawSpeaker(ctx, W, H, sg, st, lang === 'ar');
         if (o.onProg) o.onProg(0.36 + 0.64 * Math.min(1, tt / total), 'rec');
         if (tt < total) requestAnimationFrame(frame); else { try { rec.stop(); } catch (e) {} }
       }
@@ -1861,6 +1972,7 @@
     for (var p = 0; p < L.pages.length; p++) { if (spoken < L.pages[p].c1 || p === L.pages.length - 1) { pg = p; break; } }
     var page = L.pages[pg], tStart = pg ? (L.pages[pg].c0 / (L.total * 1.03)) * dur : 0, inA = easeIO(clamp((segT - tStart) / .24, 0, 1)), dy = (1 - inA) * 12;
     var lh = fs * 1.34, bh = page.lines.length * lh + 24, by = (pos ? pos.bottom : H - (vert ? 150 : 74)) - bh, bw = L.boxW + 48;
+    st._sub = { top: by, l: CX - bw / 2, r: CX + bw / 2 };
     ctx.globalAlpha = outA * (pg ? 1 : Math.min(1, inA * 1.6)); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.fillStyle = 'rgba(10,7,24,.74)'; rr(ctx, CX - bw / 2, by, bw, bh, 18); ctx.fill(); ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; rr(ctx, CX - bw / 2, by, bw, bh, 18); ctx.stroke();
     ctx.globalAlpha = outA * inA; var y = by + 12 + fs + dy, acc = page.c0, gold = o.subColor || '#ffd36b';
@@ -1957,7 +2069,7 @@
           var ask = String(s.say || '').trim() || (q.q + ' ' + q.choices.map(function (c, i) { return (ar ? '' : L4[i] + ' : ') + c; }).join(' ; ') + '. ' + (ar ? 'فكّر جيدا.' : 'Réfléchis bien.'));
           var ans = (ar ? 'الجواب الصحيح هو ' : 'La bonne réponse est ') + L4[qa] + '. ' + String(q.exp || '');
           return { kind: 'question', title: String(s.t || (ar ? 'دورك' : 'À toi de jouer')), q: { q: q.q, choices: q.choices.slice(0, 4), ans: qa, exp: q.exp || '' }, items: [], cap: title, lang: lang, minDur: 0, bigText: false,
-            segs: [{ say: mathSay(ask, lang) || ask, show: mathShow(ask), reveal: [], after: 4.5 }, { say: mathSay(ans, lang) || ans, show: mathShow(ans), reveal: [] }] }; }
+            segs: [{ say: mathSay(ask, lang) || ask, show: arFix(mathShow(ask), lang), reveal: [], after: 4.5, voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }, { say: mathSay(ans, lang) || ans, show: arFix(mathShow(ans), lang), reveal: [], voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }] }; }
         kind = 'cours'; }
       var items = [];
       (s.p || []).slice(0, 5).forEach(function (x) { if (String(x).trim()) items.push({ type: 'p', text: String(x) }); });
@@ -1980,7 +2092,10 @@
       if (kind === 'intro' || kind === 'outro') items = [];
       var say = String(s.say || '').trim() || [s.t].concat(s.p || []).join('. ');
       var S = splitSentences(say), R = items.length, segs = [];
-      if (copie && Array.isArray(s.parts) && s.parts.length) { s.parts.forEach(function (x) { segs.push({ say: String(x || '').trim() || '…', reveal: [] }); }); copie.exact = true; }   /* copie corrigée : chaque annotation apparaît PILE quand la voix en parle */
+      if (!copie && Array.isArray(s.lines) && s.lines.length) {   /* multi-voix : une réplique = un segment, avec sa voix */
+        s.lines.forEach(function (l) { if (l && String(l.text || '').trim()) segs.push({ say: String(l.text).trim(), reveal: [], voice: l.v, spk: l.spk, spkC: SPKC[l.v] }); });
+        for (var kl = 0; kl < R && segs.length; kl++) segs[Math.floor(kl * segs.length / R)].reveal.push(kl); }
+      else if (copie && Array.isArray(s.parts) && s.parts.length) { s.parts.forEach(function (x) { segs.push({ say: String(x || '').trim() || '…', reveal: [] }); }); copie.exact = true; }   /* copie corrigée : chaque annotation apparaît PILE quand la voix en parle */
       else if (copie) { S.forEach(function (x) { segs.push({ say: x, reveal: [] }); }); }   /* copie annotée : une phrase = une annotation */
       else if (!R) { var buf = ''; S.forEach(function (x) { if (buf && (buf + ' ' + x).length > 260) { segs.push({ say: buf, reveal: [] }); buf = x; } else buf = buf ? buf + ' ' + x : x; }); if (buf) segs.push({ say: buf, reveal: [] }); }
       else if (S.length > R) {
@@ -1991,10 +2106,11 @@
         for (var k2 = 0; k2 < R; k2++) segs[Math.floor(k2 * S.length / R)].reveal.push(k2);
       }
       segs = segs.filter(function (x) { return x.say && x.say.trim(); });
-      segs.forEach(function (x) { var raw = x.say; x.show = mathShow(raw); x.say = mathSay(raw, lang) || x.show; });
+      segs.forEach(function (x) { var raw = x.say; x.show = arFix(mathShow(raw), lang); x.say = mathSay(raw, lang) || mathShow(raw); if (!x.voice && s.voice) { x.voice = s.voice; x.spk = s.spk; } if (x.voice) x.spkC = SPKC[x.voice]; });
+      if (lang === 'ar') items.forEach(function (it) { if (it.text && (it.type === 'p' || it.type === 'crit' || it.type === 'warn' || (it.type === 'step' && !it.tex))) it.text = arShow(it.text); if (it.cap) it.cap = arShow(it.cap); });
       if (!segs.length) segs = [{ say: s.t || '…', reveal: items.map(function (_, i) { return i; }) }];
       items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; if (it.type === 'v' || it.type === 'g' || it.type === 'tab' || it.type === 'copie') it.seg = 0; });   /* figure / courbe visibles dès la 1re phrase */
-      return { kind: kind, title: String(s.t || ''), photoQ: s.photo ? String(s.photo).slice(0, 80) : '', items: items, segs: segs, cap: title, lang: lang, minDur: vis || tab ? 6 : copie ? 4 + (copie.exact ? 1.2 : 2.2) * copie.ann.length : 0, pts: s.pts || '', temps: s.temps || '', bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
+      return { kind: kind, title: arFix(String(s.t || ''), lang), photoQ: s.photo ? String(s.photo).slice(0, 80) : '', items: items, segs: segs, cap: title, lang: lang, minDur: vis || tab ? 6 : copie ? 4 + (copie.exact ? 1.2 : 2.2) * copie.ann.length : 0, pts: s.pts || '', temps: s.temps || '', bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
     });
   }
 
@@ -2776,7 +2892,15 @@
     + '.bv-steps li.on{color:var(--text,#222);border-color:#6c5ce7;background:rgba(108,92,231,.08)}.bv-steps li.on i{background:#6c5ce7;color:#fff;animation:bvPulse 1.2s infinite}'
     + '.bv-steps li.ok{color:#1f9d55;border-color:rgba(31,157,85,.4)}.bv-steps li.ok i{background:#1f9d55;color:#fff}.bv-steps li.ok i::before{content:"✓"}.bv-steps li.ok i{font-size:0}.bv-steps li.ok i::before{font-size:.72rem}'
     + '@keyframes bvPulse{50%{box-shadow:0 0 0 5px rgba(108,92,231,.18)}}@media(max-width:430px){.bv-steps li span{font-size:.72rem}}';
-  function css() { if (document.getElementById('bvCss')) return; var s = document.createElement('style'); s.id = 'bvCss'; s.textContent = CSS + CSS2 + CSS3; document.head.appendChild(s); }
+  var CSS4 = '@font-face{font-family:"BrioCairo";font-weight:400;font-display:swap;src:url(fonts/cairo-arabic-400.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E,U+2010-2011,U+204F,U+2E41}'
+    + '@font-face{font-family:"BrioCairo";font-weight:700;font-display:swap;src:url(fonts/cairo-arabic-700.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E,U+2010-2011,U+204F,U+2E41}'
+    + '@font-face{font-family:"BrioCairo";font-weight:800 900;font-display:swap;src:url(fonts/cairo-arabic-800.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200E,U+2010-2011,U+204F,U+2E41}'
+    + '.bv-vp{border:1px solid var(--border,#e3dff0);border-radius:14px;padding:8px 10px;margin:0 0 10px;background:color-mix(in srgb,var(--royal,#4b3fa7) 4%,transparent);max-width:100%;box-sizing:border-box}'
+    + '.bv-vrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0}.bv-vrow .bv-lab{min-width:44px}.bv-vh{font-size:.76rem;color:var(--muted,#777);margin:4px 2px 0;line-height:1.4;overflow-wrap:anywhere}.bv-vrow .bv-vh{margin:0 0 0 4px}'
+    + '.bv-mv.on{background:linear-gradient(135deg,#4b3fa7,#7c5cff);color:#fff;border-color:transparent}'
+    + '.bv-err{border:1px solid #f0b4b4;background:color-mix(in srgb,#e5484d 7%,transparent);border-radius:14px;padding:12px 14px;margin:6px 0}.bv-err p{margin:6px 0 10px;font-size:.88rem;line-height:1.45}.bv-err-b{display:flex;flex-wrap:wrap;gap:8px}'
+    + '[dir=rtl] .bv-vrow .bv-vh{margin:0 4px 0 0}';
+  function css() { if (document.getElementById('bvCss')) return; var s = document.createElement('style'); s.id = 'bvCss'; s.textContent = CSS + CSS2 + CSS3 + CSS4; document.head.appendChild(s); }
   function optsHTML(groups, state) {
     return '<div class="bv-opts">' + groups.map(function (g) {
       return '<span class="bv-lab">' + esc(g.label) + '</span>' + g.items.map(function (it) { var on = g.multi ? !!state[it.k] : state[g.k] === it.v;
@@ -2889,11 +3013,11 @@
     if (!segs.length || typeof window.PB_rawAI !== 'function') return false;
     var tgt = to === 'ar' ? 'arabe standard (الفصحى), clair pour un lycéen marocain' : 'français simple';
     for (var i = 0; i < segs.length; i += 40) {
-      var part = segs.slice(i, i + 40), src = part.map(function (g, k) { return (k + 1) + '. ' + (g.show || g.say); }).join('\n'), raw = '';
+      var part = segs.slice(i, i + 40), src = part.map(function (g, k) { return (k + 1) + '. ' + String(g.show || g.say).replace(/[\u2066-\u2069]/g, '').replace(/\u00A0/g, ' '); }).join('\n'), raw = '';
       try { raw = await window.PB_rawAI([{ role: 'system', content: 'Tu traduis des sous-titres de cours en ' + tgt + '. Garde les formules, nombres et unités tels quels (ex. Ec = ½ × 2 × 3² = 9 J). Réponds UNIQUEMENT par un tableau JSON de chaînes, exactement ' + part.length + ' éléments, dans le même ordre.' }, { role: 'user', content: src }]); } catch (e) { return false; }
-      var a = String(raw || ''), x = a.indexOf('['), y = a.lastIndexOf(']'), arr = null; try { arr = JSON.parse(a.slice(x, y + 1)); } catch (e) { arr = null; }
+      var arr = parseJSONLoose(raw, '[', ']');
       if (!Array.isArray(arr) || arr.length !== part.length) return false;
-      part.forEach(function (g, k) { var tr = String(arr[k] || '').trim(); if (second) g.sub2 = tr; else g.sub = tr || g.show; g._subL = null; });
+      part.forEach(function (g, k) { var tr = String(arr[k] || '').trim(); tr = arFix(tr, ''); if (second) g.sub2 = tr; else g.sub = tr || g.show; g._subL = null; });
     }
     return true;
   }
@@ -2911,7 +3035,7 @@
     if (ctx && ctx.ask && ctx.ask.slides) row += '<button type="button" class="bv-tool" data-memo><i>🗂️</i><span><b>' + (AR ? 'بطاقة ملخص' : 'Fiche mémo') + '</b><small>' + (AR ? 'الدرس في صورة واحدة' : 'La leçon en une image') + '</small></span></button>';
     if (ctx && ctx.quiz) row += '<button type="button" class="bv-tool bv-qz" data-qz><i>🧠</i><span><b>' + (AR ? 'تحقق من فهمك' : 'Vérifie que tu as compris') + '</b><small>' + (AR ? '3 أسئلة سريعة مصححة' : '3 questions rapides, corrigées') + '</small></span></button>';
     box.innerHTML += row + '</div>';
-    if (ch.length > 2) box.innerHTML += '<details class="bv-toc" open><summary>📑 ' + (AR ? 'الفصول' : 'Chapitres') + ' <span class="n">' + ch.length + '</span><span class="now"></span></summary><div class="bv-chap">'
+    if (ch.length > 2) box.innerHTML += '<details class="bv-toc" open><summary>📑 ' + (AR ? 'الفصول' : 'Chapitres') + ' <span class="n">' + ch.length + '</span><span class="now"></span></summary><div class="bv-chap"' + (AR ? ' dir="rtl" lang="ar"' : ' dir="ltr"') + '>'
       + ch.map(function (c) { return '<button type="button" data-t="' + c.t + '"' + (c.kind === 'question' ? ' class="q"' : '') + '><time>' + fmtT(c.t) + '</time><span>' + (c.kind === 'question' ? '❓ ' : '') + esc(c.title) + '</span></button>'; }).join('') + '</div></details>';
     if (v.review && (v.review.n || v.review.ai)) box.innerHTML += '<details class="bv-revd"><summary>🔎 ' + (AR ? 'راجعها Brio قبل الإنشاء' : 'Relue par Brio avant la fabrication') + ' <span class="n">' + (v.review.n ? v.review.n + (AR ? ' تصحيح' : ' correction' + (v.review.n > 1 ? 's' : '')) : (AR ? 'لا أخطاء' : 'aucune erreur')) + '</span></summary>'
       + (v.review.notes && v.review.notes.length ? '<ul>' + v.review.notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '<p>' + (AR ? 'الرياضيات والأشكال والصوت متناسقة.' : 'Maths, figures et voix sont cohérentes : rien à corriger.') + '</p>') + '</details>';
@@ -3044,13 +3168,46 @@
     var pref = {}; try { pref = JSON.parse(localStorage.getItem('brio_video_pref') || '{}') || {}; } catch (e) {}
     var other = AR ? 'fr' : 'ar', both = AR ? 'ar+fr' : 'fr+ar';
     var state = { fmt: opts.fmt === 'v' ? 'v' : (opts.fmt === 'h' ? 'h' : (pref.fmt || 'h')), mus: pref.mus !== false, len: 's', voice: (function () { var own = !!(window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own), g = window.BrioVoice ? BrioVoice.pref().g : 'female', v = g === 'studio' ? 's' : g === 'own' && own ? 'o' : g === 'male' ? 'm' : g === 'female' ? 'f' : 'o';   /* toujours la voix choisie dans 🎙️ */ return v === 's' && !(window.PB_isPremium && window.PB_isPremium()) ? (own ? 'o' : 'f') : v === 'o' && !own ? 'f' : v; })(), rate: pref.rate || '1', sl: AR ? 'ar' : (pref.sl && pref.sl !== 'ar' && pref.sl !== 'ar+fr' ? pref.sl : 'fr') };
+    if (studioReady()) { var pv = String(pref.vk || ''); state.voice = /^(A|M|k:(studio|nicolas|elodie|tariq|hoda))$/.test(pv) ? pv : state.voice === 's' ? 'k:studio' : 'A'; }   /* casting Studio : Auto par défaut */
+    state.lg = 'auto'; var trCache = {}, dlgCache = {}, diaCache = null, lgBusy = false, lgErr = '';
     if (!state.th) state.th = /^[stc]$/.test(pref.th || '') ? pref.th : 's';
     state.img = pref.img !== false; state.noimg = {};
     function photoStrip(host, cur, vert) { if (!host) return; var qs = []; cur.forEach(function (s) { if (s.photo && qs.indexOf(s.photo) < 0) qs.push(s.photo); });
       qs.slice(0, 10).forEach(function (q) { var b = document.createElement('button'); b.type = 'button'; b.className = 'bv-ph' + (state.noimg[q.toLowerCase()] ? ' off' : ''); b.title = q; b.innerHTML = '<span class="bv-ph-w">…</span>'; host.appendChild(b);
         commonsPhoto(q, vert).then(function (ph) { if (!ph) { b.classList.add('none'); b.innerHTML = '<span class="bv-ph-w">' + (AR ? 'بلا صورة' : 'aucune image') + '</span>'; b.disabled = true; return; } b.innerHTML = '<img alt="" src="' + ph.url.replace(/"/g, '') + '"><i>×</i>'; b.title = q + ' — ' + photoCredit(ph); });
         b.addEventListener('click', function () { var k = q.toLowerCase(); state.noimg[k] = !state.noimg[k]; b.classList.toggle('off', !!state.noimg[k]); }); }); }
-    function savePref() { try { localStorage.setItem('brio_video_pref', JSON.stringify({ img: state.img, th: state.th, fmt: state.fmt, mus: state.mus, rate: state.rate, sl: state.sl === 'none' ? 'none' : state.sl === both ? both : 'fr' })); } catch (e) {} }
+    function savePref() { try { localStorage.setItem('brio_video_pref', JSON.stringify({ img: state.img, th: state.th, fmt: state.fmt, mus: state.mus, rate: state.rate, sl: state.sl === 'none' ? 'none' : state.sl === both ? both : 'fr', vk: /^(A|M|k:)/.test(state.voice) ? state.voice : (pref.vk || '') })); } catch (e) {} }
+    /* ---- Langue : Auto | Français | العربية (le scénario est traduit par l'IA, l'original reste en mémoire) ---- */
+    function setLang(nl) { lang = nl; AR = nl === 'ar'; other = AR ? 'fr' : 'ar'; both = AR ? 'ar+fr' : 'fr+ar'; state.sl = AR ? 'ar' : 'fr';
+      if (/^k:/.test(state.voice) && castList(nl).every(function (c) { return 'k:' + c.key !== state.voice; })) state.voice = 'A'; }
+    var lang0 = lang;
+    async function switchLang(target) {
+      if (target === 'auto') target = lang0; if (target === lang || lgBusy) { idle(); return; }
+      if (trCache[target]) { trCache[lang] = work; work = trCache[target]; setLang(target); dlgCache = {}; diaCache = null; idle(); return; }
+      lgBusy = true; lgErr = ''; idle();
+      try { var tr = await translateLesson(work, target, title); trCache[lang] = work; trCache[target] = tr; work = tr; orig = tr.slice(); setLang(target); dlgCache = {}; diaCache = null;
+        if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, lang: lang }); }
+      catch (e) { try { console.warn('[Brio] traduction du scénario :', e && (e.message || e)); } catch (_) {} lgErr = target; state.lg = lang === lang0 ? 'auto' : lang; }
+      lgBusy = false; idle(); }
+    function voicePanel() {
+      var prem = studioReady(), L = castList(lang), ap = prem ? autoCast(work, lang, title, state.len) : null;
+      var lgRow = '<div class="bv-vrow"><span class="bv-lab">' + (AR ? 'اللغة' : 'Langue') + '</span>' + [['auto', 'Auto'], ['fr', 'Français'], ['ar', 'العربية']].map(function (x) { var on = (state.lg === x[0]) || (x[0] !== 'auto' && state.lg === 'auto' && false); return '<button type="button" class="bv-o' + (state.lg === x[0] ? ' on' : '') + '" data-lg="' + x[0] + '"' + (x[0] === 'ar' ? ' lang="ar" dir="rtl"' : '') + '>' + x[1] + '</button>'; }).join('')
+        + '<span class="bv-vh">' + (lgBusy ? '<span class="bm-spin"></span> ' + (lang === 'ar' ? 'Traduction du scénario en français…' : 'ترجمة السيناريو إلى العربية…') : lgErr ? '⚠️ ' + (lgErr === 'ar' ? 'Traduction en arabe impossible pour l’instant.' : 'Traduction en français impossible pour l’instant.') + ' <button type="button" class="bv-ghost" data-lgretry="' + lgErr + '">↻ Réessayer</button>' : (AR ? 'الفيديو بالعربية' : 'Vidéo en français')) + '</span></div>';
+      if (!prem) return '<div class="bv-vp">' + lgRow + '<div class="bv-vh">★ ' + (AR ? '5 أصوات استوديو (فرنسية/عربية) ووضع تعدد الأصوات مع Premium' : '5 voix Studio (FR / عربي) et le mode multi-voix avec Premium') + '</div></div>';
+      var vRow = '<div class="bv-vrow"><span class="bv-lab">' + (AR ? 'الصوت' : 'Voix') + '</span>'
+        + '<button type="button" class="bv-o' + (state.voice === 'A' ? ' on' : '') + '" data-vk="A">🤖 Auto</button>'
+        + L.map(function (c) { return '<button type="button" class="bv-o' + (state.voice === 'k:' + c.key ? ' on' : '') + '" data-vk="k:' + c.key + '" title="' + esc(c.role) + '">' + c.ic + ' ' + esc(c.name) + '</button>'; }).join('')
+        + '<button type="button" class="bv-o bv-mv' + (state.voice === 'M' ? ' on' : '') + '" data-vk="M">🎭 ' + (AR ? 'تعدد الأصوات' : 'Multi-voix') + '</button>'
+        + '<button type="button" class="bv-o' + (/^[fmo]$/.test(state.voice) ? ' on' : '') + '" data-vk="' + (window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own ? 'o' : 'f') + '">' + (AR ? 'صوت مجاني' : 'Voix gratuite') + '</button></div>';
+      var hint = state.voice === 'A' ? (ap.mode === 'duo' ? (AR ? 'تلقائي : حوار بين ' : 'Auto : dialogue entre ') + ap.voices.map(castName).join(' & ') : (AR ? 'تلقائي : ' : 'Auto : ') + castName(ap.voice)) + (AR ? ' (حسب اللغة وأسلوب الموضوع)' : ' (selon la langue et le style du sujet)')
+        : state.voice === 'M' ? (AR ? 'حوار / تناوب بين ' : 'Dialogue / alternance entre ') + (AR ? ['tariq', 'hoda'] : ['studio', 'elodie', 'nicolas']).map(castName).join(AR ? ' و' : ', ') + (AR ? ' — شارة صغيرة تُظهر من يتكلم' : ' — un petit badge indique qui parle')
+        : /^k:/.test(state.voice) ? (castList().filter(function (c) { return 'k:' + c.key === state.voice; })[0] || {}).role || '' : (AR ? 'صوت Brio المجاني' : 'Voix gratuite de Brio');
+      return '<div class="bv-vp">' + lgRow + vRow + '<div class="bv-vh"' + (AR ? ' dir="rtl" lang="ar"' : '') + '>' + esc(hint) + '</div></div>';
+    }
+    function wireVoice() {
+      el.querySelectorAll('[data-lg]').forEach(function (b) { b.addEventListener('click', function () { var v = b.getAttribute('data-lg'); state.lg = v; lgErr = ''; switchLang(v); }); });
+      var rb = el.querySelector('[data-lgretry]'); if (rb) rb.addEventListener('click', function () { var v = rb.getAttribute('data-lgretry'); state.lg = v; lgErr = ''; switchLang(v); });
+      el.querySelectorAll('[data-vk]').forEach(function (b) { b.addEventListener('click', function () { state.voice = b.getAttribute('data-vk'); savePref(); idle(); }); }); }
     function saveWork() { reviewed = false; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 0, revNotes: [] }); }
     function current() { return state.len === 'c' ? capsule(work, title, lang) : state.len === 'x' ? condense(work) : state.len === 'p' && deep ? deep : work; }
     function idle() {
@@ -3060,15 +3217,16 @@
         + (opts.exact ? '<div class="bv-rev ok">✅ ' + (AR ? 'محتوى مأخوذ من تصحيح ورقتك' : 'Contenu tiré de la correction de ta copie (rien d’inventé)') + '</div>' : reviewed ? '<div class="bv-rev ok">🔎 ' + (AR ? 'راجعها Brio' : 'Leçon relue par Brio') + (revNotes.length ? ' · ' + revNotes.length + ' correction' + (revNotes.length > 1 ? 's' : '') : ' · rien à corriger') + '</div>' : '<div class="bv-rev">🔎 ' + (AR ? 'سيراجع Brio الدرس قبل إنشاء الفيديو' : 'Brio relira la leçon (maths, figures, cohérence) avant de fabriquer la vidéo') + '</div>')
         + optsHTML([{ label: 'Version', k: 'len', items: [{ t: '⏱️ Capsule 20 s', v: 'c' }, { t: '⚡ Express ~2 min', v: 'x' }, { t: 'Standard', v: 's' }, { t: '🔬 Approfondie', v: 'p' }] },
           { label: 'Format', k: 'fmt', items: [{ t: '🖥️ Horizontal 16:9', v: 'h' }, { t: '📱 Vertical 9:16', v: 'v' }] },
-          { label: 'Voix', k: 'voice', items: (window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own ? [{ t: '✨ ' + BrioVoice._voices.own.name, v: 'o' }] : []).concat([{ t: '👩 Féminine', v: 'f' }, { t: '👨 Masculine', v: 'm' }]).concat(window.PB_isPremium && window.PB_isPremium() && window.BrioVoice && BrioVoice._voices && BrioVoice._voices.studio ? [{ t: '🎙️ Studio ★', v: 's' }] : []) },
+          { label: 'Voix', k: 'voice', items: studioReady() ? [] : (window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own ? [{ t: '✨ ' + BrioVoice._voices.own.name, v: 'o' }] : []).concat([{ t: '👩 Féminine', v: 'f' }, { t: '👨 Masculine', v: 'm' }]) },
           { label: 'Thème', k: 'th', items: [{ t: '✦ Studio Brio', v: 's' }, { t: '🟩 Tableau noir', v: 't' }].concat(hasImg(cur) ? [] : [{ t: '📓 Cahier clair', v: 'c' }]) },
           { label: 'Débit', k: 'rate', items: [{ t: '🐢 Posé', v: '0.88' }, { t: 'Normal', v: '1' }, { t: '⚡ Rapide', v: '1.12' }] },
           { label: 'Sous-titres', k: 'sl', items: [{ t: AR ? 'العربية' : 'Français', v: AR ? 'ar' : 'fr' }, { t: other === 'ar' ? 'العربية' : 'Français', v: other }, { t: AR ? 'عربي + FR' : 'FR + عربي', v: both }, { t: 'Aucun', v: 'none' }] },
-          { label: 'Options', multi: true, items: [{ t: 'Musique douce', k: 'mus' }].concat(nPh ? [{ t: '📷 Vraies images (' + nPh + ')', k: 'img' }] : []) }], state)
+          { label: 'Options', multi: true, items: [{ t: 'Musique douce', k: 'mus' }].concat(nPh ? [{ t: '📷 Vraies images (' + nPh + ')', k: 'img' }] : []) }].filter(function (g) { return g.items.length; }), state) + voicePanel()
         + (nPh && state.img ? '<div class="bv-photos" aria-label="Images de la vidéo"><div class="bv-ph-h">' + (state.th === 's' ? (AR ? 'صور حقيقية حرة (ويكيميديا) — المس صورة لحذفها' : 'Images libres (Wikimedia Commons) — touche une image pour la retirer') : (AR ? 'الصور تظهر مع موضوع Studio Brio فقط' : 'Les images s’affichent avec le thème « Studio Brio »')) + '</div><div class="bv-ph-l"></div></div>' : '')
         + '<button type="button" class="bv-plan-t">✏️ ' + (planOpen ? (AR ? 'إخفاء الخطة' : 'Masquer le plan') : (AR ? 'عرض الخطة وتعديلها' : 'Voir et modifier le plan')) + ' <span>' + work.length + '</span></button><div class="bv-plan"' + (planOpen ? '' : ' hidden') + '></div>'
         + '<button class="bm-btn" type="button">▶ Générer la vidéo</button>';
-      wireOpts(el, state, function () { savePref(); idle(); });
+      wireOpts(el, state, function () { savePref(); idle(); }); wireVoice();
+      if (lgBusy) { var gb = el.querySelector('.bm-btn'); if (gb) gb.disabled = true; }
       if (nPh && state.img) photoStrip(el.querySelector('.bv-ph-l'), cur, state.fmt === 'v');
       var pt = el.querySelector('.bv-plan-t'), ph = el.querySelector('.bv-plan');
       function fillPlan() { ph.innerHTML = '<div class="bv-pl-h">' + (AR ? 'رتّب أو احذف أو عدّل الشرائح، ثم أنشئ الفيديو.' : 'Réordonne, retire ou modifie les diapos, puis génère la vidéo.') + ' <button type="button" class="bv-ghost" data-reset>↺ ' + (AR ? 'الخطة الأصلية' : 'Plan d’origine') + '</button></div><div class="bv-pl"></div>';
@@ -3098,6 +3256,25 @@
     function ctxOf() { if (opts.cls && !trackFn && window.BrioClasse) { try { trackFn = window.BrioClasse.tracker(opts.cls.code, opts.cls.vid, title); } catch (e) { trackFn = null; } }
       return { quiz: quiz, ask: { slides: work, title: title, lang: lang, key: key || (opts.cls ? 'cls_' + opts.cls.code + '_' + opts.cls.vid : null) }, track: trackFn, cls: opts.cls || null }; }
     function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); extras(el, v, ctxOf()); }
+    function voicePlanOf(src) { if (!studioReady()) return null; var v = state.voice, L = castList(lang);
+      if (v === 'A') { var a = autoCast(src, lang, title, state.len); return a.mode === 'duo' ? { mode: 'multi', voices: a.voices } : { mode: 'single', voices: [a.voice] }; }
+      if (v === 'M') return { mode: 'multi', voices: lang === 'ar' ? ['tariq', 'hoda'] : ['studio', 'elodie', 'nicolas'] };
+      if (/^k:/.test(v)) { var k = v.slice(2); return { mode: 'single', voices: [L.some(function (c) { return c.key === k; }) ? k : L[0].key] }; }
+      return null; }
+    var STERR = { quota: ['Crédits ElevenLabs épuisés', 'Le crédit mensuel de la Voix Studio est épuisé. Tu peux générer la vidéo avec la voix gratuite, ou réessayer après la recharge des crédits.'],
+      jour: ['Quota Studio du jour atteint', 'Tu as utilisé toute la Voix Studio prévue pour aujourd’hui. Elle revient demain ; en attendant, la voix gratuite fonctionne.'],
+      occupe: ['ElevenLabs est très sollicité', 'Trop de demandes en même temps côté ElevenLabs. Réessaie dans quelques secondes : les phrases déjà fabriquées sont gardées.'],
+      reseau: ['Connexion interrompue', 'La connexion a été perdue pendant la fabrication de la voix. Vérifie Internet puis réessaie : ton scénario est conservé.'],
+      voix_indispo: ['Voix indisponible', 'Cette voix n’est plus disponible chez ElevenLabs. Choisis une autre voix du casting ou passe en Auto.'],
+      premium: ['Voix Studio réservée à Premium', 'Les 5 voix Studio et le multi-voix sont inclus dans Premium.'], auth: ['Connexion requise', 'Connecte-toi à ton compte pour utiliser la Voix Studio.'],
+      eleven: ['ElevenLabs n’a pas répondu', 'Le service de voix n’a pas répondu correctement. Réessaie : ton scénario et les phrases déjà prêtes sont conservés.'] };
+    function studioError(code) { var m = STERR[code] || STERR.eleven, free = window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own ? 'o' : 'f';
+      el.innerHTML = head + '<div class="bv-err" role="alert"><b>⚠️ ' + esc(m[0]) + '</b><p>' + esc(m[1]) + '</p><div class="bv-err-b">'
+        + (code === 'premium' || code === 'auth' ? '' : '<button type="button" class="bm-btn" data-e="retry">🔁 Réessayer</button>')
+        + '<button type="button" class="bv-ghost" data-e="free">' + (AR ? 'المتابعة بالصوت المجاني' : 'Continuer avec la voix gratuite') + '</button><button type="button" class="bv-ghost" data-e="back">← ' + (AR ? 'الخيارات' : 'Options') + '</button></div></div>';
+      var r = el.querySelector('[data-e="retry"]'); if (r) r.addEventListener('click', go);
+      el.querySelector('[data-e="free"]').addEventListener('click', function () { state.voice = free; go(); });
+      el.querySelector('[data-e="back"]').addEventListener('click', idle); }
     async function go() {
       savePref();
       var vert = state.fmt === 'v', prog = progressUI(el, head), sl = state.sl; if (P) prog = P.start(prog);
@@ -3110,6 +3287,10 @@
         if (state.len === 'p' && deep && !deep.__rev) { rv = await reviewLesson(deep, lang, title, say0); deep = rv.slides; deep.__rev = true; }
         else if (state.len !== 'p' && !reviewed) { rv = await reviewLesson(work, lang, title, say0); work = rv.slides; reviewed = true; revNotes = rv.notes; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 1, revNotes: revNotes }); }
         var src = current(); src.forEach(function (s) { if (s && !s.photo && s.t && phMap[String(s.t).toLowerCase()]) s.photo = phMap[String(s.t).toLowerCase()]; });
+        /* casting Studio : une voix, ou plusieurs (dialogue / alternance) — chaque réplique porte sa voix */
+        var vp = voicePlanOf(src), sk = src.map(function (x) { return (x.t || '') + '|' + (x.say || ''); }).join('§');
+        if (vp && lang === 'ar') { if (!diaCache || diaCache.k !== sk) diaCache = { k: sk, v: await arDiacritize(src, say0) }; src = diaCache.v; }
+        if (vp && vp.mode === 'multi') { var dk = vp.voices.join(',') + '#' + sk; if (!dlgCache[dk]) dlgCache[dk] = await dialogize(src, lang, title, vp.voices, say0); src = dlgCache[dk].slides; }
         var scenes = lessonScenes(src, lang, title);
         if (sl !== 'none' && sl.indexOf('+') > 0) { var sec = sl.split('+')[1]; say0(sec === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'); if (!(await translateSubs(scenes, sec, true))) { sl = AR ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } else sl = AR ? 'ar' : 'fr'; }
         else if (sl !== 'none' && sl !== (AR ? 'ar' : 'fr')) { say0(sl === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'); if (!(await translateSubs(scenes, sl))) { sl = AR ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } }
@@ -3117,12 +3298,15 @@
         var usePh = state.img && state.th === 's' && scenes.some(function (sc) { return sc.photoQ; });
         var ready = Promise.all([prepareLesson(scenes, vert).catch(function () {}), usePh ? attachPhotos(scenes, vert, state.noimg).catch(function () { return 0; }) : 0]); if (prog.step) prog.step(1);
         var th = state.th === 'c' && !hasImg(src) ? 'c' : state.th === 't' ? 't' : 's';
-        var HD = hdOk(), out = await record({ ready: ready, theme: state.th, W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, bitrate: HD ? 5000000 : 3000000, fps: 25, scenes: scenes, lang: lang, subLang: sl, gender: state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
+        var HD = hdOk(), out = await record({ ready: ready, theme: state.th, W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, bitrate: HD ? 5000000 : 3000000, fps: 25, scenes: scenes, lang: lang, subLang: sl, gender: vp ? 'studio' : state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
+          voiceKey: vp && vp.mode === 'single' ? vp.voices[0] : null, multi: !!(vp && vp.mode === 'multi'), strictVoice: !!vp,
           draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none', theme: th }); if (th === 'c') postCahier(c); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
-        var nm = fname + (state.len === 'c' ? '-capsule' : state.len === 'x' ? '-express' : state.len === 'p' ? '-approfondie' : '') + (vert ? '-vertical' : ''), lab = (state.len === 'c' ? '⏱️ Capsule · ' : state.len === 'x' ? '⚡ Express · ' : state.len === 'p' ? '🔬 Approfondie · ' : '') + (vert ? '📱 9:16' : '🖥️ 16:9') + ((out.w || 0) * (out.h || 0) > 1280 * 720 ? ' · HD 1080p' : '') + (sl === 'none' ? ' · sans sous-titres' : state.sl.indexOf('+') > 0 ? ' · s-t bilingues' : sl !== (AR ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (state.voice === 'm' ? ' · voix ♂' : state.voice === 's' ? ' · 🎙️ Studio' : '');
+        var nm = fname + (state.len === 'c' ? '-capsule' : state.len === 'x' ? '-express' : state.len === 'p' ? '-approfondie' : '') + (vert ? '-vertical' : ''), lab = (state.len === 'c' ? '⏱️ Capsule · ' : state.len === 'x' ? '⚡ Express · ' : state.len === 'p' ? '🔬 Approfondie · ' : '') + (vert ? '📱 9:16' : '🖥️ 16:9') + ((out.w || 0) * (out.h || 0) > 1280 * 720 ? ' · HD 1080p' : '') + (sl === 'none' ? ' · sans sous-titres' : state.sl.indexOf('+') > 0 ? ' · s-t bilingues' : sl !== (AR ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (vp ? ' · 🎙️ ' + vp.voices.map(castName).join(' & ') : state.voice === 'm' ? ' · voix ♂' : state.voice === 's' ? ' · 🎙️ Studio' : '');
         out.noBurn = sl === 'none'; out.subLang = sl === 'none' ? (AR ? 'ar' : 'fr') : sl; out.review = rv ? { n: rv.notes.length, notes: rv.notes.slice(0, 12), ai: rv.ai } : (reviewed ? { n: revNotes.length, notes: revNotes.slice(0, 12), ai: true } : null);
         if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else { resultUI(el, head, out, nm, vert, idle); extras(el, out, ctxOf()); }
-      } catch (e) { try { console.warn('[Brio] vidéo :', e && e.message); } catch (_) {} if (P) P.fail(); unsupported(el, head, say, lang, title); var nt = el.querySelector('.bm-note'); if (nt) nt.innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; }
+      } catch (e) { try { console.warn('[Brio] vidéo :', e && (e.message || e.studio)); } catch (_) {} if (P) P.fail();
+        if (e && e.studio) { studioError(e.studio); return; }
+        unsupported(el, head, say, lang, title); var nt = el.querySelector('.bm-note'); if (nt) nt.innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; }
     }
     P = persist(el, head, idle, show);
   }

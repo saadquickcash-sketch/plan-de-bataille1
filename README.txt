@@ -74,6 +74,28 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v228 — Studio vidéo : casting de 5 voix ElevenLabs, mode multi-voix, vidéos en arabe fiables
+  - functions/api/studio.js : LISTE BLANCHE de 5 voix (studio = voix déjà configurée, nicolas, elodie, tariq, hoda),
+    paramètre « voice » (ou « voiceId » validé contre la liste), modèle eleven_multilingual_v2 imposé, JSON UTF-8 strict,
+    2 nouvelles tentatives sur 429/503 puis erreur « occupe » ; erreurs distinctes quota / jour / voix_indispo / eleven.
+    GET /api/studio renvoie le casting (nom, langue, rôle). Même clé ELEVENLABS_API_KEY, rien à changer.
+    Variable FACULTATIVE STUDIO_NARRATOR_NAME : nom affiché de la voix « studio » (par défaut « Voix Studio »).
+  - brio-voice.js : file d'attente Studio (3 synthèses simultanées max) + réessais réseau/429 avec temporisation ;
+    BrioVoice.render(…, { voice, strict }) : la voix demandée, sans bascule silencieuse vers une autre voix.
+  - brio-video.js :
+     · panneau « Langue : Auto | Français | العربية » (traduction IA du scénario, l'original est gardé) et
+       « Voix : Auto | voix du casting filtrées par langue | 🎭 Multi-voix | Voix gratuite » (comptes Premium) ;
+     · Auto : langue détectée + style du sujet → une voix (Tariq histoire/islamique, Hoda sinon ; Élodie littérature,
+       Voix Studio histoire/culture, Nicolas sciences/capsules) ou un duo (débat, dialogue, prof/élève, Q/R) ;
+     · Multi-voix : l'IA réécrit la narration en répliques {voiceId, speakerName, text} ; chaque segment a sa voix ;
+       petit badge « qui parle » au-dessus du sous-titre (rendu toujours 100 % silencieux, aucun micro) ;
+     · arabe : police Cairo 400/700/800 (fonts/, OFL) chargée par document.fonts.load AVANT la 1re image,
+       ctx.direction = "rtl", aucune chaîne inversée, tashkeel léger envoyé à la voix et retiré de l'affichage,
+       segments LTR (formules, « 1914 - 1918 ») isolés par LRI…PDI et insécables, chapitres en dir="rtl" ;
+     · JSON de l'IA réparé avant JSON.parse (retours à la ligne, guillemets typographiques, virgules finales) ;
+     · erreur ElevenLabs → carte claire + « Réessayer » / « Voix gratuite » / « Options », scénario conservé.
+  - app.js : consigne vidéo arabe (فصحى + تشكيل خفيف dans "say") ; agJson tolère le JSON arabe abîmé.
+
 v227 — Examens : 3 régionaux officiels de français (Tanger-Tétouan-Al Hoceïma 2024 et 2023, Rabat-Salé-Kénitra 2024)
   - data/regionaux-fr.js : + fr-tangertetouan-2024 (La Boîte à merveilles, le grand ménage du Msid), fr-rabatsale-2024
     (RSN 01, Moulay Larbi et Salama), fr-tangertetouan-2023 (Antigone, Créon et Antigone) — textes intégraux du sujet,
