@@ -74,6 +74,28 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v232 — Finition UI/UX de l'IA Brio (composer façon Gemini, icônes SVG, lecteur vidéo, historique)
+  1. Vidéo : dès que le lecteur instantané est prêt, les 4 étapes et le bandeau jaune se replient (fondu +
+     hauteur) ; plus de bannière au-dessus du lecteur. Barre d'actions sous le lecteur : bouton
+     « Export MP4… 92 % » (micro-indicateur circulaire + remplissage discret) qui devient « Télécharger MP4 ».
+     La carte complète (versions, son, partage) remplace le lecteur à la FIN de la lecture (plus de coupure à la pause).
+  2. Lecteur : rail de progression sur mesure (le point est exactement à 0 % à 0:00 — avant, la 1re image
+     affichée à 0,6 s décalait le curseur) avec repères de chapitres, glisser au doigt, clavier (← → Début Fin
+     Espace). Pilules de chapitres homogènes, chapitre courant surligné et centré, défilement sans barre.
+     Plus aucune durée annoncée en dur (« En vingt secondes ») : « En bref », « L'essentiel en une capsule ».
+  3. Composer : champ flottant arrondi (26 px, 820 px de large), un seul bouton « + » (Importer une photo,
+     PDF / document, Image IA, Options vidéo, Guide-moi, Recherche web, Conversation vocale — états cochés,
+     point ambré sur « + » si un outil est actif ; clavier ↑ ↓ Échap), micro et bouton Envoyer circulaire
+     (discret quand le champ est vide). Placeholders sans emoji (« Demande à Brio… », « Décris la vidéo à
+     générer… »). Bouton « voix » discret à côté du « + » en mode Vidéo IA. Modes en pilules à icônes.
+     Jeu d'icônes SVG unique (window.PB_icon, trait 1,75, currentColor) : composer, modes, en-têtes, accueil,
+     badge « IA gratuite / IA Premium » sans emoji.
+  4. Historique : un bouton « ⋯ » (au survol sur ordinateur, discret sur mobile) → Renommer (sur place) /
+     Supprimer ; titres dir="auto" + points de suspension (français et arabe) ; conversation active
+     surlignée ; recherche avec icône ; « Nouvelle conversation » en pilule ; tiroir mobile avec voile
+     (toucher le voile le ferme).
+  Aucune logique métier modifiée (pipeline vidéo, voix, ancrage, Firebase, Premium, examens).
+
 v231 — Studio vidéo : arabe bien prononcé, ancrage réel sur les cours, capsule complète, illustrations
   1. Arabe (ElevenLabs) : eleven_multilingual_v2 pour TOUTES les pistes arabes (Flash déformait « 1914 »,
      « 28 يونيو ») ; Flash v2.5 gardé pour le français. normalizeArabicForTTS (brio-voice.js), appliqué

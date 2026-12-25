@@ -41,24 +41,146 @@
     /* historique : recherche */
     '.cf-search{width:calc(100% - 4px);box-sizing:border-box;margin:0 0 8px;padding:9px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card,#fff);color:inherit;font:inherit;font-size:.88rem}',
     '.cf-it-r{border:0;background:none;color:var(--muted);cursor:pointer;opacity:.7;font-size:.95rem;padding:0 4px;min-width:40px;min-height:40px}.cf-it-r:hover{opacity:1}',
+
+    /* ===== v232 · composer flottant façon Gemini, icônes SVG, menu « + », historique épuré ===== */
+    '.pbi{width:20px;height:20px;flex:0 0 auto;display:block}',
+    '.chatfull .cf-inwrap{border-top:0;padding-top:6px;background:linear-gradient(to top,var(--bg) 70%,transparent)}',
+    '.cf-in.pbx,.cp-in.pbx{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:4px;padding:6px 6px 6px 6px;border:1px solid color-mix(in srgb,var(--border) 85%,transparent);border-radius:26px;background:var(--raised,var(--card,#fff));box-shadow:0 1px 2px rgba(20,16,50,.05),0 6px 20px rgba(20,16,50,.06);transition:box-shadow .18s,border-color .18s}',
+    '.chatfull .cf-in.pbx{max-width:820px}',
+    '.cf-in.pbx:focus-within,.cp-in.pbx:focus-within{border-color:color-mix(in srgb,var(--royal,#4b3fa7) 45%,var(--border));box-shadow:0 0 0 3px color-mix(in srgb,var(--royal,#4b3fa7) 12%,transparent),0 10px 28px rgba(20,16,50,.10)}',
+    '.cf-in.pbx>.io-btn:not(.mic-btn),.cp-in.pbx>.io-btn:not(.mic-btn){display:none!important}',
+    '.cf-in.pbx textarea,.cp-in.pbx textarea{order:1;flex:1 1 auto;min-width:0;border:0!important;box-shadow:none!important;background:none!important;outline:none;resize:none;padding:9px 6px;min-height:40px;line-height:1.45;font-size:1rem;color:var(--text)}',
+    '.pbx-ib{order:0;flex:0 0 auto;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;padding:0;transition:background .15s,color .15s,transform .1s;position:relative}',
+    '.pbx-ib:hover{background:color-mix(in srgb,var(--royal,#4b3fa7) 9%,transparent);color:var(--text)}.pbx-ib:active{transform:scale(.93)}',
+    '.pbx-ib:focus-visible,.pbx-menu button:focus-visible,.cf-it-more:focus-visible,.pbm:focus-visible{outline:2px solid var(--royal,#4b3fa7);outline-offset:2px}',
+    '.pbx-plus[aria-expanded="true"]{background:color-mix(in srgb,var(--royal,#4b3fa7) 12%,transparent);color:var(--royal,#4b3fa7)}.pbx-plus[aria-expanded="true"] .pbi{transform:rotate(45deg)}.pbx-plus .pbi{transition:transform .18s}',
+    '.pbx-plus.has-on::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--accent,#e0a92e);box-shadow:0 0 0 2px var(--raised,#fff)}',
+    '.pbx-vset{order:0}',
+    '.cf-in.pbx .mic-btn,.cp-in.pbx .mic-btn{order:2;flex:0 0 auto;width:40px!important;height:40px!important;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--muted)!important;display:inline-flex;align-items:center;justify-content:center;padding:0}',
+    '.cf-in.pbx .mic-btn:hover,.cp-in.pbx .mic-btn:hover{background:color-mix(in srgb,var(--royal,#4b3fa7) 9%,transparent)!important;color:var(--text)!important}',
+    '.cf-in.pbx .mic-btn.rec,.cp-in.pbx .mic-btn.rec{background:#c0281f!important;color:#fff!important}',
+    '.cf-in.pbx .cf-send,.cp-in.pbx .send{order:3;flex:0 0 auto;width:40px!important;height:40px!important;min-width:40px;border-radius:50%!important;border:0;display:inline-flex;align-items:center;justify-content:center;padding:0!important;margin:0!important;background:var(--royal,#4b3fa7)!important;color:#fff!important;transition:background .18s,color .18s,opacity .18s,transform .1s;box-shadow:none}',
+    '.cf-in.pbx .cf-send .pbi,.cp-in.pbx .send .pbi{width:19px;height:19px;stroke-width:2.1}',
+    '.cf-in.pbx.pbx-empty .cf-send:not(.is-stop),.cp-in.pbx.pbx-empty .send:not(.is-stop){background:color-mix(in srgb,var(--muted,#888) 18%,transparent)!important;color:color-mix(in srgb,var(--muted,#888) 85%,transparent)!important;cursor:default}',
+    '.cf-in.pbx .is-stop,.cp-in.pbx .is-stop{background:var(--text,#1d1640)!important;color:var(--bg,#fff)!important}',
+    /* menu « + » */
+    '.pbx-menu{position:absolute;z-index:40;min-width:250px;max-width:calc(100vw - 24px);padding:6px;border-radius:16px;background:var(--raised,var(--card,#fff));border:1px solid var(--border);box-shadow:0 18px 48px rgba(20,16,50,.18),0 2px 6px rgba(20,16,50,.08);animation:pbxIn .14s ease-out;transform-origin:bottom left}',
+    '@keyframes pbxIn{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}',
+    '.pbx-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:8px 12px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:.9rem;font-weight:500;text-align:left;cursor:pointer}',
+    '.pbx-menu button:hover{background:color-mix(in srgb,var(--royal,#4b3fa7) 8%,transparent)}.pbx-menu button .pbi{color:var(--muted)}',
+    '.pbx-menu button small{display:block;color:var(--muted);font-size:.74rem;font-weight:400;margin-top:1px}.pbx-menu .pbx-tx{flex:1;min-width:0}',
+    '.pbx-menu .pbx-ck{width:18px;height:18px;color:var(--royal,#4b3fa7);opacity:0}.pbx-menu button[aria-checked="true"] .pbx-ck{opacity:1}.pbx-menu button[aria-checked="true"]>.pbi:first-child{color:var(--royal,#4b3fa7)}',
+    '.pbx-menu hr{border:0;border-top:1px solid var(--border);margin:5px 6px}',
+    '.cf-inwrap,.cp-in{position:relative}',
+    /* sélecteur de modes */
+    '.pbm{gap:6px;min-height:34px;padding:6px 13px;font-weight:600;font-size:.82rem;color:var(--muted);background:transparent;border-color:color-mix(in srgb,var(--border) 90%,transparent);transition:background .15s,color .15s,border-color .15s}',
+    '.pbm .pbi{width:16px;height:16px}.pbm:hover{color:var(--text);background:color-mix(in srgb,var(--royal,#4b3fa7) 6%,transparent)}',
+    '.pbm.on{color:var(--royal,#4b3fa7);background:color-mix(in srgb,var(--royal,#4b3fa7) 11%,var(--raised,#fff));border-color:color-mix(in srgb,var(--royal,#4b3fa7) 38%,transparent)}',
+    '.chatfull .pbm-row{gap:8px;margin:0 auto 8px;max-width:820px}.pbm-doc{margin-left:0!important}',
+    '.chatpanel .pbm-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}.chatpanel .pbm-row::-webkit-scrollbar{display:none}.chatpanel .pbm{flex:0 0 auto}',
+    '.cp-in.pbx textarea{min-height:40px!important;height:40px}',
+    '@media(max-width:640px){.chatfull.side-open::after{content:"";position:absolute;inset:0;z-index:5;background:rgba(12,9,32,.32);animation:pbxFade .2s ease-out}}@keyframes pbxFade{from{opacity:0}to{opacity:1}}',
+    /* accueil */
+    '.cf-hello-h{display:flex;align-items:center;justify-content:center;gap:10px}.cf-hello-spark .pbi{width:30px;height:30px;color:var(--accent,#e0a92e);fill:currentColor;stroke:none}',
+    '.cf-sugg button{display:inline-flex;align-items:center;gap:8px}.cf-sugg button .pbi{width:18px;height:18px;color:var(--royal,#4b3fa7)}',
+    /* en-tête */
+    '.cf-top .cp-ic:not(.cf-menu),.cp-head .cp-ic{display:inline-flex}.cf-top .cp-ic,.cp-head .cp-ic{align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;padding:0}.cf-top .cp-ic .pbi,.cp-head .cp-ic .pbi{width:19px;height:19px}',
+    /* historique */
+    '.chatfull .cf-side{padding:14px 10px;gap:0}',
+    '.chatfull .cf-brand{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 8px 14px}',
+    '.chatfull .cf-new{display:flex;align-items:center;gap:10px;justify-content:flex-start;padding:10px 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--border) 80%,transparent);background:var(--surface);font-weight:600;transition:background .15s,border-color .15s;margin-bottom:10px}',
+    '.chatfull .cf-new:hover{background:color-mix(in srgb,var(--royal,#4b3fa7) 7%,var(--surface));border-color:color-mix(in srgb,var(--royal,#4b3fa7) 30%,transparent)}.chatfull .cf-new .pbi{width:18px;height:18px;color:var(--royal,#4b3fa7)}',
+    '.chatfull .cf-search{margin:0 0 10px;width:100%;padding:9px 12px 9px 36px;border-radius:999px;border:1px solid transparent;background:color-mix(in srgb,var(--muted,#888) 9%,transparent) url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23807b93%27 stroke-width=%271.9%27 stroke-linecap=%27round%27%3E%3Ccircle cx=%2711%27 cy=%2711%27 r=%276.5%27/%3E%3Cpath d=%27m20 20-4.2-4.2%27/%3E%3C/svg%3E") no-repeat 12px 50%/16px 16px;transition:border-color .15s,background-color .15s}',
+    '.chatfull .cf-search:focus{outline:none;border-color:color-mix(in srgb,var(--royal,#4b3fa7) 35%,transparent);background-color:var(--surface)}',
+    '.chatfull .cf-list{gap:1px;padding-right:2px}',
+    '.chatfull .cf-item{position:relative;gap:4px;padding:0 4px 0 12px;min-height:40px;border-radius:999px;color:var(--text);opacity:.82;transition:background .15s,opacity .15s}',
+    '.chatfull .cf-item:hover{background:color-mix(in srgb,var(--muted,#888) 9%,transparent);opacity:1}',
+    '.chatfull .cf-item.on{background:color-mix(in srgb,var(--royal,#4b3fa7) 11%,transparent);opacity:1;font-weight:600}',
+    '.chatfull .cf-item:focus-visible{outline:2px solid var(--royal,#4b3fa7);outline-offset:-2px}',
+    '.chatfull .cf-it-t{flex:1 1 auto;min-width:0;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}',
+    '.chatfull .cf-it-x,.chatfull .cf-it-r{display:none!important}',
+    '.cf-it-more{flex:0 0 auto;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;padding:0;opacity:0;transition:opacity .15s,background .15s}',
+    '.cf-it-more .pbi{width:18px;height:18px}.cf-item:hover .cf-it-more,.cf-item.on .cf-it-more,.cf-it-more:focus-visible,.cf-it-more[aria-expanded="true"]{opacity:1}.cf-it-more:hover{background:color-mix(in srgb,var(--muted,#888) 16%,transparent);color:var(--text)}',
+    '@media(hover:none){.cf-it-more{opacity:.7}}',
+    '.cf-it-edit{flex:1;min-width:0;font:inherit;font-size:.86rem;padding:5px 8px;border:1px solid var(--royal,#4b3fa7);border-radius:8px;background:var(--surface);color:var(--text)}',
+    '.cf-menu-pop{position:absolute;z-index:30;min-width:170px;padding:5px;border-radius:14px;background:var(--raised,var(--card,#fff));border:1px solid var(--border);box-shadow:0 14px 36px rgba(20,16,50,.18);animation:pbxIn .12s ease-out}',
+    '.cf-menu-pop button{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:7px 10px;border:0;border-radius:9px;background:none;color:var(--text);font:inherit;font-size:.86rem;cursor:pointer;text-align:left}.cf-menu-pop button:hover{background:color-mix(in srgb,var(--muted,#888) 10%,transparent)}.cf-menu-pop .pbi{width:17px;height:17px;color:var(--muted)}.cf-menu-pop .danger{color:#c0281f}.cf-menu-pop .danger .pbi{color:#c0281f}',
+    '@media(min-width:641px){.chatfull .cf-side{position:relative}}.chatfull .cf-side-foot{border-top:1px solid color-mix(in srgb,var(--border) 70%,transparent);margin-top:10px;padding:12px 8px 2px;font-size:.78rem}',
+    '@media(max-width:640px){.cf-in.pbx,.cp-in.pbx{flex-wrap:wrap;row-gap:2px;padding:4px 6px 6px}.cf-in.pbx textarea,.cp-in.pbx textarea{order:-1;flex:1 1 100%;padding:10px 8px 4px;font-size:16px!important;min-height:42px}.cf-in.pbx .mic-btn,.cp-in.pbx .mic-btn{margin-left:auto}.pbx-menu{min-width:0;width:calc(100% - 16px);left:8px!important}.chatfull .cf-inwrap{padding:4px 8px calc(8px + env(safe-area-inset-bottom))}.pbm{min-height:32px;padding:5px 11px}}',
     '@media(max-width:560px){.pbm{padding:6px 10px;font-size:.8rem;flex:none}.pbm-row,.chatfull .pbm-row{gap:5px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}.pbm-row::-webkit-scrollbar{display:none}.pbm-doc{margin-left:0}.pbd-card b{max-width:46vw}}'
   ].join(''); document.head.appendChild(css);
 
   /* ---------------- mode ---------------- */
-  var MODES = [['auto', '✦ Assistant', 'Réponses directes et claires'], ['raison', '🧠 Raisonnement', 'Démarche complète, étape par étape, calculs vérifiés'], ['video', '🎬 Vidéo IA', 'Ta demande devient une vidéo de cours narrée']];
+  var MODES = [['auto', 'Assistant', 'Réponses directes et claires', 'spark'], ['raison', 'Raisonnement', 'Démarche complète, étape par étape, calculs vérifiés', 'steps'], ['video', 'Vidéo IA', 'Ta demande devient une vidéo de cours narrée', 'video']];
+  function ic(n) { return window.PB_icon ? window.PB_icon(n) : ''; }
   var mode = ls('brio_chat_mode', 'auto'); if (mode === 'video') mode = 'auto';         /* la vidéo ne reste pas collée d'une visite à l'autre */
   window.PB_chatMode = function () { return mode; };
   function setMode(m) { mode = m; try { localStorage.setItem('brio_chat_mode', m); } catch (e) {} document.querySelectorAll('.pbm[data-m]').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false'); });
-    var ph = m === 'video' ? 'Sujet de la vidéo (ex. : la dérivation, la photosynthèse…)' : m === 'raison' ? 'Énoncé à résoudre étape par étape…' : 'Écris, dicte 🎤, photo ou PDF 📎…';
+    var ph = m === 'video' ? 'Décris la vidéo à générer…' : m === 'raison' ? 'Énoncé à résoudre étape par étape…' : 'Demande à Brio…';
+    document.querySelectorAll('.pbx-vset').forEach(function (b) { b.hidden = m !== 'video' || !document.querySelector('.bv-hb'); });
     ['chatInput', 'cfInput'].forEach(function (id) { var t = document.getElementById(id); if (t) t.placeholder = ph; }); }
   function modeRow() {
     var r = document.createElement('div'); r.className = 'pbm-row'; r.setAttribute('role', 'group'); r.setAttribute('aria-label', 'Mode de Brio');
-    MODES.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pbm'; b.dataset.m = x[0]; b.textContent = x[1]; b.title = x[2]; b.addEventListener('click', function () { setMode(x[0]); toast(x[1] + ' — ' + x[2]); }); r.appendChild(b); });
-    var d = document.createElement('button'); d.type = 'button'; d.className = 'pbm pbm-doc'; d.textContent = '📄 PDF / doc'; d.title = 'Joindre un PDF, un document Word ou un texte';
+    MODES.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pbm'; b.dataset.m = x[0]; b.innerHTML = ic(x[3]) + '<span>' + x[1] + '</span>'; b.title = x[2]; b.addEventListener('click', function () { setMode(x[0]); toast(x[1] + ' — ' + x[2]); }); r.appendChild(b); });
+    var d = document.createElement('button'); d.type = 'button'; d.className = 'pbm pbm-doc'; d.innerHTML = ic('file') + '<span>PDF / Doc</span>'; d.title = 'Joindre un PDF, un document Word ou un texte';
     d.addEventListener('click', function () { pickDoc(); }); r.appendChild(d); return r; }
   function mount() {
     [['cpImgPrev', '.cp-in'], ['cfImgPrev', '.cf-in']].forEach(function (p) { var prev = document.getElementById(p[0]); if (!prev || prev.parentNode.querySelector('.pbm-row')) return; prev.parentNode.insertBefore(modeRow(), prev); });
-    setMode(mode); searchBox();
+    setMode(mode); searchBox(); composer(); chrome();
+  }
+  /* ---------------- composer : « + » (menu), micro, envoyer ---------------- */
+  function composer() {
+    [['cfInput', '.cf-in'], ['chatInput', '.cp-in']].forEach(function (p) {
+      var ta = document.getElementById(p[0]), bar = ta && ta.closest(p[1]); if (!bar || bar.classList.contains('pbx')) return; bar.classList.add('pbx');
+      var plus = document.createElement('button'); plus.type = 'button'; plus.className = 'pbx-ib pbx-plus'; plus.setAttribute('aria-label', 'Ajouter : photo, document, image IA, outils'); plus.setAttribute('aria-haspopup', 'menu'); plus.setAttribute('aria-expanded', 'false'); plus.title = 'Ajouter';
+      plus.innerHTML = ic('plus'); bar.insertBefore(plus, bar.firstChild);
+      var vs = document.createElement('button'); vs.type = 'button'; vs.className = 'pbx-ib pbx-vset'; vs.hidden = true; vs.title = 'Voix de la vidéo'; vs.setAttribute('aria-label', 'Réglages de la voix'); vs.innerHTML = ic('voice');
+      vs.addEventListener('click', function () { var h = document.querySelector('.bv-hb'); if (h) h.click(); }); bar.insertBefore(vs, plus.nextSibling);
+      plus.addEventListener('click', function (e) { e.stopPropagation(); openMenu(bar, plus); });
+      if (ta.rows > 1) ta.rows = 1;
+      var mic = bar.querySelector('.mic-btn'); if (mic) { mic.innerHTML = ic('mic'); mic.setAttribute('aria-label', 'Dicter à la voix'); }
+      var send = bar.querySelector('.cf-send,.send'); if (send && !send.classList.contains('is-stop')) send.innerHTML = ic('send');
+      ta.placeholder = ta.placeholder.replace(/\s*[🎤📎🎨]\uFE0F?/gu, '');
+      function sync() { var prev = document.getElementById(p[1] === '.cf-in' ? 'cfImgPrev' : 'cpImgPrev'), has = !!(ta.value.trim() || (prev && prev.children.length) || pending);
+        bar.classList.toggle('pbx-empty', !has); var on = bar.querySelector('.bg-btn.on,.web-btn.on'); plus.classList.toggle('has-on', !!on); }
+      ta.addEventListener('input', sync); ta.addEventListener('focus', sync); setInterval(function () { if (!document.hidden && bar.offsetParent) sync(); }, 450); sync();
+    });
+  }
+  function closeMenu() { var m = document.querySelector('.pbx-menu'); if (!m) return; var b = m.__btn; m.remove(); if (b) b.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', menuOut, true); document.removeEventListener('keydown', menuKey, true); }
+  function menuOut(e) { var m = document.querySelector('.pbx-menu'); if (m && !m.contains(e.target) && !(m.__btn && m.__btn.contains(e.target))) closeMenu(); }
+  function menuKey(e) { var m = document.querySelector('.pbx-menu'); if (!m) return; var it = Array.prototype.slice.call(m.querySelectorAll('button')), i = it.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); var b = m.__btn; closeMenu(); if (b) b.focus(); } else if (e.key === 'ArrowDown') { e.preventDefault(); (it[(i + 1) % it.length] || it[0]).focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); (it[(i - 1 + it.length) % it.length] || it[0]).focus(); } }
+  function openMenu(bar, btn) {
+    if (document.querySelector('.pbx-menu')) { var same = document.querySelector('.pbx-menu').__btn === btn; closeMenu(); if (same) return; }
+    var q = function (c) { return bar.querySelector(c); }, items = [];
+    if (q('.attach-btn')) items.push(['image', 'Importer une photo', 'Exercice, copie, schéma', function () { q('.attach-btn').click(); }]);
+    items.push(['file', 'Importer un PDF / document', 'PDF, Word, texte', function () { pickDoc(); }]);
+    if (q('.gen-btn')) items.push(['wand', 'Image IA', 'Décris l’image, puis choisis cette option', function () { q('.gen-btn').click(); }]);
+    items.push(['video', 'Options vidéo', 'Passer en mode Vidéo IA', function () { setMode('video'); var t = bar.querySelector('textarea'); if (t) t.focus(); }]);
+    items.push('-');
+    if (q('.bg-btn')) items.push(['compass', 'Guide-moi', 'Indices pas à pas, sans la solution', function () { q('.bg-btn').click(); }, q('.bg-btn').classList.contains('on')]);
+    if (q('.web-btn')) items.push(['globe', 'Recherche web', 'Brio consulte le web', function () { q('.web-btn').click(); }, q('.web-btn').classList.contains('on')]);
+    if (q('.voice-mode-btn')) items.push(['headphones', 'Conversation vocale', 'Parle avec Brio, mains libres', function () { q('.voice-mode-btn').click(); }]);
+    var m = document.createElement('div'); m.className = 'pbx-menu'; m.setAttribute('role', 'menu'); m.__btn = btn;
+    items.forEach(function (x) { if (x === '-') { m.appendChild(document.createElement('hr')); return; }
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', x.length > 4 ? 'menuitemcheckbox' : 'menuitem'); if (x.length > 4) b.setAttribute('aria-checked', x[4] ? 'true' : 'false');
+      b.innerHTML = ic(x[0]) + '<span class="pbx-tx">' + esc(x[1]) + '<small>' + esc(x[2]) + '</small></span>' + (x.length > 4 ? ic('check').replace('class="pbi"', 'class="pbi pbx-ck"') : '');
+      b.addEventListener('click', function (e) { e.stopPropagation(); closeMenu(); try { x[3](); } catch (e2) {} }); m.appendChild(b); });
+    var host = bar.closest('.cf-inwrap') || bar; host.appendChild(m);
+    var hr = host.getBoundingClientRect(), br = btn.getBoundingClientRect(), mh = m.offsetHeight;
+    m.style.left = Math.max(8, br.left - hr.left) + 'px'; m.style.top = Math.max(-hr.top + 8, br.top - hr.top - mh - 8) + 'px';
+    btn.setAttribute('aria-expanded', 'true'); setTimeout(function () { document.addEventListener('pointerdown', menuOut, true); document.addEventListener('keydown', menuKey, true); }, 0);
+    var f = m.querySelector('button'); if (f) f.focus({ preventScroll: true });
+  }
+  /* ---------------- en-têtes : icônes SVG ---------------- */
+  function chrome() {
+    [['cfMenu', 'menu', 'Conversations'], ['cfReduce', 'reduce', 'Réduire'], ['cfClose', 'close', 'Fermer'], ['chatExpand', 'expand', 'Plein écran'], ['chatNew', 'newchat', 'Nouvelle conversation'], ['chatClose', 'close', 'Fermer']].forEach(function (x) {
+      var b = document.getElementById(x[0]); if (b && !b.querySelector('.pbi')) { b.innerHTML = ic(x[1]); b.setAttribute('aria-label', x[2]); } });
+    /* suggestions rapides du panneau : sans emoji */
+    document.querySelectorAll('.chatpanel .preset button').forEach(function (b) { if (b.children.length) return; var t = b.textContent, c = t.replace(/^[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D\s]+/u, ''); if (c !== t) b.textContent = c; });
+    var full = document.getElementById('chatFull'); if (full && !full.__scrim) { full.__scrim = 1; full.addEventListener('click', function (e) { if (e.target === full && full.classList.contains('side-open')) full.classList.remove('side-open'); }); }
+    var nw = document.getElementById('cfNew'); if (nw && !nw.querySelector('.pbi')) nw.innerHTML = ic('newchat') + '<span>Nouvelle conversation</span>';
+    document.querySelectorAll('.bv-hb').forEach(function (b) { if (!b.querySelector('.pbi')) { b.innerHTML = ic('voice'); b.setAttribute('aria-label', 'La voix de Brio'); } });
   }
   var picker = null;
   function pickDoc() { if (!picker) { picker = document.createElement('input'); picker.type = 'file'; picker.hidden = true; picker.accept = '.pdf,.docx,.txt,.md,.csv,.json,.html,.htm,.tex,.py,.js,.java,.c,.cpp,application/pdf,text/*'; document.body.appendChild(picker);
@@ -67,7 +189,7 @@
   /* ---------------- historique : recherche + renommer ---------------- */
   function searchBox() {
     var list = document.getElementById('cfList'); if (!list || document.getElementById('cfSearch')) return;
-    var q = document.createElement('input'); q.id = 'cfSearch'; q.className = 'cf-search'; q.type = 'search'; q.placeholder = '🔎 Rechercher une conversation'; q.setAttribute('aria-label', 'Rechercher une conversation');
+    var q = document.createElement('input'); q.id = 'cfSearch'; q.className = 'cf-search'; q.type = 'search'; q.placeholder = 'Rechercher'; q.setAttribute('aria-label', 'Rechercher une conversation');
     list.parentNode.insertBefore(q, list);
     function filter() { var v = q.value.trim().toLowerCase(), all = []; try { all = JSON.parse(localStorage.getItem('pb_convos') || '[]'); } catch (e) {}
       Array.prototype.forEach.call(list.querySelectorAll('.cf-item'), function (it) { var t = (it.querySelector('.cf-it-t') || it).textContent.toLowerCase(), c = all.find(function (x) { return (x.title || 'Conversation').toLowerCase() === t; });
@@ -76,7 +198,7 @@
     q.addEventListener('input', filter);
     new MutationObserver(function () { decorate(); if (q.value) filter(); }).observe(list, { childList: true });
     decorate();
-    function decorate() { Array.prototype.forEach.call(list.querySelectorAll('.cf-item'), function (it) { if (it.querySelector('.cf-it-r')) return; var x = it.querySelector('.cf-it-x'); var r = document.createElement('button'); r.className = 'cf-it-r'; r.type = 'button'; r.title = 'Renommer'; r.textContent = '✎';
+    function decorate() { Array.prototype.forEach.call(list.querySelectorAll('.cf-item'), function (it) { if (it.querySelector('.cf-it-r') || it.querySelector('.cf-it-more')) return; var x = it.querySelector('.cf-it-x'); var r = document.createElement('button'); r.className = 'cf-it-r'; r.type = 'button'; r.title = 'Renommer'; r.textContent = '✎';
       r.addEventListener('click', function (e) { e.stopPropagation(); var tEl = it.querySelector('.cf-it-t'); var old = tEl ? tEl.textContent : ''; var nv = prompt('Nouveau nom de la conversation :', old); if (!nv || !nv.trim() || nv === old) return;
         it.click(); setTimeout(function () { if (window.PB_chat && window.PB_chat.renameCurrent) window.PB_chat.renameCurrent(nv.trim().slice(0, 60)); }, 30); });
       if (x) it.insertBefore(r, x); else it.appendChild(r); }); }

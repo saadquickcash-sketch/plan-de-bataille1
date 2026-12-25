@@ -757,7 +757,7 @@
     css();
     ['chatExpand', 'cfReduce'].forEach(function (id) {
       var ref = document.getElementById(id); if (!ref || ref.parentNode.querySelector('.bv-hb')) return;
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'cp-ic bv-hb'; b.title = 'La voix de Brio'; b.textContent = '🎙️';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'cp-ic bv-hb'; b.title = 'La voix de Brio'; b.setAttribute('aria-label', 'La voix de Brio'); if (window.PB_icon) b.innerHTML = window.PB_icon('voice'); else b.textContent = '🎙️';
       b.addEventListener('click', function (e) { e.stopPropagation(); open(); });
       ref.parentNode.insertBefore(b, ref);
     });

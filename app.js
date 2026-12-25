@@ -1,3 +1,43 @@
+/* ===== Icônes de l'interface (SVG fins, monochromes : currentColor, trait 1,75) — zéro emoji dans le chat ===== */
+(function(){
+  var P={
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+    send:'<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
+    stop:'<rect x="7" y="7" width="10" height="10" rx="2.2" fill="currentColor" stroke="none"/>',
+    image:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m20.5 15.5-4.6-4.6L6 20"/>',
+    file:'<path d="M14 3H7.5A2.5 2.5 0 0 0 5 5.5v13A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V8z"/><path d="M14 3v5h5M9 13h6M9 16.5h4"/>',
+    wand:'<path d="m4 20 11-11M13.5 7.5l3 3"/><path d="M18 3v3M16.5 4.5h3M20 9.5v2M19 10.5h2M9.5 3.5v2M8.5 4.5h2"/>',
+    compass:'<circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.2 5-5 2.2 2.2-5z"/>',
+    globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9S9.4 5.5 12 3z"/>',
+    headphones:'<path d="M4 15.5V12a8 8 0 0 1 16 0v3.5"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/>',
+    video:'<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10.2 5-3v9.6l-5-3"/>',
+    spark:'<path d="M12 3.2c.4 3 1.2 5 2.7 6.4 1.4 1.5 3.4 2.3 6.4 2.7-3 .4-5 1.2-6.4 2.7-1.5 1.4-2.3 3.4-2.7 6.4-.4-3-1.2-5-2.7-6.4C7.9 13.5 5.9 12.7 2.9 12.3c3-.4 5-1.2 6.4-2.7C10.8 8.2 11.6 6.2 12 3.2z"/>',
+    steps:'<path d="M4 19h4.5v-4.5H13V10h4.5V5.5H20"/><path d="M4 15V5"/>',
+    dots:'<circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/>',
+    search:'<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+    close:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+    reduce:'<path d="M4.5 14.5h5v5M19.5 9.5h-5v-5M14.5 9.5 20 4M4 20l5.5-5.5"/>',
+    expand:'<path d="M14.5 4H20v5.5M9.5 20H4v-5.5M20 4l-6.5 6.5M4 20l6.5-6.5"/>',
+    edit:'<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>',
+    newchat:'<path d="M12 20H5a1 1 0 0 1-1-1v-7a8 8 0 0 1 8-8h1"/><path d="M20.5 6.5a2.1 2.1 0 0 0-3-3L12 9v3h3z"/>',
+    trash:'<path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l.9 12.2A1.9 1.9 0 0 0 9.3 21h5.4a1.9 1.9 0 0 0 1.9-1.8L17.5 7M9.5 7V4.5h5V7"/>',
+    download:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14"/>',
+    voice:'<path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/>',
+    check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    book:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/>',
+    pencil:'<path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13 20h7"/>',
+    target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',
+    camera:'<path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/>',
+    chevron:'<path d="m9 6 6 6-6 6"/>',
+    play:'<path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.7-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z" fill="currentColor" stroke="none"/>',
+    pause:'<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>'
+  };
+  window.PB_ICONS=P;
+  window.PB_icon=function(n,cls){ return '<svg class="pbi'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(P[n]||'')+'</svg>'; };
+})();
+
 /* ===== modules chargés à la demande (fiche mémo, moteur vidéo…) ===== */
 (function(){ var V=''; try{ var cs=document.currentScript; var m=cs&&cs.src&&cs.src.match(/[?&]v=(\d+)/); V=m?m[1]:''; }catch(e){}
   var L={}; function load(f){ if(L[f]) return L[f]; L[f]=new Promise(function(res,rej){ var s=document.createElement('script'); s.src=f+(V?'?v='+V:''); s.onload=function(){ res(); }; s.onerror=function(){ L[f]=null; rej(new Error('chargement')); }; document.head.appendChild(s); }); return L[f]; }
@@ -266,14 +306,15 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       }
       var nm=(window.PB_USERNAME||'').trim();
       var w=document.createElement('div'); w.className='cf-hello';
-      w.innerHTML='<div class="cf-hello-h">Bonjour'+(nm?' '+esc(nm):'')+' 👋</div>'
+      var I=window.PB_icon||function(){ return ''; };
+      w.innerHTML='<div class="cf-hello-h"><span class="cf-hello-spark">'+I('spark')+'</span>Bonjour'+(nm?' '+esc(nm):'')+'</div>'
         +'<div class="cf-hello-p">Par quoi commence-t-on aujourd’hui&nbsp;?</div>'
         +'<div class="cf-sugg">'
-        +'<button type="button" data-s="Explique-moi ce chapitre pour que je le comprenne vraiment : pars de l’origine des notions (question de départ, intuition, construction des formules), puis un exemple et 2 exercices corrigés : ">📘 Expliquer un cours</button>'
-        +'<button type="button" data-s="Donne-moi une série d\'exercices bien choisis et progressifs (application, niveau moyen, puis 1-2 exercices « défi » qui demandent une vraie réflexion), chacun avec un indice puis la correction détaillée, sur : ">✍️ Exercices corrigés</button>'
-        +'<button type="button" data-s="Fais-moi passer un QCM interactif de 6 questions (je clique mes réponses, tu corriges) sur : ">🧭 Me tester (QCM)</button>'
-        +'<button type="button" data-photo="1" data-s="Corrige et note ma copie sur 20 (photos ci-dessus).">📸 Corriger ma copie /20</button>'
-        +'<button type="button" data-photo="1" data-s="Explique-moi la correction de cet exercice en vidéo, étape par étape.">🎬 Correction en vidéo</button>'
+        +'<button type="button" data-s="Explique-moi ce chapitre pour que je le comprenne vraiment : pars de l’origine des notions (question de départ, intuition, construction des formules), puis un exemple et 2 exercices corrigés : ">'+I('book')+'<span>Expliquer un cours</span></button>'
+        +'<button type="button" data-s="Donne-moi une série d\'exercices bien choisis et progressifs (application, niveau moyen, puis 1-2 exercices « défi » qui demandent une vraie réflexion), chacun avec un indice puis la correction détaillée, sur : ">'+I('pencil')+'<span>Exercices corrigés</span></button>'
+        +'<button type="button" data-s="Fais-moi passer un QCM interactif de 6 questions (je clique mes réponses, tu corriges) sur : ">'+I('target')+'<span>Me tester (QCM)</span></button>'
+        +'<button type="button" data-photo="1" data-s="Corrige et note ma copie sur 20 (photos ci-dessus).">'+I('camera')+'<span>Corriger ma copie /20</span></button>'
+        +'<button type="button" data-photo="1" data-s="Explique-moi la correction de cet exercice en vidéo, étape par étape.">'+I('video')+'<span>Correction en vidéo</span></button>'
         +'</div>';
       box.appendChild(w);
       Array.prototype.forEach.call(w.querySelectorAll('.cf-sugg button'),function(bt){
@@ -293,14 +334,37 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     box.scrollTop=box.scrollHeight; }
   function renderMsgs(){ var c=cur(); fillBox(msgsEl,c); fillBox(cfMsgs,c); if(cfTitle) cfTitle.textContent=c.title||'Brio'; }
   function renderList(){ if(!cfList)return; cfList.innerHTML=''; convos.slice().sort(function(a,b){return b.t-a.t;}).forEach(function(c){
-    var it=document.createElement('div'); it.className='cf-item'+(c.id===curId?' on':'');
-    var tt=document.createElement('span'); tt.className='cf-it-t'; tt.textContent=c.title||'Conversation'; it.appendChild(tt);
-    var del=document.createElement('button'); del.className='cf-it-x'; del.innerHTML='&times;'; del.title='Supprimer';
+    var it=document.createElement('div'); it.className='cf-item'+(c.id===curId?' on':''); it.setAttribute('role','button'); it.tabIndex=0; if(c.id===curId) it.setAttribute('aria-current','true');
+    var tt=document.createElement('span'); tt.className='cf-it-t'; tt.dir='auto'; tt.textContent=c.title||'Conversation'; tt.title=c.title||'Conversation'; it.appendChild(tt);
+    /* un seul bouton « ⋯ » (Renommer / Supprimer) — l'ancienne croix reste en coulisse pour la suppression */
+    var del=document.createElement('button'); del.className='cf-it-x'; del.type='button'; del.hidden=true; del.tabIndex=-1;
     del.addEventListener('click',function(e){ e.stopPropagation(); convos=convos.filter(function(x){return x.id!==c.id;}); if(!convos.length) newConvo(true); if(curId===c.id) curId=convos[0].id; save(); renderList(); renderMsgs(); });
     it.appendChild(del);
-    it.addEventListener('click',function(){ curId=c.id; save(); renderList(); renderMsgs(); if(cfInput) cfInput.focus(); });
+    var more=document.createElement('button'); more.type='button'; more.className='cf-it-more'; more.setAttribute('aria-label','Actions sur la conversation'); more.setAttribute('aria-haspopup','menu'); more.innerHTML=window.PB_icon?window.PB_icon('dots'):'⋯';
+    more.addEventListener('click',function(e){ e.stopPropagation(); cfItemMenu(more,it,c,del); });
+    it.appendChild(more);
+    it.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target===it){ e.preventDefault(); it.click(); } });
+    it.addEventListener('click',function(){ if(it.classList.contains('editing')) return; curId=c.id; save(); renderList(); renderMsgs(); if(cfInput) cfInput.focus(); });
     cfList.appendChild(it);
   }); }
+  /* mini-menu d'une conversation : Renommer (sur place) · Supprimer */
+  function cfItemMenu(btn,it,c,del){ var old=document.querySelector('.cf-menu-pop'); if(old){ var same=old.__for===it; old.remove(); if(same) return; }
+    var I=window.PB_icon||function(){ return ''; }, m=document.createElement('div'); m.className='cf-menu-pop'; m.setAttribute('role','menu'); m.__for=it;
+    m.innerHTML='<button type="button" role="menuitem" data-a="ren">'+I('edit')+'<span>Renommer</span></button><button type="button" role="menuitem" data-a="del" class="danger">'+I('trash')+'<span>Supprimer</span></button>';
+    var side=it.closest('.cf-side')||document.body; side.appendChild(m); var r=btn.getBoundingClientRect(), sr=side.getBoundingClientRect();
+    m.style.top=Math.min(r.bottom-sr.top+4, sr.height-96)+'px'; m.style.right=Math.max(8, sr.right-r.right)+'px';
+    function close(){ m.remove(); document.removeEventListener('pointerdown',out,true); document.removeEventListener('keydown',esc,true); }
+    function out(e){ if(!m.contains(e.target)&&e.target!==btn&&!btn.contains(e.target)) close(); }
+    function esc(e){ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation(); close(); btn.focus(); } }
+    setTimeout(function(){ document.addEventListener('pointerdown',out,true); document.addEventListener('keydown',esc,true); },0);
+    m.querySelector('[data-a="del"]').addEventListener('click',function(e){ e.stopPropagation(); close(); del.click(); });
+    m.querySelector('[data-a="ren"]').addEventListener('click',function(e){ e.stopPropagation(); close();
+      var t=it.querySelector('.cf-it-t'), inp=document.createElement('input'); inp.className='cf-it-edit'; inp.dir='auto'; inp.value=c.title||''; inp.maxLength=60; inp.setAttribute('aria-label','Nouveau nom');
+      it.classList.add('editing'); t.replaceWith(inp); inp.focus(); inp.select();
+      var done=false; function fin(ok){ if(done) return; done=true; var v=inp.value.trim(); if(ok&&v&&v!==c.title){ c.title=v.slice(0,60); save(); } it.classList.remove('editing'); renderList(); if(c.id===curId&&cfTitle) cfTitle.textContent=c.title||'Brio'; }
+      inp.addEventListener('keydown',function(e2){ e2.stopPropagation(); if(e2.key==='Enter'){ e2.preventDefault(); fin(true); } else if(e2.key==='Escape'){ fin(false); } });
+      inp.addEventListener('blur',function(){ fin(true); }); inp.addEventListener('click',function(e3){ e3.stopPropagation(); }); });
+    var f=m.querySelector('button'); if(f) f.focus(); }
   function render(){ renderMsgs(); renderList(); }
   render();
   try{ ensureChatCss(); }catch(e){}
@@ -385,7 +449,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         if(pendingExpress){ base.push({role:'system',content:'VIDÉO EXPRESS DE RÉVISION (≈ 60 secondes, format vertical type TikTok) : 5 à 6 sections TRÈS courtes, rythmées, chacune avec une VOIX de 1 à 2 phrases maximum : ## INTRO | une accroche (la question de départ : une situation réelle qui intrigue) ; ## COURS | d\'où vient la notion, en une image ; 1 ou 2 ## COURS | la relation obtenue en une ou deux étapes logiques, puis ce qu\'elle signifie (avec Formule: ou Visuel: si utile) ; ## FORMULES | Relations à apprendre (2 relations max) ; ## CONCLUSION | Le piège à éviter + un mini-défi à résoudre dans sa tête. Pas d\'exercice long, pas de correction détaillée. Cette consigne EXPRESS REMPLACE la trame « vrai cours complet » décrite ci-dessous : n\'en garde que le FORMAT des sections (## TYPE | Titre, puces, VOIX:, Formule:, Visuel:).'}); }
         if(/examen|r[ée]gional|national|sujet\s+(du\s+)?bac|bac\s+blanc|devoir\s+surveill|contr[ôo]le|corrig[ée]\s+type|bar[èe]me/i.test(lastU)){ base.push({role:'system',content:'MODE EXAMEN (vidéo de correction d\'un sujet type Bac/régional) : pour CHAQUE question du sujet, une section « ## CORRECTION | Question n — titre court » contenant : « Barème: 2 pts » (points de la question), « Temps: 6 min » (temps conseillé), 2 à 4 lignes « Correcteur: ce que le correcteur attend pour avoir les points (ex. formule de départ écrite, unité, phrase de conclusion) », les lignes « Calcul: $…$ — justification » de la solution modèle rédigée comme sur une copie parfaite, et une ligne « Piège: l\'erreur qui coûte des points ». Commence par « ## INTRO | Le sujet » (données, durée totale, total des points) et termine par « ## CONCLUSION | Bilan » (répartition des points, conseils de rédaction). Ajoute une section ## QUESTION | À toi de jouer au milieu.'}); }
         try{ var _pf=agProfileLoad(), _fb=(_pf.faibles||[]).slice(-6); if(_fb.length) base.push({role:'system',content:'VIDÉO PERSONNALISÉE : points faibles connus de cet élève : '+_fb.join(' ; ')+'. Si l\'un d\'eux concerne ce chapitre, insiste dessus : explique-le autrement, ajoute un exemple chiffré de plus, et pose une question « À toi de jouer » précisément sur ce point. N\'en parle pas s\'ils sont hors sujet.'}); }catch(_){}
-        base.push({role:'system',content:'VIDÉO DE COURS (impératif) : l\'élève veut une vidéo. En français, TUTOIE toujours l\'élève (tu, ton, tes ; jamais « vous »), de façon uniforme dans toute la vidéo. N\'écris NI JSON NI balise [[PB]]. Rédige un VRAI COURS COMPLET façon professeur, structuré en SECTIONS où CHAQUE section devient une diapo. Format EXACT, répété pour chaque section :\n## TYPE | Titre court de la diapo\n- point clé bref\n- autre point bref\nVOIX: les phrases que la voix doit dire pour cette diapo (claires, naturelles, SANS symboles, SANS $ ni LaTeX : dis « u indice n », « racine de 2 », « x au carré » ; écris aussi les calculs en toutes lettres, ex. « un demi fois deux fois trois au carré égale neuf joules »)\n\nTYPE ∈ INTRO, COURS, EXEMPLE, EXERCICE, CORRECTION, CONCLUSION. CHAQUE section (sauf INTRO et CONCLUSION) contient AU MOINS un élément visuel qui s\'anime pendant que la voix parle : 2 à 4 puces courtes, ou une ligne Formule:, Calcul:, Graphe:, Visuel:, Variations: ou Signes: — jamais une section avec seulement VOIX. Les lignes de consigne (Visuel:, Graphe:, Calcul:…) s\'écrivent SEULES sur leur ligne, SANS gras ni markdown, et JAMAIS dans la VOIX : la VOIX ne contient que les phrases à dire. Dans les TITRES et les PUCES, écris les maths en notation SIMPLE et lisible (ex. u(n), u(n+1) = f(u(n)), racine de 2), SANS LaTeX ni $ ; tu peux ajouter une ligne « Formule: $…$ » pour UNE formule clé à afficher, écrite en LaTeX entre $ (elle sera rendue avec KaTeX). Avant la CONCLUSION, ajoute une section « ## FORMULES | Relations à apprendre » qui regroupe 2 à 4 relations essentielles du chapitre, chacune sur une ligne « Relation: $…$ — courte légende » (LaTeX entre $, légende en clair), avec une VOIX qui les présente une par une dans l\'ordre. EXPLICATION DYNAMIQUE : la vidéo révèle chaque point AU MOMENT où la voix en parle — écris donc la VOIX dans le MÊME ORDRE que les éléments affichés : une première phrase qui présente la diapo, puis une ou deux phrases par point (dans l\'ordre des puces), puis une phrase pour la formule. Pour les maths et la physique, ajoute quand c\'est utile une ligne « Graphe: f(x)=… ; [a;b] » (UNE fonction en notation simple : x^2, sqrt(x), exp(x), ln(x), sin(x), 1/x ; [a;b] = intervalle tracé) : la courbe sera tracée en direct pendant que la voix la commente — termine alors la VOIX par une phrase qui décrit la courbe. VISUELS DYNAMIQUES (essentiels pour COMPRENDRE) : dans les sections COURS et EXEMPLE, dès que le chapitre s\'y prête, ajoute une ligne « Visuel: type ; clé=valeur ; … » : une animation EXACTE (vraies lois, vrais calculs, valeurs affichées en direct) se déroule pendant que la voix l\'explique. Types disponibles — '
+        base.push({role:'system',content:'VIDÉO DE COURS (impératif) : l\'élève veut une vidéo. N\'annonce JAMAIS de durée précise dans la narration (pas de « en vingt secondes », « dans cette vidéo de 2 minutes ») : dis plutôt « En bref », « L\'essentiel ». En français, TUTOIE toujours l\'élève (tu, ton, tes ; jamais « vous »), de façon uniforme dans toute la vidéo. N\'écris NI JSON NI balise [[PB]]. Rédige un VRAI COURS COMPLET façon professeur, structuré en SECTIONS où CHAQUE section devient une diapo. Format EXACT, répété pour chaque section :\n## TYPE | Titre court de la diapo\n- point clé bref\n- autre point bref\nVOIX: les phrases que la voix doit dire pour cette diapo (claires, naturelles, SANS symboles, SANS $ ni LaTeX : dis « u indice n », « racine de 2 », « x au carré » ; écris aussi les calculs en toutes lettres, ex. « un demi fois deux fois trois au carré égale neuf joules »)\n\nTYPE ∈ INTRO, COURS, EXEMPLE, EXERCICE, CORRECTION, CONCLUSION. CHAQUE section (sauf INTRO et CONCLUSION) contient AU MOINS un élément visuel qui s\'anime pendant que la voix parle : 2 à 4 puces courtes, ou une ligne Formule:, Calcul:, Graphe:, Visuel:, Variations: ou Signes: — jamais une section avec seulement VOIX. Les lignes de consigne (Visuel:, Graphe:, Calcul:…) s\'écrivent SEULES sur leur ligne, SANS gras ni markdown, et JAMAIS dans la VOIX : la VOIX ne contient que les phrases à dire. Dans les TITRES et les PUCES, écris les maths en notation SIMPLE et lisible (ex. u(n), u(n+1) = f(u(n)), racine de 2), SANS LaTeX ni $ ; tu peux ajouter une ligne « Formule: $…$ » pour UNE formule clé à afficher, écrite en LaTeX entre $ (elle sera rendue avec KaTeX). Avant la CONCLUSION, ajoute une section « ## FORMULES | Relations à apprendre » qui regroupe 2 à 4 relations essentielles du chapitre, chacune sur une ligne « Relation: $…$ — courte légende » (LaTeX entre $, légende en clair), avec une VOIX qui les présente une par une dans l\'ordre. EXPLICATION DYNAMIQUE : la vidéo révèle chaque point AU MOMENT où la voix en parle — écris donc la VOIX dans le MÊME ORDRE que les éléments affichés : une première phrase qui présente la diapo, puis une ou deux phrases par point (dans l\'ordre des puces), puis une phrase pour la formule. Pour les maths et la physique, ajoute quand c\'est utile une ligne « Graphe: f(x)=… ; [a;b] » (UNE fonction en notation simple : x^2, sqrt(x), exp(x), ln(x), sin(x), 1/x ; [a;b] = intervalle tracé) : la courbe sera tracée en direct pendant que la voix la commente — termine alors la VOIX par une phrase qui décrit la courbe. VISUELS DYNAMIQUES (essentiels pour COMPRENDRE) : dans les sections COURS et EXEMPLE, dès que le chapitre s\'y prête, ajoute une ligne « Visuel: type ; clé=valeur ; … » : une animation EXACTE (vraies lois, vrais calculs, valeurs affichées en direct) se déroule pendant que la voix l\'explique. Types disponibles — '
  +'MATHS : cercle (angle=2π/3 ; sym=pi-x | -x | pi+x | pi/2-x pour les angles associés) · tangente (f=x^3-3x ; x0=1 ; a=-3 ; b=3 : la tangente glisse et la courbe se colore selon le signe de f′) · suite (f=sqrt(2+x) ; u0=0 ; n=7 : toile d\'araignée) · vecteurs (u=(4;1) ; v=(1;3) ; op=somme | scalaire). '
  +'PHYSIQUE : chute (h=5 ; m=0.2 ; objet=pomme ; frottement=0) · projectile (v0=8 ; angle=50 ; h0=2 ; objet=basket) · plan incliné (angle=20 ; m=70 ; d=40 ; f=0 ; objet=skieur | caisse) · pendule (L=2 ; angle=35 ; m=20 ; objet=balançoire) · ressort (k=20 ; m=0.5 ; A=0.05) · rotation (R=0.35 ; N=300 ; objet=roue | manège) · circuit (E=12 ; r=1 ; R=5) · champ (U=200 ; d=2 ; particule=électron | proton) · laplace (I=5 ; B=0.1 ; L=0.1) · lentille (f=10 ; d=25 ; AB=3, en cm ; d < f donne une loupe). '
  +'MATHS (suite) : droite (I=[-1;3[ ; J=]2;+inf[ : intervalles et intersection sur la droite des réels) · barycentre (A=(-3;0) ; B=(3;0) ; a=1 ; b=2). ANIMATIONS DE CONSTRUCTION (montre la notion NAÎTRE, à privilégier pour introduire une notion) : sécante (f=x^2 ; a=1 : la sécante pivote et devient la tangente quand h → 0, pour INTRODUIRE la dérivée) · limite (f=sin(x)/x ; a=0, ou a=+inf : zoom de plus en plus fort) · transformation (f=x^2 ; a=-2 ; b=1 ; k=1 : la courbe glisse/s’étire, pour f(x+a), f(x)+b, k·f(x)) · intégrale (f=x^2 ; a=0 ; b=2 : rectangles de plus en plus fins → aire). PHYSIQUE (suite) : rc (E=5 ; R=1000 ; C=0.001 ; mode=charge | décharge). CHIMIE (suite) : avancement (nA=2 ; nB=3 ; a=2 ; b=1 ; c=2 ; RA=H2 ; RB=O2 ; PC=H2O : réactif limitant et xmax). '
@@ -597,7 +661,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   function liveEnd(){ if(_live && _live.el && _live.el.parentNode) _live.el.parentNode.removeChild(_live.el); try{ agStopHide(); }catch(_){} _live=null; markBusy(false); }
   function stopGen(){ if(_live){ _live.stopped=true; try{ _live.ctrl.abort(); }catch(_){} } try{ genCancel=true; }catch(_){} }
   window.PB_stopGen=stopGen;
-  function markBusy(on){ document.querySelectorAll('#chatSend,#cfSend').forEach(function(b){ b.classList.toggle('is-stop',!!on); b.setAttribute('aria-label',on?'Arrêter':'Envoyer'); b.title=on?'Arrêter la réponse':'Envoyer'; b.innerHTML=on?'&#9632;':'&#10148;'; }); }
+  function markBusy(on){ document.querySelectorAll('#chatSend,#cfSend').forEach(function(b){ b.classList.toggle('is-stop',!!on); b.setAttribute('aria-label',on?'Arrêter':'Envoyer'); b.title=on?'Arrêter la réponse':'Envoyer'; b.innerHTML=window.PB_icon?window.PB_icon(on?'stop':'send'):(on?'&#9632;':'&#10148;'); }); }
   async function ask(text, raw){ text=(text||'').trim(); var imgs=pendingImgs.slice(); var img=imgs[0]||null; if((!text&&!imgs.length)||busy) return;
     pendingForceQuiz=false; pendingForceMedia=null; pendingExpress=false;
     if(!img && !raw){
@@ -1486,7 +1550,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     var says=S.filter(function(s){ return s&&String(s.say||'').trim().split(/\s+/).length>=6; }).length; return says < Math.ceil(S.length/2); }
   async function agVideoStrict(draft, userText, lang, course, sec){
     if(typeof window.PB_rawAI!=='function') return null; var ar=lang==='ar', budget=sec?Math.round(sec*(ar?2.0:2.3)):0;
-    var sys='Tu es scénariste pédagogique de vidéos de cours (1ère Bac, Maroc). Réponds UNIQUEMENT par un objet JSON valide (aucun texte autour, aucun Markdown). '+'En français, la narration TUTOIE toujours l\'élève (tu, jamais vous). '
+    var sys='Tu es scénariste pédagogique de vidéos de cours (1ère Bac, Maroc). Réponds UNIQUEMENT par un objet JSON valide (aucun texte autour, aucun Markdown). '+'En français, la narration TUTOIE toujours l\'élève (tu, jamais vous). '+'N\'annonce jamais de durée précise (« en 20 secondes »…) : « En bref », « L\'essentiel ». '
       +'Schéma : {"title":"…","lang":"'+lang+'","scenes":[{"kind":"intro|cours|exemple|exercice|correction|conclusion|outro","screenTitle":"titre éditorial court (6 mots max)","screenBullets":["2 à 3 points très courts"],"narration":"texte à DIRE uniquement","visualType":"photo_cinematic|concept_visual|timeline_animated|mindmap_diagram|science_simulation|formula_spotlight|quiz_card|none","photo":"2-4 mots-clés EN ANGLAIS pour une photo libre (photo_cinematic / concept_visual ; recommandé pour toute scène hors maths-physique)","timeline":[{"date":"1905","label":"…"}],"mindmap":{"centre":"…","causes":["…"],"consequences":["…"]},"formula":"LaTeX (maths/physique seulement)","quiz":{"q":"…","choices":["…","…","…","…"],"ans":0,"exp":"…"}}]}. '
       +'INTERDITS : tout texte méta (« Script », « Scénario », « Narrateur », « Voix off », « Introduction : », « Partie principale »), tout conseil de montage, de logiciel ou de musique, les symboles ** --- # et les guillemets autour d\'une narration. La narration ne lit jamais le titre de section. '
       +'visualType : science_simulation et formula_spotlight UNIQUEMENT si la leçon est de maths ou de physique-chimie ; pour l\'histoire, la géographie, l\'éducation islamique, la langue ou la philosophie : timeline_animated (dates exactes), mindmap_diagram (causes/axes/conséquences), photo_cinematic ou none. '
@@ -1829,7 +1893,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   function voiceStart(){ if(!SR){ try{ toast('Le mode vocal fonctionne sur Chrome (ordi ou Android).'); }catch(_){} return; } if(VOICE_ON){ voiceStop(); return; } VOICE_ON=true; try{ openPanel(); }catch(_){} document.querySelectorAll('.voice-mode-btn').forEach(function(b){ b.classList.add('on'); }); voiceListen(); }
   function voiceStop(){ VOICE_ON=false; try{ if(vrec) vrec.stop(); }catch(_){} vrec=null; try{ window.speechSynthesis.cancel(); }catch(_){} try{ brioSeqStop(); }catch(_){} try{ if(_ttsAudio){ _ttsAudio.pause(); _ttsAudio=null; } }catch(_){} var el=document.getElementById('pbVoiceBar'); if(el) el.style.display='none'; document.querySelectorAll('.voice-mode-btn').forEach(function(b){ b.classList.remove('on'); }); }
   if(SR){ document.querySelectorAll('.mic-btn').forEach(function(mic){ if(!mic.parentNode || mic.parentNode.querySelector('.voice-mode-btn')) return; var vb=document.createElement('button'); vb.type='button'; vb.className='io-btn voice-mode-btn'; vb.title='Mode vocal — parle avec l\'IA (mains-libres)'; vb.innerHTML='🎧'; vb.addEventListener('click',voiceStart); mic.parentNode.insertBefore(vb, mic.nextSibling); }); }
-  document.querySelectorAll('.gen-btn').forEach(function(b){ b.addEventListener('click',function(){ var ti=activeInput(); var v=(ti&&ti.value.trim())||''; if(!v){ openPanel(); var t2=activeInput(); if(t2){ t2.placeholder='Décris l\'image à créer, puis reclique 🎨'; t2.focus(); } return; } genImage(v); }); });
+  document.querySelectorAll('.gen-btn').forEach(function(b){ b.addEventListener('click',function(){ var ti=activeInput(); var v=(ti&&ti.value.trim())||''; if(!v){ openPanel(); var t2=activeInput(); if(t2){ t2.placeholder='Décris l\'image à créer, puis choisis « Image IA » dans le menu +'; t2.focus(); } return; } genImage(v); }); });
   var cfMenu=document.getElementById('cfMenu'); if(cfMenu&&full) cfMenu.addEventListener('click',function(e){ e.stopPropagation(); full.classList.toggle('side-open'); });
   if(cfList) cfList.addEventListener('click',function(){ if(full) full.classList.remove('side-open'); });
   document.addEventListener('touchend',function(){ setTimeout(handleSel,300); });

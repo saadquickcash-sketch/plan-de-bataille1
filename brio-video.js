@@ -146,6 +146,9 @@
       if (!s.q && s.kind !== 'intro' && s.kind !== 'outro' && ((meta && !say) || (!say && !P.length && !(s.lines && s.lines.length)))) return;   /* diapo « méta » sans contenu : supprimée */
       if (!t) t = P.length ? shortBullet(P[0]) : (i === 0 ? String(title || '') : '');
       s.t = shortTitle(t); s.say = say || s.say && cleanLine(s.say) || ''; s.p = P.map(shortBullet);
+      /* jamais de durée annoncée en dur (« En vingt secondes : » alors que la vidéo dure 0:28) */
+      if (i < 2 || s.kind === 'intro') s.say = String(s.say).replace(/(^|[.!?]\s+)(?:en|dans cette (?:vid[ée]o|capsule) de)\s+(?:\d+|vingt|trente|quarante|soixante|une|deux|trois|quelques)\s+(?:secondes?|minutes?)\s*[:,]\s*/gi, function (m, a) { return a + 'En bref : '; })
+        .replace(/(^|[.!؟]\s+)في\s+(?:\d+|عشرين|ثلاثين|أربعين|ستين)\s+(?:ثانية|ثوان|دقيقة)\s*[:،]\s*/g, function (m, a) { return a + 'باختصار: '; });
       /* champ visualType (scénario JSON strict) */
       var vt = String(s.visualType || '').toLowerCase();
       if (vt === 'timeline_animated' && Array.isArray(s.timeline) && s.timeline.length >= 2) s.v = 'frise ; ' + s.timeline.slice(0, 6).map(function (e) { return visSafe(e.date || e.d || e[0]) + '=' + visSafe(e.label || e.l || e[1]); }).join(' ; ');
@@ -1513,7 +1516,7 @@
     var notion = String(key.t && !CAP_GEN.test(String(key.t).trim()) ? key.t : title || key.t || '').trim();
     var defs = splitSentences(String((body.filter(function (s) { return /definition|cours/.test(kindOf(s.kind)); })[0] || key).say || '')).filter(function (x) { return !CAP_GEN.test(x.trim()) && capWords(x) >= 5; });
     /* scène 1 : accroche + notion (≈ 6 s) */
-    var hook = { kind: 'intro', t: title || notion, p: [], say: shortSay((ar ? 'في ثلاثين ثانية: ' : 'En trente secondes : ') + (title || notion) + '. ' + (defs[0] || ''), 26) };
+    var hook = { kind: 'intro', t: title || notion, p: [], say: shortSay((ar ? 'باختصار: ' : 'L’essentiel en une capsule : ') + (title || notion) + '. ' + (defs[0] || ''), 26) };
     /* scène 2 : formule en vedette + sa signification (≈ 9 s) */
     var F = { kind: 'formule', t: notion, p: [], say: '' }; if (fx) F.f = fx; if (key.g && !fx) F.g = key.g; if (key.v && !fx) F.v = key.v;
     var pts = (key.p || []).filter(function (b) { return b && !fmlLike(b) && String(b).trim() !== String(fx).trim(); }).slice(0, 2);
@@ -3159,13 +3162,22 @@
     + '.bmedia video.bm-video.bv-vert{max-height:70vh;width:auto;max-width:100%;margin-left:auto;margin-right:auto}'
     + '.bv-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bv-ghost{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;border-radius:12px;padding:8px 13px;font-weight:700;font-size:.88rem;cursor:pointer}';
   var CSS3 = '.bv-photos{margin:10px 0 4px}.bv-ph-h{font-size:.78rem;color:var(--muted,#777);margin-bottom:6px}.bv-ph-l{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.bv-ph{position:relative;flex:none;width:92px;height:60px;border-radius:10px;overflow:hidden;border:1px solid var(--border,#ddd);background:var(--surface-2,#f3f0fa);padding:0;cursor:pointer}.bv-ph img{width:100%;height:100%;object-fit:cover;display:block}.bv-ph i{position:absolute;top:2px;right:4px;font-style:normal;color:#fff;text-shadow:0 1px 3px #000;font-weight:900}.bv-ph.off img{filter:grayscale(1) brightness(.5)}.bv-ph.off i{color:#ff8a80}.bv-ph-w{font-size:.7rem;color:var(--muted,#777)}.bv-ph.none{cursor:default;opacity:.6}'
-    + '.bv-live{margin:8px 0 10px;border-radius:14px;overflow:hidden;background:#0b0918;border:1px solid rgba(255,255,255,.08);max-width:100%}.bv-live.v{max-width:400px;margin-left:auto;margin-right:auto}'
-    + '.bv-live-h{font:600 12.5px/1.35 system-ui,sans-serif;color:#cfe6ff;padding:7px 10px;background:rgba(255,255,255,.04)}.bv-live-s{position:relative;background:#000;line-height:0}.bv-live-cv{display:block;width:100%;height:auto;cursor:pointer}'
+    + '.bm-head{display:flex;align-items:center;gap:8px}.bm-hic{display:inline-flex;color:var(--royal,#4b3fa7)}.bm-hic .pbi{width:19px;height:19px}'
+    + '.bv-live{margin:8px 0 10px;border-radius:16px;overflow:hidden;background:#0b0918;border:1px solid rgba(255,255,255,.08);max-width:100%;animation:bvLiveIn .35s ease-out}.bv-live.v{max-width:400px;margin-left:auto;margin-right:auto}@keyframes bvLiveIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'
+    + '.bv-live .pbi{width:20px;height:20px}.bv-live-s{position:relative;background:#000;line-height:0}.bv-live-cv{display:block;width:100%;height:auto;cursor:pointer}'
     + '.bv-live-s:fullscreen{display:flex;align-items:center;justify-content:center}.bv-live-s:fullscreen .bv-live-cv{width:auto;height:auto;max-width:100vw;max-height:100vh}'
-    + '.bv-live-c{display:flex;align-items:center;gap:8px;padding:7px 9px;flex-wrap:nowrap}.bv-live-c button{flex:0 0 auto;min-width:38px;height:34px;border-radius:10px;border:0;background:#ffd36b;color:#141019;font:800 15px system-ui,sans-serif;cursor:pointer}.bv-live-c .bv-lf{background:rgba(255,255,255,.12);color:#fff}'
-    + '.bv-lr{flex:1 1 auto;min-width:0;accent-color:#ffd36b}.bv-lt{flex:0 0 auto;font:600 12px system-ui,sans-serif;color:#ddd;font-variant-numeric:tabular-nums}'
-    + '.bv-lch{display:flex;gap:6px;overflow-x:auto;padding:0 9px 8px;scrollbar-width:thin}.bv-lch button{flex:0 0 auto;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eee;border-radius:999px;padding:4px 10px;font:600 12px system-ui,sans-serif;cursor:pointer}'
-    + '.bv-live-ok{padding:8px 10px;background:rgba(134,227,173,.12);color:#bff0d2;font:700 13px system-ui,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bv-live-ok[hidden]{display:none}.bv-live-ok button{border:0;border-radius:9px;background:#86e3ad;color:#0b2416;font:800 12.5px system-ui,sans-serif;padding:6px 10px;cursor:pointer}'
+    + '.bv-live-c{display:flex;align-items:center;gap:10px;padding:8px 10px 6px}.bv-live-c button{flex:0 0 auto;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;border:0;background:#ffd36b;color:#141019;cursor:pointer;padding:0}.bv-live-c .bv-lf{background:transparent;color:#e8e6f5}.bv-live-c .bv-lf:hover{background:rgba(255,255,255,.1)}'
+    + '.bv-rail{position:relative;flex:1 1 auto;min-width:0;height:28px;cursor:pointer;touch-action:none;outline:none}.bv-rail-t{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:rgba(255,255,255,.18)}.bv-rail-t b{position:absolute;top:0;width:2px;height:4px;margin-left:-1px;background:rgba(11,9,24,.9)}'
+    + '.bv-rail-f{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:#ffd36b}.bv-rail-k{position:absolute;top:50%;left:0;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#ffd36b;box-shadow:0 0 0 4px rgba(255,211,107,.18);transform:translateX(-50%);transition:transform .12s}.bv-rail:hover .bv-rail-k,.bv-rail.drag .bv-rail-k,.bv-rail:focus-visible .bv-rail-k{transform:translateX(-50%) scale(1.2)}.bv-rail:focus-visible .bv-rail-t{box-shadow:0 0 0 2px rgba(255,211,107,.5)}'
+    + '.bv-lt{flex:0 0 auto;font:600 12px system-ui,sans-serif;color:#ddd;font-variant-numeric:tabular-nums;min-width:74px;text-align:center}'
+    + '.bv-lch{display:flex;gap:6px;overflow-x:auto;padding:2px 10px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}.bv-lch::-webkit-scrollbar{display:none}'
+    + '.bv-lch button{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;max-width:220px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#d9d6ea;border-radius:999px;padding:6px 12px 6px 7px;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer;scroll-snap-align:center;transition:background .15s,border-color .15s,color .15s}'
+    + '.bv-lch button span{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.1);font-size:10.5px}.bv-lch button:hover{background:rgba(255,255,255,.1)}.bv-lch button.on{border-color:rgba(255,211,107,.55);background:rgba(255,211,107,.12);color:#ffe7a8}.bv-lch button.on span{background:#ffd36b;color:#141019}'
+    + '.bv-lact{display:flex;justify-content:flex-end;padding:0 10px 10px}.bv-exp{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#d9d6ea;font:600 13px system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:default;transition:background .25s,color .25s,border-color .25s}'
+    + '.bv-exp-f{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,211,107,.12);transition:width .4s ease}.bv-exp>span{position:relative}.bv-exp-ic svg{width:16px;height:16px;display:block;animation:bvSpin .9s linear infinite}@keyframes bvSpin{to{transform:rotate(360deg)}}'
+    + '.bv-exp.ok{background:#ffd36b;border-color:#ffd36b;color:#141019;cursor:pointer;animation:bvLiveIn .3s ease-out}.bv-exp.ok:hover{filter:brightness(1.05)}.bv-exp .pbi{width:18px;height:18px;position:relative}'
+    + '.bv-has-live .bv-steps,.bv-has-live .bm-stat,.bv-has-live .bm-bar,.bv-has-live .bm-note{opacity:0;max-height:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;overflow:hidden;pointer-events:none;border-width:0!important}'
+    + '.bv-steps,.bm-stat,.bm-bar,.bm-note{transition:opacity .35s ease,max-height .45s ease,margin .45s ease,padding .45s ease;max-height:220px}'
     + '.bv-steps{list-style:none;display:flex;gap:6px;padding:0;margin:8px 0 10px;flex-wrap:wrap}.bv-steps li{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--muted,#777);padding:5px 9px 5px 5px;border-radius:999px;border:1px solid var(--border,#ddd);transition:all .25s}'
     + '.bv-steps li i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;background:var(--surface-2,#eee)}'
     + '.bv-steps li.on{color:var(--text,#222);border-color:#6c5ce7;background:rgba(108,92,231,.08)}.bv-steps li.on i{background:#6c5ce7;color:#fff;animation:bvPulse 1.2s infinite}'
@@ -3204,37 +3216,52 @@
   /* LECTEUR INSTANTANÉ (Canvas 2D + Web Audio) : la leçon se regarde dès que la voix est prête,
      l'export MP4 continue en arrière-plan. Le son ne démarre qu'au clic (silence total pendant le rendu). */
   function livePlayer(host, R, lang) {
-    var AR = lang === 'ar', o2 = Object.assign({}, R.o, { ss: 1, onProg: null }), F = makeFramer(o2, R.W, R.H, R.scenes, R.total), total = R.total, meta = videoMeta(R.scenes);
+    var AR = lang === 'ar', o2 = Object.assign({}, R.o, { ss: 1, onProg: null }), F = makeFramer(o2, R.W, R.H, R.scenes, R.total), total = R.total, meta = videoMeta(R.scenes), chs = meta.chapters;
+    var I = window.PB_icon || function (n) { return { play: '▶', pause: '❚❚', expand: '⛶', download: '⬇' }[n] || ''; };
     var wrap = document.createElement('div'); wrap.className = 'bv-live' + (R.H > R.W ? ' v' : ''); wrap.setAttribute('dir', 'ltr');
-    wrap.innerHTML = '<div class="bv-live-h">▶ ' + (AR ? 'شاهد الآن — يُصدَّر ملف MP4 في الخلفية' : 'Regarde dès maintenant — le MP4 s’exporte en arrière-plan') + '</div><div class="bv-live-s"></div>'
-      + '<div class="bv-live-c"><button type="button" class="bv-lp" aria-label="Lecture">▶</button><input type="range" class="bv-lr" min="0" max="1000" value="0" aria-label="Position"><span class="bv-lt">0:00 / ' + mmss(total) + '</span><button type="button" class="bv-lf" aria-label="Plein écran">⛶</button></div>'
-      + (meta.chapters.length > 1 ? '<div class="bv-lch">' + meta.chapters.map(function (c, i) { return '<button type="button" data-t="' + c.t + '">' + (i + 1) + '. ' + esc(String(c.title).slice(0, 34)) + '</button>'; }).join('') + '</div>' : '')
-      + '<div class="bv-live-ok" hidden></div>';
+    wrap.innerHTML = '<div class="bv-live-s"></div>'
+      + '<div class="bv-live-c"><button type="button" class="bv-lp" aria-label="' + (AR ? 'تشغيل' : 'Lecture') + '">' + I('play') + '</button>'
+      + '<div class="bv-rail" role="slider" tabindex="0" aria-label="' + (AR ? 'الموضع' : 'Position') + '" aria-valuemin="0" aria-valuemax="' + Math.round(total) + '" aria-valuenow="0"><div class="bv-rail-t"><i class="bv-rail-f"></i>' + chs.slice(1).map(function (c) { return '<b style="left:' + (100 * c.t / total).toFixed(2) + '%"></b>'; }).join('') + '</div><span class="bv-rail-k"></span></div>'
+      + '<span class="bv-lt">0:00 / ' + mmss(total) + '</span><button type="button" class="bv-lf" aria-label="' + (AR ? 'ملء الشاشة' : 'Plein écran') + '">' + I('expand') + '</button></div>'
+      + (chs.length > 1 ? '<div class="bv-lch" role="tablist">' + chs.map(function (c, i) { return '<button type="button" role="tab" data-i="' + i + '" data-t="' + c.t + '"' + (i ? '' : ' class="on" aria-selected="true"') + '><span>' + (i + 1) + '</span>' + esc(String(c.title).slice(0, 40)) + '</button>'; }).join('') + '</div>' : '')
+      + '<div class="bv-lact"><button type="button" class="bv-exp" disabled aria-live="polite"><i class="bv-exp-f"></i><span class="bv-exp-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" opacity=".25"/><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="bv-exp-t">' + (AR ? 'تصدير MP4… ' : 'Export MP4… ') + '0 %</span></button></div>';
     host.insertBefore(wrap, host.firstChild ? host.firstChild.nextSibling : null);
+    host.classList.add('bv-has-live');   /* les 4 étapes et le bandeau se replient (transition douce) */
     var stage = wrap.querySelector('.bv-live-s'); F.cv.className = 'bv-live-cv'; stage.appendChild(F.cv);
-    var bp = wrap.querySelector('.bv-lp'), rg = wrap.querySelector('.bv-lr'), lt = wrap.querySelector('.bv-lt'), ok = wrap.querySelector('.bv-live-ok');
-    var ac = null, srcN = null, playing = false, t0 = 0, off = 0, raf = 0, last = -1, dead = false, onDone = null, seeking = false;
+    var bp = wrap.querySelector('.bv-lp'), rail = wrap.querySelector('.bv-rail'), fill = wrap.querySelector('.bv-rail-f'), knob = wrap.querySelector('.bv-rail-k'), lt = wrap.querySelector('.bv-lt'), xb = wrap.querySelector('.bv-exp'), xf = wrap.querySelector('.bv-exp-f'), xt = wrap.querySelector('.bv-exp-t'), chB = wrap.querySelectorAll('.bv-lch button');
+    var ac = null, srcN = null, playing = false, t0 = 0, off = 0, raf = 0, last = -1, dead = false, onDone = null, drag = false, curCh = 0, dl = null;
     function mmss(x) { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ':' + ('0' + x % 60).slice(-2); }
     function now() { return playing && ac ? Math.min(total, off + ac.currentTime - t0) : off; }
-    function paint(t) { try { F.draw(Math.min(total - 0.01, Math.max(0, t))); } catch (e) {} if (!seeking) rg.value = Math.round(1000 * t / total); lt.textContent = mmss(t) + ' / ' + mmss(total); }
-    function loop() { if (!playing || dead) return; var t = now(); if (t >= total - 0.02) { pause(); off = 0; paint(0); if (onDone) { var d = onDone; onDone = null; d(); } return; }
+    function setPos(t) { var f = total ? clamp(t / total, 0, 1) : 0, pc = (100 * f).toFixed(3) + '%'; fill.style.width = pc; knob.style.left = pc; rail.setAttribute('aria-valuenow', String(Math.round(t))); lt.textContent = mmss(t) + ' / ' + mmss(total);
+      var c = 0; for (var i = 0; i < chs.length; i++) if (t >= chs[i].t - .05) c = i; if (c !== curCh && chB.length) { if (chB[curCh]) { chB[curCh].classList.remove('on'); chB[curCh].removeAttribute('aria-selected'); } curCh = c; if (chB[c]) { chB[c].classList.add('on'); chB[c].setAttribute('aria-selected', 'true'); try { var sc = chB[c].parentNode; sc.scrollTo({ left: chB[c].offsetLeft - (sc.clientWidth - chB[c].offsetWidth) / 2, behavior: 'smooth' }); } catch (e) {} } } }
+    /* image : t (au début on montre l'image à 0,6 s, déjà composée) ; curseur : la VRAIE position (0:00 → 0 %) */
+    function paint(t, pos) { try { F.draw(Math.min(total - 0.01, Math.max(0, t))); } catch (e) {} if (!drag) setPos(pos == null ? t : pos); }
+    function loop() { if (!playing || dead) return; var t = now(); if (t >= total - 0.02) { pause(); off = 0; paint(0.6, 0); if (onDone) { var d = onDone; onDone = null; d(); } return; }
       if (t - last >= 1 / 30 || t < last) { last = t; paint(t); } raf = requestAnimationFrame(loop); }
     function play() { if (dead) return; try { if (!ac) { var AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); } if (ac.resume) ac.resume(); } catch (e) {}
       try { srcN = ac.createBufferSource(); srcN.buffer = R.mix; srcN.connect(ac.destination); srcN.start(0, Math.min(off, Math.max(0, R.mix.duration - 0.05))); } catch (e) { srcN = null; }
-      t0 = ac ? ac.currentTime : 0; playing = true; bp.textContent = '❚❚'; last = -1; raf = requestAnimationFrame(loop); }
-    function pause() { if (playing) off = now(); playing = false; bp.textContent = '▶'; try { if (srcN) srcN.stop(); } catch (e) {} srcN = null; cancelAnimationFrame(raf);
-      if (onDone) { var d = onDone; onDone = null; d(); } }
+      t0 = ac ? ac.currentTime : 0; playing = true; bp.innerHTML = I('pause'); bp.setAttribute('aria-label', AR ? 'إيقاف مؤقت' : 'Pause'); last = -1; raf = requestAnimationFrame(loop); }
+    function pause() { if (playing) off = now(); playing = false; bp.innerHTML = I('play'); bp.setAttribute('aria-label', AR ? 'تشغيل' : 'Lecture'); try { if (srcN) srcN.stop(); } catch (e) {} srcN = null; cancelAnimationFrame(raf); }
     function seek(t) { var was = playing; if (was) { playing = false; try { if (srcN) srcN.stop(); } catch (e) {} srcN = null; cancelAnimationFrame(raf); } off = clamp(t, 0, total - 0.05); paint(off); if (was) play(); }
     bp.addEventListener('click', function () { playing ? pause() : play(); });
-    rg.addEventListener('input', function () { seeking = true; var t = total * rg.value / 1000; lt.textContent = mmss(t) + ' / ' + mmss(total); });
-    rg.addEventListener('change', function () { seeking = false; seek(total * rg.value / 1000); });
-    wrap.querySelectorAll('.bv-lch [data-t]').forEach(function (b) { b.addEventListener('click', function () { seek(+b.getAttribute('data-t') + 0.01); if (!playing) play(); }); });
+    function railT(e) { var r = rail.getBoundingClientRect(); return total * clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1); }
+    rail.addEventListener('pointerdown', function (e) { drag = true; try { rail.setPointerCapture(e.pointerId); } catch (e2) {} rail.classList.add('drag'); setPos(railT(e)); });
+    rail.addEventListener('pointermove', function (e) { if (drag) setPos(railT(e)); });
+    rail.addEventListener('pointerup', function (e) { if (!drag) return; drag = false; rail.classList.remove('drag'); seek(railT(e)); });
+    rail.addEventListener('pointercancel', function () { drag = false; rail.classList.remove('drag'); });
+    rail.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0; if (e.key === 'Home') { e.preventDefault(); seek(0); } else if (e.key === 'End') { e.preventDefault(); seek(total); } else if (d) { e.preventDefault(); seek(now() + d); } else if (e.key === ' ' || e.key === 'k') { e.preventDefault(); playing ? pause() : play(); } });
+    Array.prototype.forEach.call(chB, function (b) { b.addEventListener('click', function () { seek(+b.getAttribute('data-t') + 0.01); if (!playing) play(); }); });
     wrap.querySelector('.bv-lf').addEventListener('click', function () { try { var d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } else { var rq = stage.requestFullscreen || stage.webkitRequestFullscreen; if (rq) rq.call(stage); } } catch (e) {} });
     F.cv.addEventListener('click', function () { playing ? pause() : play(); });
-    paint(0.6);
+    xb.addEventListener('click', function () { if (dl) dl(); });
+    paint(0.6, 0);
     return { playing: function () { return playing && !dead; },
-      ready: function (fn) { ok.hidden = false; ok.innerHTML = '✅ ' + (AR ? 'ملف MP4 جاهز' : 'MP4 prêt') + ' <button type="button">' + (AR ? 'عرض وتحميل' : 'Afficher et télécharger') + '</button>'; ok.querySelector('button').addEventListener('click', function () { onDone = null; pause(); fn(); }); onDone = fn; },
-      stop: function () { dead = true; pause(); try { if (ac && ac.close) ac.close(); } catch (e) {} try { F.cv.width = F.cv.height = 0; } catch (e) {} } };
+      /* progression de l'export MP4 sur le bouton lui-même */
+      prog: function (p, ph) { if (dl || dead) return; var v = clamp(Math.round(p * 100), 0, 99); xf.style.width = v + '%'; xt.textContent = (AR ? 'تصدير MP4… ' : 'Export MP4… ') + v + ' %'; },
+      /* MP4 prêt : le bouton devient « Télécharger MP4 » ; la carte complète remplace le lecteur à la fin de la lecture */
+      ready: function (fn, out, name) { dl = function () { try { var x = String(out.mime || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm'; (HP().dl || function () {})(out.blob, name + '.' + x); if (HP().toast) HP().toast(AR ? 'تم حفظ الفيديو.' : 'Vidéo enregistrée.'); } catch (e) {} };
+        xb.disabled = false; xb.classList.add('ok'); xb.innerHTML = I('download') + '<span>' + (AR ? 'تحميل MP4' : 'Télécharger MP4') + '</span>'; onDone = fn; },
+      stop: function () { dead = true; pause(); host.classList.remove('bv-has-live'); try { if (ac && ac.close) ac.close(); } catch (e) {} try { F.cv.width = F.cv.height = 0; } catch (e) {} } };
   }
   function resultUI(el, head, out, name, vert, again, versions, pick) {
     var url = out.url || (out.url = URL.createObjectURL(out.blob)), ext = String(out.mime || out.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm', fn = name + '.' + ext;
@@ -3473,7 +3500,7 @@
   function hasImg(sl) { return (sl || []).some(function (s) { return s && (s.img || (s.ann && s.ann.length)); }); }
   function lessonCard(el, slides, lang, title, opts) {
     css(); slides = HP().norm ? HP().norm(slides) : slides; title = title || 'Vidéo de cours'; opts = opts || {};
-    var head = '<div class="bm-head">🎬 ' + esc(title) + '</div>', AR = lang === 'ar';
+    var head = '<div class="bm-head">' + (window.PB_icon ? '<span class="bm-hic">' + window.PB_icon('video') + '</span>' : '🎬 ') + '<span dir="auto">' + esc(title) + '</span></div>', AR = lang === 'ar';
     if (!slides || !slides.length) { el.innerHTML = head + '<div class="bm-note">Diapositives manquantes.</div>'; return; }
     var say = slides.map(function (s) { return s.say || ((s.t || '') + '. ' + (s.p || []).join('. ')); }).join(' ');
     if (!supported() && !fastCapable()) { unsupported(el, head, say, lang, title); return; }
@@ -3632,13 +3659,13 @@
         var live = null, HD = hdOk(), out = await record({ ready: ready, theme: state.th, W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, bitrate: HD ? 5000000 : 3000000, fps: 24, scenes: scenes,
           onReady: function (R) { try { if (el.querySelector('.bv-steps') && !el.querySelector('.bv-live')) live = livePlayer(el, R, lang); } catch (e) { live = null; } }, liveBusy: function () { return !!(live && live.playing()); }, lang: lang, subLang: sl, gender: vp ? 'studio' : state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
           voiceKey: vp && vp.mode === 'single' ? vp.voices[0] : null, multi: !!(vp && vp.mode === 'multi'), strictVoice: !!vp,
-          draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none', theme: th }); if (th === 'c') postCahier(c); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
+          draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none', theme: th }); if (th === 'c') postCahier(c); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: function (p, ph) { prog(p, ph); if (live) live.prog(p, ph); }, lead: .45, segGap: .25, sceneGap: .7 });
         var nm = fname + (state.len === 'c' ? '-capsule' : state.len === 'x' ? '-express' : state.len === 'p' ? '-approfondie' : '') + (vert ? '-vertical' : ''), lab = (state.len === 'c' ? '⏱️ Capsule · ' : state.len === 'x' ? '⚡ Express · ' : state.len === 'p' ? '🔬 Approfondie · ' : '') + (vert ? '📱 9:16' : '🖥️ 16:9') + ((out.w || 0) * (out.h || 0) > 1280 * 720 ? ' · HD 1080p' : '') + (sl === 'none' ? ' · sans sous-titres' : state.sl.indexOf('+') > 0 ? ' · s-t bilingues' : sl !== (AR ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (vp ? ' · 🎙️ ' + vp.voices.map(castName).join(' & ') : state.voice === 'm' ? ' · voix ♂' : state.voice === 's' ? ' · 🎙️ Studio' : '');
         out.noBurn = sl === 'none'; out.subLang = sl === 'none' ? (AR ? 'ar' : 'fr') : sl; out.review = rv ? { n: rv.notes.length, notes: rv.notes.slice(0, 12), ai: rv.ai } : (reviewed ? { n: revNotes.length, notes: revNotes.slice(0, 12), ai: true } : null);
         var keep = !!(live && live.playing() && el.querySelector('.bv-live')); if (keep) el.__live = true;
         var r = P ? P.done(out, { name: nm, vert: vert, label: lab }) : null;   /* sauvegarde tout de suite (même si l'élève regarde encore) */
         var finish = function () { el.__live = false; if (live) { live.stop(); live = null; } if (r) show(r.v, r.list); else { resultUI(el, head, out, nm, vert, idle); extras(el, out, ctxOf()); } };
-        if (keep) live.ready(finish); else finish();   /* l'élève regarde : on ne coupe pas sa lecture, un bandeau « MP4 prêt » apparaît */
+        if (keep) live.ready(finish, out, nm); else finish();   /* l'élève regarde : on ne coupe pas sa lecture ; le bouton devient « Télécharger MP4 » */
       } catch (e) { try { if (live) { live.stop(); live = null; } } catch (_) {} try { console.warn('[Brio] vidéo :', e && (e.message || e.studio)); } catch (_) {} if (P) P.fail();
         if (e && e.studio) { studioError(e.studio); return; }
         unsupported(el, head, say, lang, title); var nt = el.querySelector('.bm-note'); if (nt) nt.innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; }
