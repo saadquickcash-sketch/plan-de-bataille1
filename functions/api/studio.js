@@ -34,7 +34,8 @@ const VOICES = {
 /* modèle : eleven_flash_v2_5 en priorité (≈ 4× plus rapide, coût réduit), repli automatique eleven_multilingual_v2
    si le modèle rapide refuse la requête. Surcharge possible : variables ELEVEN_MODEL / ELEVEN_MODEL_AR (Cloudflare). */
 const MODEL = 'eleven_flash_v2_5', MODEL_FB = 'eleven_multilingual_v2';
-function modelsFor(env, lang) { const m = String((lang === 'ar' && env.ELEVEN_MODEL_AR) || env.ELEVEN_MODEL || MODEL).trim(); return m === MODEL_FB ? [MODEL_FB] : [m, MODEL_FB]; }
+/* arabe : eleven_multilingual_v2 par défaut (Flash déforme les années et nombres arabes : « 1914 », « 28 يونيو ») */
+function modelsFor(env, lang) { const m = String(lang === 'ar' ? (env.ELEVEN_MODEL_AR || MODEL_FB) : (env.ELEVEN_MODEL || MODEL)).trim(); return m === MODEL_FB ? [MODEL_FB] : [m, MODEL_FB]; }
 function voiceOf(b) {
   const k = String(b.voice || '').toLowerCase(); if (VOICES[k]) return Object.assign({ key: k }, VOICES[k]);
   const id = String(b.voiceId || ''); if (id) { for (const kk in VOICES) if (VOICES[kk].id === id) return Object.assign({ key: kk }, VOICES[kk]); return null; }

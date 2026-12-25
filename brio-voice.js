@@ -97,9 +97,35 @@
     if (n < 1000) { var h = Math.floor(n / 100), r = n % 100; return AH[h] + (r ? ' و' + arNum(r) : ''); }
     var th = Math.floor(n / 1000), r2 = n % 1000, ts = th === 1 ? 'ألف' : th === 2 ? 'ألفان' : th <= 10 ? arNum(th) + ' آلاف' : arNum(th) + ' ألف'; return ts + (r2 ? ' و' + arNum(r2) : ''); }
   function arDec(x) { x = String(x).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }); var m = x.split(/[.,٫]/); return arNum(m[0]) + (m[1] ? ' فاصلة ' + (/^0/.test(m[1]) ? m[1].split('').map(arNum).join(' ') : arNum(m[1])) : ''); }
+  /* ===== normalizeArabicForTTS : UNIQUEMENT le texte envoyé à ElevenLabs (jamais l'affichage) =====
+     années et nombres en toutes lettres, vocalisés (forme du génitif, la plus fréquente : « سنةَ ألفٍ وتسعِ مئةٍ وأربعةَ عَشَرَ ») */
+  var GU = ['صِفْر', 'واحِدٍ', 'اثْنَيْنِ', 'ثَلاثَةٍ', 'أَرْبَعَةٍ', 'خَمْسَةٍ', 'سِتَّةٍ', 'سَبْعَةٍ', 'ثَمانِيَةٍ', 'تِسْعَةٍ', 'عَشَرَةٍ', 'أَحَدَ عَشَرَ', 'اثْنَيْ عَشَرَ', 'ثَلاثَةَ عَشَرَ', 'أَرْبَعَةَ عَشَرَ', 'خَمْسَةَ عَشَرَ', 'سِتَّةَ عَشَرَ', 'سَبْعَةَ عَشَرَ', 'ثَمانِيَةَ عَشَرَ', 'تِسْعَةَ عَشَرَ'],
+    GT = ['', '', 'عِشْرِينَ', 'ثَلاثِينَ', 'أَرْبَعِينَ', 'خَمْسِينَ', 'سِتِّينَ', 'سَبْعِينَ', 'ثَمانِينَ', 'تِسْعِينَ'],
+    GH = ['', 'مِئَةٍ', 'مِئَتَيْنِ', 'ثَلاثِ مِئَةٍ', 'أَرْبَعِ مِئَةٍ', 'خَمْسِ مِئَةٍ', 'سِتِّ مِئَةٍ', 'سَبْعِ مِئَةٍ', 'ثَمانِي مِئَةٍ', 'تِسْعِ مِئَةٍ'];
+  function arGen(n) { n = Math.floor(+n); if (!isFinite(n) || n < 0) return String(n); if (n > 999999) return arNum(n);
+    if (n < 20) return GU[n];
+    if (n < 100) { var u = n % 10, d = Math.floor(n / 10); return u ? GU[u] + ' وَ' + GT[d] : GT[d]; }
+    if (n < 1000) { var h = Math.floor(n / 100), r = n % 100; return GH[h] + (r ? ' وَ' + arGen(r) : ''); }
+    var th = Math.floor(n / 1000), r2 = n % 1000, ts = th === 1 ? 'أَلْفٍ' : th === 2 ? 'أَلْفَيْنِ' : th <= 10 ? arGen(th).replace(/ٍ$/, 'ِ') + ' آلافٍ' : arGen(th) + ' أَلْفٍ';
+    return ts + (r2 ? ' وَ' + arGen(r2) : ''); }
+  function arDigits(x) { return String(x).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }); }
+  function arDecG(x) { var m = arDigits(x).split(/[.,٫]/); return arGen(m[0]) + (m[1] ? ' فاصِلَة ' + (/^0/.test(m[1]) ? m[1].split('').map(function (d) { return GU[+d]; }).join(' ') : arGen(m[1])) : ''); }
+  var AR_LET = { 'أ': 'أَلِف', 'ا': 'أَلِف', 'ب': 'باء', 'ج': 'جيم', 'د': 'دال' };
+  function normalizeArabicForTTS(t) { t = String(t || '');
+    /* marqueurs techniques jamais lus */
+    t = t.replace(/(?:^|[\s.،!])(?:نهاية الفيديو|نهاية الفيديو\.|\(?نهاية\)?)[.!،]?(?=\s|$)/g, ' ');
+    /* lettre de réponse du QCM : « أ » était lue « أَلْف » (mille) */
+    t = t.replace(/(الجواب(?:\s+الصحيح)?(?:\s+هو)?\s*[:：]?\s*|الاختيار\s+|الخيار\s+)([أابجد])(?=$|[\s.،:؛!)])/g, function (m, a, l) { return a + AR_LET[l]; });
+    /* expressions fréquentes, vocalisées (« فكّر » était lu au passé) */
+    t = t.replace(/فكّ?ر\s+جيّ?دً?ا/g, 'فَكِّرْ جَيِّدًا').replace(/أعد\s+مشاهدة\s+الفيديو/g, 'أَعِدْ مُشاهَدَةَ الفِيديو');
+    /* intervalles d'années : « بين 1914 - 1918 » → « … و… », sinon « من … إلى … » */
+    t = t.replace(/(بين\s+)?([0-9٠-٩]{3,4})\s*[-–—]\s*([0-9٠-٩]{3,4})/g, function (m, b, x, y) { return (b || '') + x + (b ? ' وَ' : ' إِلى ') + y; });
+    /* pourcentages puis nombres (pas ceux collés à une lettre latine : F1, x2, m/s gardent leur sens) */
+    t = t.replace(/([0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?)\s*[%٪]/g, function (m, n) { return arDecG(n) + ' في المِئَة'; });
+    t = t.replace(/(^|[^A-Za-z0-9٠-٩_^])([0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?)(?![A-Za-z0-9٠-٩])/g, function (m, pre, n) { return pre + arDecG(n); });
+    return t.replace(/\bBrio\b|برِيو|بريو|بيريو|بْرِيو/g, 'بْرِيُو').replace(/\s{2,}/g, ' ').trim(); }
   function phon(t, lang) { t = String(t || '');
-    if (lang === 'ar') t = t.replace(/([0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?)\s*[%٪]/g, function (m, n) { return arDec(n) + ' في المئة'; });
-    if (lang === 'ar') return t.replace(/\bBrio\b|برِيو|بريو|بيريو|بْرِيو/g, 'بْرِيُو');
+    if (lang === 'ar') return normalizeArabicForTTS(t);
     return t.replace(/\b([lL])['’]\s?I\.?\s?A\b\.?/g, '$1\'intelligence artificielle').replace(/\bIA\b\.?/g, 'I.A.').replace(/\bBrio\b/g, 'Bri-o'); }
   async function studioFetch(text, lang, vk) {
     vk = vk || 'studio'; var k = vk + '|' + lang + '|' + text; if (studioMem[k]) return studioMem[k].slice(0); text = phon(text, lang);
@@ -742,7 +768,7 @@
     speak: speak, stop: stop, pause: pause, resume: resume, render: render, wav: wav, open: open,
     installed: installed, install: install, uninstall: uninstall, plan: plan,
     _dsp: { trim: trim, resample: resample, master: master }, prep: prep, _files: FILES, _voices: VOICES, ensure: ensure, _hf: HF,
-    cast: function () { return CAST.slice(); }, studioCast: studioCast, phon: phon, studioOk: studioOk, studioMsg: STUDIO_MSG
+    cast: function () { return CAST.slice(); }, studioCast: studioCast, phon: phon, normalizeArabicForTTS: normalizeArabicForTTS, studioOk: studioOk, studioMsg: STUDIO_MSG
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

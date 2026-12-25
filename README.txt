@@ -74,6 +74,32 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v231 — Studio vidéo : arabe bien prononcé, ancrage réel sur les cours, capsule complète, illustrations
+  1. Arabe (ElevenLabs) : eleven_multilingual_v2 pour TOUTES les pistes arabes (Flash déformait « 1914 »,
+     « 28 يونيو ») ; Flash v2.5 gardé pour le français. normalizeArabicForTTS (brio-voice.js), appliqué
+     UNIQUEMENT au texte envoyé à ElevenLabs : années et nombres en toutes lettres vocalisées
+     (1914 → أَلْفٍ وَتِسْعِ مِئَةٍ وَأَرْبَعَةَ عَشَرَ, 28 → ثَمانِيَةٍ وَعِشْرِينَ), « بين 1914 - 1918 » → « … وَ… »,
+     pourcentages, lettre de réponse du QCM (أ → أَلِف, ب → باء, ج → جيم, د → دال), « فَكِّرْ جَيِّدًا »,
+     « أَعِدْ مُشاهَدَةَ الفِيديو », « بْرِيُو » ; « نهاية الفيديو » n'est plus jamais lu ni affiché.
+  2. Ancrage sur les cours : la recherche ratait les demandes en français pour les chapitres arabes
+     (« Première Guerre mondiale » → rien) et confondait « الحرب العالمية الأولى » avec la SECONDE guerre.
+     Table de correspondances prioritaire (HG, physique, maths), ordinaux distingués ; une carte vidéo
+     ouverte sans cours connu (vidéo proposée par l'IA) cherche quand même le cours et affiche le badge.
+     Console : « [Brio] ancrage vidéo : cours Brio trouvé → … ».
+  3. Capsule Express : 3 scènes obligatoires + « À retenir » (accroche + notion ; formule en vedette,
+     lue et expliquée, y compris une formule écrite en puce comme « ΔEc = ΣW(F⃗) » ; exemple concret —
+     écrit par l'IA s'il n'y en a pas dans la leçon). La capsule n'est plus recoupée à 70 mots (c'est ce
+     qui faisait sauter la 2e puce : 12 s) ; une puce affichée est toujours dite. Sous-titres : « ?. »,
+     « .. » nettoyés.
+  4. Badges arabes طارق / هدى ; « ؟ » final épinglé (RTL) dans les titres arabes, même seul sur sa ligne ;
+     frise : « texte » ne fuit plus, bulles jamais tronquées ; sous-titre, badge et réponse du QCM changent
+     à l'instant exact où l'audio de la réplique commence ; outro « … À bientôt sur Brio ! » (Brio une fois).
+  5. Illustrations : toute scène hors maths/physique sans visuel reçoit un cadre illustré — la photo
+     Wikimedia de la scène en Ken Burns DANS le cadre (à côté des puces en 16:9, sous le titre en 9:16) ou,
+     sans photo, une infographie animée selon le thème (échiquier avec trajet du cavalier, globe, livre,
+     sablier, arabesque, réseau d'idées). L'IA est invitée à fournir des mots-clés photo en anglais.
+  « François Berland » : nom affiché via la variable Cloudflare STUDIO_NARRATOR_NAME (voir v230).
+
 v230 — Studio vidéo : rendu rapide réparé, lecture immédiate, ElevenLabs Flash, voix/format demandés respectés
   Bugs corrigés :
   1. LENTEUR — le rendu rapide WebCodecs (OfflineAudioContext + mp4-muxer, encodeQueueSize > 6, frame.close())

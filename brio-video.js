@@ -25,7 +25,10 @@
   function rr(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function wrap(ctx, text, maxW) { var words = String(text || '').split(/\s+/).filter(Boolean), lines = [], cur = '';
     for (var i = 0; i < words.length; i++) { var t = cur ? cur + ' ' + words[i] : words[i]; if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = words[i]; } else cur = t; }
-    if (cur) lines.push(cur); return lines.length ? lines : ['']; }
+    if (cur) lines.push(cur); if (!lines.length) return [''];
+    /* ligne arabe coupée : marque RTL en tête (« 1914؟ » seul sur sa ligne ne s'affiche plus « ؟ » devant le nombre) */
+    if (/[\u0600-\u06FF]/.test(String(text || ''))) lines = lines.map(function (l) { return /^[\u200F\u2067]/.test(l) ? l : '\u200F' + l; });
+    return lines; }
   /* ---------- ARABE : affichage propre (sans tashkeel), isolement des segments LTR, police Cairo ---------- */
   var AR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
   function noHarakat(s) { return String(s == null ? '' : s).replace(/[\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, ''); }
@@ -38,8 +41,10 @@
       return part.replace(LTR_RUN, function (m) { var t = m.replace(/[.,:]+$/, ''), tail = m.slice(t.length);
         if (!/[A-Za-z\u00C0-\u024F\u0370-\u03FF=+×÷<>≤≥]/.test(t) && !/\s/.test(t)) return m;   /* nombre seul (1914, 20 %) : le bidi natif suffit */
         return '\u2066' + t.replace(/ /g, '\u00A0') + '\u2069' + tail; }); }).join(''); }
+  /* ponctuation finale épinglée à droite-à-gauche : « … سنة 1914؟ » (le « ؟ » ne passe plus devant 1914, même en début de ligne) */
+  function arPin(s) { s = String(s == null ? '' : s); if (!AR_RE.test(s)) return s; s = s.replace(/([0-9A-Za-z\u2069%)\]])\s*([?؟!.:،؛])(?=\s|$)/g, '$1$2\u200F'); if (/^[\s\u2066]*[0-9A-Za-z(«"]/.test(s)) s = '\u200F' + s; return s; }
   function arShow(s) { s = String(s == null ? '' : s); var h = (s.match(/[\u064B-\u0652]/g) || []).length, l = (s.match(/[\u0621-\u064A]/g) || []).length;
-    return bidiAr(/[﴿﴾]/.test(s) || (l && h / l > 0.45) ? s : noHarakat(s)); }   /* versets / textes entièrement vocalisés : tashkeel conservé */
+    return arPin(bidiAr(/[﴿﴾]/.test(s) || (l && h / l > 0.45) ? s : noHarakat(s))); }   /* versets / textes entièrement vocalisés : tashkeel conservé */
   function arFix(s, lang) { return lang === 'ar' || AR_RE.test(String(s || '')) ? arShow(s) : s; }
   var SPKC = { studio: '#ffd36b', nicolas: '#6ee7f9', elodie: '#f9a8d4', tariq: '#ffd36b', hoda: '#a7f3d0' };
   var CAIRO_P = null;
@@ -100,7 +105,7 @@
     var pr; do { pr = t; t = t.replace(SPK_LBL, '').replace(SEC_LBL, ''); } while (t !== pr);
     t = t.trim(); if (/^«[^«»]+»$|^"[^"]+"$|^“[^”]+”$/.test(t)) t = t.slice(1, -1).trim();
     return t.replace(/\s{2,}/g, ' ').trim(); }
-  function cleanSayTxt(x) { return splitSentences(cleanLine(x)).map(cleanLine).filter(function (z) { return z && !META_ANY.test(z) && !/^(introduction|partie principale|d[ée]veloppement|conclusion|المقدمة|العرض|الخاتمة)[.!:]?$/i.test(z); }).join(' '); }
+  function cleanSayTxt(x) { return splitSentences(cleanLine(x)).map(cleanLine).filter(function (z) { return z && !META_ANY.test(z) && !/^(introduction|partie principale|d[ée]veloppement|conclusion|fin de la vid[ée]o|المقدمة|العرض|الخاتمة|نهاية الفيديو|نهاية الدرس)[.!:]?$/i.test(z); }).join(' '); }
   function shortTitle(t) { t = String(t || '').replace(/\s*\([^)]{8,}\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); var w = t.split(' ');
     if (w.length <= 7) return t; var parts = t.split(/\s*[:—–]\s*/).filter(Boolean); if (parts.length > 1) { var c = parts.filter(function (x) { return x.split(' ').length <= 7; }); if (c.length) return c[c.length - 1]; }
     return w.slice(0, 7).join(' '); }
@@ -149,12 +154,14 @@
       if (vt === 'science_simulation' && s.sim && sci && !s.v) s.v = String(s.sim);
       if (vt === 'quiz_card' && s.quiz && s.quiz.q && !s.q) s.q = { q: s.quiz.q, choices: s.quiz.choices || s.quiz.choix || [], ans: +s.quiz.ans || +s.quiz.correct || 0, exp: s.quiz.exp || '' };
       /* RÈGLE ABSOLUE : pas de schéma de sciences hors maths / physique-chimie */
-      if (!sci) { var V1 = s.v ? parseVis(s.v) : null; if (!(V1 && /^(frise|carte|schema)$/.test(V1.type))) delete s.v; if (!NOSCI[dom]) { delete s.g; delete s.tv; delete s.ts; } }   /* animations maths/physique : seulement si le domaine global est maths ou physique-chimie */
-      if (NOSCI[dom]) { var V0 = s.v ? parseVis(s.v) : null; if (!(V0 && /^(frise|carte|schema)$/.test(V0.type))) delete s.v; ['g', 'tv', 'ts', 'calc', 'rel', 'f'].forEach(function (k2) { delete s[k2]; });
+      if (!sci) { var V1 = s.v ? parseVis(s.v) : null; if (!(V1 && /^(frise|carte|schema|art)$/.test(V1.type))) delete s.v; if (!NOSCI[dom]) { delete s.g; delete s.tv; delete s.ts; } }   /* animations maths/physique : seulement si le domaine global est maths ou physique-chimie */
+      if (NOSCI[dom]) { var V0 = s.v ? parseVis(s.v) : null; if (!(V0 && /^(frise|carte|schema|art)$/.test(V0.type))) delete s.v; ['g', 'tv', 'ts', 'calc', 'rel', 'f'].forEach(function (k2) { delete s[k2]; });
         if (s.steps) s.steps = s.steps.filter(function (x) { return x && !isTex(x); }); }
       else { if (s.f) { var fr0 = String(s.f).replace(/^\s*\$+|\$+\s*$/g, ''); if (!isTex(fr0) || /\u20D7|_[A-Za-z0-9]{2,}|_[A-Za-z0-9],/.test(fr0)) { var tx = uniToTex(fr0); if (tx) s.f = '$' + tx + '$'; } } var P2 = []; s.p.forEach(function (b) { if (/\u20D7|\b[A-Za-z]_\{?[A-Za-z0-9]/.test(b) && b.length <= 64 && !/\$/.test(b)) { var tb = uniToTex(b); if (tb) { s.rel = (s.rel || []).concat(['$' + tb + '$']); return; } } P2.push(uniBullet(b).replace(/\u20D7/g, '')); }); s.p = P2; }   /* formule en puce → vraie formule KaTeX */
       /* visuels « culture » automatiques */
       if (!sci && !s.v && !s.q && s.kind !== 'intro' && s.kind !== 'outro' && !(s.tv || s.ts)) { var tl = (dom === 'hg' || dom === 'gen' || dom === 'lit') ? autoTimeline(s) : ''; if (tl && parseVis(tl)) s.v = tl; else { var sch = autoSchema(s, ar); if (sch && parseVis(sch)) s.v = sch; } }
+      /* toujours un visuel : illustration (photo dans le cadre si une photo est trouvée, sinon infographie animée) */
+      if (!sci && !s.v && !s.q && !s.g && !(s.tv || s.ts) && !(s.ann && s.ann.length) && s.kind !== 'intro' && s.kind !== 'outro' && !/question|outro|intro/.test(kindOf(s.kind))) s.v = 'art ; motif=' + motifOf([title, s.t, s.say].join(' '), dom);
       s.dom = dom; out.push(s); });
     return out.length >= 2 ? out : (slides || []).map(function (x) { return x && typeof x === 'object' ? Object.assign({}, x, { dom: dom }) : x; });
   }
@@ -174,6 +181,9 @@
   function castList(lang) { var C = CAST0; try { if (window.BrioVoice && BrioVoice.cast) { var m = {}; BrioVoice.cast().forEach(function (c) { m[c.key] = c.name; }); C = CAST0.map(function (c) { return Object.assign({}, c, { name: m[c.key] || c.name }); }); } } catch (e) {}
     return lang ? C.filter(function (c) { return c.lang === lang; }) : C; }
   function castName(k) { var c = castList().filter(function (x) { return x.key === k; })[0]; return c ? c.name : k; }
+  /* badge dans une vidéo arabe : noms en arabe (طارق، هدى) */
+  var CAST_AR = { tariq: 'طارق', hoda: 'هدى', nicolas: 'نيكولا', elodie: 'إيلودي' };
+  function castNameL(k, ar) { return ar && CAST_AR[k] ? CAST_AR[k] : castName(k); }
   function studioReady() { try { return !!(window.PB_isPremium && window.PB_isPremium() && window.BrioVoice && BrioVoice._voices && BrioVoice._voices.studio); } catch (e) { return false; } }
   function detectLang(slides, title) { var t = String(title || '') + ' ' + (slides || []).map(function (s) { return [s.t, s.say].concat(s.p || []).join(' '); }).join(' '), ar = (t.match(/[\u0600-\u06FF]/g) || []).length, la = (t.match(/[A-Za-zÀ-ÿ]/g) || []).length; return ar > la * 0.25 ? 'ar' : 'fr'; }
   /* choix automatique : langue + style du sujet → une voix, ou un duo quand le format s'y prête */
@@ -241,7 +251,7 @@
     if (n < Math.ceil(slides.length * .7)) throw new Error('incomplet'); return out; }
   function drawSpeaker(ctx, W, H, sg, st, rtl) {   /* repère discret : qui parle */
     var a = clamp(st.segT * 3, 0, 1) * (1 - easeIO(clamp((st.segT - (sg.dur || 2) - .2) / .3, 0, 1))); if (a <= 0.02) return;
-    var fs = H > W ? 22 : 19, name = castName(sg.vUsed); sg = Object.assign({}, sg, { spkC: SPKC[sg.vUsed] || '#ffd36b' }); ctx.save(); ctx.globalAlpha = .92 * a; ctx.font = '800 ' + fs + 'px ' + SANS; try { ctx.direction = AR_RE.test(name) || rtl ? 'rtl' : 'ltr'; } catch (e) {}
+    var fs = H > W ? 22 : 19, name = castNameL(sg.vUsed, rtl); sg = Object.assign({}, sg, { spkC: SPKC[sg.vUsed] || '#ffd36b' }); ctx.save(); ctx.globalAlpha = .92 * a; ctx.font = '800 ' + fs + 'px ' + SANS; try { ctx.direction = AR_RE.test(name) || rtl ? 'rtl' : 'ltr'; } catch (e) {}
     var sb = st._sub;
     if (sb && sb.hd) {   /* en-tête interne de la barre de sous-titres */
       var f2 = Math.round(sb.hd * .62); ctx.font = '800 ' + f2 + 'px ' + SANS; var w2 = ctx.measureText(name).width + sb.hd * 1.3, x2 = rtl ? sb.r - w2 - 16 : sb.l + 16, cy2 = sb.top + 6 + sb.hd / 2;
@@ -553,7 +563,7 @@
   function fmtN(v, d) { if (!isFinite(v)) return '—'; var s = (+v).toFixed(d == null ? 2 : d); if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, ''); return s.replace('.', ',').replace(/^-/, '−'); }
   function fmtSig(v) { v = Math.max(0, +v || 0); if (v >= 100) return fmtN(v, 0); if (v >= 10) return fmtN(v, 1); if (v >= 1) return fmtN(v, 2); if (v < 1e-9) return '0'; return String(+v.toPrecision(2)).replace('.', ','); }
   function deacc(s) { return String(s || '').toLowerCase().normalize ? String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : String(s || '').toLowerCase(); }
-  var VIS_TYPES = [['schema', /^(schema(?! relationnel)|mindmap|khatata|causes? ?\/|خطاطة)/], ['frise', /^(frise|chronolog|timeline|dates?\b)/], ['carte', /^(carte|schema relationnel|relations?\b|personnages)/], ['droite', /^droite\b|droite (des reels|reelle|numerique|graduee)|intervalle/], ['barycentre', /barycentre/], ['avancement', /avancement|reactif limitant|tableau d.avancement/], ['rc', /\brc\b|charge du condensateur|decharge|dipole rc/], ['secante', /secante|nombre derive|de la secante/], ['limite', /limite|asymptote|zoom/], ['transfo', /transform|translat|dilat/], ['integrale', /integrale|aire sous|riemann/],
+  var VIS_TYPES = [['art', /^(art|illustration|concept|visuel cle)\b/], ['schema', /^(schema(?! relationnel)|mindmap|khatata|causes? ?\/|خطاطة)/], ['frise', /^(frise|chronolog|timeline|dates?\b)/], ['carte', /^(carte|schema relationnel|relations?\b|personnages)/], ['droite', /^droite\b|droite (des reels|reelle|numerique|graduee)|intervalle/], ['barycentre', /barycentre/], ['avancement', /avancement|reactif limitant|tableau d.avancement/], ['rc', /\brc\b|charge du condensateur|decharge|dipole rc/], ['secante', /secante|nombre derive|de la secante/], ['limite', /limite|asymptote|zoom/], ['transfo', /transform|translat|dilat/], ['integrale', /integrale|aire sous|riemann/],
     ['trigo', /cercle|trigo/], ['tangente', /tangent|deriv|variation|pente/], ['suite', /suite|toile|recurren/], ['vecteurs', /vecteur|scalaire|chasles/],
     ['chute', /chute|tombe|energie mecanique|lache/], ['projectile', /projectile|tir|lance|parabol|basket/], ['plan', /plan|inclin|skieur|glissade|pente de ski|travail/], ['pendule', /pendule|balancoire/],
     ['ressort', /ressort|oscillat/], ['rotation', /rotation|roue|disque|manege|tourne/], ['circuit', /circuit|generateur|joule|electrique|resistance/], ['champ', /champ|condensateur|deviation|electrostat/],
@@ -1009,10 +1019,56 @@
     if (p > .8) txt(ctx, 'Ca·Va = Cb·Ve', gx + 12, gy + 22, '#ffd36b', '800 ' + (fs + 2) + 'px ' + MATHF, 'left');
     return 'À l’équivalence, les réactifs ont été introduits dans les proportions stœchiométriques : Ca·Va = Cb·Ve, d’où Ca = Cb·Ve / Va.';
   }
-  var VIS = { frise: visFrise, carte: visCarte, schema: visSchema, secante: visSecante, limite: visLimite, transfo: visTransfo, integrale: visIntegrale, droite: visDroite, barycentre: visBarycentre, avancement: visAvancement, rc: visRC, trigo: visTrigo, tangente: visTangente, suite: visSuite, vecteurs: visVecteurs, chute: visChute, projectile: visProjectile, plan: visPlan, pendule: visPendule, ressort: visRessort, rotation: visRotation, circuit: visCircuit, champ: visChamp, laplace: visLaplace, lentille: visLentille, dosage: visDosage };
-  var VIS_TITLE_AR = { frise: 'خط زمني', carte: 'شبكة العلاقات', schema: 'خطاطة: الأسباب والنتائج' };
-  var VIS_TITLE = { schema: 'Causes et conséquences', frise: 'Frise chronologique', carte: 'Carte des relations', secante: 'De la sécante à la tangente', limite: 'Limite : on zoome', transfo: 'Transformer une courbe', integrale: 'L’intégrale : une aire', droite: 'Droite des réels et intervalles', barycentre: 'Barycentre de deux points', avancement: 'Avancement de la réaction', rc: 'Dipôle RC : charge du condensateur', trigo: 'Cercle trigonométrique', tangente: 'Tangente et variations', suite: 'Suite récurrente', vecteurs: 'Vecteurs', chute: 'Chute libre et énergie', projectile: 'Mouvement d’un projectile', plan: 'Plan incliné : travail et énergie', pendule: 'Pendule : échanges d’énergie', ressort: 'Oscillateur à ressort', rotation: 'Rotation autour d’un axe fixe', circuit: 'Circuit : transferts d’énergie', champ: 'Champ électrostatique', laplace: 'Rails de Laplace', lentille: 'Lentille convergente', dosage: 'Dosage acide-base' };
+  var VIS = { art: visArt, frise: visFrise, carte: visCarte, schema: visSchema, secante: visSecante, limite: visLimite, transfo: visTransfo, integrale: visIntegrale, droite: visDroite, barycentre: visBarycentre, avancement: visAvancement, rc: visRC, trigo: visTrigo, tangente: visTangente, suite: visSuite, vecteurs: visVecteurs, chute: visChute, projectile: visProjectile, plan: visPlan, pendule: visPendule, ressort: visRessort, rotation: visRotation, circuit: visCircuit, champ: visChamp, laplace: visLaplace, lentille: visLentille, dosage: visDosage };
+  var VIS_TITLE_AR = { art: ' ', frise: 'خط زمني', carte: 'شبكة العلاقات', schema: 'خطاطة: الأسباب والنتائج' };
+  var VIS_TITLE = { art: ' ', schema: 'Causes et conséquences', frise: 'Frise chronologique', carte: 'Carte des relations', secante: 'De la sécante à la tangente', limite: 'Limite : on zoome', transfo: 'Transformer une courbe', integrale: 'L’intégrale : une aire', droite: 'Droite des réels et intervalles', barycentre: 'Barycentre de deux points', avancement: 'Avancement de la réaction', rc: 'Dipôle RC : charge du condensateur', trigo: 'Cercle trigonométrique', tangente: 'Tangente et variations', suite: 'Suite récurrente', vecteurs: 'Vecteurs', chute: 'Chute libre et énergie', projectile: 'Mouvement d’un projectile', plan: 'Plan incliné : travail et énergie', pendule: 'Pendule : échanges d’énergie', ressort: 'Oscillateur à ressort', rotation: 'Rotation autour d’un axe fixe', circuit: 'Circuit : transferts d’énergie', champ: 'Champ électrostatique', laplace: 'Rails de Laplace', lentille: 'Lentille convergente', dosage: 'Dosage acide-base' };
   /* panneau complet : titre, scène, phrase « à retenir » */
+  /* ILLUSTRATION de scène non scientifique : photo (Ken Burns dans le cadre) ou, en repli instantané,
+     infographie vectorielle animée selon le thème (échiquier, globe, livre, sablier, arabesque, réseau d'idées) */
+  function motifOf(t, dom) { t = deacc(String(t || '')).toLowerCase();
+    if (/echec|chess|شطرنج|grand ?maitre|carlsen|kasparov/.test(t)) return 'echecs';
+    if (dom === 'islam' || /islam|coran|quran|prophete|الإيمان|القرآن|الحديث|السنة النبوية|فقه/.test(t)) return 'arabesque';
+    if (dom === 'lit' || /roman|poesie|poeme|auteur|ecrivain|livre|lecture|theatre|رواية|شعر|كتاب/.test(t)) return 'livre';
+    if (/geograph|pays|monde|continent|climat|population|economie|commerce|mondialisation|جغرافيا|العالم|التنمية|الاقتصاد|المجال/.test(t)) return 'globe';
+    if (dom === 'hg' || /histoire|guerre|siecle|empire|revolution|traite|التاريخ|الحرب|القرن|معاهدة|الاستعمار/.test(t)) return 'sablier';
+    return 'reseau'; }
+  function visArt(ctx, b, V, ph) {
+    var t = ph.t || 0, tm = ph.time || 0, cx = b.x + b.w / 2, cy = b.y + b.h / 2, R = Math.min(b.w, b.h) * .44, a = ph.acc || '#ffd36b', m = V.s('motif', 'reseau');
+    if (ph.photo) { var im = ph.photo, p = clamp(ph.p || 0, 0, 1), z = 1.04 + .12 * p, sca = Math.max(b.w / im.width, b.h / im.height) * z, w = im.width * sca, h = im.height * sca;
+      ctx.drawImage(im, b.x + (b.w - w) / 2 + (w - b.w) * .35 * (p - .5), b.y + (b.h - h) / 2 + (h - b.h) * .2 * (.5 - p), w, h);
+      var gv = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); gv.addColorStop(0, 'rgba(8,6,20,.05)'); gv.addColorStop(1, 'rgba(8,6,20,.45)'); ctx.fillStyle = gv; ctx.fillRect(b.x, b.y, b.w, b.h); return ''; }
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (m === 'echecs') { var n = 8, sz = Math.min(b.w, b.h) * .92 / n, x0 = cx - sz * n / 2, y0 = cy - sz * n / 2, path = [[1, 7], [2, 5], [4, 4], [5, 2], [3, 1], [4, 3], [6, 4], [7, 6]], k = Math.floor(t * 1.6) % (path.length + 3);
+      for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) { ctx.fillStyle = (i + j) % 2 ? 'rgba(181,136,99,.92)' : 'rgba(240,217,181,.92)'; ctx.fillRect(x0 + i * sz, y0 + j * sz, sz + .5, sz + .5); }
+      path.slice(0, Math.min(k, path.length)).forEach(function (q, qi) { var fade = qi === Math.min(k, path.length) - 1 ? .75 + .25 * Math.sin(tm * 6) : .45; ctx.fillStyle = 'rgba(255,211,107,' + fade + ')'; ctx.fillRect(x0 + q[0] * sz + 2, y0 + q[1] * sz + 2, sz - 4, sz - 4); });
+      ctx.strokeStyle = 'rgba(30,20,60,.75)'; ctx.lineWidth = Math.max(2, sz * .07); ctx.beginPath(); path.slice(0, Math.min(k, path.length)).forEach(function (q, qi) { var X = x0 + (q[0] + .5) * sz, Y = y0 + (q[1] + .5) * sz; if (qi) ctx.lineTo(X, Y); else ctx.moveTo(X, Y); }); ctx.stroke();
+      var pc = path[Math.max(0, Math.min(k, path.length) - 1)]; ctx.font = Math.round(sz * .82) + 'px "Noto Sans Symbols 2","Segoe UI Symbol","DejaVu Sans",serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#141019'; ctx.fillText('♞', x0 + (pc[0] + .5) * sz, y0 + (pc[1] + .55) * sz);
+      ctx.fillText('♛', x0 + 3.5 * sz, y0 + 7.55 * sz); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#141019'; ctx.lineWidth = 1; ctx.fillText('♚', x0 + 4.5 * sz, y0 + .55 * sz); ctx.strokeText('♚', x0 + 4.5 * sz, y0 + .55 * sz);
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, sz * n, sz * n); }
+    else if (m === 'globe') { var rot = tm * .35; ctx.fillStyle = 'rgba(40,90,160,.35)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(160,210,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke();
+      for (var g = 0; g < 6; g++) { var ph2 = ((g / 6 + rot / (Math.PI * 2)) % 1) * Math.PI, rx = Math.abs(Math.cos(ph2)) * R; ctx.globalAlpha = .35 + .5 * Math.sin(ph2); ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(1, rx), R, 0, 0, 7); ctx.stroke(); }
+      ctx.globalAlpha = .55; for (var l = -2; l <= 2; l++) { var yy = cy + l * R * .38, rr2 = Math.sqrt(Math.max(0, R * R - (yy - cy) * (yy - cy))); ctx.beginPath(); ctx.ellipse(cx, yy, rr2, rr2 * .12, 0, 0, 7); ctx.stroke(); }
+      ctx.globalAlpha = 1; for (var d = 0; d < 5; d++) { var an = rot * 1.4 + d * 1.26, dx = Math.cos(an) * R * .7, vis = Math.sin(an) > -.2; if (!vis) continue; ctx.fillStyle = a; ctx.beginPath(); ctx.arc(cx + dx, cy + Math.sin(d * 2.1) * R * .5, 5 + 2 * Math.sin(tm * 4 + d), 0, 7); ctx.fill(); } }
+    else if (m === 'livre') { var bw = R * 1.9, bh = R * 1.2, bx = cx - bw / 2, by = cy - bh / 2 + R * .1;
+      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, by + 10); ctx.quadraticCurveTo(cx - bw * .25, by - 8, bx, by); ctx.lineTo(bx, by + bh); ctx.quadraticCurveTo(cx - bw * .25, by + bh - 14, cx, by + bh + 6); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx, by + 10); ctx.quadraticCurveTo(cx + bw * .25, by - 8, bx + bw, by); ctx.lineTo(bx + bw, by + bh); ctx.quadraticCurveTo(cx + bw * .25, by + bh - 14, cx, by + bh + 6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(40,30,70,.35)'; ctx.lineWidth = 3; for (var li = 0; li < 6; li++) { var ly = by + bh * (.2 + li * .12), w2 = (bw / 2 - 30) * clamp(t * .8 - li * .15, 0, 1); ctx.beginPath(); ctx.moveTo(bx + 18, ly); ctx.lineTo(bx + 18 + w2, ly); ctx.stroke(); ctx.beginPath(); ctx.moveTo(cx + 14, ly); ctx.lineTo(cx + 14 + w2, ly); ctx.stroke(); }
+      var fl = (tm * .5) % 1, fw = Math.cos(fl * Math.PI) * bw / 2; ctx.fillStyle = 'rgba(255,240,210,.85)'; ctx.beginPath(); ctx.moveTo(cx, by + 10); ctx.quadraticCurveTo(cx + fw * .5, by - 14, cx + fw, by + 2); ctx.lineTo(cx + fw, by + bh); ctx.quadraticCurveTo(cx + fw * .5, by + bh - 8, cx, by + bh + 6); ctx.closePath(); ctx.fill(); }
+    else if (m === 'sablier') { var hw = R * .62, hh = R * .95, sand = (tm * .12) % 1; ctx.strokeStyle = a; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(cx - hw, cy - hh); ctx.lineTo(cx + hw, cy - hh); ctx.lineTo(cx + 6, cy); ctx.lineTo(cx + hw, cy + hh); ctx.lineTo(cx - hw, cy + hh); ctx.lineTo(cx - 6, cy); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,211,107,.85)'; var top = 1 - sand; ctx.beginPath(); ctx.moveTo(cx - hw * top * .95, cy - hh * top); ctx.lineTo(cx + hw * top * .95, cy - hh * top); ctx.lineTo(cx, cy - 4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx - hw * .95, cy + hh - 2); ctx.lineTo(cx + hw * .95, cy + hh - 2); ctx.lineTo(cx, cy + hh - hh * sand * .9); ctx.closePath(); ctx.fill();
+      ctx.fillRect(cx - 1.5, cy, 3, hh * .9); ctx.fillStyle = a; ctx.fillRect(cx - hw - 14, cy - hh - 10, hw * 2 + 28, 8); ctx.fillRect(cx - hw - 14, cy + hh + 2, hw * 2 + 28, 8); }
+    else if (m === 'arabesque') { ctx.translate(cx, cy); ctx.rotate(tm * .12); for (var ring = 0; ring < 3; ring++) { var rr3 = R * (1 - ring * .3); ctx.strokeStyle = ring === 1 ? a : 'rgba(167,243,208,.75)'; ctx.lineWidth = ring === 1 ? 3 : 2;
+        for (var sq = 0; sq < 2; sq++) { ctx.save(); ctx.rotate(sq * Math.PI / 4 + ring * .2); ctx.strokeRect(-rr3 * .7, -rr3 * .7, rr3 * 1.4, rr3 * 1.4); ctx.restore(); } }
+      ctx.fillStyle = a; ctx.beginPath(); for (var st8 = 0; st8 < 16; st8++) { var an2 = st8 * Math.PI / 8, rr4 = st8 % 2 ? R * .12 : R * .26; ctx.lineTo(Math.cos(an2) * rr4, Math.sin(an2) * rr4); } ctx.closePath(); ctx.fill(); }
+    else { var N = 9, pts = []; for (var q2 = 0; q2 < N; q2++) { var an3 = q2 / N * Math.PI * 2 + Math.sin(tm * .4 + q2) * .08, rad = q2 % 3 === 0 ? R * .45 : R * .9; pts.push([cx + Math.cos(an3) * rad, cy + Math.sin(an3) * rad * .8]); }
+      var shown = clamp(t * 1.5, 0, N); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+      pts.forEach(function (P, i) { if (i >= shown) return; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(P[0], P[1]); ctx.stroke(); var Q2 = pts[(i + 1) % N]; if (i + 1 < shown) { ctx.beginPath(); ctx.moveTo(P[0], P[1]); ctx.lineTo(Q2[0], Q2[1]); ctx.stroke(); } });
+      pts.forEach(function (P, i) { if (i >= shown) return; ctx.fillStyle = i % 3 === 0 ? a : '#cfe6ff'; ctx.beginPath(); ctx.arc(P[0], P[1], 7 + 2 * Math.sin(tm * 3 + i), 0, 7); ctx.fill(); });
+      var pu = 1 + .06 * Math.sin(tm * 3); ctx.fillStyle = a; ctx.beginPath(); ctx.arc(cx, cy, R * .16 * pu, 0, 7); ctx.fill(); ctx.strokeStyle = a; ctx.globalAlpha = .4; ctx.beginPath(); ctx.arc(cx, cy, R * .3 * pu, 0, 7); ctx.stroke(); }
+    ctx.restore(); return ''; }
   function drawVis(ctx, box, V, ph) {
     ctx.save(); rr(ctx, box.x, box.y, box.w, box.h, 18); ctx.fillStyle = 'rgba(8,6,20,.42)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.5; ctx.stroke();
     var title = V.s('titre|title|contexte', (ph.rtl && VIS_TITLE_AR[V.type]) || VIS_TITLE[V.type] || ''), fs = clamp(Math.min(box.w, box.h) * .05, 17, 24);
@@ -1214,7 +1270,7 @@
   =================================================================== */
   function drawQuestion(ctx, W, H, sc, st, k, vert, rtl) {
     var q = sc.q, M = vert ? 46 : 70, acc = k.c, y = vert ? 150 : 128, s0 = sc.segs[0], s1 = sc.segs[1] || null;
-    var tThinkA = s0 ? s0.start + s0.dur : 0, tThinkB = s1 ? s1.start : tThinkA + 3, think = clamp((st.t - tThinkA) / Math.max(.5, tThinkB - tThinkA), 0, 1), reveal = s1 && st.t >= s1.start - .05;
+    var tThinkA = s0 ? s0.start + s0.dur : 0, tThinkB = s1 ? s1.start : tThinkA + 3, think = clamp((st.t - tThinkA) / Math.max(.5, tThinkB - tThinkA), 0, 1), reveal = s1 && st.t >= s1.start;
     ctx.save(); var ba = ease(st.t * 2.5); ctx.globalAlpha = ba; ctx.font = '800 18px ' + SANS; var lab = rtl ? 'دورك!' : '❓ À TOI DE JOUER', bw = ctx.measureText(lab).width + 28, bx = rtl ? W - M - bw : M;
     ctx.fillStyle = acc; ctx.globalAlpha = ba * .18; rr(ctx, bx, y - 22, bw, 31, 9); ctx.fill(); ctx.globalAlpha = ba; ctx.strokeStyle = acc; ctx.lineWidth = 1.5; rr(ctx, bx, y - 22, bw, 31, 9); ctx.stroke(); ctx.fillStyle = acc; ctx.textAlign = 'center'; ctx.fillText(lab, bx + bw / 2, y); ctx.restore(); y += 34;
     var qfs = vert ? 40 : 40; ctx.font = '800 ' + qfs + 'px ' + SANS; var ql = wrap(ctx, math(q.q), W - 2 * M - (vert ? 0 : 150)); if (ql.length > 3) { qfs = 32; ctx.font = '800 ' + qfs + 'px ' + SANS; ql = wrap(ctx, math(q.q), W - 2 * M - (vert ? 0 : 150)).slice(0, 4); }
@@ -1246,7 +1302,8 @@
     /* « date=1914 ; événement=… » (libellés techniques) → une seule étape « 1914 : … » ; jamais « date » / « événement » à l'écran */
     E0.forEach(function (e) { var k = deacc(e[0]), raw = String(e[0] || '');
       if (/^(date|annee|year|quand)$/.test(k) || /^(التاريخ|السنة|العام)$/.test(raw)) { cur = [String(e[1] || ''), '']; E.push(cur); }
-      else if (/^(evenement|event|fait|label|description|quoi)$/.test(k) || /^(الحدث|الواقعة)$/.test(raw)) { if (cur && !cur[1]) cur[1] = String(e[1] || ''); else E.push(['', String(e[1] || '')]); cur = null; }
+      else if (/^(evenements?|events?|faits?|label|libelle|description|desc|quoi|textes?|text|contenu|details?|nom|name|legende|caption)$/.test(k) || /^(الحدث|الواقعة|النص|الوصف)$/.test(raw)) { if (cur && !cur[1]) cur[1] = String(e[1] || ''); else E.push(['', String(e[1] || '')]); cur = null; }
+      else if (/^(textes?|text|evenements?|events?|label|libelle|الحدث|النص)$/i.test(deacc(String(e[1] || '')).trim())) { cur = [raw, '']; E.push(cur); }   /* « 1905=texte » : valeur-gabarit, le vrai texte suit */
       else { E.push([raw, String(e[1] || '')]); cur = null; } });
     E = E.filter(function (e) { return e[0] || e[1]; }).slice(0, 7); if (!E.length) return '';
     var p = ph.p, n = E.length, y0 = b.y + b.h * .52, x0 = b.x + 26, x1 = b.x + b.w - 26, fs = clamp(b.w * .03, 14, 21), cols = ['#ffd36b', '#8fd0ff', '#ffb27c', '#d7b3ff', '#86e3ad', '#ff9db3', '#b8e986'];
@@ -1256,8 +1313,7 @@
       ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 18 * Math.min(1, a); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y0, 7 + 3 * Math.sin(Math.min(1, a) * Math.PI), 0, 7); ctx.fill(); ctx.restore();   /* nœud lumineux */
       /* bulle adaptée : plus large si la place le permet, police réduite jusqu'à ce que TOUT le texte tienne (jamais coupé) */
       var bw = clamp((x1 - x0) / Math.max(2, n - 1) * 1.8, 120, Math.min(260, (x1 - x0) * .42)), lines, sf = fs * .82; try { ctx.direction = R ? 'rtl' : 'ltr'; } catch (e2) {}
-      for (var z = 0; z < 5; z++) { ctx.font = '600 ' + Math.round(sf) + 'px ' + SANS; lines = wrap(ctx, e[1], bw - 14); if (lines.length <= 3 && lines.every(function (l) { return ctx.measureText(l).width <= bw - 10; })) break; sf *= .9; }
-      if (lines.length > 4) lines = lines.slice(0, 4);
+      for (var z = 0; z < 8; z++) { ctx.font = '600 ' + Math.round(sf) + 'px ' + SANS; lines = wrap(ctx, e[1], bw - 14); if (lines.length <= (z < 4 ? 3 : 4) && lines.every(function (l) { return ctx.measureText(l).width <= bw - 10; })) break; sf = Math.max(11, sf * .9); }   /* jamais tronqué : police réduite (≥ 11 px), 4 lignes au plus */
       var bh = fs * 1.25 + lines.length * sf * 1.16 + 10, by = up ? yy - bh : yy, bx = clamp(x - bw / 2, b.x + 6, b.x + b.w - bw - 6);
       ctx.fillStyle = 'rgba(10,8,28,.62)'; rr(ctx, bx, by, bw, bh, 10); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; rr(ctx, bx, by, bw, bh, 10); ctx.stroke();
       ctx.textAlign = 'center'; ctx.fillStyle = c; ctx.font = '800 ' + fs + 'px ' + SANS; ctx.fillText(e[0] || '•', bx + bw / 2, by + fs * 1.05);
@@ -1412,7 +1468,7 @@
   function applyReview(slides, J, lang, dom) {
     var notes = [], S = slides.slice(), F = { say: 's', t: 's', f: 's', g: 's', v: 's', tv: 's', ts: 's', p: 'a', steps: 'a', rel: 'a', calc: 'a' };
     (J.corrections || []).slice(0, 16).forEach(function (c) { var i = +c.i, f = String(c.champ || c.field || ''), v = c.valeur != null ? c.valeur : c.value; if (!(i >= 0 && i < S.length) || !F[f]) return;
-      if (dom && !SCI_DOM[dom] && /^(g|tv|ts|calc|rel|f)$/.test(f)) return; if (dom && !SCI_DOM[dom] && f === 'v') { var Vv = parseVis(v); if (!Vv || !/^(frise|carte|schema)$/.test(Vv.type)) return; }   /* hors sciences : jamais de schéma de physique */
+      if (dom && !SCI_DOM[dom] && /^(g|tv|ts|calc|rel|f)$/.test(f)) return; if (dom && !SCI_DOM[dom] && f === 'v') { var Vv = parseVis(v); if (!Vv || !/^(frise|carte|schema|art)$/.test(Vv.type)) return; }   /* hors sciences : jamais de schéma de physique */
       if (F[f] === 'a') { if (!Array.isArray(v)) v = typeof v === 'string' ? [v] : null; if (!v) return; v = v.map(String).filter(Boolean).slice(0, f === 'p' ? 4 : 7); }
       else { if (typeof v !== 'string') return; v = v.trim(); if (f === 'v' && v && !parseVis(v)) return; if (f === 'g' && v && !parseGraph(v)) return; if ((f === 'tv' || f === 'ts') && v && !parseTab(v, f === 'tv' ? 'var' : 'sign')) return; if (f === 'say') v = mathSay(v, lang) || v; }
       var o = {}; for (var k in S[i]) o[k] = S[i][k]; o[f] = v; S[i] = o; notes.push('Diapo ' + (i + 1) + ' (' + f + ') : ' + String(c.raison || c.reason || 'corrigé').slice(0, 120)); });
@@ -1433,29 +1489,60 @@
   /* ⏱️ CAPSULE 20 s : accroche → la notion clé (formule / définition, avec son visuel) → à retenir */
   function shortSay(t, n) { var S = splitSentences(String(t || '')), out = [], w = 0; for (var i = 0; i < S.length; i++) { var k = S[i].split(/\s+/).length; if (out.length && w + k > n) break; out.push(S[i]); w += k; }
     var r = out.join(' '); var ws = r.split(/\s+/); if (ws.length > n + 3) r = ws.slice(0, n).join(' ').replace(/[,;:]$/, '') + '.'; return r; }
-  function capsule(slides, title, lang) {
+  /* ⏱️ CAPSULE EXPRESS 20–30 s : 3 scènes obligatoires (+ « À retenir »)
+       1. accroche + notion  2. formule / règle en vedette, EXPLIQUÉE à l'oral  3. exemple concret
+     Chaque puce affichée est dite par la voix (sinon elle n'est pas affichée). */
+  var CAP_GEN = /^(relations?|formules?)\s+(à|a)\s+(apprendre|retenir)|^(formules?|relations?)$|^(العلاقات|الصيغ)/i;
+  function fmlLike(b) { b = String(b || ''); return b.length <= 70 && /=/.test(b) && (/[ΔΣ∑⃗²³½√πθαωλ_^]|\\|\b[A-Z][a-z]?\s*\(|\b(?:E|W|F|P|v|m)[a-z]?\b/.test(b)); }
+  /* formule en Unicode → mots (« ΔEc = ΣW(F⃗) » → « delta E c égale la somme des travaux W du vecteur F ») */
+  function uniSay(f, lang) { var ar = lang === 'ar'; f = String(f || '');
+    if (/\$|\\/.test(f)) return f;
+    return f.replace(/([A-Za-z])\u20D7/g, ar ? ' المتجهة $1' : ' vecteur $1').replace(/[ΣΣ∑]\s*/g, ar ? ' مجموع ' : ' la somme des ').replace(/Δ\s*/g, ar ? ' تغير ' : ' delta ')
+      .replace(/\b([EW])([a-z]{1,2})\b/g, '$1 $2').replace(/\(\s*vecteur\s+([A-Za-z])\s*\)/g, ' du vecteur $1').replace(/\(([^()]{1,12})\)/g, ' de $1').replace(/\s+/g, ' ').trim(); }
+  function capWords(t) { return String(t || '').split(/\s+/).filter(Boolean).length; }
+  function capsule(slides, title, lang, exAI) {
     var ar = lang === 'ar', S = (slides || []).filter(Boolean), kinds = S.map(function (s, i) { return kindOf(s.kind || (i === 0 ? 'intro' : i === S.length - 1 ? 'outro' : 'cours')); });
-    var key = null; ['formule', 'formules', 'definition', 'cours', 'exemple', 'methode'].some(function (want) { for (var i = 0; i < S.length; i++) if (kinds[i] === want && (S[i].f || (S[i].rel && S[i].rel.length) || (S[i].p && S[i].p.length) || S[i].g || S[i].v)) { key = S[i]; return true; } return false; });
-    if (!key) key = S[1] || S[0]; if (!key) return slides;
-    var K = {}; for (var k in key) K[k] = key[k]; K.p = (key.p || []).slice(0, 2); K.rel = (key.rel || []).slice(0, 2); K.steps = (key.steps || []).slice(0, 2); K.calc = (key.calc || []).slice(0, 3); delete K.q; delete K.piege;
-    /* la formule est EXPLIQUÉE à l'oral (ce que dit chaque lettre), jamais un simple « Relations à apprendre » */
-    var GEN = /^(relations?|formules?)\s+(à|a)\s+(apprendre|retenir)|^(formules?|relations?)$|^(العلاقات|الصيغ)/i;
-    if (GEN.test(String(K.t || '').trim())) K.t = title || K.t;
-    var fx = K.f || (K.rel && K.rel[0]) || '', fcap = '', fsay = '';
-    if (fx) { var mm = String(fx).split(/\s+[—–-]\s+/); fcap = mm.length > 1 ? mm.slice(1).join(' ') : ''; fsay = mathSay(mm[0], lang) || ''; }
-    var ks = String(key.say || '').trim(), vague = !ks || GEN.test(ks) || ks.split(/\s+/).length < 6;
-    K.say = fx && (vague || !/[=]|égal|يساوي/.test(mathSay(ks, lang) || ks))
-      ? shortSay((fsay ? (ar ? 'العلاقة الأساسية: ' + fsay + '. ' : 'La relation clé : ' + fsay + '. ') : '') + (fcap ? fcap + '. ' : '') + (vague ? [].concat(key.p || []).slice(0, 2).join('. ') : ks), 28)
-      : shortSay(ks || [key.t].concat(key.p || []).join('. '), 28);
-    /* une scène d'exemple concret (calcul ou application), si la leçon en a une */
-    var exS = null; for (var e = 0; e < S.length; e++) if (S[e] !== key && /exemple|methode/.test(kinds[e]) && (S[e].say || (S[e].calc && S[e].calc.length) || (S[e].steps && S[e].steps.length))) { exS = S[e]; break; }
-    var EX = null; if (exS) { EX = {}; for (var k2 in exS) EX[k2] = exS[k2]; delete EX.q; delete EX.piege; EX.kind = 'exemple'; EX.p = (exS.p || []).slice(0, 2); EX.calc = (exS.calc || []).slice(0, 3); EX.steps = (exS.steps || []).slice(0, 2);
-      EX.say = shortSay(exS.say || [exS.t].concat(exS.p || []).join('. '), 20); if (!/^(exemple|مثال)/i.test(String(EX.t || ''))) EX.t = (ar ? 'مثال: ' : 'Exemple : ') + (EX.t || ''); }
+    if (S.length < 2) return slides;
+    var body = S.filter(function (s, i) { return kinds[i] !== 'intro' && kinds[i] !== 'outro' && kinds[i] !== 'question'; }); if (!body.length) body = S.slice(1);
+    /* 1) formule : champ f, relation, ou puce-formule (« ΔEc = ΣW(F⃗) ») */
+    var fx = '', fcap = '', fsl = null;
+    body.some(function (s) { if (s.f) { fx = String(s.f); fsl = s; return true; } return false; }) ||
+    body.some(function (s) { if (s.rel && s.rel.length) { var m = String(s.rel[0]).split(/\s+[—–]\s+/); fx = m[0]; fcap = m.slice(1).join(' '); fsl = s; return true; } return false; }) ||
+    body.some(function (s) { var b = (s.p || []).filter(fmlLike)[0]; if (b) { var m2 = String(b).split(/\s+[—–:]\s+(?=[^=]*$)/); fx = m2[0]; fcap = m2.slice(1).join(' '); fsl = s; return true; } return false; });
+    var key = fsl || body.filter(function (s, i) { return /definition|cours|formule/.test(kindOf(s.kind)); })[0] || body[0];
+    var notion = String(key.t && !CAP_GEN.test(String(key.t).trim()) ? key.t : title || key.t || '').trim();
+    var defs = splitSentences(String((body.filter(function (s) { return /definition|cours/.test(kindOf(s.kind)); })[0] || key).say || '')).filter(function (x) { return !CAP_GEN.test(x.trim()) && capWords(x) >= 5; });
+    /* scène 1 : accroche + notion (≈ 6 s) */
+    var hook = { kind: 'intro', t: title || notion, p: [], say: shortSay((ar ? 'في ثلاثين ثانية: ' : 'En trente secondes : ') + (title || notion) + '. ' + (defs[0] || ''), 26) };
+    /* scène 2 : formule en vedette + sa signification (≈ 9 s) */
+    var F = { kind: 'formule', t: notion, p: [], say: '' }; if (fx) F.f = fx; if (key.g && !fx) F.g = key.g; if (key.v && !fx) F.v = key.v;
+    var pts = (key.p || []).filter(function (b) { return b && !fmlLike(b) && String(b).trim() !== String(fx).trim(); }).slice(0, 2);
+    var fsay = fx ? (mathSay(uniSay(fx, lang), lang) || '') : '';
+    var parts = [];
+    if (fsay) parts.push((ar ? 'القاعدة: ' : 'La formule : ') + fsay.replace(/[.\s]+$/, '') + '.');
+    if (fcap) { var fc = fcap.replace(/[.\s]+$/, ''); parts.push(fc.charAt(0).toUpperCase() + fc.slice(1) + '.'); }
+    var ks = splitSentences(String(key.say || '')).filter(function (x) { return !CAP_GEN.test(x.trim()) && capWords(x) >= 4 && !/=/.test(x); });
+    if (ks[0] && capWords(parts.join(' ') + ' ' + ks[0]) <= 24) parts.push(ks[0]);
+    pts.forEach(function (b) { var bt = String(b).replace(/[.\s]+$/, ''); if (capWords(parts.join(' ') + ' ' + bt) <= 30) { F.p.push(b); if (parts.join(' ').toLowerCase().indexOf(bt.toLowerCase().slice(0, 18)) < 0) parts.push(bt + '.'); } });   /* puce affichée ⇒ puce lue */
+    F.say = parts.join(' ') || shortSay(key.say || notion, 26);
+    /* scène 3 : exemple concret (≈ 9 s) */
+    var exS = exAI || null; if (!exS) for (var e = 0; e < S.length; e++) if (S[e] !== key && /exemple|methode|exercice/.test(kinds[e]) && (S[e].say || (S[e].calc && S[e].calc.length))) { exS = S[e]; break; }
+    var EX = null; if (exS) { EX = { kind: 'exemple', t: /^(exemple|مثال)/i.test(String(exS.t || '')) ? exS.t : (ar ? 'مثال: ' : 'Exemple : ') + (exS.t || notion), p: [], calc: (exS.calc || []).slice(0, 3), say: shortSay(exS.say || [exS.t].concat(exS.p || []).join('. '), 24) };
+      if (exS.photo) EX.photo = exS.photo; (exS.p || []).slice(0, 2).forEach(function (b) { var bt = String(b).toLowerCase().slice(0, 16); if (EX.say.toLowerCase().indexOf(bt) >= 0) EX.p.push(b); }); }
     var concl = null; for (var j = S.length - 1; j >= 0; j--) if (/conclusion|formules/.test(kinds[j]) && S[j].p && S[j].p.length) { concl = S[j]; break; }
-    var retain = concl ? String(concl.p[0]) : (key.f ? key.f : (key.rel && key.rel[0]) || (key.p && key.p[0]) || key.t || '');
-    var retainShow = math(retain), retainSay = shortSay(concl && concl.say ? concl.say : (ar ? 'تذكّر جيدا: ' : 'Retiens bien : ') + retainShow + '.', 14);
-    return [{ kind: 'intro', t: title || key.t, p: [], say: ar ? ('في عشرين ثانية: ' + (title || key.t) + '.') : ('En vingt secondes : ' + (title || key.t) + '.') },
-      K].concat(EX ? [EX] : [], [{ kind: 'conclusion', t: ar ? 'تذكّر' : 'À retenir', p: [retain], say: retainSay }]);
+    var retain = concl ? String(concl.p[0]) : (fx || pts[0] || notion), retainSay = (ar ? 'تذكّر: ' : 'Retiens : ') + (mathSay(retain, lang) || retain).replace(/[.\s]+$/, '') + '.';
+    if (capWords(retainSay) > 14) retainSay = ar ? 'هذا ما يجب أن تتذكره.' : 'Voilà ce qu’il faut retenir.';
+    return [hook, F].concat(EX ? [EX] : [], [{ kind: 'conclusion', t: ar ? 'تذكّر' : 'À retenir', p: [retain], say: retainSay }]);
+  }
+  function capHasExample(slides) { return (slides || []).some(function (s, i) { return s && /exemple|methode|exercice/.test(kindOf(s.kind)) && (s.say || (s.calc && s.calc.length)); }); }
+  /* pas d'exemple dans la leçon : l'IA en écrit UN, court et concret (un seul appel, 15 s max) */
+  async function capsuleExample(slides, lang, title) {
+    if (typeof window.PB_rawAI !== 'function') return null; var ar = lang === 'ar';
+    var brief = (slides || []).slice(0, 8).map(function (s) { return [s.t, (s.p || []).join(' ; '), s.f || '', String(s.say || '').slice(0, 240)].join(' | '); }).join('\n');
+    var sys = 'Écris UN exemple concret et très court qui applique la notion de cette leçon (« ' + title + ' ») à une situation de la vie réelle (ex. une voiture qui freine). Réponds UNIQUEMENT en JSON : {"t":"titre ≤ 5 mots","calc":["$…$"],"say":"2 phrases, 20 mots maximum, sans symbole ni LaTeX"}. ' + (ar ? 'Les textes t et say en arabe (فصحى).' : 'En français, tutoie l’élève.');
+    var raw = ''; try { raw = await Promise.race([window.PB_rawAI([{ role: 'system', content: sys }, { role: 'user', content: brief }], { json: true }), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('lent')); }, 15000); })]); } catch (e) { return null; }
+    var J = parseJSONLoose(raw, '{', '}'); if (!J || !J.say) return null;
+    return { kind: 'exemple', t: String(J.t || ''), calc: Array.isArray(J.calc) ? J.calc.map(String).slice(0, 3) : [], say: String(J.say), p: [] };
   }
   function condense(slides) {
     var keepK = /intro|outro|formule|formules|conclusion|question/;
@@ -1883,7 +1970,7 @@
   function decode(ac, ab) { return new Promise(function (res, rej) { try { var p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }); }
   function silence(ac, text) { var secs = clamp(Math.round(String(text || '').split(/\s+/).filter(Boolean).length / 2.6) + 1, 2, 14); return ac.createBuffer(1, Math.ceil(ac.sampleRate * secs), ac.sampleRate); }
   /* cache des voix (IndexedDB) : même phrase + même voix + même débit → aucune nouvelle synthèse */
-  var TTSV = 'v1', TTSS = 's1', TTSMAX = 90 * 1024 * 1024;   /* TTSS : à changer si la prononciation Studio (phon) change */
+  var TTSV = 'v1', TTSS = 's2', TTSMAX = 90 * 1024 * 1024;   /* TTSS : à changer si la prononciation Studio (phon) change */
   function ttsKey(c, lang, gender, rate, ctx) { var h = 2166136261; c = [TTSV, lang, gender || '', rate || 1, ctx || '', c].join('|'); for (var i = 0; i < c.length; i++) { h ^= c.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'tts:' + h.toString(36) + ':' + c.length; }
   async function ttsGet(k) { try { var r = await mget(k); if (r && r.pcm && r.sr) { ttsTouch(k, 0); return r; } } catch (e) {} return null; }
   function ttsPut(k, pcm, sr) { try { var i16 = new Int16Array(pcm.length); for (var i = 0; i < pcm.length; i++) { var v = pcm[i]; i16[i] = v < -1 ? -32768 : v > 1 ? 32767 : v * 32767; }
@@ -1929,7 +2016,7 @@
     var chapters = [], cues = [], checks = [];
     scenes.forEach(function (sc, i) { var tt = String(sc.title || (sc.kind === 'intro' ? 'Introduction' : sc.kind === 'outro' ? 'Fin' : 'Partie ' + (i + 1))).replace(/\$[^$]*\$/g, function (m) { return mathShow(m); }).slice(0, 70);
       chapters.push({ t: Math.max(0, +(sc.start || 0).toFixed(2)), title: mathShow(tt), kind: sc.kind || '' });
-      (sc.segs || []).forEach(function (sg) { cues.push({ s: +(sc.start + sg.start).toFixed(2), e: +(sc.start + sg.start + sg.dur).toFixed(2), text: String(sg.sub || sg.show || sg.say || '') }); });
+      (sc.segs || []).forEach(function (sg) { cues.push({ s: +(sc.start + sg.start).toFixed(2), e: +(sc.start + sg.start + sg.dur).toFixed(2), text: subPunct(String(sg.sub || sg.show || sg.say || '')) }); });
       if (sc.kind === 'question' && sc.q && sc.segs[1]) checks.push({ t: +(sc.start + sc.segs[0].start + sc.segs[0].dur + .2).toFixed(2), tr: +(sc.start + sc.segs[1].start - .05).toFixed(2), q: sc.q.q, choices: sc.q.choices, ans: sc.q.ans, exp: sc.q.exp }); });
     return { chapters: chapters, cues: cues, checks: checks };
   }
@@ -1958,7 +2045,7 @@
     return { cv: cv, draw: function (tt) {
       var idx = scenes.length - 1; for (var q = 0; q < scenes.length; q++) { if (tt < scenes[q].start + scenes[q].dur) { idx = q; break; } }
       var sc = scenes[idx], lt = tt - sc.start, seg = -1;
-      for (var z = 0; z < (sc.segs || []).length; z++) if (lt >= sc.segs[z].start - 0.05) seg = z;
+      for (var z = 0; z < (sc.segs || []).length; z++) if (lt >= sc.segs[z].start) seg = z;
       var sg = seg >= 0 ? sc.segs[seg] : null;
       var st = { t: lt, dur: sc.dur, prog: clamp(lt / sc.dur, 0, 1), seg: seg, segT: sg ? lt - sg.start : 0, segProg: sg ? clamp((lt - sg.start) / sg.dur, 0, 1) : 0,
         idx: idx, total: scenes.length, time: tt, vert: H > W, voiceEnd: sc.voiceEnd, scenes: scenes };
@@ -2114,7 +2201,7 @@
         var tt = ac.currentTime - t0; if (tt < 0) tt = 0;
         var idx = scenes.length - 1; for (var q = 0; q < scenes.length; q++) { if (tt < scenes[q].start + scenes[q].dur) { idx = q; break; } }
         var sc = scenes[idx], lt = tt - sc.start, seg = -1;
-        for (var z = 0; z < (sc.segs || []).length; z++) if (lt >= sc.segs[z].start - 0.05) seg = z;
+        for (var z = 0; z < (sc.segs || []).length; z++) if (lt >= sc.segs[z].start) seg = z;
         var sg = seg >= 0 ? sc.segs[seg] : null;
         var st = { t: lt, dur: sc.dur, prog: clamp(lt / sc.dur, 0, 1), seg: seg, segT: sg ? lt - sg.start : 0, segProg: sg ? clamp((lt - sg.start) / sg.dur, 0, 1) : 0,
           idx: idx, total: scenes.length, time: tt, vert: H > W, voiceEnd: sc.voiceEnd, scenes: scenes };
@@ -2131,8 +2218,10 @@
   }
 
   /* sous-titres karaoké : mot par mot, deux lignes maximum, pages successives */
+  /* ponctuation des sous-titres : « ?. », « !. », « .. », « . . » → un seul signe (les vrais « … » sont gardés) */
+  function subPunct(t) { return String(t || '').replace(/([?!؟])\s*\.+(?!\.)/g, '$1').replace(/([?!؟.])\s+\.(?!\.)/g, '$1').replace(/(^|[^.])\.\.(?!\.)/g, '$1.').replace(/\s+([.,;:!?؟،])(?=\s|$)/g, function (m, c) { return /[:!?;]/.test(c) && !/[؟،]/.test(c) ? ' ' + c : c; }); }
   function drawSubs(ctx, W, H, sg, st, o) {
-    var vert = H > W, fs = vert ? 31 : 29, maxW = W - (vert ? 90 : 260), text = String(sg.sub || sg.show || sg.say || '').replace(/\s+/g, ' ').trim(); if (!text) return;
+    var vert = H > W, fs = vert ? 31 : 29, maxW = W - (vert ? 90 : 260), text = subPunct(String(sg.sub || sg.show || sg.say || '').replace(/\s+/g, ' ').trim()); if (!text) return;
     var pos = o.subPos ? o.subPos(W, H, st) : null, CX = pos ? pos.cx : W / 2; if (pos) { maxW = pos.maxW; fs = pos.fs || fs; }
     var rtl = (o.subLang || o.lang) === 'ar', dur = sg.dur || 2, segT = st.segT || 0;
     /* disparition douce à la fin de la phrase (pendant le silence qui suit) */
@@ -2147,7 +2236,7 @@
     var page = L.pages[pg], tStart = pg ? (L.pages[pg].c0 / (L.total * 1.03)) * dur : 0, inA = easeIO(clamp((segT - tStart) / .24, 0, 1)), dy = (1 - inA) * 12;
     /* multi-voix : le nom du locuteur est un en-tête INTERNE à la barre de sous-titres (il ne recouvre plus la dernière puce ni la case C du QCM) */
     var hd = o.multi && sg.vUsed ? Math.round(fs * .95) : 0, cw = 0;
-    if (hd) { ctx.save(); ctx.font = '800 ' + Math.round(hd * .62) + 'px ' + SANS; cw = ctx.measureText(castName(sg.vUsed)).width + hd * 1.6; ctx.restore(); }
+    if (hd) { ctx.save(); ctx.font = '800 ' + Math.round(hd * .62) + 'px ' + SANS; cw = ctx.measureText(castNameL(sg.vUsed, o.lang === 'ar')).width + hd * 1.6; ctx.restore(); }
     var lh = fs * 1.34, bh = page.lines.length * lh + 24 + hd, by = (pos ? pos.bottom : H - (vert ? 150 : 74)) - bh, bw = Math.max(L.boxW + 48, cw + 36);
     st._sub = { top: by, l: CX - bw / 2, r: CX + bw / 2, hd: hd };
     ctx.globalAlpha = outA * (pg ? 1 : Math.min(1, inA * 1.6)); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.fillStyle = 'rgba(10,7,24,.74)'; rr(ctx, CX - bw / 2, by, bw, bh, 18); ctx.fill(); ctx.shadowBlur = 0;
@@ -2249,7 +2338,7 @@
       if (kind === 'question' || s.q) { var q = s.q;
         if (q && q.q && q.choices && q.choices.length >= 2) { var ar = lang === 'ar', L4 = ar ? 'أبجد' : 'ABCD', qa = clamp(+q.ans || 0, 0, q.choices.length - 1);
           var ask = String(s.say || '').trim() || (q.q + ' ' + q.choices.map(function (c, i) { return (ar ? '' : L4[i] + ' : ') + c; }).join(' ; ') + '. ' + (ar ? 'فكّر جيدا.' : 'Réfléchis bien.'));
-          var ans = (ar ? 'الجواب الصحيح هو ' : 'La bonne réponse est ') + L4[qa] + '. ' + String(q.exp || ''), ansSay = ar ? 'الجواب الصحيح هو ' + ['ألف', 'باء', 'جيم', 'دال'][qa] + '. ' + String(q.exp || '') : ans;   /* l'écran affiche « ج », la voix dit « جيم » */
+          var ans = (ar ? 'الجواب الصحيح هو ' : 'La bonne réponse est ') + L4[qa] + '. ' + String(q.exp || ''), ansSay = ar ? 'الجواب الصحيح هو ' + ['أَلِف', 'باء', 'جيم', 'دال'][qa] + '. ' + String(q.exp || '') : ans;   /* l'écran affiche « ج », la voix dit « جيم » */
           return { dom: dom, kind: 'question', title: String(s.t || (ar ? 'دورك' : 'À toi de jouer')), q: { q: q.q, choices: q.choices.slice(0, 4), ans: qa, exp: q.exp || '' }, items: [], cap: title, lang: lang, minDur: 0, bigText: false,
             segs: [{ say: mathSay(ask, lang) || ask, show: arFix(mathShow(ask), lang), reveal: [], after: 3.2, voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }, { say: mathSay(ansSay, lang) || ansSay, show: arFix(mathShow(ans), lang), reveal: [], voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }] }; }
         kind = 'cours'; }
@@ -2376,13 +2465,13 @@
   function drawLesson(ctx, W, H, sc, st, assets, opt) {
     opt = opt || {}; var vert = H > W, rtl = sc.lang === 'ar', k = KIND[sc.kind] || KIND.cours, M = vert ? 46 : 70;
     if (opt.theme !== 't' && opt.theme !== 'c' && sc.dom && PAL[sc.dom]) k = palK(k, sc.kind, PAL[sc.dom]); var acc = k.c;
-    if (opt.theme === 't') bgTableau(ctx, W, H); else if (opt.theme === 'c') { ctx.fillStyle = '#15120a'; ctx.fillRect(0, 0, W, H); } else if (sc.photoEl && opt.photos !== false) drawPhotoBg(ctx, W, H, sc, st); else bgLesson(ctx, W, H, k, st.time);
+    if (opt.theme === 't') bgTableau(ctx, W, H); else if (opt.theme === 'c') { ctx.fillStyle = '#15120a'; ctx.fillRect(0, 0, W, H); } else if (sc.photoEl && opt.photos !== false && !(sc.artPh != null ? sc.artPh : (sc.artPh = (sc.items || []).some(function (it) { return it.type === 'v' && it.v && it.v.type === 'art'; })))) drawPhotoBg(ctx, W, H, sc, st); else bgLesson(ctx, W, H, k, st.time);   /* photo d'une scène illustrée : dans le cadre, pas en fond */
     ctx.textBaseline = 'alphabetic'; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {}
     var L = rtl ? W - M : M, sideR = rtl ? M : W - M;
     /* en-tête */
     ctx.font = '800 ' + (vert ? 26 : 26) + 'px ' + SANS; ctx.fillStyle = '#ffd36b'; ctx.textAlign = rtl ? 'right' : 'left'; ctx.fillText('✦ Brio', L, vert ? 68 : 58);
     if (!opt.mini) { ctx.font = '600 ' + (vert ? 19 : 20) + 'px ' + SANS; ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.textAlign = rtl ? 'left' : 'right';
-      var cap = String(sc.cap || ''); while (cap.length > 6 && ctx.measureText(cap).width > (vert ? W * .58 : W * .55)) cap = cap.slice(0, -2); if (cap !== String(sc.cap || '')) cap += '…'; ctx.fillText(cap, sideR, vert ? 68 : 58); }
+      try { ctx.direction = AR_RE.test(String(sc.cap || '')) ? 'rtl' : 'ltr'; } catch (e) {} var cap = arPin(String(sc.cap || '')); while (cap.length > 6 && ctx.measureText(cap).width > (vert ? W * .58 : W * .55)) cap = cap.slice(0, -2); if (cap !== arPin(String(sc.cap || ''))) cap += '…'; ctx.fillText(cap, sideR, vert ? 68 : 58); try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {} }
     ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(M, vert ? 90 : 78); ctx.lineTo(W - M, vert ? 90 : 78); ctx.stroke();
     /* progression (fine barre en bas) */
     var pb = (st.idx + st.prog) / Math.max(1, st.total); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(0, H - 6, W, 6); ctx.fillStyle = acc; ctx.fillRect(rtl ? W - W * pb : 0, H - 6, W * pb, 6);
@@ -2514,7 +2603,7 @@
       ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(px, sc._py, 4.5, 0, 7); ctx.fill(); ctx.restore(); }
     if (gIt && gBox && gIt.type === 'copie') { drawCopie(ctx, gBox, gIt.copie, sc, st, acc); }
     else if (gIt && gBox && gIt.type === 'v') { var rvv = st.seg >= gIt.seg, s0 = sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0, lastSg = sc.segs[sc.segs.length - 1], endT = sc.dur ? sc.dur - .35 : (lastSg ? (lastSg.start || 0) + (lastSg.dur || 3) : s0 + 6), Tv = Math.max(4, endT - s0), since = Math.max(0, st.t - s0);
-      ctx.save(); ctx.globalAlpha = rvv ? ease(since * 3) : 0.3; drawVis(ctx, gBox, gIt.v, { p: rvv ? clamp(since / Tv, 0, 1) : 0, t: rvv ? since : 0, T: Tv, acc: acc, time: st.time, vert: vert, rtl: rtl }); ctx.restore(); }
+      ctx.save(); ctx.globalAlpha = rvv ? ease(since * 3) : 0.3; drawVis(ctx, gBox, gIt.v, { p: rvv ? clamp(since / Tv, 0, 1) : 0, t: rvv ? since : 0, T: Tv, acc: acc, time: st.time, vert: vert, rtl: rtl, photo: gIt.v && gIt.v.type === 'art' ? sc.photoEl : null }); ctx.restore(); }
     else if (gIt && gBox && gIt.type === 'tab') { var s0t = sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0, endTT = Math.max(s0t + 3, (sc.voiceEnd || sc.dur || 6) - .6);
       ctx.save(); ctx.globalAlpha = ease((st.t - s0t) * 3); drawTab(ctx, gBox, gIt.tab, clamp((st.t - s0t) / (endTT - s0t), 0, 1), acc, st.time, rtl); ctx.restore(); }
     else if (gIt && gBox) { var rv = st.seg >= gIt.seg, sinceG = st.t - (sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0);
@@ -3400,6 +3489,9 @@
     function domNow(cur) { return domainOf(cur || work, title, lang, DOMH); }
     /* texte du cours officiel (grounding) : mémoire de la page, sinon on le retrouve à partir du titre du cours */
     async function courseText() { if (!COURSE) return ''; try { var m = window.__brioCourseTxt && window.__brioCourseTxt[COURSE]; if (m) return m; if (window.__brioCourseFor) { var r = await Promise.race([window.__brioCourseFor(String(COURSE)), new Promise(function (ok) { setTimeout(ok, 6000); })]); if (r && r.text) return r.text; } } catch (e) {} return ''; }
+    /* carte ouverte sans cours connu (vidéo demandée par l'IA, ancienne vidéo) : on cherche quand même le cours Brio correspondant */
+    if (COURSE == null && !opts.cls && !opts.exact && window.findMatchingBrioLesson) { try { var q0 = [title].concat(slides.slice(0, 3).map(function (s) { return s && s.t || ''; })).join(' ');
+      window.findMatchingBrioLesson(q0).then(function (r) { COURSE = r && r.title ? r.title : ''; if (!DOMH && r && r.subj) DOMH = r.subj; try { if (key && HP().patch) HP().patch(key, { course: COURSE, subj: DOMH || undefined }); } catch (e) {} try { if (el.querySelector('.bm-btn') && !el.querySelector('.bv-src')) idle(); } catch (e) {} }).catch(function () {}); } catch (e) {} }
     var VLOCK = String(opts.voice || (md0 && md0.voice) || ''); if (/^(M|k:(studio|nicolas|elodie|tariq|hoda))$/.test(VLOCK) && studioReady()) state.voice = VLOCK;   /* voix demandée dans le message : verrouillée pour toutes les scènes */
     try { if (window.BrioVoice && BrioVoice.studioCast && studioReady()) BrioVoice.studioCast().then(function () { try { if (VLOCK && /^(M|k:)/.test(VLOCK) && state.voice !== VLOCK && studioReady()) state.voice = VLOCK; if (el.querySelector('.bv-vp')) idle(); } catch (e) {} }); } catch (e) {}   /* noms affichés du casting (ex. narrateur) */
     if (!state.th) state.th = /^[stc]$/.test(pref.th || '') ? pref.th : 's';
@@ -3441,8 +3533,9 @@
       var rb = el.querySelector('[data-lgretry]'); if (rb) rb.addEventListener('click', function () { var v = rb.getAttribute('data-lgretry'); state.lg = v; lgErr = ''; switchLang(v); });
       el.querySelectorAll('[data-vk]').forEach(function (b) { b.addEventListener('click', function () { state.voice = b.getAttribute('data-vk'); savePref(); idle(); }); }); }
     function saveWork() { reviewed = false; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 0, revNotes: [] }); }
-    function current() { var c = state.len === 'c' ? capsule(work, title, lang) : state.len === 'x' ? condense(work) : state.len === 'p' && deep ? deep : work;
-      var max = state.len === 'c' ? 70 : SEC && state.len === 's' ? budgetFor(SEC, lang) : 0; return max ? fitWords(c, max) : c; }   /* capsule ≤ 70 mots ; durée demandée → budget de mots */
+    var capEx = null;
+    function current() { var c = state.len === 'c' ? capsule(work, title, lang, capEx) : state.len === 'x' ? condense(work) : state.len === 'p' && deep ? deep : work;
+      var max = state.len === 'c' ? (wordsOf(c) > 90 ? 90 : 0) : SEC && state.len === 's' ? budgetFor(SEC, lang) : 0; return max ? fitWords(c, max) : c; }   /* capsule : déjà construite pour 20–30 s (pas de coupe qui ferait sauter une puce) ; durée demandée → budget de mots */
     function idle() {
       var cur = current(), sc = lessonScenes(cur, lang, title, { dom: domNow(cur) }), nPh = cur.filter(function (s) { return s.photo; }).length, nG = cur.filter(function (s) { return s.g || s.v || s.tv || s.ts; }).length, nQ = cur.filter(function (s) { return s.q; }).length, nC = cur.filter(function (s) { return s.calc && s.calc.length; }).length;
       var feat = [nG ? nG + ' animation' + (nG > 1 ? 's' : '') + ' (courbes, tableaux, expériences)' : '', nC ? nC + ' calcul' + (nC > 1 ? 's' : '') + ' au tableau' : '', nQ ? nQ + ' question' + (nQ > 1 ? 's' : '') + ' « À toi de jouer »' : ''].filter(Boolean).join(' · ');
@@ -3514,6 +3607,8 @@
       var vert = state.fmt === 'v', prog = progressUI(el, head), sl = state.sl; if (P) prog = P.start(prog);
       var msg0 = el.querySelector('.bm-msg'); function say0(t) { if (msg0) msg0.textContent = t; }
       try {
+        /* 0) capsule sans exemple dans la leçon : un exemple concret écrit par l'IA (une fois) */
+        if (state.len === 'c' && !capEx && !capHasExample(work)) { say0(AR ? '💡 Brio يحضّر مثالا ملموسا…' : '💡 Brio prépare un exemple concret…'); capEx = await capsuleExample(work, lang, title); }
         /* 1) version approfondie : l'IA ajoute des sections (une seule fois) */
         if (state.len === 'p' && !deep) { say0(AR ? '🔬 Brio يعمّق الدرس…' : '🔬 Brio approfondit la leçon (exemple au tableau, exercice, question)…'); deep = await deepen(work, lang, title); if (!deep) { state.len = 's'; if (HP().toast) HP().toast('Approfondissement indisponible : version standard.'); } }
         /* 2) relecture (contrôles + IA) avant de fabriquer */
