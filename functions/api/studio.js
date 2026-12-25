@@ -31,7 +31,10 @@ const VOICES = {
   tariq:   { id: '18HMWpalD7cscJTD8lEY', name: 'Tariq', lang: 'ar', role: 'فصحى رصينة : التاريخ والجغرافيا، التربية الإسلامية، الوثائقي' },
   hoda:    { id: 'meAbY2VpJkt1q46qk56T', name: 'Hoda', lang: 'ar', role: 'فصحى واضحة وتربوية : الشرح، اللغة العربية، الحوار' }
 };
-const MODEL = 'eleven_multilingual_v2';
+/* modèle : eleven_flash_v2_5 en priorité (≈ 4× plus rapide, coût réduit), repli automatique eleven_multilingual_v2
+   si le modèle rapide refuse la requête. Surcharge possible : variables ELEVEN_MODEL / ELEVEN_MODEL_AR (Cloudflare). */
+const MODEL = 'eleven_flash_v2_5', MODEL_FB = 'eleven_multilingual_v2';
+function modelsFor(env, lang) { const m = String((lang === 'ar' && env.ELEVEN_MODEL_AR) || env.ELEVEN_MODEL || MODEL).trim(); return m === MODEL_FB ? [MODEL_FB] : [m, MODEL_FB]; }
 function voiceOf(b) {
   const k = String(b.voice || '').toLowerCase(); if (VOICES[k]) return Object.assign({ key: k }, VOICES[k]);
   const id = String(b.voiceId || ''); if (id) { for (const kk in VOICES) if (VOICES[kk].id === id) return Object.assign({ key: kk }, VOICES[kk]); return null; }
@@ -85,7 +88,7 @@ export async function onRequestPost(context) {
   let b = {}; try { b = await request.json(); } catch (e) {}
   const V = voiceOf(b); if (!V) return err('voix', 400);
   const text = String(b.text || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 900); if (!text) return err('vide', 400);
-  const model = MODEL, lang = /^ar/i.test(b.lang || '') ? 'ar' : 'fr';
+  const lang = /^ar/i.test(b.lang || '') ? 'ar' : 'fr', models = modelsFor(env, lang), model = models[0];
   const cache = caches.default, ck = new Request('https://studio.cache/' + (await sha(V.id + '|' + model + '|' + text)), { method: 'GET' });
   /* 6. déjà fabriqué ? gratuit */
   try { const hit = await cache.match(ck); if (hit) { const h = new Headers(hit.headers); h.set('X-Studio', 'cache'); return new Response(hit.body, { status: 200, headers: h }); } } catch (e) {}
@@ -94,14 +97,18 @@ export async function onRequestPost(context) {
   let used = 0; try { const q = await cache.match(qk); if (q) used = +(await q.text()) || 0; } catch (e) {}
   if (who.email !== ADMIN && used + text.length > daily) return err('jour', 429, { used: used, limit: daily });
   /* appel ElevenLabs — JSON UTF-8 strict ; « trop de requêtes simultanées » (429) : 2 nouvelles tentatives espacées */
-  const payload = new TextEncoder().encode(JSON.stringify({ text: text, model_id: model, voice_settings: lang === 'ar' ? { stability: 0.55, similarity_boost: 0.8, style: 0.1, use_speaker_boost: true } : { stability: 0.5, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true } }));
-  let r = null, body = '';
-  for (let a = 0; a < 3; a++) {
+  const vs = lang === 'ar' ? { stability: 0.55, similarity_boost: 0.8, style: 0.1, use_speaker_boost: true } : { stability: 0.5, similarity_boost: 0.8, style: 0.15, use_speaker_boost: true };
+  const mkPayload = m => new TextEncoder().encode(JSON.stringify(Object.assign({ text: text, model_id: m, voice_settings: vs }, /flash_v2_5|turbo_v2_5/.test(m) ? { language_code: lang } : {})));
+  let r = null, body = '', used_model = model, payload = mkPayload(model);
+  for (let a = 0, mi = 0; a < 4; a++) {
     r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + V.id + '?output_format=mp3_44100_128', {
       method: 'POST', headers: { 'xi-api-key': key, 'Content-Type': 'application/json; charset=utf-8', Accept: 'audio/mpeg' }, body: payload });
     if (r.ok) break;
     body = await r.text().catch(() => '');
-    if ((r.status === 429 && !/quota|credit/i.test(body)) || r.status === 503) { if (a < 2) { await sleep(700 * (a + 1) + Math.floor(Math.random() * 300)); continue; } return err('occupe', 429, { status: r.status }); }
+    if ((r.status === 429 && !/quota|credit/i.test(body)) || r.status === 503) { if (a < 3) { await sleep(700 * (a + 1) + Math.floor(Math.random() * 300)); continue; } return err('occupe', 429, { status: r.status }); }
+    /* le modèle rapide refuse (modèle/langue non pris en charge, erreur interne) → même requête avec eleven_multilingual_v2 */
+    const quotaE = r.status === 402 || /quota_exceeded|credits|insufficient/i.test(body), voiceE = /voice_not_found|voice does not exist/i.test(body);
+    if (!quotaE && !voiceE && mi + 1 < models.length && [400, 404, 422, 500, 502].indexOf(r.status) >= 0) { mi++; used_model = models[mi]; payload = mkPayload(used_model); continue; }
     break;
   }
   if (!r.ok) { const quota = r.status === 402 || /quota_exceeded|credits|insufficient/i.test(body) || (r.status === 401 && /quota|credit|limit/i.test(body));
@@ -109,7 +116,7 @@ export async function onRequestPost(context) {
     if (r.status === 404 || /voice_not_found|voice does not exist/i.test(body)) return err('voix_indispo', 502, { status: r.status, voice: V.key });
     return err('eleven', 502, { status: r.status }); }
   const audio = await r.arrayBuffer();
-  const res = new Response(audio, { status: 200, headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', 'X-Studio': 'new', 'X-Studio-Voice': V.key } });
+  const res = new Response(audio, { status: 200, headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', 'X-Studio': 'new', 'X-Studio-Voice': V.key, 'X-Studio-Model': used_model } });
   try { context.waitUntil(Promise.all([
     cache.put(ck, new Response(audio, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=2592000' } })),
     cache.put(qk, new Response(String(used + text.length), { headers: { 'Cache-Control': 'public, max-age=90000' } }))
@@ -118,5 +125,5 @@ export async function onRequestPost(context) {
 }
 export async function onRequestGet(context) {
   const env = (context && context.env) || {}, nn = String(env.STUDIO_NARRATOR_NAME || '').trim().slice(0, 40);
-  return new Response(JSON.stringify({ model: MODEL, voices: Object.keys(VOICES).map(k => ({ key: k, name: k === 'studio' && nn ? nn : VOICES[k].name, lang: VOICES[k].lang, role: VOICES[k].role })) }), { headers: JSON_H });
+  return new Response(JSON.stringify({ model: modelsFor(env, 'fr')[0], fallback: MODEL_FB, voices: Object.keys(VOICES).map(k => ({ key: k, name: k === 'studio' && nn ? nn : VOICES[k].name, lang: VOICES[k].lang, role: VOICES[k].role })) }), { headers: JSON_H });
 }

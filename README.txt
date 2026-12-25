@@ -74,6 +74,41 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v230 — Studio vidéo : rendu rapide réparé, lecture immédiate, ElevenLabs Flash, voix/format demandés respectés
+  Bugs corrigés :
+  1. LENTEUR — le rendu rapide WebCodecs (OfflineAudioContext + mp4-muxer, encodeQueueSize > 6, frame.close())
+     existait déjà mais ÉCHOUAIT dès la 1re image : deux fonctions « tick » portaient le même nom dans
+     brio-video.js (la pause d'encodage et la coche dessinée dans la vidéo promo) ; la 2e écrasait la 1re
+     → erreur → repli silencieux sur l'enregistrement en temps réel (MediaRecorder, aussi long que la vidéo).
+     La coche s'appelle désormais tickMark : l'export redevient plus rapide que la durée de la vidéo.
+  2. Lecture IMMÉDIATE : dès que le scénario et l'audio sont prêts, un lecteur Canvas 2D + Web Audio apparaît
+     (lecture/pause, barre cliquable, chapitres, plein écran) pendant que le MP4 s'exporte. Le son ne part
+     qu'au clic. MP4 prêt pendant la lecture → bandeau « MP4 prêt » (la lecture n'est pas coupée) ;
+     MP4 prêt en pause → bascule directe. L'export ralentit quand l'élève regarde (lecture fluide).
+     24 i/s. ElevenLabs : eleven_flash_v2_5 en priorité (language_code fr/ar), repli automatique
+     eleven_multilingual_v2 ; 4 requêtes simultanées ; cache IndexedDB des voix Studio (hash texte + voix) :
+     une 2e version de la même vidéo ne coûte aucun crédit.
+  3. Animation hors sujet (vidéo « échecs » → cercle trigonométrique) : une ligne « Visuel: cercle » ne suffit
+     plus à classer une vidéo en maths ; les animations maths/physique ne sont gardées que si le domaine global
+     est maths ou physique-chimie (sinon : frise, خطاطة, photos).
+  4. Grounding : le cours Brio trouvé est gardé en mémoire et transmis à la RELECTURE, qui compare chaque date
+     au cours (ex. « 1911 الحماية » → 1912) ; consigne « source de vérité absolue, pas de date en cas de doute ».
+     window.findMatchingBrioLesson(prompt) = brioCourseFor.
+  5. Arabe : frise « date=… ; événement=… » → une seule étape (plus jamais les mots date / événement à l'écran),
+     bulles qui s'élargissent et réduisent la police au lieu de couper le texte ; QCM أ / ب / ج / د (voix :
+     « الجواب الصحيح هو جيم ») ; « 100% » → « مئة في المئة » (nombres en lettres) avant ElevenLabs ;
+     préfixes « طارق: / هدى: / Nicolas : / François Berland : » retirés des puces et des répliques.
+  6. Badge du locuteur : dans l'en-tête de la barre de sous-titres (ne recouvre plus la dernière puce ni la case C).
+     Nom du narrateur : variable Cloudflare STUDIO_NARRATOR_NAME (ex. « François Berland »).
+  7. « avec la voix de Nicolas / Élodie / Tariq / Hoda / François Berland » → cette voix pour TOUTES les scènes ;
+     « multi-voix / en dialogue » → multi-voix ; « 9:16 / vertical / TikTok / Reels / Shorts / عمودي » → vrai 720×1280.
+     Répliques = phrases complètes (jamais une phrase coupée entre deux voix). Français : tutoiement imposé
+     (scénario, dialogue, traduction, approfondissement, relecture).
+  8. Capsule 20–30 s : la formule est expliquée à l'oral (plus jamais « Relations à apprendre ») + une scène
+     d'exemple concret (≤ 70 mots).
+  Variables Cloudflare (facultatives) : STUDIO_NARRATOR_NAME, ELEVEN_MODEL (ex. eleven_multilingual_v2 pour
+  revenir à l'ancien modèle), ELEVEN_MODEL_AR (modèle pour l'arabe seulement).
+
 v229 — Studio vidéo : vidéos ancrées sur les cours Brio, zéro fuite de script, visuels du bon domaine, alternance des voix
   Bugs corrigés (constatés sur de vraies vidéos) :
   1. Cours Brio ignorés en Histoire-géo / Éducation islamique : brioCourseFor lisait revision.html, où ces leçons

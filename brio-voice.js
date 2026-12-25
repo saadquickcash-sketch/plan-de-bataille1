@@ -82,14 +82,23 @@
     { key: 'hoda', name: 'Hoda', lang: 'ar', role: 'فصحى واضحة · الشرح، اللغة العربية، الحوار' }];
   var castP = null;
   function studioCast() { if (castP) return castP; castP = fetch('/api/studio', { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.voices) j.voices.forEach(function (v) { CAST.forEach(function (c) { if (c.key === v.key && v.name) c.name = v.name; }); }); return CAST; })
+      .then(function (j) { if (j && j.voices) j.voices.forEach(function (v) { CAST.forEach(function (c) { if (c.key === v.key && v.name) c.name = v.name; }); if (v.key === 'studio' && v.name && VOICES.studio) VOICES.studio.name = v.name; }); return CAST; })
       .catch(function () { return CAST; }); return castP; }
-  /* au plus 3 synthèses Studio en même temps (quota de concurrence ElevenLabs) */
-  var SLOTS = 3, busyN = 0, waitQ = [];
+  /* au plus 4 synthèses Studio en même temps (quota de concurrence ElevenLabs) */
+  var SLOTS = 4, busyN = 0, waitQ = [];
   function slot() { return new Promise(function (res) { if (busyN < SLOTS) { busyN++; res(); } else waitQ.push(res); }); }
   function free() { var n = waitQ.shift(); if (n) n(); else busyN = Math.max(0, busyN - 1); }
   /* prononciation ElevenLabs : « l'IA Brio » était lu « li abrio », « Brio » en arabe « بيريو » */
+  /* nombres en toutes lettres (arabe) : « 100% » était lu « مئة ألف في المئة » */
+  var AU = ['صفر', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة', 'عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'],
+    AT = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'], AH = ['', 'مئة', 'مئتان', 'ثلاثمئة', 'أربعمئة', 'خمسمئة', 'ستمئة', 'سبعمئة', 'ثمانمئة', 'تسعمئة'];
+  function arNum(n) { n = Math.floor(+n); if (!isFinite(n) || n < 0 || n > 999999) return String(n); if (n < 20) return AU[n];
+    if (n < 100) { var u = n % 10, d = Math.floor(n / 10); return u ? AU[u] + ' و' + AT[d] : AT[d]; }
+    if (n < 1000) { var h = Math.floor(n / 100), r = n % 100; return AH[h] + (r ? ' و' + arNum(r) : ''); }
+    var th = Math.floor(n / 1000), r2 = n % 1000, ts = th === 1 ? 'ألف' : th === 2 ? 'ألفان' : th <= 10 ? arNum(th) + ' آلاف' : arNum(th) + ' ألف'; return ts + (r2 ? ' و' + arNum(r2) : ''); }
+  function arDec(x) { x = String(x).replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }); var m = x.split(/[.,٫]/); return arNum(m[0]) + (m[1] ? ' فاصلة ' + (/^0/.test(m[1]) ? m[1].split('').map(arNum).join(' ') : arNum(m[1])) : ''); }
   function phon(t, lang) { t = String(t || '');
+    if (lang === 'ar') t = t.replace(/([0-9٠-٩]+(?:[.,٫][0-9٠-٩]+)?)\s*[%٪]/g, function (m, n) { return arDec(n) + ' في المئة'; });
     if (lang === 'ar') return t.replace(/\bBrio\b|برِيو|بريو|بيريو|بْرِيو/g, 'بْرِيُو');
     return t.replace(/\b([lL])['’]\s?I\.?\s?A\b\.?/g, '$1\'intelligence artificielle').replace(/\bIA\b\.?/g, 'I.A.').replace(/\bBrio\b/g, 'Bri-o'); }
   async function studioFetch(text, lang, vk) {

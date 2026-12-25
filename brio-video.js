@@ -76,16 +76,23 @@
   function domainOf(slides, title, lang, hint) {
     if (hint && DOM_HINT[hint]) return DOM_HINT[hint];
     var raw = String(title || '') + ' ' + (slides || []).map(function (s) { return s ? [s.t, s.say].concat(s.p || [], s.steps || [], s.calc || [], s.rel || [], [s.f || '', s.v || '', s.g || '']).join(' ') : ''; }).join(' '), best = 'gen', bs = 0;
+    var txt = (String(title || '') + ' ' + (slides || []).map(function (s) { return s ? [s.t, s.say].concat(s.p || []).join(' ') : ''; }).join(' ')).toLowerCase();
     Object.keys(DOM_KW).forEach(function (k) { var n = (raw.match(DOM_KW[k]) || []).length * (k === 'sci' ? .8 : 1); if (n > bs) { bs = n; best = k; } });
     if (best === 'sci') best = /[ée]nergie|vitesse|force|travail|puissance|courant|tension|champ|lentille|mole|concentration|dosage|r[ée]action|الطاقة|السرعة|التيار|التوتر|التركيز/i.test(raw) ? 'pc' : 'maths';
     if (bs < 2) best = 'gen';
-    if (best === 'gen' && (slides || []).some(function (s) { if (!s) return false; var V = s.v ? parseVis(s.v) : null; return s.g || s.tv || s.ts || (s.calc && s.calc.length) || (s.rel && s.rel.length) || (s.f && isTex(s.f)) || (V && !/^(frise|carte|schema)$/.test(V.type)); })) best = 'maths';   /* doute + contenu scientifique : on ne retire rien */
+    if (best === 'gen' && (slides || []).some(function (s) { if (!s) return false; var V = s.v ? parseVis(s.v) : null; return s.g || s.tv || s.ts || (s.calc && s.calc.length) || (s.rel && s.rel.length) || (s.f && isTex(s.f)) || (V && visTalked(V.type, txt)); })) best = /pendule|chute|projectile|plan|ressort|circuit|champ|laplace|lentille|dosage|rc|avancement|rotation/.test(vt0(slides)) ? 'pc' : 'maths';   /* doute + VRAI contenu scientifique (courbe, calcul, formule) ; une simple ligne « Visuel: cercle » ne suffit plus (vidéo échecs → cercle trigo) */
     return best;
   }
+  /* une animation de sciences n'est un signal que si le TEXTE parle de ce concept (vidéo échecs + « Visuel: cercle » → rien) */
+  var VIS_WORDS = { cercle: /cercle|trigo|angle|cosinus|sinus|radian|دائرة|مثلثي|زاوية/, tangente: /tangente|d[ée]riv|مماس|مشتق/, suite: /suite|r[ée]curren|متتالي/, vecteurs: /vecteur|متجه/, droite: /intervalle|droite|réels|مجال/, barycentre: /barycentre|مرجح/,
+    avancement: /avancement|r[ée]action|تقدم/, rc: /condensateur|dip[ôo]le|مكثف/, chute: /chute|tombe|سقوط/, projectile: /projectile|lanc|tir|قذيف/, plan: /plan inclin|pente|مستوى مائل/, pendule: /pendule|oscill|نواس/, ressort: /ressort|نابض/,
+    rotation: /rotation|tourne|دوران/, circuit: /circuit|courant|tension|دارة|تيار/, champ: /champ|حقل|مجال/, laplace: /laplace|لابلاس/, lentille: /lentille|عدسة/, dosage: /dosage|titrage|معايرة/ };
+  function visTalked(type, txt) { var r = VIS_WORDS[type]; return r ? r.test(txt) : false; }
+  function vt0(slides) { return (slides || []).map(function (s) { var V = s && s.v ? parseVis(s.v) : null; return V ? V.type : ''; }).join(' '); }
   var NOSCI = { hg: 1, islam: 1, lit: 1, philo: 1 };
   var META_T = /^(script|sc[ée]nario|storyboard|d[ée]coupage|plan de (la )?vid[ée]o|conseils?( de| pour( la)?)? (cr[ée]ation|r[ée]alisation|montage|tournage)|notes? (de|pour le) (montage|r[ée]alisat)|musique|ambiance sonore|dur[ée]e (estim[ée]e|totale)|sous-titres?|سيناريو|نصائح (للمونتاج|للإنتاج|للتصوير)|ملاحظات (للمونتاج|الإخراج))/i;
   var META_ANY = /(logiciel de montage|capcut|premiere pro|imovie|davinci|final cut|b-?roll|plan (large|serr[ée]|rapproch[ée])|fondu encha[iî]n[ée]|musique de fond|voix (off|dynamique|pos[ée]e|enjou[ée]e)\s*[:：]|ton\s*[:：]\s*(dynamique|pos[ée])|utilise[rz]? (un|des) (logiciel|outil)s? de|برنامج (المونتاج|التحرير)|موسيقى (خلفية|هادئة)\s*[:：])/i;
-  var SPK_LBL = /^\s*(?:\*\*)?\s*(narrat(?:eur|rice)|voix(?:\s+off)?|pr[ée]sentat(?:eur|rice)|professeur|[ée]l[èe]ve|speaker|الراوي|المعلق|التعليق الصوتي|الأستاذ|التلميذ|المقدم)\s*(?:\([^)]*\))?\s*(?:\*\*)?\s*[:：]\s*/i;
+  var SPK_LBL = /^\s*(?:\*\*)?\s*(narrat(?:eur|rice)|voix(?:\s+(?:off|studio))?|pr[ée]sentat(?:eur|rice)|professeur|[ée]l[èe]ve|speaker|tariq|hoda|nicolas|[ée]lodie|fran[çc]ois(?:\s+berland)?|berland|طارق|هدى|هدي|نيكولا|إيلودي|الراوي|المعلق|التعليق الصوتي|الأستاذ|التلميذ|المقدم|المقدمة)\s*(?:\([^)]*\))?\s*(?:\*\*)?\s*[:：]\s*/i;
   var SEC_LBL = /^\s*(?:\*\*)?\s*(introduction|partie principale|d[ée]veloppement|conclusion|partie\s*\d+|section\s*\d+|sc[eè]ne\s*\d+|المقدمة|العرض|الخاتمة|الجزء\s*\S+)\s*(?:\*\*)?\s*[:：\-–—]\s*/i;
   function cleanLine(x) { var t = String(x == null ? '' : x);
     t = t.replace(/\*\*|__/g, '').replace(/^\s*#+\s*/, '').replace(/^\s*[-–—_=*]{3,}\s*$/g, '')
@@ -142,6 +149,7 @@
       if (vt === 'science_simulation' && s.sim && sci && !s.v) s.v = String(s.sim);
       if (vt === 'quiz_card' && s.quiz && s.quiz.q && !s.q) s.q = { q: s.quiz.q, choices: s.quiz.choices || s.quiz.choix || [], ans: +s.quiz.ans || +s.quiz.correct || 0, exp: s.quiz.exp || '' };
       /* RÈGLE ABSOLUE : pas de schéma de sciences hors maths / physique-chimie */
+      if (!sci) { var V1 = s.v ? parseVis(s.v) : null; if (!(V1 && /^(frise|carte|schema)$/.test(V1.type))) delete s.v; if (!NOSCI[dom]) { delete s.g; delete s.tv; delete s.ts; } }   /* animations maths/physique : seulement si le domaine global est maths ou physique-chimie */
       if (NOSCI[dom]) { var V0 = s.v ? parseVis(s.v) : null; if (!(V0 && /^(frise|carte|schema)$/.test(V0.type))) delete s.v; ['g', 'tv', 'ts', 'calc', 'rel', 'f'].forEach(function (k2) { delete s[k2]; });
         if (s.steps) s.steps = s.steps.filter(function (x) { return x && !isTex(x); }); }
       else { if (s.f) { var fr0 = String(s.f).replace(/^\s*\$+|\$+\s*$/g, ''); if (!isTex(fr0) || /\u20D7|_[A-Za-z0-9]{2,}|_[A-Za-z0-9],/.test(fr0)) { var tx = uniToTex(fr0); if (tx) s.f = '$' + tx + '$'; } } var P2 = []; s.p.forEach(function (b) { if (/\u20D7|\b[A-Za-z]_\{?[A-Za-z0-9]/.test(b) && b.length <= 64 && !/\$/.test(b)) { var tb = uniToTex(b); if (tb) { s.rel = (s.rel || []).concat(['$' + tb + '$']); return; } } P2.push(uniBullet(b).replace(/\u20D7/g, '')); }); s.p = P2; }   /* formule en puce → vraie formule KaTeX */
@@ -193,7 +201,7 @@
     var cast = voices.map(function (v, k) { return { voiceId: v, speakerName: names[k] }; });
     var sys = lang === 'ar'
       ? 'تناوب إلزامي: لا يتكلم المتحدث نفسه مرتين متتاليتين أبدا (طارق ثم هدى ثم طارق…)، وإذا قدّم متحدث زميله باسمه («هذه زميلتي هدى») فالزميل هو من يتكلم في المداخلة الموالية مباشرة. لا تكتب أسماء المتحدثين داخل النص ولا عبارات مثل «الراوي:». أنت كاتب سيناريو تربوي. حوّل نص السرد لكل شريحة إلى حوار طبيعي بين المتحدثين المذكورين (أستاذ/تلميذ، أو مقدّمان، أو سؤال وجواب حسب السياق)، دون حذف أي معلومة ودون إضافة معلومات غير موجودة. اكتب بالعربية الفصحى السليمة. في الحقل "tts" ضع النص نفسه مع تشكيل خفيف على الكلمات الملتبسة فقط لضمان نطق سليم، وفي الحقل "text" النص نفسه بلا تشكيل. 1 إلى 4 مداخلات لكل شريحة، والشرائح التي فيها "skip":true تبقى بمداخلة واحدة لأول متحدث. أجب بـ JSON فقط: [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…","tts":"…"}]}]'
-      : 'ALTERNANCE OBLIGATOIRE : une même voix ne parle JAMAIS deux répliques de suite ; si un intervenant présente un collègue par son nom, c\'est ce collègue qui parle à la réplique suivante. N\'écris jamais le nom de l\'intervenant ni « Narrateur : » dans le texte. Tu es scénariste pédagogique. Transforme la narration de CHAQUE diapo en un dialogue naturel entre les voix indiquées (professeur/élève, deux présentateurs ou questions/réponses selon le sujet), SANS retirer ni inventer d\'information. 1 à 4 répliques par diapo ; les diapos marquées "skip":true gardent une seule réplique du premier intervenant. Pas de symboles ni de LaTeX dans les répliques (écris les formules en toutes lettres). Réponds UNIQUEMENT en JSON : [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…"}]}]';
+      : 'ALTERNANCE OBLIGATOIRE : une même voix ne parle JAMAIS deux répliques de suite ; une réplique = des phrases COMPLÈTES (jamais une phrase coupée entre deux voix) ; les voix TUTOIENT l\'élève (jamais « vous » pour s\'adresser à lui) ; si un intervenant présente un collègue par son nom, c\'est ce collègue qui parle à la réplique suivante. N\'écris jamais le nom de l\'intervenant ni « Narrateur : » dans le texte. Tu es scénariste pédagogique. Transforme la narration de CHAQUE diapo en un dialogue naturel entre les voix indiquées (professeur/élève, deux présentateurs ou questions/réponses selon le sujet), SANS retirer ni inventer d\'information. 1 à 4 répliques par diapo ; les diapos marquées "skip":true gardent une seule réplique du premier intervenant. Pas de symboles ni de LaTeX dans les répliques (écris les formules en toutes lettres). Réponds UNIQUEMENT en JSON : [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…"}]}]';
     var raw = ''; try { raw = await window.PB_rawAI([{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify({ titre: title, voix: cast, diapos: src }) }]); } catch (e) { return alternate(); }
     var J = parseJSONLoose(raw, '[', ']'); if (!Array.isArray(J) || !J.length) return alternate();
     var ok = 0, allowed = {}; voices.forEach(function (v, k) { allowed[v] = names[k]; });
@@ -224,7 +232,7 @@
     var src = slides.map(function (s, i) { return { i: i, t: s.t || '', p: (s.p || []).slice(0, 6), say: s.say || '', piege: s.piege || '', q: s.q ? { q: s.q.q, choices: s.q.choices, exp: s.q.exp || '' } : undefined }; });
     var sys = target === 'ar'
       ? 'ترجم هذه الشرائح إلى العربية الفصحى السليمة (العناوين والنقاط والسرد والأسئلة)، مع الحفاظ على المعنى العلمي الدقيق والأرقام والصيغ الرياضية كما هي (x² و v = d/t …). ضع في "say" تشكيلا خفيفا على الكلمات الملتبسة فقط. أجب بـ JSON فقط بنفس البنية: [{"i":0,"t":"…","p":["…"],"say":"…","piege":"…","q":{"q":"…","choices":["…"],"exp":"…"}}]'
-      : 'Traduis ces diapositives en français clair (titres, points, narration, questions), en gardant le sens scientifique exact, les nombres et les formules (x², v = d/t…). Réponds UNIQUEMENT en JSON avec la même structure : [{"i":0,"t":"…","p":["…"],"say":"…","piege":"…","q":{"q":"…","choices":["…"],"exp":"…"}}]';
+      : 'Traduis ces diapositives en français clair (titres, points, narration, questions), en TUTOYANT l’élève (tu, jamais vous), en gardant le sens scientifique exact, les nombres et les formules (x², v = d/t…). Réponds UNIQUEMENT en JSON avec la même structure : [{"i":0,"t":"…","p":["…"],"say":"…","piege":"…","q":{"q":"…","choices":["…"],"exp":"…"}}]';
     var raw = await window.PB_rawAI([{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify({ titre: title, diapos: src }) }]);
     var J = parseJSONLoose(raw, '[', ']'); if (!Array.isArray(J) || !J.length) throw new Error('json');
     var out = slides.map(function (s) { return Object.assign({}, s); }), n = 0;
@@ -234,7 +242,12 @@
   function drawSpeaker(ctx, W, H, sg, st, rtl) {   /* repère discret : qui parle */
     var a = clamp(st.segT * 3, 0, 1) * (1 - easeIO(clamp((st.segT - (sg.dur || 2) - .2) / .3, 0, 1))); if (a <= 0.02) return;
     var fs = H > W ? 22 : 19, name = castName(sg.vUsed); sg = Object.assign({}, sg, { spkC: SPKC[sg.vUsed] || '#ffd36b' }); ctx.save(); ctx.globalAlpha = .92 * a; ctx.font = '800 ' + fs + 'px ' + SANS; try { ctx.direction = AR_RE.test(name) || rtl ? 'rtl' : 'ltr'; } catch (e) {}
-    var w = ctx.measureText(name).width + fs * 2.6, h = fs * 1.85, sb = st._sub, y = (sb ? sb.top : H - (H > W ? 150 : 74)) - h - 8, x = sb ? (rtl ? sb.r - w : sb.l) : (rtl ? W - w - 40 : 40);   /* posé au-dessus du sous-titre, côté début de lecture */
+    var sb = st._sub;
+    if (sb && sb.hd) {   /* en-tête interne de la barre de sous-titres */
+      var f2 = Math.round(sb.hd * .62); ctx.font = '800 ' + f2 + 'px ' + SANS; var w2 = ctx.measureText(name).width + sb.hd * 1.3, x2 = rtl ? sb.r - w2 - 16 : sb.l + 16, cy2 = sb.top + 6 + sb.hd / 2;
+      ctx.fillStyle = sg.spkC; ctx.beginPath(); ctx.arc(rtl ? x2 + w2 - sb.hd * .3 : x2 + sb.hd * .3, cy2, f2 * .3 * (.75 + .25 * Math.sin(st.time * 9)) + 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = sg.spkC; ctx.globalAlpha = .95 * a; ctx.textAlign = rtl ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.fillText(name, rtl ? x2 + w2 - sb.hd * .75 : x2 + sb.hd * .75, cy2 + 1); ctx.restore(); return; }
+    var w = ctx.measureText(name).width + fs * 2.6, h = fs * 1.85, y = H - h - (H > W ? 40 : 14), x = rtl ? W - w - 24 : 24;   /* sans sous-titres : coin bas, zone sûre */
     ctx.fillStyle = 'rgba(12,10,28,.62)'; rr(ctx, x, y, w, h, h / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
     var cx = rtl ? x + w - fs * .95 : x + fs * .95, cy = y + h / 2, pulse = .75 + .25 * Math.sin(st.time * 9);
     ctx.fillStyle = sg.spkC || '#ffd36b'; ctx.beginPath(); ctx.arc(cx, cy, fs * .28 * pulse + 2, 0, Math.PI * 2); ctx.fill();
@@ -1215,7 +1228,7 @@
       var good = i === q.ans, dim = reveal && !good;
       ctx.save(); ctx.globalAlpha = a * (dim ? .38 : 1); ctx.translate(0, (1 - a) * 16);
       ctx.fillStyle = reveal && good ? 'rgba(134,227,173,.22)' : 'rgba(255,255,255,.07)'; rr(ctx, x, yy, cwid, chh, 18); ctx.fill(); ctx.strokeStyle = reveal && good ? '#86e3ad' : 'rgba(255,255,255,.22)'; ctx.lineWidth = reveal && good ? 3.5 : 1.5; rr(ctx, x, yy, cwid, chh, 18); ctx.stroke();
-      var L = 'ABCD'[i], lx = rtl ? x + cwid - 40 : x + 40; ctx.fillStyle = reveal && good ? '#86e3ad' : acc; ctx.beginPath(); ctx.arc(lx, yy + chh / 2, 22, 0, 7); ctx.fill(); ctx.fillStyle = '#141019'; ctx.font = '800 22px ' + SANS; ctx.textAlign = 'center'; ctx.fillText(reveal && good ? '✓' : L, lx, yy + chh / 2 + 8);
+      var L = (rtl ? 'أبجد' : 'ABCD')[i], lx = rtl ? x + cwid - 40 : x + 40; ctx.fillStyle = reveal && good ? '#86e3ad' : acc; ctx.beginPath(); ctx.arc(lx, yy + chh / 2, 22, 0, 7); ctx.fill(); ctx.fillStyle = '#141019'; ctx.font = '800 22px ' + SANS; ctx.textAlign = 'center'; ctx.fillText(reveal && good ? '✓' : L, lx, yy + chh / 2 + 8);
       ctx.font = '600 ' + cfs + 'px ' + SANS; var tl = wrap(ctx, math(c), cwid - 96); if (tl.length > 2) { ctx.font = '600 ' + Math.round(cfs * .8) + 'px ' + SANS; tl = wrap(ctx, math(c), cwid - 96).slice(0, 2); }
       ctx.fillStyle = '#fff'; ctx.textAlign = rtl ? 'right' : 'left'; var lh = tl.length > 1 ? cfs * 1.08 : 0; tl.forEach(function (l, j) { ctx.fillText(l, rtl ? x + cwid - 76 : x + 76, yy + chh / 2 + cfs * .35 - lh / 2 + j * lh); }); ctx.restore(); });
   }
@@ -1229,17 +1242,26 @@
   /* ---------- LITTÉRATURE : frise chronologique & carte des relations (œuvres, personnages) ---------- */
   function visPairs(V) { var parts = String(V.raw || '').split(/\s*;\s*/).slice(1), out = []; parts.forEach(function (x) { var m = x.match(/^\s*([^=:]{1,40}?)\s*[=:]\s*(.+)$/); if (m) out.push([m[1].trim(), m[2].trim()]); else if (x.trim()) out.push(['', x.trim()]); }); return out; }
   function visFrise(ctx, b, V, ph) {
-    var E = visPairs(V).filter(function (e) { return !/^(titre|title|retenir|note)$/i.test(e[0]); }).slice(0, 7); if (!E.length) return '';
+    var E0 = visPairs(V).filter(function (e) { return !/^(titre|title|retenir|note)$/i.test(e[0]); }), E = [], cur = null;
+    /* « date=1914 ; événement=… » (libellés techniques) → une seule étape « 1914 : … » ; jamais « date » / « événement » à l'écran */
+    E0.forEach(function (e) { var k = deacc(e[0]), raw = String(e[0] || '');
+      if (/^(date|annee|year|quand)$/.test(k) || /^(التاريخ|السنة|العام)$/.test(raw)) { cur = [String(e[1] || ''), '']; E.push(cur); }
+      else if (/^(evenement|event|fait|label|description|quoi)$/.test(k) || /^(الحدث|الواقعة)$/.test(raw)) { if (cur && !cur[1]) cur[1] = String(e[1] || ''); else E.push(['', String(e[1] || '')]); cur = null; }
+      else { E.push([raw, String(e[1] || '')]); cur = null; } });
+    E = E.filter(function (e) { return e[0] || e[1]; }).slice(0, 7); if (!E.length) return '';
     var p = ph.p, n = E.length, y0 = b.y + b.h * .52, x0 = b.x + 26, x1 = b.x + b.w - 26, fs = clamp(b.w * .03, 14, 21), cols = ['#ffd36b', '#8fd0ff', '#ffb27c', '#d7b3ff', '#86e3ad', '#ff9db3', '#b8e986'];
     var la = Q(p, 0, .14), R = !!ph.rtl; if (R) arrow(ctx, x1, y0, x1 - (x1 - x0) * easeIO(la), y0, 'rgba(255,255,255,.85)', 3); else arrow(ctx, x0, y0, x0 + (x1 - x0) * easeIO(la), y0, 'rgba(255,255,255,.85)', 3);   /* arabe : la flèche du temps va de droite à gauche */
     E.forEach(function (e, i) { var a = Q(p, .12 + i * (.6 / n), .12 + (i + 1) * (.6 / n)); if (a <= 0) return; var fr = n === 1 ? .5 : i / (n - 1), x = R ? x1 - 30 - (x1 - x0 - 70) * fr : x0 + 30 + (x1 - x0 - 70) * fr, up = i % 2 === 0, c = cols[i % cols.length];
       var len = (b.h * .2) * easeIO(a), yy = up ? y0 - len : y0 + len; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.6); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, yy); ctx.stroke();
       ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 18 * Math.min(1, a); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y0, 7 + 3 * Math.sin(Math.min(1, a) * Math.PI), 0, 7); ctx.fill(); ctx.restore();   /* nœud lumineux */
-      var bw = Math.min(170, (x1 - x0) / Math.max(2, n - 1) * 1.7), lines; ctx.font = '600 ' + Math.round(fs * .82) + 'px ' + SANS; lines = wrap(ctx, e[1], bw).slice(0, 3);
-      var bh = fs * 1.25 + lines.length * fs * .95 + 10, by = up ? yy - bh : yy, bx = clamp(x - bw / 2, b.x + 6, b.x + b.w - bw - 6);
+      /* bulle adaptée : plus large si la place le permet, police réduite jusqu'à ce que TOUT le texte tienne (jamais coupé) */
+      var bw = clamp((x1 - x0) / Math.max(2, n - 1) * 1.8, 120, Math.min(260, (x1 - x0) * .42)), lines, sf = fs * .82; try { ctx.direction = R ? 'rtl' : 'ltr'; } catch (e2) {}
+      for (var z = 0; z < 5; z++) { ctx.font = '600 ' + Math.round(sf) + 'px ' + SANS; lines = wrap(ctx, e[1], bw - 14); if (lines.length <= 3 && lines.every(function (l) { return ctx.measureText(l).width <= bw - 10; })) break; sf *= .9; }
+      if (lines.length > 4) lines = lines.slice(0, 4);
+      var bh = fs * 1.25 + lines.length * sf * 1.16 + 10, by = up ? yy - bh : yy, bx = clamp(x - bw / 2, b.x + 6, b.x + b.w - bw - 6);
       ctx.fillStyle = 'rgba(10,8,28,.62)'; rr(ctx, bx, by, bw, bh, 10); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; rr(ctx, bx, by, bw, bh, 10); ctx.stroke();
       ctx.textAlign = 'center'; ctx.fillStyle = c; ctx.font = '800 ' + fs + 'px ' + SANS; ctx.fillText(e[0] || '•', bx + bw / 2, by + fs * 1.05);
-      ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(fs * .82) + 'px ' + SANS; lines.forEach(function (l, j) { ctx.fillText(l, bx + bw / 2, by + fs * 1.25 + (j + .8) * fs * .95); }); ctx.restore(); });
+      ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(sf) + 'px ' + SANS; lines.forEach(function (l, j) { ctx.fillText(l, bx + bw / 2, by + fs * 1.25 + (j + .8) * sf * 1.16); }); ctx.restore(); });
     return '';
   }
   /* خطاطة / schéma conceptuel : causes → fait central → conséquences (flèches progressives, RTL en arabe) */
@@ -1373,7 +1395,7 @@
     var out = S.filter(function (s, i) { var dup = i > 0 && S[i - 1].t === s.t && S[i - 1].say === s.say; if (dup) notes.push('Diapo ' + (i + 1) + ' en double → retirée.'); return !dup; });
     return { slides: out, notes: notes };
   }
-  async function aiReview(slides, lang, title, dom) {
+  async function aiReview(slides, lang, title, dom, ctext) {
     if (typeof window.PB_rawAI !== 'function') return null;
     var brief = slides.map(function (s, i) { var o = { i: i, type: s.kind || '', t: s.t }; ['p', 'steps', 'rel', 'calc'].forEach(function (k) { if (s[k] && s[k].length) o[k] = s[k]; }); ['f', 'g', 'v', 'tv', 'ts'].forEach(function (k) { if (s[k]) o[k] = s[k]; }); if (s.q) o.q = s.q; o.voix = String(s.say || '').slice(0, 600); return o; });
     var hasQ = slides.some(function (s) { return s.q; }), sciR = !dom || !!SCI_DOM[dom];
@@ -1381,7 +1403,8 @@
       + 'Formats des champs : p, steps, rel, calc = listes de chaînes (calc/steps/rel en LaTeX entre $) ; f = formule LaTeX ; g = « f(x)=… ; [a;b] » ; v = « type ; clé=valeur ; … » (types : cercle, tangente, suite, vecteurs, droite, barycentre, avancement, rc, chute, projectile, plan, pendule, ressort, rotation, circuit, champ, laplace, lentille, dosage) ; tv = « x: a | b | c ; f\'(x): + | 0 | - ; f(x): v1 ↗ v2 ↘ v3 » ; ts = « x: … ; facteur: - | 0 | + ; … » ; voix = texte dit, SANS symboles ni LaTeX. '
       + (hasQ ? '' : 'La leçon n’a AUCUNE question « À toi de jouer » : propose-en UNE (compréhension, pas mémoire) placée après la diapo la plus importante. ')
       + 'Réponds UNIQUEMENT en JSON : {"corrections":[{"i":2,"champ":"say|t|p|f|g|v|steps|rel|calc|tv|ts","valeur":…,"raison":"courte"}],"supprimer":[],"question":' + (hasQ ? 'null' : '{"apres":3,"q":"…","choix":["…","…","…","…"],"bonne":0,"exp":"explication courte"}') + '}'
-      + (lang === 'ar' ? ' Les textes (voix, question) restent en arabe.' : '');
+      + (lang === 'ar' ? ' Les textes (voix, question) restent en arabe.' : ' En français, la voix TUTOIE toujours l’élève (tu, ton, tes ; jamais vous) : corrige tout vouvoiement.')
+      + (ctext ? '\nSOURCE DE VÉRITÉ ABSOLUE — cours officiel Brio de ce chapitre : compare CHAQUE date, chiffre, nom propre et fait de la leçon à ce cours et corrige (champ say, t ou p) tout ce qui le contredit (ex. une date décalée d’un an). Ne garde aucune date absente du cours si tu n’es pas certain.\n' + String(ctext).slice(0, 6000) : '');
     var raw = ''; try { raw = await Promise.race([window.PB_rawAI([{ role: 'system', content: sys }, { role: 'user', content: 'Leçon « ' + title + ' » :\n' + JSON.stringify(brief).slice(0, 14000) }]), new Promise(function (_, rej) { setTimeout(function () { rej(new Error('lent')); }, 40000); })]); } catch (e) { return null; }
     var a = String(raw || ''), x = a.indexOf('{'), y = a.lastIndexOf('}'), J = null; try { J = JSON.parse(a.slice(x, y + 1)); } catch (e) { return null; }
     return J && typeof J === 'object' ? J : null;
@@ -1400,10 +1423,10 @@
       notes.push('Question « À toi de jouer » ajoutée après la diapo ' + (at + 1) + '.'); }
     return { slides: S, notes: notes };
   }
-  async function reviewLesson(slides, lang, title, onMsg, dom) {
+  async function reviewLesson(slides, lang, title, onMsg, dom, ctext) {
     var L = lintSlides(slides, lang), notes = L.notes.slice(), S = L.slides; dom = dom || domainOf(S, title, lang);
     if (onMsg) onMsg(SCI_DOM[dom] ? '🔎 Brio relit la leçon : maths, figures, cohérence voix ↔ écran…' : (lang === 'ar' ? '🔎 Brio يراجع الدرس: الدقة، الإملاء، الانسجام…' : '🔎 Brio relit la leçon : exactitude, orthographe, cohérence…'));
-    var J = await aiReview(S, lang, title, dom), ai = !!J; if (J) { var R = applyReview(S, J, lang, dom); S = R.slides; notes = notes.concat(R.notes); }
+    var J = await aiReview(S, lang, title, dom, ctext), ai = !!J; if (J) { var R = applyReview(S, J, lang, dom); S = R.slides; notes = notes.concat(R.notes); }
     return { slides: S, notes: notes, ai: ai };
   }
   /* versions : express (≈ 2 min, sans appel) et approfondie (sections ajoutées par l'IA) */
@@ -1415,12 +1438,24 @@
     var key = null; ['formule', 'formules', 'definition', 'cours', 'exemple', 'methode'].some(function (want) { for (var i = 0; i < S.length; i++) if (kinds[i] === want && (S[i].f || (S[i].rel && S[i].rel.length) || (S[i].p && S[i].p.length) || S[i].g || S[i].v)) { key = S[i]; return true; } return false; });
     if (!key) key = S[1] || S[0]; if (!key) return slides;
     var K = {}; for (var k in key) K[k] = key[k]; K.p = (key.p || []).slice(0, 2); K.rel = (key.rel || []).slice(0, 2); K.steps = (key.steps || []).slice(0, 2); K.calc = (key.calc || []).slice(0, 3); delete K.q; delete K.piege;
-    K.say = shortSay(key.say || [key.t].concat(key.p || []).join('. '), 30);
+    /* la formule est EXPLIQUÉE à l'oral (ce que dit chaque lettre), jamais un simple « Relations à apprendre » */
+    var GEN = /^(relations?|formules?)\s+(à|a)\s+(apprendre|retenir)|^(formules?|relations?)$|^(العلاقات|الصيغ)/i;
+    if (GEN.test(String(K.t || '').trim())) K.t = title || K.t;
+    var fx = K.f || (K.rel && K.rel[0]) || '', fcap = '', fsay = '';
+    if (fx) { var mm = String(fx).split(/\s+[—–-]\s+/); fcap = mm.length > 1 ? mm.slice(1).join(' ') : ''; fsay = mathSay(mm[0], lang) || ''; }
+    var ks = String(key.say || '').trim(), vague = !ks || GEN.test(ks) || ks.split(/\s+/).length < 6;
+    K.say = fx && (vague || !/[=]|égal|يساوي/.test(mathSay(ks, lang) || ks))
+      ? shortSay((fsay ? (ar ? 'العلاقة الأساسية: ' + fsay + '. ' : 'La relation clé : ' + fsay + '. ') : '') + (fcap ? fcap + '. ' : '') + (vague ? [].concat(key.p || []).slice(0, 2).join('. ') : ks), 28)
+      : shortSay(ks || [key.t].concat(key.p || []).join('. '), 28);
+    /* une scène d'exemple concret (calcul ou application), si la leçon en a une */
+    var exS = null; for (var e = 0; e < S.length; e++) if (S[e] !== key && /exemple|methode/.test(kinds[e]) && (S[e].say || (S[e].calc && S[e].calc.length) || (S[e].steps && S[e].steps.length))) { exS = S[e]; break; }
+    var EX = null; if (exS) { EX = {}; for (var k2 in exS) EX[k2] = exS[k2]; delete EX.q; delete EX.piege; EX.kind = 'exemple'; EX.p = (exS.p || []).slice(0, 2); EX.calc = (exS.calc || []).slice(0, 3); EX.steps = (exS.steps || []).slice(0, 2);
+      EX.say = shortSay(exS.say || [exS.t].concat(exS.p || []).join('. '), 20); if (!/^(exemple|مثال)/i.test(String(EX.t || ''))) EX.t = (ar ? 'مثال: ' : 'Exemple : ') + (EX.t || ''); }
     var concl = null; for (var j = S.length - 1; j >= 0; j--) if (/conclusion|formules/.test(kinds[j]) && S[j].p && S[j].p.length) { concl = S[j]; break; }
     var retain = concl ? String(concl.p[0]) : (key.f ? key.f : (key.rel && key.rel[0]) || (key.p && key.p[0]) || key.t || '');
     var retainShow = math(retain), retainSay = shortSay(concl && concl.say ? concl.say : (ar ? 'تذكّر جيدا: ' : 'Retiens bien : ') + retainShow + '.', 14);
     return [{ kind: 'intro', t: title || key.t, p: [], say: ar ? ('في عشرين ثانية: ' + (title || key.t) + '.') : ('En vingt secondes : ' + (title || key.t) + '.') },
-      K, { kind: 'conclusion', t: ar ? 'تذكّر' : 'À retenir', p: [retain], say: retainSay }];
+      K].concat(EX ? [EX] : [], [{ kind: 'conclusion', t: ar ? 'تذكّر' : 'À retenir', p: [retain], say: retainSay }]);
   }
   function condense(slides) {
     var keepK = /intro|outro|formule|formules|conclusion|question/;
@@ -1432,7 +1467,7 @@
     var titles = slides.map(function (s) { return '- ' + (s.t || ''); }).join('\n');
     var sys = 'Tu APPROFONDIS une leçon vidéo déjà écrite (« ' + title + ' », 1ère Bac Sciences Maths). Sections existantes (ne pas répéter) :\n' + titles + '\n\nÉcris 4 à 6 NOUVELLES sections au format EXACT :\n## TYPE | Titre\n- point bref\nVOIX: phrases dites (sans symboles ni LaTeX)\n'
       + 'Lignes possibles : « Formule: $…$ », « Calcul: $…$ » (une ligne de calcul au tableau, 2 à 6 lignes), « Variations: x: … ; f\'(x): … ; f(x): … ↗ … ↘ … », « Signes: x: … ; facteur: - | 0 | + », « Graphe: f(x)=… ; [a;b] », « Visuel: … ». '
-      + 'Ajoute : un EXEMPLE résolu au tableau (lignes Calcul:), un EXERCICE et sa CORRECTION, un piège fréquent, et une section ## QUESTION | À toi de jouer avec « Q: … », « A) … » à « D) … », « Réponse: B », « Explication: … ». ' + (lang === 'ar' ? 'Écris en arabe. ' : '') + 'Aucun autre texte.';
+      + 'Ajoute : un EXEMPLE résolu au tableau (lignes Calcul:), un EXERCICE et sa CORRECTION, un piège fréquent, et une section ## QUESTION | À toi de jouer avec « Q: … », « A) … » à « D) … », « Réponse: B », « Explication: … ». ' + (lang === 'ar' ? 'Écris en arabe. ' : 'Tutoie l’élève (tu, jamais vous). ') + 'Aucun autre texte.';
     var raw = ''; try { raw = await window.PB_rawAI([{ role: 'system', content: sys }, { role: 'user', content: 'Approfondis.' }]); } catch (e) { return null; }
     var add = null; try { add = window.agTextToVideo(String(raw || '')); } catch (e) { add = null; } if (!add || !add.length) return null;
     add = HP().norm ? HP().norm(add) : add; var at = slides.length - 1; for (var i = slides.length - 1; i > 0; i--) { if (/formules|conclusion/.test(kindOf(slides[i].kind))) at = i; }
@@ -1500,11 +1535,11 @@
     if (skipped) return; ol.querySelectorAll('li').forEach(function (x) { x.classList.remove('cur'); });
     var q2 = J.question; if (!q2 || !q2.q || !Array.isArray(q2.choix) || q2.choix.length < 2) { box.querySelector('.bv-qs-a').innerHTML = '<button type="button" class="bv-qs-go" data-go>▶ ' + (AR ? 'تابع الفيديو' : 'Continuer la vidéo') + '</button>'; box.querySelector('[data-go]').addEventListener('click', function () { onEnd('go'); }); return; }
     var good = clamp(+q2.bonne || 0, 0, q2.choix.length - 1), qb = box.querySelector('.bv-rm-q');
-    qb.innerHTML = '<div class="bv-qs-h">' + (AR ? '✔ تحقق' : '✔ Vérifions') + '</div><div class="bv-qs-q">' + esc(math(q2.q)) + '</div><div class="bv-qs-c">' + q2.choix.slice(0, 4).map(function (x, k) { return '<button type="button" data-k="' + k + '"><b>' + 'ABCD'[k] + '</b><span>' + esc(math(x)) + '</span></button>'; }).join('') + '</div><div class="bv-qs-f"></div>';
+    qb.innerHTML = '<div class="bv-qs-h">' + (AR ? '✔ تحقق' : '✔ Vérifions') + '</div><div class="bv-qs-q">' + esc(math(q2.q)) + '</div><div class="bv-qs-c">' + q2.choix.slice(0, 4).map(function (x, k) { return '<button type="button" data-k="' + k + '"><b>' + (AR ? 'أبجد' : 'ABCD')[k] + '</b><span>' + esc(math(x)) + '</span></button>'; }).join('') + '</div><div class="bv-qs-f"></div>';
     speakP(q2.q, lang);
     qb.querySelectorAll('[data-k]').forEach(function (bt) { bt.addEventListener('click', function () { var k = +bt.getAttribute('data-k'), ok = k === good;
       qb.querySelectorAll('[data-k]').forEach(function (z) { var j = +z.getAttribute('data-k'); z.disabled = true; z.classList.toggle('ok', j === good); z.classList.toggle('ko', j === k && !ok); });
-      qb.querySelector('.bv-qs-f').innerHTML = '<div class="' + (ok ? 'g' : 'r') + '">' + (ok ? (AR ? '✓ ممتاز، فهمت!' : '✓ Cette fois c’est compris !') : (AR ? '✗ الجواب: ' : '✗ La bonne réponse : ') + (ok ? '' : 'ABCD'[good])) + '</div>' + (q2.exp ? '<p>' + esc(math(q2.exp)) + '</p>' : '') + (ok ? '' : '<p class="tip">💡 ' + (AR ? 'استعمل «ارفع يدك» لطرح سؤالك.' : 'Utilise « Lever la main » pour poser ta question à Brio.') + '</p>');
+      qb.querySelector('.bv-qs-f').innerHTML = '<div class="' + (ok ? 'g' : 'r') + '">' + (ok ? (AR ? '✓ ممتاز، فهمت!' : '✓ Cette fois c’est compris !') : (AR ? '✗ الجواب: ' : '✗ La bonne réponse : ') + (ok ? '' : (AR ? 'أبجد' : 'ABCD')[good])) + '</div>' + (q2.exp ? '<p>' + esc(math(q2.exp)) + '</p>' : '') + (ok ? '' : '<p class="tip">💡 ' + (AR ? 'استعمل «ارفع يدك» لطرح سؤالك.' : 'Utilise « Lever la main » pour poser ta question à Brio.') + '</p>');
       try { if (ok && window.PB_award) window.PB_award(5, 'notion comprise après réexplication'); if (!ok && HP().remember) HP().remember({ faible: String(c.q).slice(0, 70) }); } catch (e) {}
       try { if (ctx && ctx.track) ctx.track('remed', { ok: ok }); } catch (e) {}
       box.querySelector('.bv-qs-a').innerHTML = '<button type="button" class="bv-qs-go" data-go>▶ ' + (AR ? 'تابع الفيديو' : 'Continuer la vidéo') + '</button>'; box.querySelector('[data-go]').addEventListener('click', function () { onEnd('go'); }); }); });
@@ -1630,7 +1665,7 @@
       B.appendChild(qd); speakP(q.q, lang);
       qd.querySelectorAll('[data-k]').forEach(function (b) { b.addEventListener('click', function () { var k = +b.getAttribute('data-k'), ok = k === +q.a;
         qd.querySelectorAll('[data-k]').forEach(function (z) { var j = +z.getAttribute('data-k'); z.disabled = true; z.classList.toggle('ok', j === +q.a); z.classList.toggle('ko', j === k && !ok); });
-        qd.querySelector('.bv-qs-f').innerHTML = '<div class="' + (ok ? 'g' : 'r') + '">' + (ok ? '✓ ' + (AR ? 'أحسنت' : 'Bravo') : '✗ ' + (AR ? 'الجواب: ' : 'Réponse : ') + 'ABCD'[+q.a]) + '</div>' + (q.e ? '<p>' + esc(math(q.e)) + '</p>' : ''); finish(ok); }); });
+        qd.querySelector('.bv-qs-f').innerHTML = '<div class="' + (ok ? 'g' : 'r') + '">' + (ok ? '✓ ' + (AR ? 'أحسنت' : 'Bravo') : '✗ ' + (AR ? 'الجواب: ' : 'Réponse : ') + (AR ? 'أبجد' : 'ABCD')[+q.a]) + '</div>' + (q.e ? '<p>' + esc(math(q.e)) + '</p>' : ''); finish(ok); }); });
     })();
     function finish(ok) { var a = rGet(), me = null; a.forEach(function (x) { if (x.key === r.key) me = x; }); if (!me) return;
       if (ok) { me.step++; if (me.step >= IVS.length) { a = a.filter(function (x) { return x.key !== r.key; }); } else me.due = Date.now() + (IVS[me.step] - IVS[me.step - 1]) * 864e5; } else { me.step = 0; me.due = Date.now() + 864e5; }
@@ -1657,12 +1692,12 @@
     var cur = null;
     function open(c) { cur = c; vid.pause(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
       ov.innerHTML = '<div class="bv-qs-in"><div class="bv-qs-h">' + (AR ? '❓ دورك — الفيديو ينتظر جوابك' : '❓ À toi de jouer — la vidéo attend ta réponse') + '</div><div class="bv-qs-q">' + esc(math(c.q)) + '</div><div class="bv-qs-c">'
-        + c.choices.map(function (x, i) { return '<button type="button" data-k="' + i + '"><b>' + 'ABCD'[i] + '</b><span>' + esc(math(x)) + '</span></button>'; }).join('') + '</div><div class="bv-qs-f"></div>'
+        + c.choices.map(function (x, i) { return '<button type="button" data-k="' + i + '"><b>' + (AR ? 'أبجد' : 'ABCD')[i] + '</b><span>' + esc(math(x)) + '</span></button>'; }).join('') + '</div><div class="bv-qs-f"></div>'
         + '<div class="bv-qs-a"><button type="button" class="bv-ghost" data-skip>' + (AR ? 'تخطّي' : 'Passer') + '</button></div></div>';
       ov.hidden = false;
       ov.querySelectorAll('[data-k]').forEach(function (b) { b.addEventListener('click', function () { var k = +b.getAttribute('data-k'), ok = k === c.ans;
         ov.querySelectorAll('[data-k]').forEach(function (x) { var j = +x.getAttribute('data-k'); x.disabled = true; x.classList.toggle('ok', j === c.ans); x.classList.toggle('ko', j === k && !ok); });
-        ov.querySelector('.bv-qs-f').innerHTML = '<div class="' + (ok ? 'g' : 'r') + '">' + (ok ? (AR ? '✓ أحسنت!' : '✓ Bravo, c’est juste !') : (AR ? '✗ ليس تماما — الجواب الصحيح: ' : '✗ Pas tout à fait — la bonne réponse est ') + (ok ? '' : 'ABCD'[c.ans])) + '</div>' + (c.exp ? '<p>' + esc(math(c.exp)) + '</p>' : '');
+        ov.querySelector('.bv-qs-f').innerHTML = '<div class="' + (ok ? 'g' : 'r') + '">' + (ok ? (AR ? '✓ أحسنت!' : '✓ Bravo, c’est juste !') : (AR ? '✗ ليس تماما — الجواب الصحيح: ' : '✗ Pas tout à fait — la bonne réponse est ') + (ok ? '' : (AR ? 'أبجد' : 'ABCD')[c.ans])) + '</div>' + (c.exp ? '<p>' + esc(math(c.exp)) + '</p>' : '');
         try { if (ok && window.PB_award) window.PB_award(5, 'bonne réponse pendant la vidéo'); if (ctx && ctx.track) ctx.track('answer', { q: c.q, ok: ok, i: checks.indexOf(c) }); } catch (e) {}
         if (!ok) {   /* VIDÉO ADAPTATIVE : réexplication sur mesure + vérification */
           ov.querySelector('.bv-qs-a').innerHTML = '';
@@ -1848,7 +1883,7 @@
   function decode(ac, ab) { return new Promise(function (res, rej) { try { var p = ac.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); } catch (e) { rej(e); } }); }
   function silence(ac, text) { var secs = clamp(Math.round(String(text || '').split(/\s+/).filter(Boolean).length / 2.6) + 1, 2, 14); return ac.createBuffer(1, Math.ceil(ac.sampleRate * secs), ac.sampleRate); }
   /* cache des voix (IndexedDB) : même phrase + même voix + même débit → aucune nouvelle synthèse */
-  var TTSV = 'v1', TTSMAX = 90 * 1024 * 1024;
+  var TTSV = 'v1', TTSS = 's1', TTSMAX = 90 * 1024 * 1024;   /* TTSS : à changer si la prononciation Studio (phon) change */
   function ttsKey(c, lang, gender, rate, ctx) { var h = 2166136261; c = [TTSV, lang, gender || '', rate || 1, ctx || '', c].join('|'); for (var i = 0; i < c.length; i++) { h ^= c.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'tts:' + h.toString(36) + ':' + c.length; }
   async function ttsGet(k) { try { var r = await mget(k); if (r && r.pcm && r.sr) { ttsTouch(k, 0); return r; } } catch (e) {} return null; }
   function ttsPut(k, pcm, sr) { try { var i16 = new Int16Array(pcm.length); for (var i = 0; i < pcm.length; i++) { var v = pcm[i]; i16[i] = v < -1 ? -32768 : v > 1 ? 32767 : v * 32767; }
@@ -1859,8 +1894,8 @@
       localStorage.setItem('brio_tts_ix', JSON.stringify(ix)); } catch (e) {} }
   async function tts(ac, text, lang, gender, rate, ctx, vk, strict) {
     var c = cleanSay(text) || text; c = String(c).slice(0, 1450); if (vk) gender = 'studio';
-    /* (voix Studio : pas de cache local — en cas de quota, la voix de secours ne doit pas rester mémorisée ; le serveur garde déjà les phrases payées) */
-    var ck = gender === 'studio' ? null : ttsKey(c, lang, gender, rate, ctx), hit = ck ? await ttsGet(ck) : null;
+    /* cache IndexedDB (hash texte + voix) : voix gratuites, et voix Studio en mode strict (là, l'audio est forcément celui d'ElevenLabs : une voix de secours ne peut pas être mémorisée par erreur) */
+    var ck = gender !== 'studio' ? ttsKey(c, lang, gender, rate, ctx) : (vk && strict ? ttsKey(c, lang, 'eleven:' + TTSS + ':' + vk, rate, ctx) : null), hit = ck ? await ttsGet(ck) : null;
     if (hit) { var hb = ac.createBuffer(1, hit.pcm.length, hit.sr), ch = hb.getChannelData(0); for (var z = 0; z < hit.pcm.length; z++) ch[z] = hit.pcm[z] / 32767; return hb; }
     var out = await ttsRaw(ac, c, lang, gender, rate, ctx, vk, strict); try { if (ck && out && out.length > 0) ttsPut(ck, out.getChannelData(0), out.sampleRate); } catch (e) {} return out;
   }
@@ -1906,7 +1941,7 @@
     if (jobs.length && window.BrioVoice && BrioVoice.ensure && !/^ar/i.test(o.lang || 'fr') && !o.voiceKey && !jobs.some(function (sg) { return sg.voice; })) {
       try { await BrioVoice.ensure(o.gender, function (f) { if (o.onProg) o.onProg(0.02, 'inst:' + Math.round(f * 100)); }); } catch (e) { try { console.warn('[Brio] voix HD indisponible :', e && e.message); } catch (_) {} } }
     var cast = jobs.some(function (sg) { return sg.voice; }) || o.gender === 'studio';
-    await pool(jobs, cast ? 3 : 4, async function (sg) {   /* Studio : 3 synthèses simultanées au plus */
+    await pool(jobs, 4, async function (sg) {   /* lots de 4 synthèses simultanées (Studio compris) */
       try { var vk0 = sg.voice || o.voiceKey || null; sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate, o.ctx, vk0, !!vk0 && o.strictVoice); sg.vUsed = vk0; }   /* le badge affichera EXACTEMENT la voix de ce fichier audio */
       catch (e) { if (!o.silentOnFail) throw e; sg.buf = silence(ac, sg.say); }
       done++; if (o.onProg) o.onProg(0.02 + 0.3 * done / total, 'voice');
@@ -1974,6 +2009,8 @@
     scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { var src = oac.createBufferSource(); src.buffer = sg.buf; src.connect(oac.destination); src.start(sc.start + sg.start); }); });
     if (o.music) { try { music(oac, [oac.destination], 0, total, o.music, TL.voice); } catch (e) {} }
     var mix = await oac.startRendering();
+    /* lecture IMMÉDIATE : scénario + audio prêts → le lecteur Canvas peut jouer pendant que le MP4 s'encode */
+    if (o.onReady) { try { o.onReady({ scenes: scenes, total: total, mix: mix, W: W, H: H, o: o }); } catch (e) {} }
     var M = window.Mp4Muxer, target = new M.ArrayBufferTarget();
     var muxer = new M.Muxer({ target: target, video: { codec: cod.v[1], width: EW, height: EH, frameRate: FPS }, audio: { codec: cod.a[1], sampleRate: SR, numberOfChannels: 2 }, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });
     var err = null;
@@ -1992,6 +2029,7 @@
       var vf = new VideoFrame(F.cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: i % (FPS * 2) === 0 }); vf.close();
       while (ve.encodeQueueSize > 6) await tick();
       if (i % 6 === 0) { if (o.onProg) o.onProg(0.38 + 0.6 * i / nF, 'enc'); await tick(); }
+      if (o.liveBusy && o.liveBusy()) await new Promise(function (r) { setTimeout(r, 14); });   /* le lecteur joue : l'export ralentit pour garder une lecture fluide */
     }
     await ve.flush(); await ae.flush(); if (err) throw err; muxer.finalize(); try { ve.close(); ae.close(); } catch (e) {}
     try { F.cv.width = F.cv.height = 0; if (PCV) { PCV.width = PCV.height = 0; PCV = null; } } catch (e) {}   /* mémoire libérée dès l'export */
@@ -2107,11 +2145,14 @@
     var spoken = frac * L.total * 1.03, pg = 0;
     for (var p = 0; p < L.pages.length; p++) { if (spoken < L.pages[p].c1 || p === L.pages.length - 1) { pg = p; break; } }
     var page = L.pages[pg], tStart = pg ? (L.pages[pg].c0 / (L.total * 1.03)) * dur : 0, inA = easeIO(clamp((segT - tStart) / .24, 0, 1)), dy = (1 - inA) * 12;
-    var lh = fs * 1.34, bh = page.lines.length * lh + 24, by = (pos ? pos.bottom : H - (vert ? 150 : 74)) - bh, bw = L.boxW + 48;
-    st._sub = { top: by, l: CX - bw / 2, r: CX + bw / 2 };
+    /* multi-voix : le nom du locuteur est un en-tête INTERNE à la barre de sous-titres (il ne recouvre plus la dernière puce ni la case C du QCM) */
+    var hd = o.multi && sg.vUsed ? Math.round(fs * .95) : 0, cw = 0;
+    if (hd) { ctx.save(); ctx.font = '800 ' + Math.round(hd * .62) + 'px ' + SANS; cw = ctx.measureText(castName(sg.vUsed)).width + hd * 1.6; ctx.restore(); }
+    var lh = fs * 1.34, bh = page.lines.length * lh + 24 + hd, by = (pos ? pos.bottom : H - (vert ? 150 : 74)) - bh, bw = Math.max(L.boxW + 48, cw + 36);
+    st._sub = { top: by, l: CX - bw / 2, r: CX + bw / 2, hd: hd };
     ctx.globalAlpha = outA * (pg ? 1 : Math.min(1, inA * 1.6)); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.fillStyle = 'rgba(10,7,24,.74)'; rr(ctx, CX - bw / 2, by, bw, bh, 18); ctx.fill(); ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1; rr(ctx, CX - bw / 2, by, bw, bh, 18); ctx.stroke();
-    ctx.globalAlpha = outA * inA; var y = by + 12 + fs + dy, acc = page.c0, gold = o.subColor || '#ffd36b';
+    ctx.globalAlpha = outA * inA; var y = by + 12 + hd + fs + dy, acc = page.c0, gold = o.subColor || '#ffd36b';
     page.lines.forEach(function (l) { var lw = ctx.measureText(l.join(' ')).width, x = rtl ? CX + lw / 2 : CX - lw / 2;
       l.forEach(function (w, k) { var wt = w + (k < l.length - 1 ? ' ' : ''), ww = ctx.measureText(wt).width, a0 = acc, a1 = acc + w.length; acc += wt.length;
         var f = clamp((spoken - a0) / Math.max(1, a1 - a0), 0, 1);
@@ -2206,11 +2247,11 @@
       if (s.say && /(visuels?|graphe|variations|signes|annotation)\s*:/i.test(s.say)) { try { s = lintSlides([s], lang).slides[0] || s; } catch (e) {} }   /* jamais de consigne lue ni sous-titrée */
       /* « À toi de jouer » : question → temps de réflexion → réponse */
       if (kind === 'question' || s.q) { var q = s.q;
-        if (q && q.q && q.choices && q.choices.length >= 2) { var ar = lang === 'ar', L4 = 'ABCD', qa = clamp(+q.ans || 0, 0, q.choices.length - 1);
+        if (q && q.q && q.choices && q.choices.length >= 2) { var ar = lang === 'ar', L4 = ar ? 'أبجد' : 'ABCD', qa = clamp(+q.ans || 0, 0, q.choices.length - 1);
           var ask = String(s.say || '').trim() || (q.q + ' ' + q.choices.map(function (c, i) { return (ar ? '' : L4[i] + ' : ') + c; }).join(' ; ') + '. ' + (ar ? 'فكّر جيدا.' : 'Réfléchis bien.'));
-          var ans = (ar ? 'الجواب الصحيح هو ' : 'La bonne réponse est ') + L4[qa] + '. ' + String(q.exp || '');
+          var ans = (ar ? 'الجواب الصحيح هو ' : 'La bonne réponse est ') + L4[qa] + '. ' + String(q.exp || ''), ansSay = ar ? 'الجواب الصحيح هو ' + ['ألف', 'باء', 'جيم', 'دال'][qa] + '. ' + String(q.exp || '') : ans;   /* l'écran affiche « ج », la voix dit « جيم » */
           return { dom: dom, kind: 'question', title: String(s.t || (ar ? 'دورك' : 'À toi de jouer')), q: { q: q.q, choices: q.choices.slice(0, 4), ans: qa, exp: q.exp || '' }, items: [], cap: title, lang: lang, minDur: 0, bigText: false,
-            segs: [{ say: mathSay(ask, lang) || ask, show: arFix(mathShow(ask), lang), reveal: [], after: 3.2, voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }, { say: mathSay(ans, lang) || ans, show: arFix(mathShow(ans), lang), reveal: [], voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }] }; }
+            segs: [{ say: mathSay(ask, lang) || ask, show: arFix(mathShow(ask), lang), reveal: [], after: 3.2, voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }, { say: mathSay(ansSay, lang) || ansSay, show: arFix(mathShow(ans), lang), reveal: [], voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }] }; }
         kind = 'cours'; }
       var items = [];
       (s.p || []).slice(0, 5).forEach(function (x) { if (String(x).trim()) items.push({ type: 'p', text: String(x) }); });
@@ -2604,7 +2645,7 @@
     ctx.strokeStyle = 'rgba(220,80,80,.25)'; ctx.beginPath(); ctx.moveTo(54, 10); ctx.lineTo(54, h - 10); ctx.stroke(); }
   function hand(ctx, t, x, y, fs, col) { ctx.fillStyle = col || INK; ctx.font = 'italic 500 ' + Math.round(fs) + 'px ' + SERIF; ctx.fillText(t, x, y); }
   function chip(ctx, x, y, txt, bg, fg, fs) { ctx.font = '800 ' + (fs || 18) + 'px ' + SANS; var w = ctx.measureText(txt).width + 26, h = (fs || 18) * 1.9; ctx.fillStyle = bg; rr(ctx, x - w / 2, y - h / 2, w, h, h / 2); ctx.fill(); ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.fillText(txt, x, y + (fs || 18) * .36); return w; }
-  function tick(ctx, x, y, s, p, col) { ctx.save(); ctx.strokeStyle = col || GRN; ctx.lineWidth = Math.max(3, s * .16); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - s * .5, y);
+  function tickMark(ctx, x, y, s, p, col) { ctx.save(); ctx.strokeStyle = col || GRN; ctx.lineWidth = Math.max(3, s * .16); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - s * .5, y);
     var a = Math.min(1, p * 2); ctx.lineTo(x - s * .5 + s * .35 * a, y + s * .35 * a); if (p > .5) { var b2 = (p - .5) * 2; ctx.lineTo(x - s * .15 + s * .75 * b2, y + s * .35 - s * .8 * b2); } ctx.stroke(); ctx.restore(); }
 
   /* 1. tous les onglets de l'appli, qui s'allument un par un */
@@ -2662,7 +2703,7 @@
         ctx.save(); chip(ctx, x + w / 2, y - 14, '🔍 Lecture de ta copie…', '#2a1858', '#fff', 17); ctx.restore(); } }
     var M = cfg.marks || [], lastNy = -1e9;
     M.forEach(function (m, k) { var p = pf(st, m.at, m.at + .12); if (p <= 0) return; var my = L(m.line), col = m.ok ? GRN : m.kind === 'note' ? AMB : RED;
-      if (m.ok) tick(ctx, x + w - 24, my + 6, 28, p, col); else handCircle(ctx, cx, my, w * .4, lh * .48, p, col, k * 2.1);
+      if (m.ok) tickMark(ctx, x + w - 24, my + 6, 28, p, col); else handCircle(ctx, cx, my, w * .4, lh * .48, p, col, k * 2.1);
       if (m.note && cfg.notes) { ctx.save(); ctx.globalAlpha = ease((p - .5) * 2); var nx = x + w + 22, ny = Math.max(my - 8, lastNy + 64); lastNy = ny;
         ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = 'italic 700 ' + Math.round(Math.min(22, Math.max(17, fs * .9))) + 'px ' + SANS; ctx.beginPath(); ctx.moveTo(x + w - 4, my); ctx.lineTo(nx - 6, ny - 6); ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
         ctx.fillText(m.note, nx, ny); if (m.exp) { ctx.fillStyle = '#86e3ad'; ctx.font = '800 ' + Math.round(Math.min(21, Math.max(16, fs * .85))) + 'px ' + SANS; ctx.fillText('→ ' + m.exp, nx, ny + 26); } ctx.restore(); } });
@@ -3029,6 +3070,13 @@
     + '.bmedia video.bm-video.bv-vert{max-height:70vh;width:auto;max-width:100%;margin-left:auto;margin-right:auto}'
     + '.bv-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bv-ghost{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border,#ddd);background:transparent;color:inherit;border-radius:12px;padding:8px 13px;font-weight:700;font-size:.88rem;cursor:pointer}';
   var CSS3 = '.bv-photos{margin:10px 0 4px}.bv-ph-h{font-size:.78rem;color:var(--muted,#777);margin-bottom:6px}.bv-ph-l{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.bv-ph{position:relative;flex:none;width:92px;height:60px;border-radius:10px;overflow:hidden;border:1px solid var(--border,#ddd);background:var(--surface-2,#f3f0fa);padding:0;cursor:pointer}.bv-ph img{width:100%;height:100%;object-fit:cover;display:block}.bv-ph i{position:absolute;top:2px;right:4px;font-style:normal;color:#fff;text-shadow:0 1px 3px #000;font-weight:900}.bv-ph.off img{filter:grayscale(1) brightness(.5)}.bv-ph.off i{color:#ff8a80}.bv-ph-w{font-size:.7rem;color:var(--muted,#777)}.bv-ph.none{cursor:default;opacity:.6}'
+    + '.bv-live{margin:8px 0 10px;border-radius:14px;overflow:hidden;background:#0b0918;border:1px solid rgba(255,255,255,.08);max-width:100%}.bv-live.v{max-width:400px;margin-left:auto;margin-right:auto}'
+    + '.bv-live-h{font:600 12.5px/1.35 system-ui,sans-serif;color:#cfe6ff;padding:7px 10px;background:rgba(255,255,255,.04)}.bv-live-s{position:relative;background:#000;line-height:0}.bv-live-cv{display:block;width:100%;height:auto;cursor:pointer}'
+    + '.bv-live-s:fullscreen{display:flex;align-items:center;justify-content:center}.bv-live-s:fullscreen .bv-live-cv{width:auto;height:auto;max-width:100vw;max-height:100vh}'
+    + '.bv-live-c{display:flex;align-items:center;gap:8px;padding:7px 9px;flex-wrap:nowrap}.bv-live-c button{flex:0 0 auto;min-width:38px;height:34px;border-radius:10px;border:0;background:#ffd36b;color:#141019;font:800 15px system-ui,sans-serif;cursor:pointer}.bv-live-c .bv-lf{background:rgba(255,255,255,.12);color:#fff}'
+    + '.bv-lr{flex:1 1 auto;min-width:0;accent-color:#ffd36b}.bv-lt{flex:0 0 auto;font:600 12px system-ui,sans-serif;color:#ddd;font-variant-numeric:tabular-nums}'
+    + '.bv-lch{display:flex;gap:6px;overflow-x:auto;padding:0 9px 8px;scrollbar-width:thin}.bv-lch button{flex:0 0 auto;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eee;border-radius:999px;padding:4px 10px;font:600 12px system-ui,sans-serif;cursor:pointer}'
+    + '.bv-live-ok{padding:8px 10px;background:rgba(134,227,173,.12);color:#bff0d2;font:700 13px system-ui,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bv-live-ok[hidden]{display:none}.bv-live-ok button{border:0;border-radius:9px;background:#86e3ad;color:#0b2416;font:800 12.5px system-ui,sans-serif;padding:6px 10px;cursor:pointer}'
     + '.bv-steps{list-style:none;display:flex;gap:6px;padding:0;margin:8px 0 10px;flex-wrap:wrap}.bv-steps li{display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;color:var(--muted,#777);padding:5px 9px 5px 5px;border-radius:999px;border:1px solid var(--border,#ddd);transition:all .25s}'
     + '.bv-steps li i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;background:var(--surface-2,#eee)}'
     + '.bv-steps li.on{color:var(--text,#222);border-color:#6c5ce7;background:rgba(108,92,231,.08)}.bv-steps li.on i{background:#6c5ce7;color:#fff;animation:bvPulse 1.2s infinite}'
@@ -3064,6 +3112,41 @@
     var f = function (p, ph) { step(/^inst|voice/.test(ph || '') ? 1 : ph === 'mix' ? 1 : (ph === 'enc' || ph === 'rec') ? (p > .97 ? 3 : 2) : cur); if (bar) bar.style.width = Math.round(p * 100) + '%'; if (msg) msg.textContent = /^inst/.test(ph || '') ? '🎙️ Installation de la voix de Brio (une seule fois)… ' + (String(ph).split(':')[1] || 0) + ' %' : ph === 'voice' ? 'L’IA Brio prépare la voix…' : ph === 'img' ? 'Chargement des vraies pages…' : ph === 'mix' ? 'Mixage de la voix et de la musique…' : ph === 'enc' ? '⚡ Rendu rapide de la vidéo… ' + Math.round(p * 100) + ' %' : 'Enregistrement de la vidéo… ' + Math.round(p * 100) + ' %';
       if (note && ph === 'enc' && !note.__f) { note.__f = 1; note.innerHTML = '⚡ <b>Rendu rapide</b> : la vidéo se fabrique plus vite que sa durée, en silence — tu peux continuer à utiliser le chat.'; } };
     f.step = step; return f; }
+  /* LECTEUR INSTANTANÉ (Canvas 2D + Web Audio) : la leçon se regarde dès que la voix est prête,
+     l'export MP4 continue en arrière-plan. Le son ne démarre qu'au clic (silence total pendant le rendu). */
+  function livePlayer(host, R, lang) {
+    var AR = lang === 'ar', o2 = Object.assign({}, R.o, { ss: 1, onProg: null }), F = makeFramer(o2, R.W, R.H, R.scenes, R.total), total = R.total, meta = videoMeta(R.scenes);
+    var wrap = document.createElement('div'); wrap.className = 'bv-live' + (R.H > R.W ? ' v' : ''); wrap.setAttribute('dir', 'ltr');
+    wrap.innerHTML = '<div class="bv-live-h">▶ ' + (AR ? 'شاهد الآن — يُصدَّر ملف MP4 في الخلفية' : 'Regarde dès maintenant — le MP4 s’exporte en arrière-plan') + '</div><div class="bv-live-s"></div>'
+      + '<div class="bv-live-c"><button type="button" class="bv-lp" aria-label="Lecture">▶</button><input type="range" class="bv-lr" min="0" max="1000" value="0" aria-label="Position"><span class="bv-lt">0:00 / ' + mmss(total) + '</span><button type="button" class="bv-lf" aria-label="Plein écran">⛶</button></div>'
+      + (meta.chapters.length > 1 ? '<div class="bv-lch">' + meta.chapters.map(function (c, i) { return '<button type="button" data-t="' + c.t + '">' + (i + 1) + '. ' + esc(String(c.title).slice(0, 34)) + '</button>'; }).join('') + '</div>' : '')
+      + '<div class="bv-live-ok" hidden></div>';
+    host.insertBefore(wrap, host.firstChild ? host.firstChild.nextSibling : null);
+    var stage = wrap.querySelector('.bv-live-s'); F.cv.className = 'bv-live-cv'; stage.appendChild(F.cv);
+    var bp = wrap.querySelector('.bv-lp'), rg = wrap.querySelector('.bv-lr'), lt = wrap.querySelector('.bv-lt'), ok = wrap.querySelector('.bv-live-ok');
+    var ac = null, srcN = null, playing = false, t0 = 0, off = 0, raf = 0, last = -1, dead = false, onDone = null, seeking = false;
+    function mmss(x) { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ':' + ('0' + x % 60).slice(-2); }
+    function now() { return playing && ac ? Math.min(total, off + ac.currentTime - t0) : off; }
+    function paint(t) { try { F.draw(Math.min(total - 0.01, Math.max(0, t))); } catch (e) {} if (!seeking) rg.value = Math.round(1000 * t / total); lt.textContent = mmss(t) + ' / ' + mmss(total); }
+    function loop() { if (!playing || dead) return; var t = now(); if (t >= total - 0.02) { pause(); off = 0; paint(0); if (onDone) { var d = onDone; onDone = null; d(); } return; }
+      if (t - last >= 1 / 30 || t < last) { last = t; paint(t); } raf = requestAnimationFrame(loop); }
+    function play() { if (dead) return; try { if (!ac) { var AC = window.AudioContext || window.webkitAudioContext; ac = new AC(); } if (ac.resume) ac.resume(); } catch (e) {}
+      try { srcN = ac.createBufferSource(); srcN.buffer = R.mix; srcN.connect(ac.destination); srcN.start(0, Math.min(off, Math.max(0, R.mix.duration - 0.05))); } catch (e) { srcN = null; }
+      t0 = ac ? ac.currentTime : 0; playing = true; bp.textContent = '❚❚'; last = -1; raf = requestAnimationFrame(loop); }
+    function pause() { if (playing) off = now(); playing = false; bp.textContent = '▶'; try { if (srcN) srcN.stop(); } catch (e) {} srcN = null; cancelAnimationFrame(raf);
+      if (onDone) { var d = onDone; onDone = null; d(); } }
+    function seek(t) { var was = playing; if (was) { playing = false; try { if (srcN) srcN.stop(); } catch (e) {} srcN = null; cancelAnimationFrame(raf); } off = clamp(t, 0, total - 0.05); paint(off); if (was) play(); }
+    bp.addEventListener('click', function () { playing ? pause() : play(); });
+    rg.addEventListener('input', function () { seeking = true; var t = total * rg.value / 1000; lt.textContent = mmss(t) + ' / ' + mmss(total); });
+    rg.addEventListener('change', function () { seeking = false; seek(total * rg.value / 1000); });
+    wrap.querySelectorAll('.bv-lch [data-t]').forEach(function (b) { b.addEventListener('click', function () { seek(+b.getAttribute('data-t') + 0.01); if (!playing) play(); }); });
+    wrap.querySelector('.bv-lf').addEventListener('click', function () { try { var d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } else { var rq = stage.requestFullscreen || stage.webkitRequestFullscreen; if (rq) rq.call(stage); } } catch (e) {} });
+    F.cv.addEventListener('click', function () { playing ? pause() : play(); });
+    paint(0.6);
+    return { playing: function () { return playing && !dead; },
+      ready: function (fn) { ok.hidden = false; ok.innerHTML = '✅ ' + (AR ? 'ملف MP4 جاهز' : 'MP4 prêt') + ' <button type="button">' + (AR ? 'عرض وتحميل' : 'Afficher et télécharger') + '</button>'; ok.querySelector('button').addEventListener('click', function () { onDone = null; pause(); fn(); }); onDone = fn; },
+      stop: function () { dead = true; pause(); try { if (ac && ac.close) ac.close(); } catch (e) {} try { F.cv.width = F.cv.height = 0; } catch (e) {} } };
+  }
   function resultUI(el, head, out, name, vert, again, versions, pick) {
     var url = out.url || (out.url = URL.createObjectURL(out.blob)), ext = String(out.mime || out.blob.type || '').indexOf('mp4') >= 0 ? 'mp4' : 'webm', fn = name + '.' + ext;
     var vrow = versions && versions.length > 1 ? '<div class="bv-vers"><span>🎞️ Versions enregistrées :</span>' + versions.map(function (v, i) { return '<button type="button" class="bv-o' + (v === out ? ' on' : '') + '" data-ver="' + i + '">' + esc(v.label || (v.vert ? '📱 9:16' : '🖥️ 16:9')) + '</button>'; }).join('') + '</div>' : '';
@@ -3138,7 +3221,7 @@
       if (list && list.length && el.querySelector('.bm-btn') && !BUSY[key]) { restore(list); return; }
       /* rien sur cet appareil : versions synchronisées dans le cloud ? */
       var md = HP().media ? HP().media(key) : null; if (md && md.cloud && md.cloud.length && el.querySelector('.bm-btn') && !BUSY[key]) restore(md.cloud.map(function (c) { return { url: c.url, mime: 'video/mp4', name: c.name || 'brio-video', vert: c.vert, label: c.label + ' · ☁️', cloud: true }; })); }); }
-    if (!el.__brioListen) { el.__brioListen = true; window.addEventListener('brio-media-saved', function (e) { if (e.detail && e.detail.key === key && el.querySelector('.bm-btn,.bm-stat') && MEM[key]) restore(MEM[key]); }); }
+    if (!el.__brioListen) { el.__brioListen = true; window.addEventListener('brio-media-saved', function (e) { if (e.detail && e.detail.key === key && !el.__live && el.querySelector('.bm-btn,.bm-stat') && MEM[key]) restore(MEM[key]); }); }
     return {
       start: function (prog) { BUSY[key] = { subs: [], last: [0, 'voice'] }; var w = function (v, ph) { prog(v, ph); var B = BUSY[key]; if (!B) return; B.last = [v, ph]; B.subs.forEach(function (g) { try { g(v, ph); } catch (e) {} }); }; w.step = prog.step; return w; },
       fail: function () { delete BUSY[key]; },
@@ -3315,7 +3398,10 @@
     state.lg = 'auto'; var trCache = {}, dlgCache = {}, diaCache = null, lgBusy = false, lgErr = '';
     var DOMH = opts.subj || (md0 && md0.subj) || '', SEC = +(opts.sec || (md0 && md0.sec) || 0), COURSE = opts.course != null ? opts.course : (md0 && md0.course != null ? md0.course : null);
     function domNow(cur) { return domainOf(cur || work, title, lang, DOMH); }
-    try { if (window.BrioVoice && BrioVoice.studioCast && studioReady()) BrioVoice.studioCast().then(function () { try { if (el.querySelector('.bv-vp')) idle(); } catch (e) {} }); } catch (e) {}   /* noms affichés du casting (ex. narrateur) */
+    /* texte du cours officiel (grounding) : mémoire de la page, sinon on le retrouve à partir du titre du cours */
+    async function courseText() { if (!COURSE) return ''; try { var m = window.__brioCourseTxt && window.__brioCourseTxt[COURSE]; if (m) return m; if (window.__brioCourseFor) { var r = await Promise.race([window.__brioCourseFor(String(COURSE)), new Promise(function (ok) { setTimeout(ok, 6000); })]); if (r && r.text) return r.text; } } catch (e) {} return ''; }
+    var VLOCK = String(opts.voice || (md0 && md0.voice) || ''); if (/^(M|k:(studio|nicolas|elodie|tariq|hoda))$/.test(VLOCK) && studioReady()) state.voice = VLOCK;   /* voix demandée dans le message : verrouillée pour toutes les scènes */
+    try { if (window.BrioVoice && BrioVoice.studioCast && studioReady()) BrioVoice.studioCast().then(function () { try { if (VLOCK && /^(M|k:)/.test(VLOCK) && state.voice !== VLOCK && studioReady()) state.voice = VLOCK; if (el.querySelector('.bv-vp')) idle(); } catch (e) {} }); } catch (e) {}   /* noms affichés du casting (ex. narrateur) */
     if (!state.th) state.th = /^[stc]$/.test(pref.th || '') ? pref.th : 's';
     state.img = pref.img !== false; state.noimg = {};
     function photoStrip(host, cur, vert) { if (!host) return; var qs = []; cur.forEach(function (s) { if (s.photo && qs.indexOf(s.photo) < 0) qs.push(s.photo); });
@@ -3432,8 +3518,9 @@
         if (state.len === 'p' && !deep) { say0(AR ? '🔬 Brio يعمّق الدرس…' : '🔬 Brio approfondit la leçon (exemple au tableau, exercice, question)…'); deep = await deepen(work, lang, title); if (!deep) { state.len = 's'; if (HP().toast) HP().toast('Approfondissement indisponible : version standard.'); } }
         /* 2) relecture (contrôles + IA) avant de fabriquer */
         var rv = null, phMap = {}; (state.len === 'p' && deep ? deep : work).forEach(function (s) { if (s && s.photo && s.t) phMap[String(s.t).toLowerCase()] = s.photo; });
-        if (state.len === 'p' && deep && !deep.__rev) { rv = await reviewLesson(deep, lang, title, say0, domNow(deep)); deep = rv.slides; deep.__rev = true; }
-        else if (state.len !== 'p' && !reviewed) { rv = await reviewLesson(work, lang, title, say0, domNow()); work = rv.slides; reviewed = true; revNotes = rv.notes; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 1, revNotes: revNotes }); }
+        var ctext = (state.len === 'p' ? (deep && !deep.__rev) : !reviewed) ? await courseText() : '';
+        if (state.len === 'p' && deep && !deep.__rev) { rv = await reviewLesson(deep, lang, title, say0, domNow(deep), ctext); deep = rv.slides; deep.__rev = true; }
+        else if (state.len !== 'p' && !reviewed) { rv = await reviewLesson(work, lang, title, say0, domNow(), ctext); work = rv.slides; reviewed = true; revNotes = rv.notes; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 1, revNotes: revNotes }); }
         var src = current(); src.forEach(function (s) { if (s && !s.photo && s.t && phMap[String(s.t).toLowerCase()]) s.photo = phMap[String(s.t).toLowerCase()]; });
         /* casting Studio : une voix, ou plusieurs (dialogue / alternance) — chaque réplique porte sa voix */
         var vp = voicePlanOf(src), sk = src.map(function (x) { return (x.t || '') + '|' + (x.say || ''); }).join('§');
@@ -3447,13 +3534,17 @@
         var usePh = state.img && state.th === 's' && scenes.some(function (sc) { return sc.photoQ; });
         var ready = Promise.all([prepareLesson(scenes, vert).catch(function () {}), usePh ? attachPhotos(scenes, vert, state.noimg).catch(function () { return 0; }) : 0]); if (prog.step) prog.step(1);
         var th = state.th === 'c' && !hasImg(src) ? 'c' : state.th === 't' ? 't' : 's';
-        var HD = hdOk(), out = await record({ ready: ready, theme: state.th, W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, bitrate: HD ? 5000000 : 3000000, fps: 25, scenes: scenes, lang: lang, subLang: sl, gender: vp ? 'studio' : state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
+        var live = null, HD = hdOk(), out = await record({ ready: ready, theme: state.th, W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: HD ? 1.5 : 1, bitrate: HD ? 5000000 : 3000000, fps: 24, scenes: scenes,
+          onReady: function (R) { try { if (el.querySelector('.bv-steps') && !el.querySelector('.bv-live')) live = livePlayer(el, R, lang); } catch (e) { live = null; } }, liveBusy: function () { return !!(live && live.playing()); }, lang: lang, subLang: sl, gender: vp ? 'studio' : state.voice === 'm' ? 'male' : state.voice === 'o' ? 'own' : state.voice === 's' ? 'studio' : 'female', rate: +state.rate || 1,
           voiceKey: vp && vp.mode === 'single' ? vp.voices[0] : null, multi: !!(vp && vp.mode === 'multi'), strictVoice: !!vp,
           draw: function (c, W, H, s, st, a) { drawLesson(c, W, H, s, st, a, { subs: sl !== 'none', theme: th }); if (th === 'c') postCahier(c); }, music: state.mus ? 'calm' : null, subtitles: sl !== 'none', onProg: prog, lead: .45, segGap: .25, sceneGap: .7 });
         var nm = fname + (state.len === 'c' ? '-capsule' : state.len === 'x' ? '-express' : state.len === 'p' ? '-approfondie' : '') + (vert ? '-vertical' : ''), lab = (state.len === 'c' ? '⏱️ Capsule · ' : state.len === 'x' ? '⚡ Express · ' : state.len === 'p' ? '🔬 Approfondie · ' : '') + (vert ? '📱 9:16' : '🖥️ 16:9') + ((out.w || 0) * (out.h || 0) > 1280 * 720 ? ' · HD 1080p' : '') + (sl === 'none' ? ' · sans sous-titres' : state.sl.indexOf('+') > 0 ? ' · s-t bilingues' : sl !== (AR ? 'ar' : 'fr') ? (sl === 'ar' ? ' · s-t arabes' : ' · s-t français') : '') + (vp ? ' · 🎙️ ' + vp.voices.map(castName).join(' & ') : state.voice === 'm' ? ' · voix ♂' : state.voice === 's' ? ' · 🎙️ Studio' : '');
         out.noBurn = sl === 'none'; out.subLang = sl === 'none' ? (AR ? 'ar' : 'fr') : sl; out.review = rv ? { n: rv.notes.length, notes: rv.notes.slice(0, 12), ai: rv.ai } : (reviewed ? { n: revNotes.length, notes: revNotes.slice(0, 12), ai: true } : null);
-        if (P) { var r = P.done(out, { name: nm, vert: vert, label: lab }); show(r.v, r.list); } else { resultUI(el, head, out, nm, vert, idle); extras(el, out, ctxOf()); }
-      } catch (e) { try { console.warn('[Brio] vidéo :', e && (e.message || e.studio)); } catch (_) {} if (P) P.fail();
+        var keep = !!(live && live.playing() && el.querySelector('.bv-live')); if (keep) el.__live = true;
+        var r = P ? P.done(out, { name: nm, vert: vert, label: lab }) : null;   /* sauvegarde tout de suite (même si l'élève regarde encore) */
+        var finish = function () { el.__live = false; if (live) { live.stop(); live = null; } if (r) show(r.v, r.list); else { resultUI(el, head, out, nm, vert, idle); extras(el, out, ctxOf()); } };
+        if (keep) live.ready(finish); else finish();   /* l'élève regarde : on ne coupe pas sa lecture, un bandeau « MP4 prêt » apparaît */
+      } catch (e) { try { if (live) { live.stop(); live = null; } } catch (_) {} try { console.warn('[Brio] vidéo :', e && (e.message || e.studio)); } catch (_) {} if (P) P.fail();
         if (e && e.studio) { studioError(e.studio); return; }
         unsupported(el, head, say, lang, title); var nt = el.querySelector('.bm-note'); if (nt) nt.innerHTML = 'La voix n’a pas pu être préparée (connexion ?). Voici l’<b>audio</b>, ou réessaie dans un instant :'; }
     }
@@ -3486,6 +3577,6 @@
     P = persist(el, head, idle, show);
   }
 
-  window.BrioVideo = { __dialog: dialogize, __review: reviewLesson, __fit: fitWords, __words: wordsOf, direct: direct, domainOf: domainOf, parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,
+  window.BrioVideo = { __dialog: dialogize, __capsule: capsule, __review: reviewLesson, __fit: fitWords, __words: wordsOf, direct: direct, domainOf: domainOf, parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,
     capsule: capsule, postCahier: postCahier, commonsPhoto: commonsPhoto, attachPhotos: attachPhotos, drawPhotoBg: drawPhotoBg, drawLesson: drawLesson, drawPromo: drawPromo, measureList: measureList, prepareLesson: prepareLesson, ensureKatex: ensureKatex, lessonAudio: lessonAudio, texShape: texShape, drawShape: drawShape, putImg: putImg, parseTab: parseTab, reviewLesson: reviewLesson, promoSubPos: promoSubPos, parseGraph: parseGraph, compile: compile, splitSentences: splitSentences };
 })();
