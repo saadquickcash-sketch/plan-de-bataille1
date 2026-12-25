@@ -149,7 +149,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   if(!fab||!panel) return;
   var msgsEl=document.getElementById('chatMsgs'),input=document.getElementById('chatInput'),send=document.getElementById('chatSend');
   var full=document.getElementById('chatFull'),cfList=document.getElementById('cfList'),cfMsgs=document.getElementById('cfMsgs'),cfInput=document.getElementById('cfInput'),cfSend=document.getElementById('cfSend'),cfTitle=document.getElementById('cfTitle');
-  var selAsk=document.getElementById('selAsk'); var busy=false; var pendingForcePage=null; var pendingForceQuiz=false; var pendingForceMedia=null; var pendingMediaMin=0; var pendingCourse=null; var pendingExpress=false;
+  var selAsk=document.getElementById('selAsk'); var busy=false; var pendingForcePage=null; var pendingForceQuiz=false; var pendingForceMedia=null; var pendingMediaMin=0; var pendingCourse=null; var pendingExpress=false; var pendingMediaSec=0;
   var thinking=false, thinkPlan=null;
   function uid(){ return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
   var convos=[], curId=null;
@@ -381,7 +381,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       if(pendingForceMedia==='video'){ base.push({role:'system',content:'VRAIES IMAGES (v218) : pour les diapositives où une VRAIE PHOTO aide à comprendre (lieu, personnage historique, auteur, animal, plante, organe, cellule au microscope, phénomène naturel, expérience de laboratoire, objet technique, œuvre d\'art), ajoute le champ "photo" (ou une ligne « PHOTO: … » en format texte) = 2 à 4 mots-clés EN ANGLAIS, précis, pour trouver une photo libre sur Wikimedia Commons (ex. "chloroplast microscope", "Victor Hugo portrait", "lunar eclipse"). JAMAIS pour une formule, un calcul, une démonstration ou une notion abstraite. 0 à 6 photos par vidéo.'}); }
       if(pendingForceMedia==='video'){ var _vm=pendingMediaMin||0, _vsec=_vm?Math.min(22,Math.max(8,_vm*2)):12, _vwords=_vm?_vm*145:0, _vper=_vm?Math.round(_vwords/_vsec):0;
         var _vdur=_vm?(' DURÉE IMPÉRATIVE : l\'élève veut une vidéo d\'environ '+_vm+' minute(s). Comme la durée de la vidéo = durée de ta narration lue à voix haute (~145 mots/minute), tu DOIS écrire AU TOTAL environ '+_vwords+' mots de narration (champs VOIX), répartis sur '+_vsec+' sections, soit en moyenne ~'+_vper+' mots de VOIX par section. DÉVELOPPE vraiment : explique en profondeur, reformule, détaille chaque étape, ajoute plusieurs exemples et exercices corrigés — comme un vrai cours de '+_vm+' minutes. Ne sois pas bref.'):' Mets 8 à 14 sections (jusqu\'à ~20 si l\'élève veut « détaillé/complet/long »), et développe la narration VOIX (3 à 6 phrases par section).';
-        if(pendingCourse&&pendingCourse.text){ base.push({role:'system',content:'COURS OFFICIEL DU SITE BRIO pour ce chapitre (« '+pendingCourse.title+' ») — la vidéo DOIT s\'appuyer fidèlement sur ce cours : mêmes définitions, mêmes propriétés, mêmes notations, et reprends ses exemples ou exercices quand c\'est possible (tu peux reformuler et expliquer davantage, mais ne contredis jamais le cours). Les « Relations à apprendre » doivent venir de ce cours. Le cours commence par une partie « COMPRENDRE L\'ORIGINE » (question de départ, intuition, construction de la relation, sens, piège) : la vidéo DOIT reprendre ce cheminement AVANT de donner les formules.\n\n'+pendingCourse.text}); }
+        if(pendingCourse&&pendingCourse.text){ base.push({role:'system',content:'COURS OFFICIEL DU SITE BRIO pour ce chapitre (« '+pendingCourse.title+' ») — la vidéo DOIT s\'appuyer fidèlement sur ce cours : mêmes définitions, mêmes propriétés, mêmes notations, et reprends ses exemples ou exercices quand c\'est possible (tu peux reformuler et expliquer davantage, mais ne contredis jamais le cours). '+(/COMPRENDRE L'ORIGINE/.test(pendingCourse.text)?'Les « Relations à apprendre » doivent venir de ce cours. Le cours commence par une partie « COMPRENDRE L\'ORIGINE » (question de départ, intuition, construction de la relation, sens, piège) : la vidéo DOIT reprendre ce cheminement AVANT de donner les formules.':'Reprends ses axes, ses DATES exactes, ses définitions (المصطلحات), ses preuves (آيات، أحاديث) et sa خطاطة ; aucun schéma de maths ni de physique dans cette vidéo.')+'\n\n'+pendingCourse.text}); }
         if(pendingExpress){ base.push({role:'system',content:'VIDÉO EXPRESS DE RÉVISION (≈ 60 secondes, format vertical type TikTok) : 5 à 6 sections TRÈS courtes, rythmées, chacune avec une VOIX de 1 à 2 phrases maximum : ## INTRO | une accroche (la question de départ : une situation réelle qui intrigue) ; ## COURS | d\'où vient la notion, en une image ; 1 ou 2 ## COURS | la relation obtenue en une ou deux étapes logiques, puis ce qu\'elle signifie (avec Formule: ou Visuel: si utile) ; ## FORMULES | Relations à apprendre (2 relations max) ; ## CONCLUSION | Le piège à éviter + un mini-défi à résoudre dans sa tête. Pas d\'exercice long, pas de correction détaillée. Cette consigne EXPRESS REMPLACE la trame « vrai cours complet » décrite ci-dessous : n\'en garde que le FORMAT des sections (## TYPE | Titre, puces, VOIX:, Formule:, Visuel:).'}); }
         if(/examen|r[ée]gional|national|sujet\s+(du\s+)?bac|bac\s+blanc|devoir\s+surveill|contr[ôo]le|corrig[ée]\s+type|bar[èe]me/i.test(lastU)){ base.push({role:'system',content:'MODE EXAMEN (vidéo de correction d\'un sujet type Bac/régional) : pour CHAQUE question du sujet, une section « ## CORRECTION | Question n — titre court » contenant : « Barème: 2 pts » (points de la question), « Temps: 6 min » (temps conseillé), 2 à 4 lignes « Correcteur: ce que le correcteur attend pour avoir les points (ex. formule de départ écrite, unité, phrase de conclusion) », les lignes « Calcul: $…$ — justification » de la solution modèle rédigée comme sur une copie parfaite, et une ligne « Piège: l\'erreur qui coûte des points ». Commence par « ## INTRO | Le sujet » (données, durée totale, total des points) et termine par « ## CONCLUSION | Bilan » (répartition des points, conseils de rédaction). Ajoute une section ## QUESTION | À toi de jouer au milieu.'}); }
         try{ var _pf=agProfileLoad(), _fb=(_pf.faibles||[]).slice(-6); if(_fb.length) base.push({role:'system',content:'VIDÉO PERSONNALISÉE : points faibles connus de cet élève : '+_fb.join(' ; ')+'. Si l\'un d\'eux concerne ce chapitre, insiste dessus : explique-le autrement, ajoute un exemple chiffré de plus, et pose une question « À toi de jouer » précisément sur ce point. N\'en parle pas s\'ils sont hors sujet.'}); }catch(_){}
@@ -625,6 +625,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       pendingForceMedia=agWantsMedia(text);
       if(pendingForceMedia){ pendingForceQuiz=false; pendingForcePage=null; }
       pendingMediaMin=(pendingForceMedia==='video')?agWantsMinutes(text):0;
+      pendingMediaSec=0; if(pendingForceMedia==='video'){ var _ms=String(text).match(/(\d{2,3})\s*(?:s\b|sec\b|secondes?|ثانية|ثوان)/i); if(_ms) pendingMediaSec=Math.max(15,Math.min(240,+_ms[1])); else if(pendingMediaMin && pendingMediaMin<=2) pendingMediaSec=pendingMediaMin*60; }
       pendingExpress=(pendingForceMedia==='video') && /express|\b60\s*s(ec(ondes?)?)?\b|une\s+minute|\b1\s*min(ute)?\b|tiktok|\breels?\b|\bshorts?\b|r[ée]vision\s+(rapide|flash)|vid[ée]o\s+flash/i.test(text); if(pendingExpress) pendingMediaMin=1;
       pendingCourse=null; if(pendingForceMedia==='video'){ try{ pendingCourse=await brioCourseFor(text); }catch(_){ pendingCourse=null; } }
     }
@@ -677,6 +678,8 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         if(hasAct){ for(var _ia=0;_ia<pr.actions.length;_ia++){ var _aa=pr.actions[_ia], _tn2=(_aa.outil||_aa.tool||'').toString().toLowerCase();
           if(/vid|film|clip/.test(_tn2)){ var _ag=_aa.args||_aa; try{ _vslides=brioNormSlides(_ag.slides||_ag.diapos||_ag.diapositives||_ag.scenes); }catch(_){} break; } } }
         if(!_vslides||!_vslides.length){ _vslides=agTextToVideo(clean); }
+        /* fuite de script (« Script pour la vidéo », « Narrateur : », conseils de montage…) ou narration absente → scénario JSON STRICT */
+        try{ if(agVideoLeaky(clean,_vslides)){ var _js=await agVideoStrict(clean||text, text, _ar2?'ar':'fr', pendingCourse, pendingMediaSec); if(_js&&_js.length>=2) _vslides=_js; } }catch(_){}
         try{ if(_vslides && imgs && imgs.length && _vslides.some(function(s){ return s.ann&&s.ann.length; }) && window.BrioVideo && window.BrioVideo.putImg){
           var _cid='c'+Date.now().toString(36), _small=await new Promise(function(res){ var im=new Image(); im.onload=function(){ var k=Math.min(1,1100/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); try{ res(cv.toDataURL('image/jpeg',.74)); }catch(_){ res(null); } }; im.onerror=function(){ res(null); }; im.src=imgs[0]; });
           if(_small){ await window.BrioVideo.putImg(_cid,_small); _vslides.forEach(function(s){ if(s.ann&&s.ann.length) s.img='idb:'+_cid; }); } } }catch(_){}
@@ -688,7 +691,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
           if(!_vt0 && pendingCourse && pendingCourse.title) _vt0=pendingCourse.title;
           if(!_vt0){ for(var _si=0;_si<_vslides.length;_si++){ var _tt=_ct(_vslides[_si].t); if(_tt && !_gen.test(_tt)){ _vt0=_tt; break; } } }
           _vt0=_ct(_vt0||agGuessTitle(clean))||'Vidéo de cours'; if(_gen.test(_vt0)) _vt0='Vidéo de cours'; _vt0=_vt0.charAt(0).toUpperCase()+_vt0.slice(1);
-          agVideo({titre:_vt0,slides:_vslides,lang:_ar2?'ar':'fr',fmt:pendingExpress?'v':undefined,express:pendingExpress});
+          agVideo({titre:_vt0,slides:_vslides,lang:_ar2?'ar':'fr',fmt:pendingExpress?'v':undefined,express:pendingExpress,course:pendingCourse?pendingCourse.title:'',subj:pendingCourse?pendingCourse.subj:'',sec:pendingMediaSec||undefined});
           try{ agCaptureNote(clean,text); }catch(_){} try{ pbMaybeTitle(c,text); }catch(_){}
           pendingForcePage=null; pendingForceQuiz=false; pendingForceMedia=null; busy=false; var _aiv=activeInput(); if(_aiv) _aiv.focus(); return;
         }
@@ -1124,11 +1127,30 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   var _revDoc=null;
   function brioNormTxt(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\u0600-\u06ff]+/g,' ').replace(/\s+/g,' ').trim(); }
   var BRIO_STOP={les:1,des:1,une:1,dans:1,pour:1,avec:1,sur:1,par:1,leur:1,cours:1,video:1,lecon:1,chapitre:1,the:1,'et':1};
-  function brioFindChapter(text){ var S=window.EDU_SUBJECTS||{}, t=' '+brioNormTxt(text)+' ', best=null;
-    Object.keys(S).forEach(function(k){ (S[k].chapters||[]).forEach(function(ch,i){ var nc=brioNormTxt(ch); if(!nc) return; var w=nc.split(' ').filter(function(x){ return x.length>2&&!BRIO_STOP[x]; }); if(!w.length) return;
-      var hit=w.filter(function(x){ return t.indexOf(' '+x)>=0; }).length, sc=hit/w.length; if(t.indexOf(' '+nc+' ')>=0) sc=2;
-      if(sc>=0.6 && (!best||sc>best.sc||(sc===best.sc&&nc.length>best.n))) best={k:k,i:i,sc:sc,n:nc.length,title:ch}; }); });
+  /* arabe : sans tashkeel, أ/إ/آ → ا, ة → ه, ى → ي, préfixes و/ال/ب/ل/ف retirés → « واندلاع الحرب » trouve « اندلاع الحرب » */
+  function brioArTok(w){ w=w.replace(/[\u064B-\u065F\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي'); if(!/[\u0600-\u06ff]/.test(w)) return w;
+    w=w.replace(/^(وال|بال|فال|كال|لل|ال)(?=..)/,''); if(w.length>4) w=w.replace(/^[وفبل](?=...)/,''); if(w.length>4) w=w.replace(/^ال(?=..)/,''); return w; }
+  var BRIO_STOP_AR={'تاريخ':1,'جغرافيا':1,'ملف':1,'درس':1,'فيديو':1,'في':1,'من':1,'علي':1,'الي':1,'عن':1,'مع':1,'خلال':1,'اريد':1,'شرح':1,'اشرح':1};
+  function brioToks(s){ return brioNormTxt(s).split(' ').map(brioArTok).filter(function(x){ return x.length>2&&!BRIO_STOP[x]&&!BRIO_STOP_AR[x]; }); }
+  function brioFindChapter(text){ var S=window.EDU_SUBJECTS||{}, nt=' '+brioNormTxt(text)+' ', T={}, best=null; brioToks(text).forEach(function(x){ T[x]=1; });
+    Object.keys(S).forEach(function(k){ (S[k].chapters||[]).forEach(function(ch,i){ var nc=brioNormTxt(ch); if(!nc) return; var w=brioToks(ch); if(!w.length) return;
+      var hit=w.filter(function(x){ return T[x]; }).length, sc=hit/w.length; if(nt.indexOf(' '+nc+' ')>=0) sc=2;
+      var okk=sc>=0.6 || (hit>=3 && sc>=0.4) || (hit>=2 && sc>=0.5);
+      if(okk && (!best||sc>best.sc||(sc===best.sc&&nc.length>best.n))) best={k:k,i:i,sc:sc,n:nc.length,title:ch}; }); });
+    if(!best){ /* un mot rare propre à UN seul chapitre (« Antigone », « الزواج », « cellule ») suffit */
+      var DF={}, owner={}; Object.keys(S).forEach(function(k){ (S[k].chapters||[]).forEach(function(ch,i){ var seen={}; brioToks(ch).forEach(function(x){ if(seen[x]) return; seen[x]=1; DF[x]=(DF[x]||0)+1; owner[x]={k:k,i:i,title:ch}; }); }); });
+      Object.keys(T).forEach(function(x){ if(DF[x]===1 && x.length>=(/[\u0600-\u06ff]/.test(x)?4:5) && !/^(video|cours|lecon|chapitre|explique|resume|fiche|exercice)$/.test(x)){ var o=owner[x]; if(!best||x.length>best.n) best={k:o.k,i:o.i,sc:0.5,n:x.length,title:o.title}; } }); }
     return best; }
+  /* Histoire-géo et Éducation islamique : les leçons sont dans hg-data-*.js / isl-data-*.js (chargés à la demande) */
+  var BRIO_LZ={hg:{files:['hg-data-1.js','hg-data-2.js','hg-data-3.js','hg-data-4.js','hg-data-5.js'],store:'BRIO_HG'},islam:{files:['isl-data-1.js','isl-data-2.js','isl-data-3.js','isl-data-4.js','isl-data-5.js','isl-data-6.js'],store:'BRIO_ISL'}}, _lzP={};
+  function brioLoadLz(k){ var c=BRIO_LZ[k]; if(!c) return Promise.resolve(null); if(_lzP[k]) return _lzP[k];
+    _lzP[k]=Promise.all(c.files.map(function(f){ return new Promise(function(res){ var sc=document.createElement('script'); sc.src=f; sc.onload=function(){ res(); }; sc.onerror=function(){ res(); }; document.head.appendChild(sc); }); })).then(function(){ return window[c.store]||null; });
+    return _lzP[k]; }
+  function brioLzText(d){ if(!d) return ''; var strip=function(h){ var x=document.createElement('div'); x.innerHTML=String(h||'').replace(/<\/(p|li|h3|h4|h5|tr|div)>/gi,'\n').replace(/<(h3|h4)[^>]*>/gi,'\n## '); return (x.textContent||'').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n').trim(); };
+    var out='## '+(d.t||'')+'\n'+(d.intro?strip(d.intro.p)+'\n'+(d.intro.q||[]).map(function(q){ return '- '+q; }).join('\n'):'')+'\n'+strip(d.body||d.html)+'\n'+strip(d.end);
+    var G=d.glo||d.g; if(typeof G==='string') out+='\n## المصطلحات والشواهد\n'+strip(G); else if(G&&G.length) out+='\n## المصطلحات والشواهد\n'+G.map(function(g){ return Array.isArray(g)?'- '+g[0]+' : '+g[1]:'- '+(g.t||g.h||'')+' : '+strip(g.d||g.p||g.html||JSON.stringify(g)); }).join('\n');
+    if(d.sch&&d.sch.rows) out+='\n## الخطاطة\n'+d.sch.rows.map(function(r){ return (r.nodes||[]).map(function(n){ return n.h+(n.li&&n.li.length?' ('+n.li.join('، ')+')':''); }).join(' | ')+(r.link?' → '+r.link:''); }).join('\n');
+    return out; }
   function brioCourseText(el){ var c=el.cloneNode(true);
     /* formules KaTeX déjà affichées : on les remet en LaTeX lisible ($…$) pour l'IA */
     c.querySelectorAll('.katex-display,.katex').forEach(function(k){ if(!k.parentNode) return; var a=k.querySelector('annotation'); k.replaceWith(document.createTextNode(a?(' $'+a.textContent.trim()+'$ '):(k.textContent||''))); });
@@ -1139,7 +1161,9 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     c.querySelectorAll('li').forEach(function(x){ x.insertBefore(document.createTextNode('\n- '), x.firstChild); });
     c.querySelectorAll('p,div,tr,details,summary').forEach(function(x){ x.appendChild(document.createTextNode('\n')); });
     return (c.textContent||'').split('\n').map(function(l){ return l.replace(/\s+/g,' ').trim(); }).filter(Boolean).join('\n').replace(/\n{2,}/g,'\n'); }
-  async function brioCourseFor(text){ var ch=brioFindChapter(text); if(!ch) return null; var id='lz-'+ch.k+'-'+ch.i, el=document.getElementById(id);
+  async function brioCourseFor(text){ var ch=brioFindChapter(text); if(!ch) return null;
+    if(BRIO_LZ[ch.k]){ var st=await brioLoadLz(ch.k), d=st&&st[ch.i]; var tx0=brioLzText(d); if(tx0.length<80) return null; return {subj:ch.k, idx:ch.i, title:(d&&d.t)||ch.title, text:tx0.slice(0,9000)}; }
+    var id='lz-'+ch.k+'-'+ch.i, el=document.getElementById(id);
     if(!el){ if(!_revDoc){ var r=await fetch('revision.html'); if(!r||!r.ok) return null; _revDoc=new DOMParser().parseFromString(await r.text(),'text/html'); } el=_revDoc.getElementById(id); }
     if(!el) return null; var tx=brioCourseText(el); if(tx.length<80) return null;
     return {subj:ch.k, idx:ch.i, title:ch.title, text:tx.slice(0,9000)}; }
@@ -1174,7 +1198,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     var el=document.createElement('div'); el.className='cp-msg ai bmedia'; try{ el.dataset.mkey=brioMediaKey(media); }catch(_){}
     try{
       if(media.kind==='promo'||media.kind==='video'){ (function tryV(n){
-          if(window.BrioVideo){ el.innerHTML=''; if(media.kind==='promo') window.BrioVideo.promoCard(el, media); else window.BrioVideo.lessonCard(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours', {fmt:media.fmt}); return; }
+          if(window.BrioVideo){ el.innerHTML=''; if(media.kind==='promo') window.BrioVideo.promoCard(el, media); else window.BrioVideo.lessonCard(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours', {fmt:media.fmt, course:media.course, subj:media.subj, sec:media.sec}); return; }
           if(n===0) el.innerHTML='<div class="bm-head">🎬 '+esc(media.title||'Vidéo')+'</div><div class="bm-note"><span class="bm-spin"></span> Chargement du studio vidéo…</div>';
           if(n<60){ setTimeout(function(){ tryV(n+1); },120); return; }
           el.innerHTML=''; if(media.kind==='promo') brioPromoBuild(el, media); else brioVideoBuild(el, media.slides||[], media.lang||'fr', media.title||'Vidéo de cours'); })(0); }
@@ -1421,7 +1445,26 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     if(_gen.test(titre)){ for(var _i=0;_i<slides.length;_i++){ var _t=String(slides[_i].t||'').replace(/^\s*[A-ZÀ-Ý][A-ZÀ-Ý0-9 ]{1,22}\s*[|:]\s*/,'').trim(); if(_t&&!_gen.test(_t)){ titre=_t.slice(0,80); break; } } if(_gen.test(titre)) titre='Vidéo de cours'; }
     var lang=brioLangOf((slides[0].say||slides[0].t||'')+' '+((slides[0].p||[]).join(' ')),args.lang);
     slides=brioVideoFrame(slides,titre,lang);
-    return brioMediaPush({kind:'video',title:titre,slides:slides,lang:lang,fmt:args.fmt||undefined,express:args.express?1:undefined}, (args.express?'⚡ ':'🎬 ')+titre); }
+    return brioMediaPush({kind:'video',title:titre,slides:slides,lang:lang,fmt:args.fmt||undefined,express:args.express?1:undefined,course:args.course!=null?String(args.course):undefined,subj:args.subj||undefined,sec:args.sec||undefined}, (args.express?'⚡ ':'🎬 ')+titre); }
+  /* ---- scénario vidéo : détection des fuites de script, et réécriture en JSON STRICT ---- */
+  var AG_META=/(^|\n)\s*(?:#+\s*|\*\*)?\s*(script|sc[ée]nario|storyboard|conseils?( de| pour( la)?)? (cr[ée]ation|r[ée]alisation|montage)|plan de (la )?vid[ée]o|سيناريو|نصائح للمونتاج)\b|logiciel de montage|capcut|premiere pro|b-?roll|(^|\n)\s*(?:\*\*)?\s*(narrat(eur|rice)|voix off|voix dynamique|الراوي|التعليق الصوتي)\s*(?:\*\*)?\s*:/i;
+  function agVideoLeaky(clean,slides){ var t=String(clean||''); if(AG_META.test(t)) return true; var S=slides||[]; if(!S.length) return true;
+    var says=S.filter(function(s){ return s&&String(s.say||'').trim().split(/\s+/).length>=6; }).length; return says < Math.ceil(S.length/2); }
+  async function agVideoStrict(draft, userText, lang, course, sec){
+    if(typeof window.PB_rawAI!=='function') return null; var ar=lang==='ar', budget=sec?Math.round(sec*(ar?2.0:2.3)):0;
+    var sys='Tu es scénariste pédagogique de vidéos de cours (1ère Bac, Maroc). Réponds UNIQUEMENT par un objet JSON valide (aucun texte autour, aucun Markdown). '
+      +'Schéma : {"title":"…","lang":"'+lang+'","scenes":[{"kind":"intro|cours|exemple|exercice|correction|conclusion|outro","screenTitle":"titre éditorial court (6 mots max)","screenBullets":["2 à 3 points très courts"],"narration":"texte à DIRE uniquement","visualType":"photo_cinematic|timeline_animated|mindmap_diagram|science_simulation|formula_spotlight|quiz_card|none","photo":"2-4 mots-clés EN ANGLAIS (si photo_cinematic)","timeline":[{"date":"1905","label":"…"}],"mindmap":{"centre":"…","causes":["…"],"consequences":["…"]},"formula":"LaTeX (maths/physique seulement)","quiz":{"q":"…","choices":["…","…","…","…"],"ans":0,"exp":"…"}}]}. '
+      +'INTERDITS : tout texte méta (« Script », « Scénario », « Narrateur », « Voix off », « Introduction : », « Partie principale »), tout conseil de montage, de logiciel ou de musique, les symboles ** --- # et les guillemets autour d\'une narration. La narration ne lit jamais le titre de section. '
+      +'visualType : science_simulation et formula_spotlight UNIQUEMENT si la leçon est de maths ou de physique-chimie ; pour l\'histoire, la géographie, l\'éducation islamique, la langue ou la philosophie : timeline_animated (dates exactes), mindmap_diagram (causes/axes/conséquences), photo_cinematic ou none. '
+      +'Termine par une scène quiz_card (une question de compréhension). Vérifie l\'orthographe (français et arabe). '
+      +(budget?'BUDGET STRICT : au total '+Math.round(budget*0.8)+' à '+budget+' mots de narration (durée ≈ '+sec+' s), '+(sec<=35?'3 à 4':sec<=70?'5 à 6':'7 à 9')+' scènes. ':'')
+      +(ar?'Rédige TOUT en العربية الفصحى السليمة ; dans "narration" ajoute un تشكيل خفيف sur les mots ambigus. ':'')
+      +(course&&course.text?'SOURCE DE VÉRITÉ PRIORITAIRE — cours officiel Brio « '+course.title+' » : mêmes notions, dates, définitions, formules et preuves ; aucune contradiction ni omission majeure.\n'+String(course.text).slice(0,7000):'');
+    var raw=''; try{ raw=await window.PB_rawAI([{role:'system',content:sys},{role:'user',content:'Demande de l\'élève : '+String(userText||'').slice(0,600)+'\n\nBrouillon à transformer (ne garde que le contenu pédagogique) :\n'+String(draft||'').slice(0,9000)}],{json:true,temperature:0.4}); }catch(_){ return null; }
+    var j=agJson(raw), sc=j&&(j.scenes||j.slides||(Array.isArray(j)?j:null)); if(!Array.isArray(sc)) return null;
+    return sc.map(function(x){ if(!x) return null; var o={kind:x.kind||'cours', t:String(x.screenTitle||x.t||''), p:(x.screenBullets||x.p||[]).map(String).slice(0,3), say:String(x.narration||x.say||''), visualType:x.visualType||''};
+      ['photo','timeline','mindmap','formula','quiz'].forEach(function(k){ if(x[k]) o[k]=x[k]; }); if(x.visualType==='quiz_card'&&x.quiz&&x.quiz.q){ o.kind='question'; o.q={q:String(x.quiz.q),choices:(x.quiz.choices||x.quiz.choix||[]).map(String),ans:+x.quiz.ans||0,exp:String(x.quiz.exp||'')}; }
+      return o; }).filter(function(o){ return o&&(o.say||o.q||o.p.length); }); }
   // ---------- VIDÉO DE PRÉSENTATION du site (vraies pages animées + musique douce + voix off) ----------
   // Scènes fixes : chaque scène montre une vraie capture d'une page, avec un panneau de texte animé.
   var BRIO_PROMO=[

@@ -74,6 +74,32 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v229 — Studio vidéo : vidéos ancrées sur les cours Brio, zéro fuite de script, visuels du bon domaine, alternance des voix
+  Bugs corrigés (constatés sur de vraies vidéos) :
+  1. Cours Brio ignorés en Histoire-géo / Éducation islamique : brioCourseFor lisait revision.html, où ces leçons
+     sont vides (chargées à la demande) → app.js charge hg-data-*.js / isl-data-*.js et injecte la leçon complète
+     (axes, dates, المصطلحات، الشواهد، الخطاطة). Recherche arabe corrigée (préfixes و/ال/ب, hamza, ة) et mot rare
+     propre à un seul chapitre (« Antigone », « الزواج »). La carte affiche « Basé sur le cours officiel Brio : … »
+     ou « Culture générale : aucun cours Brio correspondant ».
+  2. Fuites de script (« Script pour la vidéo », « Narrateur : », « Introduction : », « Conseils de création :
+     logiciel de montage… ») : nouveau DIRECTEUR DE SCÈNES (brio-video.js, direct()) qui nettoie chaque diapo ;
+     si le brouillon fuit, app.js réécrit le scénario en JSON STRICT (screenTitle / screenBullets / narration /
+     visualType…) via /api/chat opts.json → response_format json_object (OpenAI/Groq) ou responseMimeType (Gemini).
+  3. Schémas d'électrostatique / barycentre dans une vidéo d'histoire : la RELECTURE IA avait pour consigne
+     « ajoute un visuel animé à chaque diapo » et choisissait un schéma de physique. Désormais le domaine est
+     détecté (cours Brio ou contenu) : hors maths/physique, aucun schéma scientifique (ni par l'IA, ni par la
+     relecture) ; à la place : frise chronologique animée (dates, RTL en arabe), خطاطة causes → fait → conséquences.
+  4. Fond bleu-violet unique → palette par domaine (histoire : ardoise/ambre ; islam : émeraude/or ; sciences :
+     bleu nuit/cyan ; littérature/culture : charbon + accent). Nœuds lumineux sur la frise.
+  5. Formules : « F⃗ext » collé, « E_c,B » mal indicé → conversion automatique en LaTeX (KaTeX : vraie flèche,
+     vrais indices) pour les formules et les puces-formules.
+  6. Multi-voix : la même voix pouvait dire plusieurs répliques de suite → alternance GARANTIE (jamais deux
+     répliques de suite par la même voix) ; le badge lit le nom de la voix QUI A FABRIQUÉ l'audio de la réplique.
+  7. Prononciation ElevenLabs : « l'IA Brio » (lu « li abrio ») → « l'intelligence artificielle Bri-o » ;
+     en arabe « Brio / بريو / بيريو » → « بْرِيُو ».
+  + titres ≤ ~6 mots, puces courtes, orthographe vérifiée par la relecture, capsule ≤ 70 mots, durée demandée en
+    secondes → budget de mots (FR 2,3 mots/s, AR 2,0 mots/s), QCM final avec décompte de 3 s.
+
 v228 — Studio vidéo : casting de 5 voix ElevenLabs, mode multi-voix, vidéos en arabe fiables
   - functions/api/studio.js : LISTE BLANCHE de 5 voix (studio = voix déjà configurée, nicolas, elodie, tariq, hoda),
     paramètre « voice » (ou « voiceId » validé contre la liste), modèle eleven_multilingual_v2 imposé, JSON UTF-8 strict,

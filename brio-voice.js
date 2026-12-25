@@ -88,8 +88,12 @@
   var SLOTS = 3, busyN = 0, waitQ = [];
   function slot() { return new Promise(function (res) { if (busyN < SLOTS) { busyN++; res(); } else waitQ.push(res); }); }
   function free() { var n = waitQ.shift(); if (n) n(); else busyN = Math.max(0, busyN - 1); }
+  /* prononciation ElevenLabs : « l'IA Brio » était lu « li abrio », « Brio » en arabe « بيريو » */
+  function phon(t, lang) { t = String(t || '');
+    if (lang === 'ar') return t.replace(/\bBrio\b|برِيو|بريو|بيريو|بْرِيو/g, 'بْرِيُو');
+    return t.replace(/\b([lL])['’]\s?I\.?\s?A\b\.?/g, '$1\'intelligence artificielle').replace(/\bIA\b\.?/g, 'I.A.').replace(/\bBrio\b/g, 'Bri-o'); }
   async function studioFetch(text, lang, vk) {
-    vk = vk || 'studio'; var k = vk + '|' + lang + '|' + text; if (studioMem[k]) return studioMem[k].slice(0);
+    vk = vk || 'studio'; var k = vk + '|' + lang + '|' + text; if (studioMem[k]) return studioMem[k].slice(0); text = phon(text, lang);
     var u = fbUser(); if (!u) throw { studio: 'auth' }; var tok = await u.getIdToken();
     await slot();
     try {
@@ -729,7 +733,7 @@
     speak: speak, stop: stop, pause: pause, resume: resume, render: render, wav: wav, open: open,
     installed: installed, install: install, uninstall: uninstall, plan: plan,
     _dsp: { trim: trim, resample: resample, master: master }, prep: prep, _files: FILES, _voices: VOICES, ensure: ensure, _hf: HF,
-    cast: function () { return CAST.slice(); }, studioCast: studioCast, studioOk: studioOk, studioMsg: STUDIO_MSG
+    cast: function () { return CAST.slice(); }, studioCast: studioCast, phon: phon, studioOk: studioOk, studioMsg: STUDIO_MSG
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

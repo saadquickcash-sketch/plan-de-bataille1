@@ -57,6 +57,109 @@
   function parseJSONLoose(raw, open, close) { var s = String(raw || ''), a = s.indexOf(open || '['), b = s.lastIndexOf(close || ']'); if (a < 0 || b <= a) return null; var sub = s.slice(a, b + 1);
     try { return JSON.parse(sub); } catch (e) {} try { return JSON.parse(jsonRepair(sub)); } catch (e2) {} try { return JSON.parse(jsonRepair(sub).replace(/\\(?!["\\\/bfnrtu])/g, '\\\\')); } catch (e3) {} return null; }
 
+  /* =====================================================================
+     DIRECTEUR DE SCÈNES (v229) — appliqué à TOUTE vidéo de cours avant le rendu :
+     1. supprime les fuites de script (« Script pour la vidéo », « Narrateur : », « Conseils de montage »…) ;
+     2. domaine de la leçon → visuels autorisés : un schéma de maths/physique n'apparaît JAMAIS hors maths/physique ;
+     3. visuels « culture » automatiques : frise chronologique animée (dates) et خطاطة causes → fait → conséquences ;
+     4. titres courts (≈ 6 mots), puces brèves, budget de mots, formules ($\vec F_{ext}$, $E_{c,B}$).
+  ===================================================================== */
+  var SCI_DOM = { maths: 1, pc: 1 };
+  var DOM_KW = {
+    sci: /\$|\\frac|\bf\s*\(x\)|d[ée]riv|limite|fonction|[ée]quation|vecteur|barycentre|trigo|suite num|int[ée]grale|[ée]nergie|vitesse|acc[ée]l[ée]ration|\bforce|travail|puissance|tension|courant [ée]lectr|r[ée]sistance|champ [ée]lectr|\bmoles?\b|concentration|r[ée]action chimique|dosage|lentille|newton|joule|\bwatt|\bvolt|\bohm|dérivée|دالة|مشتقة|متتالية|متجهة|الطاقة الحركية|السرعة|التسارع|شدة التيار|التوتر|المقاومة|كمية المادة|التركيز|معادلة/gi,
+    hg: /histoire|guerre|si[eè]cle|empire|coloni|protectorat|r[ée]volution|trait[ée] de|imp[ée]rialis|g[ée]ograph|mondialisation|d[ée]veloppement durable|التاريخ|تاريخ|الحرب|الاستعمار|الحماية|الإمبريالي|معاهدة|القرن|الجغرافيا|التنمية|المجال المغربي|الاستقلال|المقاومة|الحركة الوطنية|الأزمة الاقتصادية|إعداد التراب|العولمة|الاتحاد الأوربي|الإمبراطورية/gi,
+    islam: /coran|sourate|proph[eè]te|hadith|islam|سورة|القرآن|الحديث|الرسول|النبي|الإيمان|الصحابة|الفقه|فقه|الزواج|الطلاق|الأمانة|العفة|الصبر|قال تعالى|ﷺ|رضي الله|التربية الإسلامية|الشريعة/gi,
+    lit: /roman|po[eè]me|personnage|narrat|auteur|antigone|bo[iî]te [àa] merveilles|dernier jour|figure de style|m[ée]taphore|trag[ée]die|th[ée][aâ]tre|sefrioui|anouilh|hugo|الخطاب|القصيدة|الشعر|الإنشاء|الاستعارة|التشبيه|البلاغة|الإعراب|النحو|مجزوءة/gi,
+    philo: /philosoph|conscience|libert[ée]|v[ée]rit[ée]|kant|descartes|socrate|الفلسفة|الوعي|الحرية|الحقيقة|الفيلسوف/gi,
+    svt: /cellule|\badn\b|g[ée]n[ée]tique|photosynth|enzyme|immunit|neurone|chromosome|الخلية|الوراثة|المناعة/gi };
+  var DOM_HINT = { maths: 'maths', pc: 'pc', physique: 'pc', svt: 'svt', hg: 'hg', histoire: 'hg', islam: 'islam', francais: 'lit', arabe: 'lit', philo: 'philo', lit: 'lit', sci: 'pc', gen: 'gen' };
+  function domainOf(slides, title, lang, hint) {
+    if (hint && DOM_HINT[hint]) return DOM_HINT[hint];
+    var raw = String(title || '') + ' ' + (slides || []).map(function (s) { return s ? [s.t, s.say].concat(s.p || [], s.steps || [], s.calc || [], s.rel || [], [s.f || '', s.v || '', s.g || '']).join(' ') : ''; }).join(' '), best = 'gen', bs = 0;
+    Object.keys(DOM_KW).forEach(function (k) { var n = (raw.match(DOM_KW[k]) || []).length * (k === 'sci' ? .8 : 1); if (n > bs) { bs = n; best = k; } });
+    if (best === 'sci') best = /[ée]nergie|vitesse|force|travail|puissance|courant|tension|champ|lentille|mole|concentration|dosage|r[ée]action|الطاقة|السرعة|التيار|التوتر|التركيز/i.test(raw) ? 'pc' : 'maths';
+    if (bs < 2) best = 'gen';
+    if (best === 'gen' && (slides || []).some(function (s) { if (!s) return false; var V = s.v ? parseVis(s.v) : null; return s.g || s.tv || s.ts || (s.calc && s.calc.length) || (s.rel && s.rel.length) || (s.f && isTex(s.f)) || (V && !/^(frise|carte|schema)$/.test(V.type)); })) best = 'maths';   /* doute + contenu scientifique : on ne retire rien */
+    return best;
+  }
+  var NOSCI = { hg: 1, islam: 1, lit: 1, philo: 1 };
+  var META_T = /^(script|sc[ée]nario|storyboard|d[ée]coupage|plan de (la )?vid[ée]o|conseils?( de| pour( la)?)? (cr[ée]ation|r[ée]alisation|montage|tournage)|notes? (de|pour le) (montage|r[ée]alisat)|musique|ambiance sonore|dur[ée]e (estim[ée]e|totale)|sous-titres?|سيناريو|نصائح (للمونتاج|للإنتاج|للتصوير)|ملاحظات (للمونتاج|الإخراج))/i;
+  var META_ANY = /(logiciel de montage|capcut|premiere pro|imovie|davinci|final cut|b-?roll|plan (large|serr[ée]|rapproch[ée])|fondu encha[iî]n[ée]|musique de fond|voix (off|dynamique|pos[ée]e|enjou[ée]e)\s*[:：]|ton\s*[:：]\s*(dynamique|pos[ée])|utilise[rz]? (un|des) (logiciel|outil)s? de|برنامج (المونتاج|التحرير)|موسيقى (خلفية|هادئة)\s*[:：])/i;
+  var SPK_LBL = /^\s*(?:\*\*)?\s*(narrat(?:eur|rice)|voix(?:\s+off)?|pr[ée]sentat(?:eur|rice)|professeur|[ée]l[èe]ve|speaker|الراوي|المعلق|التعليق الصوتي|الأستاذ|التلميذ|المقدم)\s*(?:\([^)]*\))?\s*(?:\*\*)?\s*[:：]\s*/i;
+  var SEC_LBL = /^\s*(?:\*\*)?\s*(introduction|partie principale|d[ée]veloppement|conclusion|partie\s*\d+|section\s*\d+|sc[eè]ne\s*\d+|المقدمة|العرض|الخاتمة|الجزء\s*\S+)\s*(?:\*\*)?\s*[:：\-–—]\s*/i;
+  function cleanLine(x) { var t = String(x == null ? '' : x);
+    t = t.replace(/\*\*|__/g, '').replace(/^\s*#+\s*/, '').replace(/^\s*[-–—_=*]{3,}\s*$/g, '')
+      .replace(/\[(?:\s*\d{1,2}:\d{2}[^\]]*|[^\]]*(?:musique|bruitage|son |plan |transition|image|pause|موسيقى|لقطة)[^\]]*)\]/gi, '').replace(/\((?:\s*\d{1,2}:\d{2}[^)]*|[^)]*(?:musique|bruitage|transition|pause|موسيقى)[^)]*)\)/gi, '');
+    var pr; do { pr = t; t = t.replace(SPK_LBL, '').replace(SEC_LBL, ''); } while (t !== pr);
+    t = t.trim(); if (/^«[^«»]+»$|^"[^"]+"$|^“[^”]+”$/.test(t)) t = t.slice(1, -1).trim();
+    return t.replace(/\s{2,}/g, ' ').trim(); }
+  function cleanSayTxt(x) { return splitSentences(cleanLine(x)).map(cleanLine).filter(function (z) { return z && !META_ANY.test(z) && !/^(introduction|partie principale|d[ée]veloppement|conclusion|المقدمة|العرض|الخاتمة)[.!:]?$/i.test(z); }).join(' '); }
+  function shortTitle(t) { t = String(t || '').replace(/\s*\([^)]{8,}\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); var w = t.split(' ');
+    if (w.length <= 7) return t; var parts = t.split(/\s*[:—–]\s*/).filter(Boolean); if (parts.length > 1) { var c = parts.filter(function (x) { return x.split(' ').length <= 7; }); if (c.length) return c[c.length - 1]; }
+    return w.slice(0, 7).join(' '); }
+  function shortBullet(b) { b = String(b || '').trim(); if (b.length <= 92) return b; var m = b.slice(25, 92).search(/[,;:،؛]\s/); if (m >= 0) return b.slice(0, 25 + m).trim();
+    var cut = b.lastIndexOf(' ', 86); return b.slice(0, cut > 40 ? cut : 86).trim(); }
+  function visSafe(x) { return String(x || '').replace(/[;=|]/g, ',').replace(/\s+/g, ' ').trim(); }
+  var YEAR_RE = /(?:\b\d{1,2}\s+(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre|يناير|فبراير|مارس|أبريل|ماي|يونيو|يوليوز|غشت|شتنبر|أكتوبر|نونبر|دجنبر)\s+)?\b(1[0-9]\d\d|20[0-4]\d)\b/gi;
+  function autoTimeline(s) { var src = (s.p || []).concat(splitSentences(s.say || '')), seen = {}, ev = [];
+    src.forEach(function (line) { var L = String(line || ''), m; YEAR_RE.lastIndex = 0; while ((m = YEAR_RE.exec(L))) { var key = m[0].trim(); if (seen[m[1]]) continue;
+        var lab = L.replace(m[0], ' ').replace(/^\s*(en|dès|depuis|vers|في|سنة|عام|منذ)\s+/i, '').replace(/\s+/g, ' ').replace(/^[\s,،:–-]+|[\s,،:–-]+$/g, '').trim();
+        lab = noHarakat(lab); var pl; do { pl = lab; lab = lab.replace(/[\s,،:–-]+(في|سنة|عام|منذ|خلال|يوم|en|le|du|de|à|au|depuis|vers|in)$/i, '').replace(/^(في|سنة|عام|منذ|en|le|du|depuis|vers)\s+/i, '').trim(); } while (pl !== lab);
+        lab = lab.split(/\s+/).slice(0, 7).join(' '); if (lab.length < 3) continue; seen[m[1]] = 1; ev.push([+m[1], key, lab]); } });
+    if (ev.length < 2) return ''; ev.sort(function (a, b) { return a[0] - b[0]; });
+    return 'frise ; ' + ev.slice(0, 6).map(function (e) { return visSafe(e[1]) + '=' + visSafe(e[2]); }).join(' ; '); }
+  function autoSchema(s, ar) { var T = String(s.t || '') + ' ' + (s.p || []).join(' '), P = (s.p || []).filter(Boolean); if (P.length < 2) return '';
+    var isC = /cause|facteur|origine|pourquoi|أسباب|عوامل|دوافع|ظروف/i.test(T), isR = /cons[ée]quence|effet|r[ée]sultat|bilan|impact|نتائج|انعكاسات|آثار|مخلفات/i.test(T); if (!isC && !isR) return '';
+    var center = shortTitle(String(s.t || '').replace(/^(les |la |le )?(causes?|cons[ée]quences?|facteurs?)\s*(de|du|des|d')?\s*/i, '').replace(/^(أسباب|عوامل|نتائج|انعكاسات|آثار)\s*/, '')) || s.t;
+    return 'schema ; centre=' + visSafe(noHarakat(center)) + ' ; ' + P.slice(0, 5).map(function (x) { return (isC ? 'cause' : 'consequence') + '=' + visSafe(noHarakat(shortBullet(x))); }).join(' ; '); }
+  var SUBC2 = { a: 'ₐ', e: 'ₑ', h: 'ₕ', i: 'ᵢ', j: 'ⱼ', k: 'ₖ', l: 'ₗ', m: 'ₘ', n: 'ₙ', o: 'ₒ', p: 'ₚ', r: 'ᵣ', s: 'ₛ', t: 'ₜ', u: 'ᵤ', v: 'ᵥ', x: 'ₓ', '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', ',': '‚' };
+  function subU(x) { var o = ''; for (var i = 0; i < x.length; i++) { if (!SUBC2[x[i]]) return null; o += SUBC2[x[i]]; } return o; }
+  /* « F⃗ext », « AB⃗ », « E_c,B » écrits en clair → LaTeX (rendu KaTeX : flèche au-dessus, vrais indices) */
+  function uniToTex(x) { var t = String(x || ''), ch = false;
+    t = t.replace(/\b([A-Z]{2})\u20D7/g, function (m, a) { ch = true; return '\\overrightarrow{' + a + '}'; })
+      .replace(/([A-Za-z])\u20D7(?:_?\{?([A-Za-z0-9,]{1,6})\}?)?/g, function (m, a, sb) { ch = true; return '\\vec{' + a + '}' + (sb ? '_{\\text{' + sb + '}}' : ''); })
+      .replace(/\b([A-Za-z])_\{?([A-Za-z0-9]{1,4}(?:,[A-Za-z0-9]{1,3})?)\}?/g, function (m, a, sb) { ch = true; return a + '_{' + sb + '}'; });
+    if (!ch) return null; return t.replace(/²/g, '^{2}').replace(/³/g, '^{3}').replace(/·/g, '\\cdot ').replace(/×/g, '\\times ').replace(/Δ/g, '\\Delta ').replace(/→/g, '\\to '); }
+  function uniBullet(x) { return String(x || '').replace(/([A-Za-z])\u20D7_?\{?([a-z0-9,]{1,4})\}?/g, function (m, a, sb) { var u = subU(sb); return a + '\u20D7' + (u || '_' + sb); }).replace(/\b([A-Za-z])_\{?([a-z0-9,]{1,4})\}?/g, function (m, a, sb) { var u = subU(sb); return u ? a + u : m; }); }
+  function direct(slides, lang, title, dom) {
+    var sci = !!SCI_DOM[dom], ar = lang === 'ar', out = [];
+    (slides || []).forEach(function (s0, i) { if (!s0 || typeof s0 !== 'object') return; var s = {}; for (var k in s0) s[k] = s0[k];
+      if (s.ann && s.ann.length) { s.dom = dom; out.push(s); return; }   /* copie corrigée : contenu exact, intouché */
+      if (s.screenTitle && !s.t) s.t = s.screenTitle; if (Array.isArray(s.screenBullets) && !(s.p && s.p.length)) s.p = s.screenBullets.slice(); if (s.narration && !s.say) s.say = s.narration;
+      var t = cleanLine(s.t), meta = META_T.test(t);
+      if (meta) { var after = t.split(/\s*[:：—–]\s*/).slice(1).join(' : ').trim(); t = after && !META_T.test(after) ? after : (i === 0 ? String(title || '') : ''); }
+      var P = (s.p || []).map(cleanLine).filter(function (x) { return x && !META_ANY.test(x) && !META_T.test(x); });
+      var say = s.say ? cleanSayTxt(s.say) : '';
+      if (s.lines) s.lines = s.lines.map(function (l) { return l ? Object.assign({}, l, { text: cleanSayTxt(l.text) }) : l; }).filter(function (l) { return l && l.text; });
+      if (!s.q && s.kind !== 'intro' && s.kind !== 'outro' && ((meta && !say) || (!say && !P.length && !(s.lines && s.lines.length)))) return;   /* diapo « méta » sans contenu : supprimée */
+      if (!t) t = P.length ? shortBullet(P[0]) : (i === 0 ? String(title || '') : '');
+      s.t = shortTitle(t); s.say = say || s.say && cleanLine(s.say) || ''; s.p = P.map(shortBullet);
+      /* champ visualType (scénario JSON strict) */
+      var vt = String(s.visualType || '').toLowerCase();
+      if (vt === 'timeline_animated' && Array.isArray(s.timeline) && s.timeline.length >= 2) s.v = 'frise ; ' + s.timeline.slice(0, 6).map(function (e) { return visSafe(e.date || e.d || e[0]) + '=' + visSafe(e.label || e.l || e[1]); }).join(' ; ');
+      if (vt === 'mindmap_diagram' && s.mindmap && typeof s.mindmap === 'object') { var mm = s.mindmap; s.v = 'schema ; centre=' + visSafe(mm.centre || mm.center || s.t) + [].concat((mm.causes || []).slice(0, 4).map(function (c) { return ' ; cause=' + visSafe(c); }), (mm.consequences || mm.effets || []).slice(0, 4).map(function (c) { return ' ; consequence=' + visSafe(c); })).join(''); }
+      if (vt === 'formula_spotlight' && s.formula && sci && !s.f) s.f = String(s.formula);
+      if (vt === 'science_simulation' && s.sim && sci && !s.v) s.v = String(s.sim);
+      if (vt === 'quiz_card' && s.quiz && s.quiz.q && !s.q) s.q = { q: s.quiz.q, choices: s.quiz.choices || s.quiz.choix || [], ans: +s.quiz.ans || +s.quiz.correct || 0, exp: s.quiz.exp || '' };
+      /* RÈGLE ABSOLUE : pas de schéma de sciences hors maths / physique-chimie */
+      if (NOSCI[dom]) { var V0 = s.v ? parseVis(s.v) : null; if (!(V0 && /^(frise|carte|schema)$/.test(V0.type))) delete s.v; ['g', 'tv', 'ts', 'calc', 'rel', 'f'].forEach(function (k2) { delete s[k2]; });
+        if (s.steps) s.steps = s.steps.filter(function (x) { return x && !isTex(x); }); }
+      else { if (s.f) { var fr0 = String(s.f).replace(/^\s*\$+|\$+\s*$/g, ''); if (!isTex(fr0) || /\u20D7|_[A-Za-z0-9]{2,}|_[A-Za-z0-9],/.test(fr0)) { var tx = uniToTex(fr0); if (tx) s.f = '$' + tx + '$'; } } var P2 = []; s.p.forEach(function (b) { if (/\u20D7|\b[A-Za-z]_\{?[A-Za-z0-9]/.test(b) && b.length <= 64 && !/\$/.test(b)) { var tb = uniToTex(b); if (tb) { s.rel = (s.rel || []).concat(['$' + tb + '$']); return; } } P2.push(uniBullet(b).replace(/\u20D7/g, '')); }); s.p = P2; }   /* formule en puce → vraie formule KaTeX */
+      /* visuels « culture » automatiques */
+      if (!sci && !s.v && !s.q && s.kind !== 'intro' && s.kind !== 'outro' && !(s.tv || s.ts)) { var tl = (dom === 'hg' || dom === 'gen' || dom === 'lit') ? autoTimeline(s) : ''; if (tl && parseVis(tl)) s.v = tl; else { var sch = autoSchema(s, ar); if (sch && parseVis(sch)) s.v = sch; } }
+      s.dom = dom; out.push(s); });
+    return out.length >= 2 ? out : (slides || []).map(function (x) { return x && typeof x === 'object' ? Object.assign({}, x, { dom: dom }) : x; });
+  }
+  /* budget de mots (durée demandée) : FR ≈ 2,3 mots/s, AR ≈ 2,0 mots/s */
+  function wordsOf(slides) { var w = 0; (slides || []).forEach(function (s) { w += String((s && s.say) || '').split(/\s+/).filter(Boolean).length; if (s && s.lines) s.lines.forEach(function (l) { w += String(l.text || '').split(/\s+/).filter(Boolean).length; }); }); return w; }
+  function budgetFor(sec, lang) { return Math.round(sec * (lang === 'ar' ? 2.0 : 2.3)); }
+  function fitWords(slides, max) { var S = (slides || []).map(function (s) { return Object.assign({}, s); }), tot = wordsOf(S); if (!max || tot <= max) return S;
+    var keep = S.filter(function (s) { return s.kind === 'intro' || s.kind === 'outro' || s.q; }), body = S.filter(function (s) { return !(s.kind === 'intro' || s.kind === 'outro' || s.q); });
+    var nMax = Math.max(1, Math.round(max / 22) - keep.length); if (body.length > nMax) { var step = body.length / nMax, pick = []; for (var i = 0; i < nMax; i++) pick.push(body[Math.floor(i * step)]); body = pick; }
+    var R = S.filter(function (s) { return keep.indexOf(s) >= 0 || body.indexOf(s) >= 0; }), per = Math.max(8, Math.floor(max / Math.max(1, R.length)));
+    R.forEach(function (s) { if (s.say) s.say = shortSay(s.say, s.q ? per + 6 : per); if (s.lines) { var w2 = 0; s.lines = s.lines.filter(function (l) { var k = String(l.text).split(/\s+/).length; if (w2 && w2 + k > per * 1.4) return false; w2 += k; return true; }); } });
+    return R; }
+
   /* ---------- CASTING STUDIO (5 voix ElevenLabs, comptes Premium) ---------- */
   var CAST0 = [{ key: 'studio', name: 'Voix Studio', lang: 'fr', ic: '🎙️', role: 'narrateur posé' }, { key: 'nicolas', name: 'Nicolas', lang: 'fr', ic: '⚡', role: 'dynamique' }, { key: 'elodie', name: 'Élodie', lang: 'fr', ic: '✨', role: 'claire, expressive' },
     { key: 'tariq', name: 'Tariq', lang: 'ar', ic: '🎙️', role: 'فصحى رصينة' }, { key: 'hoda', name: 'Hoda', lang: 'ar', ic: '✨', role: 'فصحى واضحة' }];
@@ -83,14 +186,14 @@
   /* multi-voix : l'IA réécrit la narration en répliques (dialogue / alternance) ; repli : une voix par diapo, en alternance */
   async function dialogize(slides, lang, title, voices, say0) {
     var names = voices.map(castName), out = slides.map(function (s) { return Object.assign({}, s); });
-    function alternate() { var j = 0; out.forEach(function (s) { if (s.q || (s.ann && s.ann.length)) { s.voice = voices[0]; s.spk = names[0]; return; } s.voice = voices[j % voices.length]; s.spk = names[j % voices.length]; j++; }); return { slides: out, ai: false }; }
+    function alternate() { var j = 0; out.forEach(function (s) { s.voice = voices[j % voices.length]; s.spk = names[j % voices.length]; j++; }); enforceTurns(out, voices, names); return { slides: out, ai: false }; }
     if (typeof window.PB_rawAI !== 'function') return alternate();
     if (say0) say0(lang === 'ar' ? '🎭 Brio يكتب الحوار بين ' + names.join(' و') + '…' : '🎭 Brio écrit le dialogue entre ' + names.join(', ') + '…');
     var src = out.map(function (s, i) { return { i: i, titre: s.t || '', points: (s.p || []).slice(0, 5), narration: String(s.say || '').slice(0, 900), skip: !!(s.q || (s.ann && s.ann.length)) }; });
     var cast = voices.map(function (v, k) { return { voiceId: v, speakerName: names[k] }; });
     var sys = lang === 'ar'
-      ? 'أنت كاتب سيناريو تربوي. حوّل نص السرد لكل شريحة إلى حوار طبيعي بين المتحدثين المذكورين (أستاذ/تلميذ، أو مقدّمان، أو سؤال وجواب حسب السياق)، دون حذف أي معلومة ودون إضافة معلومات غير موجودة. اكتب بالعربية الفصحى السليمة. في الحقل "tts" ضع النص نفسه مع تشكيل خفيف على الكلمات الملتبسة فقط لضمان نطق سليم، وفي الحقل "text" النص نفسه بلا تشكيل. 1 إلى 4 مداخلات لكل شريحة، والشرائح التي فيها "skip":true تبقى بمداخلة واحدة لأول متحدث. أجب بـ JSON فقط: [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…","tts":"…"}]}]'
-      : 'Tu es scénariste pédagogique. Transforme la narration de CHAQUE diapo en un dialogue naturel entre les voix indiquées (professeur/élève, deux présentateurs ou questions/réponses selon le sujet), SANS retirer ni inventer d\'information. 1 à 4 répliques par diapo ; les diapos marquées "skip":true gardent une seule réplique du premier intervenant. Pas de symboles ni de LaTeX dans les répliques (écris les formules en toutes lettres). Réponds UNIQUEMENT en JSON : [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…"}]}]';
+      ? 'تناوب إلزامي: لا يتكلم المتحدث نفسه مرتين متتاليتين أبدا (طارق ثم هدى ثم طارق…)، وإذا قدّم متحدث زميله باسمه («هذه زميلتي هدى») فالزميل هو من يتكلم في المداخلة الموالية مباشرة. لا تكتب أسماء المتحدثين داخل النص ولا عبارات مثل «الراوي:». أنت كاتب سيناريو تربوي. حوّل نص السرد لكل شريحة إلى حوار طبيعي بين المتحدثين المذكورين (أستاذ/تلميذ، أو مقدّمان، أو سؤال وجواب حسب السياق)، دون حذف أي معلومة ودون إضافة معلومات غير موجودة. اكتب بالعربية الفصحى السليمة. في الحقل "tts" ضع النص نفسه مع تشكيل خفيف على الكلمات الملتبسة فقط لضمان نطق سليم، وفي الحقل "text" النص نفسه بلا تشكيل. 1 إلى 4 مداخلات لكل شريحة، والشرائح التي فيها "skip":true تبقى بمداخلة واحدة لأول متحدث. أجب بـ JSON فقط: [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…","tts":"…"}]}]'
+      : 'ALTERNANCE OBLIGATOIRE : une même voix ne parle JAMAIS deux répliques de suite ; si un intervenant présente un collègue par son nom, c\'est ce collègue qui parle à la réplique suivante. N\'écris jamais le nom de l\'intervenant ni « Narrateur : » dans le texte. Tu es scénariste pédagogique. Transforme la narration de CHAQUE diapo en un dialogue naturel entre les voix indiquées (professeur/élève, deux présentateurs ou questions/réponses selon le sujet), SANS retirer ni inventer d\'information. 1 à 4 répliques par diapo ; les diapos marquées "skip":true gardent une seule réplique du premier intervenant. Pas de symboles ni de LaTeX dans les répliques (écris les formules en toutes lettres). Réponds UNIQUEMENT en JSON : [{"i":0,"lines":[{"voiceId":"…","speakerName":"…","text":"…"}]}]';
     var raw = ''; try { raw = await window.PB_rawAI([{ role: 'system', content: sys }, { role: 'user', content: JSON.stringify({ titre: title, voix: cast, diapos: src }) }]); } catch (e) { return alternate(); }
     var J = parseJSONLoose(raw, '[', ']'); if (!Array.isArray(J) || !J.length) return alternate();
     var ok = 0, allowed = {}; voices.forEach(function (v, k) { allowed[v] = names[k]; });
@@ -98,8 +201,13 @@
       var L = x.lines.map(function (l, k) { var v = allowed[l && l.voiceId] ? l.voiceId : voices[k % voices.length], txt = String((l && (lang === 'ar' && l.tts ? l.tts : l.text)) || '').trim(); return txt ? { v: v, spk: allowed[v], text: txt.slice(0, 700) } : null; }).filter(Boolean).slice(0, 6);
       if (L.length) { s.lines = L; ok++; } });
     if (!ok) return alternate();
-    out.forEach(function (s) { if (!s.lines) { s.voice = voices[0]; s.spk = names[0]; } }); return { slides: out, ai: true };
+    out.forEach(function (s) { if (!s.lines) { s.voice = voices[0]; s.spk = names[0]; } }); enforceTurns(out, voices, names); return { slides: out, ai: true };
   }
+  /* alternance garantie : jamais deux répliques de suite par la même voix (sur toute la vidéo) */
+  function enforceTurns(slides, voices, names) { var prev = null, nm = {}; voices.forEach(function (v, k) { nm[v] = names[k]; });
+    function next(v) { if (v !== prev || voices.length < 2) return v; return voices[(voices.indexOf(prev) + 1) % voices.length]; }
+    slides.forEach(function (s) { if (s.lines && s.lines.length) s.lines.forEach(function (l) { l.v = next(voices.indexOf(l.v) >= 0 ? l.v : voices[0]); l.spk = nm[l.v]; prev = l.v; });
+      else { s.voice = next(voices.indexOf(s.voice) >= 0 ? s.voice : voices[0]); s.spk = nm[s.voice]; prev = s.voice; } }); return slides; }
   /* l'arabe dit par Tariq / Hoda : tashkeel léger sur les mots ambigus (le texte affiché, lui, reste sans tashkeel) */
   async function arDiacritize(slides, say0) {
     if (typeof window.PB_rawAI !== 'function') return slides;
@@ -125,7 +233,7 @@
     if (n < Math.ceil(slides.length * .7)) throw new Error('incomplet'); return out; }
   function drawSpeaker(ctx, W, H, sg, st, rtl) {   /* repère discret : qui parle */
     var a = clamp(st.segT * 3, 0, 1) * (1 - easeIO(clamp((st.segT - (sg.dur || 2) - .2) / .3, 0, 1))); if (a <= 0.02) return;
-    var fs = H > W ? 22 : 19, name = String(sg.spk || ''); ctx.save(); ctx.globalAlpha = .92 * a; ctx.font = '800 ' + fs + 'px ' + SANS; try { ctx.direction = AR_RE.test(name) || rtl ? 'rtl' : 'ltr'; } catch (e) {}
+    var fs = H > W ? 22 : 19, name = castName(sg.vUsed); sg = Object.assign({}, sg, { spkC: SPKC[sg.vUsed] || '#ffd36b' }); ctx.save(); ctx.globalAlpha = .92 * a; ctx.font = '800 ' + fs + 'px ' + SANS; try { ctx.direction = AR_RE.test(name) || rtl ? 'rtl' : 'ltr'; } catch (e) {}
     var w = ctx.measureText(name).width + fs * 2.6, h = fs * 1.85, sb = st._sub, y = (sb ? sb.top : H - (H > W ? 150 : 74)) - h - 8, x = sb ? (rtl ? sb.r - w : sb.l) : (rtl ? W - w - 40 : 40);   /* posé au-dessus du sous-titre, côté début de lecture */
     ctx.fillStyle = 'rgba(12,10,28,.62)'; rr(ctx, x, y, w, h, h / 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.stroke();
     var cx = rtl ? x + w - fs * .95 : x + fs * .95, cy = y + h / 2, pulse = .75 + .25 * Math.sin(st.time * 9);
@@ -432,7 +540,7 @@
   function fmtN(v, d) { if (!isFinite(v)) return '—'; var s = (+v).toFixed(d == null ? 2 : d); if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, ''); return s.replace('.', ',').replace(/^-/, '−'); }
   function fmtSig(v) { v = Math.max(0, +v || 0); if (v >= 100) return fmtN(v, 0); if (v >= 10) return fmtN(v, 1); if (v >= 1) return fmtN(v, 2); if (v < 1e-9) return '0'; return String(+v.toPrecision(2)).replace('.', ','); }
   function deacc(s) { return String(s || '').toLowerCase().normalize ? String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : String(s || '').toLowerCase(); }
-  var VIS_TYPES = [['frise', /^(frise|chronolog|timeline|dates?\b)/], ['carte', /^(carte|schema relationnel|relations?\b|personnages)/], ['droite', /^droite\b|droite (des reels|reelle|numerique|graduee)|intervalle/], ['barycentre', /barycentre/], ['avancement', /avancement|reactif limitant|tableau d.avancement/], ['rc', /\brc\b|charge du condensateur|decharge|dipole rc/], ['secante', /secante|nombre derive|de la secante/], ['limite', /limite|asymptote|zoom/], ['transfo', /transform|translat|dilat/], ['integrale', /integrale|aire sous|riemann/],
+  var VIS_TYPES = [['schema', /^(schema(?! relationnel)|mindmap|khatata|causes? ?\/|خطاطة)/], ['frise', /^(frise|chronolog|timeline|dates?\b)/], ['carte', /^(carte|schema relationnel|relations?\b|personnages)/], ['droite', /^droite\b|droite (des reels|reelle|numerique|graduee)|intervalle/], ['barycentre', /barycentre/], ['avancement', /avancement|reactif limitant|tableau d.avancement/], ['rc', /\brc\b|charge du condensateur|decharge|dipole rc/], ['secante', /secante|nombre derive|de la secante/], ['limite', /limite|asymptote|zoom/], ['transfo', /transform|translat|dilat/], ['integrale', /integrale|aire sous|riemann/],
     ['trigo', /cercle|trigo/], ['tangente', /tangent|deriv|variation|pente/], ['suite', /suite|toile|recurren/], ['vecteurs', /vecteur|scalaire|chasles/],
     ['chute', /chute|tombe|energie mecanique|lache/], ['projectile', /projectile|tir|lance|parabol|basket/], ['plan', /plan|inclin|skieur|glissade|pente de ski|travail/], ['pendule', /pendule|balancoire/],
     ['ressort', /ressort|oscillat/], ['rotation', /rotation|roue|disque|manege|tourne/], ['circuit', /circuit|generateur|joule|electrique|resistance/], ['champ', /champ|condensateur|deviation|electrostat/],
@@ -888,13 +996,14 @@
     if (p > .8) txt(ctx, 'Ca·Va = Cb·Ve', gx + 12, gy + 22, '#ffd36b', '800 ' + (fs + 2) + 'px ' + MATHF, 'left');
     return 'À l’équivalence, les réactifs ont été introduits dans les proportions stœchiométriques : Ca·Va = Cb·Ve, d’où Ca = Cb·Ve / Va.';
   }
-  var VIS = { frise: visFrise, carte: visCarte, secante: visSecante, limite: visLimite, transfo: visTransfo, integrale: visIntegrale, droite: visDroite, barycentre: visBarycentre, avancement: visAvancement, rc: visRC, trigo: visTrigo, tangente: visTangente, suite: visSuite, vecteurs: visVecteurs, chute: visChute, projectile: visProjectile, plan: visPlan, pendule: visPendule, ressort: visRessort, rotation: visRotation, circuit: visCircuit, champ: visChamp, laplace: visLaplace, lentille: visLentille, dosage: visDosage };
-  var VIS_TITLE = { frise: 'Frise chronologique', carte: 'Carte des relations', secante: 'De la sécante à la tangente', limite: 'Limite : on zoome', transfo: 'Transformer une courbe', integrale: 'L’intégrale : une aire', droite: 'Droite des réels et intervalles', barycentre: 'Barycentre de deux points', avancement: 'Avancement de la réaction', rc: 'Dipôle RC : charge du condensateur', trigo: 'Cercle trigonométrique', tangente: 'Tangente et variations', suite: 'Suite récurrente', vecteurs: 'Vecteurs', chute: 'Chute libre et énergie', projectile: 'Mouvement d’un projectile', plan: 'Plan incliné : travail et énergie', pendule: 'Pendule : échanges d’énergie', ressort: 'Oscillateur à ressort', rotation: 'Rotation autour d’un axe fixe', circuit: 'Circuit : transferts d’énergie', champ: 'Champ électrostatique', laplace: 'Rails de Laplace', lentille: 'Lentille convergente', dosage: 'Dosage acide-base' };
+  var VIS = { frise: visFrise, carte: visCarte, schema: visSchema, secante: visSecante, limite: visLimite, transfo: visTransfo, integrale: visIntegrale, droite: visDroite, barycentre: visBarycentre, avancement: visAvancement, rc: visRC, trigo: visTrigo, tangente: visTangente, suite: visSuite, vecteurs: visVecteurs, chute: visChute, projectile: visProjectile, plan: visPlan, pendule: visPendule, ressort: visRessort, rotation: visRotation, circuit: visCircuit, champ: visChamp, laplace: visLaplace, lentille: visLentille, dosage: visDosage };
+  var VIS_TITLE_AR = { frise: 'خط زمني', carte: 'شبكة العلاقات', schema: 'خطاطة: الأسباب والنتائج' };
+  var VIS_TITLE = { schema: 'Causes et conséquences', frise: 'Frise chronologique', carte: 'Carte des relations', secante: 'De la sécante à la tangente', limite: 'Limite : on zoome', transfo: 'Transformer une courbe', integrale: 'L’intégrale : une aire', droite: 'Droite des réels et intervalles', barycentre: 'Barycentre de deux points', avancement: 'Avancement de la réaction', rc: 'Dipôle RC : charge du condensateur', trigo: 'Cercle trigonométrique', tangente: 'Tangente et variations', suite: 'Suite récurrente', vecteurs: 'Vecteurs', chute: 'Chute libre et énergie', projectile: 'Mouvement d’un projectile', plan: 'Plan incliné : travail et énergie', pendule: 'Pendule : échanges d’énergie', ressort: 'Oscillateur à ressort', rotation: 'Rotation autour d’un axe fixe', circuit: 'Circuit : transferts d’énergie', champ: 'Champ électrostatique', laplace: 'Rails de Laplace', lentille: 'Lentille convergente', dosage: 'Dosage acide-base' };
   /* panneau complet : titre, scène, phrase « à retenir » */
   function drawVis(ctx, box, V, ph) {
     ctx.save(); rr(ctx, box.x, box.y, box.w, box.h, 18); ctx.fillStyle = 'rgba(8,6,20,.42)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.5; ctx.stroke();
-    var title = V.s('titre|title|contexte', VIS_TITLE[V.type] || ''), fs = clamp(Math.min(box.w, box.h) * .05, 17, 24);
-    ctx.font = '800 ' + fs + 'px ' + SANS; ctx.fillStyle = ph.acc; ctx.textAlign = 'left'; var tl = title; while (tl.length > 8 && ctx.measureText(tl).width > box.w - 36) tl = tl.slice(0, -2); if (tl !== title) tl += '…'; ctx.fillText(tl, box.x + 18, box.y + fs + 12);
+    var title = V.s('titre|title|contexte', (ph.rtl && VIS_TITLE_AR[V.type]) || VIS_TITLE[V.type] || ''), fs = clamp(Math.min(box.w, box.h) * .05, 17, 24);
+    ctx.font = '800 ' + fs + 'px ' + SANS; ctx.fillStyle = ph.acc; ctx.textAlign = ph.rtl ? 'right' : 'left'; try { ctx.direction = ph.rtl ? 'rtl' : 'ltr'; } catch (e) {} var tl = title; while (tl.length > 8 && ctx.measureText(tl).width > box.w - 36) tl = tl.slice(0, -2); if (tl !== title) tl += '…'; ctx.fillText(tl, ph.rtl ? box.x + box.w - 18 : box.x + 18, box.y + fs + 12);
     var capH = Math.round(fs * 2.9), inner = { x: box.x + 14, y: box.y + fs + 26, w: box.w - 28, h: box.h - fs - 26 - capH - 8 };
     ctx.save(); rr(ctx, box.x + 2, box.y + 2, box.w - 4, box.h - 4, 16); ctx.clip();
     var cap = ''; try { cap = VIS[V.type](ctx, inner, V, ph) || ''; } catch (e) { cap = ''; }
@@ -902,7 +1011,7 @@
     var note = String(V.s('retenir|note', '') || cap).replace(/\u20d7/g, ''), ca = Q(ph.p, M1, M1 + .08);
     if (note && ca > 0) { ctx.globalAlpha = ca; var cy = box.y + box.h - capH - 6; ctx.fillStyle = 'rgba(255,211,107,.12)'; rr(ctx, box.x + 10, cy, box.w - 20, capH, 12); ctx.fill(); ctx.fillStyle = ph.acc; rr(ctx, box.x + 10, cy, 5, capH, 3); ctx.fill();
       ctx.font = '600 ' + Math.round(fs * .8) + 'px ' + SANS; ctx.fillStyle = '#fff'; var lines = wrap(ctx, note, box.w - 52); if (lines.length > 2) { ctx.font = '600 ' + Math.round(fs * .68) + 'px ' + SANS; lines = wrap(ctx, note, box.w - 52).slice(0, 3); }
-      var lh = lines.length > 2 ? fs * .8 : fs * 1.02; lines.forEach(function (l, i) { ctx.fillText(l, box.x + 26, cy + capH / 2 - (lines.length - 1) * lh / 2 + i * lh + fs * .3); }); }
+      var lh = lines.length > 2 ? fs * .8 : fs * 1.02; if (ph.rtl) ctx.textAlign = 'right'; lines.forEach(function (l, i) { ctx.fillText(l, ph.rtl ? box.x + box.w - 26 : box.x + 26, cy + capH / 2 - (lines.length - 1) * lh / 2 + i * lh + fs * .3); }); }
     ctx.restore();
   }
 
@@ -1122,15 +1231,41 @@
   function visFrise(ctx, b, V, ph) {
     var E = visPairs(V).filter(function (e) { return !/^(titre|title|retenir|note)$/i.test(e[0]); }).slice(0, 7); if (!E.length) return '';
     var p = ph.p, n = E.length, y0 = b.y + b.h * .52, x0 = b.x + 26, x1 = b.x + b.w - 26, fs = clamp(b.w * .03, 14, 21), cols = ['#ffd36b', '#8fd0ff', '#ffb27c', '#d7b3ff', '#86e3ad', '#ff9db3', '#b8e986'];
-    var la = Q(p, 0, .14); arrow(ctx, x0, y0, x0 + (x1 - x0) * easeIO(la), y0, 'rgba(255,255,255,.85)', 3);
-    E.forEach(function (e, i) { var a = Q(p, .12 + i * (.6 / n), .12 + (i + 1) * (.6 / n)); if (a <= 0) return; var x = x0 + 30 + (x1 - x0 - 70) * (n === 1 ? .5 : i / (n - 1)), up = i % 2 === 0, c = cols[i % cols.length];
+    var la = Q(p, 0, .14), R = !!ph.rtl; if (R) arrow(ctx, x1, y0, x1 - (x1 - x0) * easeIO(la), y0, 'rgba(255,255,255,.85)', 3); else arrow(ctx, x0, y0, x0 + (x1 - x0) * easeIO(la), y0, 'rgba(255,255,255,.85)', 3);   /* arabe : la flèche du temps va de droite à gauche */
+    E.forEach(function (e, i) { var a = Q(p, .12 + i * (.6 / n), .12 + (i + 1) * (.6 / n)); if (a <= 0) return; var fr = n === 1 ? .5 : i / (n - 1), x = R ? x1 - 30 - (x1 - x0 - 70) * fr : x0 + 30 + (x1 - x0 - 70) * fr, up = i % 2 === 0, c = cols[i % cols.length];
       var len = (b.h * .2) * easeIO(a), yy = up ? y0 - len : y0 + len; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.6); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, yy); ctx.stroke();
-      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y0, 7 + 3 * Math.sin(Math.min(1, a) * Math.PI), 0, 7); ctx.fill();
+      ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 18 * Math.min(1, a); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y0, 7 + 3 * Math.sin(Math.min(1, a) * Math.PI), 0, 7); ctx.fill(); ctx.restore();   /* nœud lumineux */
       var bw = Math.min(170, (x1 - x0) / Math.max(2, n - 1) * 1.7), lines; ctx.font = '600 ' + Math.round(fs * .82) + 'px ' + SANS; lines = wrap(ctx, e[1], bw).slice(0, 3);
       var bh = fs * 1.25 + lines.length * fs * .95 + 10, by = up ? yy - bh : yy, bx = clamp(x - bw / 2, b.x + 6, b.x + b.w - bw - 6);
       ctx.fillStyle = 'rgba(10,8,28,.62)'; rr(ctx, bx, by, bw, bh, 10); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; rr(ctx, bx, by, bw, bh, 10); ctx.stroke();
       ctx.textAlign = 'center'; ctx.fillStyle = c; ctx.font = '800 ' + fs + 'px ' + SANS; ctx.fillText(e[0] || '•', bx + bw / 2, by + fs * 1.05);
       ctx.fillStyle = '#fff'; ctx.font = '600 ' + Math.round(fs * .82) + 'px ' + SANS; lines.forEach(function (l, j) { ctx.fillText(l, bx + bw / 2, by + fs * 1.25 + (j + .8) * fs * .95); }); ctx.restore(); });
+    return '';
+  }
+  /* خطاطة / schéma conceptuel : causes → fait central → conséquences (flèches progressives, RTL en arabe) */
+  function visSchema(ctx, b, V, ph) {
+    var E = visPairs(V), C = [], R2 = [], center = '';
+    E.forEach(function (e) { var k = deacc(e[0]), raw = String(e[0] || '');
+      if (/^(centre|center|evenement|fait|theme)$/.test(k) || /^(الحدث|المحور|الموضوع|المركز)$/.test(raw)) center = e[1];
+      else if (/^(causes?|facteurs?|origines?)$/.test(k) || /^(سبب|عامل|أسباب|عوامل|دوافع)$/.test(raw)) C.push(e[1]);
+      else if (/^(consequences?|effets?|resultats?)$/.test(k) || /^(نتيجة|أثر|انعكاس|نتائج|آثار)$/.test(raw)) R2.push(e[1]);
+      else if (e[1] || e[0]) (C.length <= R2.length ? C : R2).push(e[0] && e[1] ? e[0] + ' : ' + e[1] : (e[1] || e[0])); });
+    if (!center && !C.length && !R2.length) return ''; center = center || String(V.s('titre|title', '') || '•');
+    var rtl = !!ph.rtl, p = ph.p, cols = (C.length ? 1 : 0) + 1 + (R2.length ? 1 : 0), gap = 34, cw = (b.w - gap * (cols - 1)) / cols, fs = clamp(Math.min(b.w / cols, b.h) * .07, 13, 19);
+    var xC = function (ci) { var x = b.x + ci * (cw + gap); return rtl ? b.x + b.w - (x - b.x) - cw : x; };
+    var ci0 = C.length ? 0 : -1, ciM = C.length ? 1 : 0, ciR = ciM + 1, cy = b.y + b.h / 2;
+    function boxAt(x, y, w, txt, col, a, big) { if (a <= 0) return null; ctx.save(); ctx.globalAlpha = Math.min(1, a * 1.5); ctx.font = (big ? '800 ' : '700 ') + Math.round(fs * (big ? 1.1 : .92)) + 'px ' + SANS; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {}
+      var L = wrap(ctx, txt, w - 22).slice(0, big ? 3 : 2), lh = fs * (big ? 1.32 : 1.2), h = L.length * lh + 18, yy = y - h / 2 + (1 - Math.min(1, a)) * 10;
+      if (big) { var g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,255,255,.16)'); ctx.fillStyle = g; } else ctx.fillStyle = 'rgba(10,8,28,.72)';
+      rr(ctx, x, yy, w, h, 12); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = big ? 0 : 2; if (!big) { rr(ctx, x, yy, w, h, 12); ctx.stroke(); }
+      ctx.fillStyle = big ? '#141019' : '#fff'; ctx.textAlign = 'center'; L.forEach(function (l, j) { ctx.fillText(l, x + w / 2, yy + 9 + (j + .78) * lh); }); ctx.restore(); return { x: x, y: yy, w: w, h: h }; }
+    var mid = boxAt(xC(ciM), cy, cw, center, ph.acc || '#ffd36b', back(Q(p, 0, .16)), true);
+    function column(list, ci, col, a0, a1, dirIn) { var n = list.length, span = (b.h - 20) / Math.max(1, n);
+      list.slice(0, 5).forEach(function (t, i) { var a = Q(p, a0 + i * (a1 - a0) / n, a0 + (i + 1) * (a1 - a0) / n); var y = b.y + 10 + span * (i + .5), bx = boxAt(xC(ci), y, cw, t, col, a, false); if (!bx || !mid) return;
+        var q = easeIO(Q(a, .35, 1)); if (q <= 0) return; var sx, ex; if (dirIn) { sx = rtl ? bx.x : bx.x + bx.w; ex = rtl ? mid.x + mid.w : mid.x; } else { sx = rtl ? mid.x : mid.x + mid.w; ex = rtl ? bx.x + bx.w : bx.x; }
+        var sy = dirIn ? y : cy, ey = dirIn ? cy : y; arrow(ctx, sx, sy, sx + (ex - sx) * q, sy + (ey - sy) * q, col, 2.5); }); }
+    if (C.length) column(C, ci0, '#ffb27c', .16, .55, true);
+    if (R2.length) column(R2, ciR, '#86e3ad', C.length ? .55 : .16, .92, false);
     return '';
   }
   function visCarte(ctx, b, V, ph) {
@@ -1238,11 +1373,11 @@
     var out = S.filter(function (s, i) { var dup = i > 0 && S[i - 1].t === s.t && S[i - 1].say === s.say; if (dup) notes.push('Diapo ' + (i + 1) + ' en double → retirée.'); return !dup; });
     return { slides: out, notes: notes };
   }
-  async function aiReview(slides, lang, title) {
+  async function aiReview(slides, lang, title, dom) {
     if (typeof window.PB_rawAI !== 'function') return null;
     var brief = slides.map(function (s, i) { var o = { i: i, type: s.kind || '', t: s.t }; ['p', 'steps', 'rel', 'calc'].forEach(function (k) { if (s[k] && s[k].length) o[k] = s[k]; }); ['f', 'g', 'v', 'tv', 'ts'].forEach(function (k) { if (s[k]) o[k] = s[k]; }); if (s.q) o.q = s.q; o.voix = String(s.say || '').slice(0, 600); return o; });
-    var hasQ = slides.some(function (s) { return s.q; });
-    var sys = 'Tu es RELECTEUR d’une leçon vidéo de 1ère Bac Sciences Maths (Maroc), avant sa fabrication. Vérifie : (1) les maths/physique sont JUSTES (calculs, formules, tableaux de variations/signes cohérents avec la fonction), (2) l’animation (champ v) ou la courbe (g) correspond bien au sujet de la diapo, (3) la VOIX ne parle pas d’un élément absent de l’écran (graphe, tableau…), (4) aucune diapo n’est vide ou incohérente, (5) la VOIX ne contient AUCUNE consigne de mise en scène (« Visuel: », « Graphe: », « type ; clé=valeur », « titre= ») ni markdown (**), sinon réécris la voix sans elle, (6) CHAQUE diapo de type cours, exemple, méthode, correction a au moins un élément visuel animé : si elle n’en a pas, ajoute le plus parlant (g, v, calc, tv/ts, ou 2 à 3 puces p très courtes reprenant les mots-clés DANS L’ORDRE de la voix). Ne réécris PAS le style ; corrige seulement ce qui est nécessaire (au plus 12). '
+    var hasQ = slides.some(function (s) { return s.q; }), sciR = !dom || !!SCI_DOM[dom];
+    var sys = (sciR ? '' : 'ATTENTION : cette leçon N’EST PAS une leçon de maths ni de physique (domaine : ' + dom + '). Tu n’ajoutes JAMAIS de champ g, tv, ts, calc, rel ni f, et pour v uniquement « frise ; date=événement ; … » ou « schema ; centre=… ; cause=… ; consequence=… ». La règle (6) se fait avec 2 à 3 puces p, une frise (dates) ou un schéma (causes / conséquences). ') + 'Vérifie aussi l’ORTHOGRAPHE et les coquilles (français et arabe : ex. « القارة العوبية » → « القارة الأوروبية »), les dates et les noms propres, et corrige-les (champ t, p ou say). Tu es RELECTEUR d’une leçon vidéo de 1ère Bac Sciences Maths (Maroc), avant sa fabrication. Vérifie : (1) les maths/physique sont JUSTES (calculs, formules, tableaux de variations/signes cohérents avec la fonction), (2) l’animation (champ v) ou la courbe (g) correspond bien au sujet de la diapo, (3) la VOIX ne parle pas d’un élément absent de l’écran (graphe, tableau…), (4) aucune diapo n’est vide ou incohérente, (5) la VOIX ne contient AUCUNE consigne de mise en scène (« Visuel: », « Graphe: », « type ; clé=valeur », « titre= ») ni markdown (**), sinon réécris la voix sans elle, (6) CHAQUE diapo de type cours, exemple, méthode, correction a au moins un élément visuel animé : si elle n’en a pas, ajoute le plus parlant (g, v, calc, tv/ts, ou 2 à 3 puces p très courtes reprenant les mots-clés DANS L’ORDRE de la voix). Ne réécris PAS le style ; corrige seulement ce qui est nécessaire (au plus 12). '
       + 'Formats des champs : p, steps, rel, calc = listes de chaînes (calc/steps/rel en LaTeX entre $) ; f = formule LaTeX ; g = « f(x)=… ; [a;b] » ; v = « type ; clé=valeur ; … » (types : cercle, tangente, suite, vecteurs, droite, barycentre, avancement, rc, chute, projectile, plan, pendule, ressort, rotation, circuit, champ, laplace, lentille, dosage) ; tv = « x: a | b | c ; f\'(x): + | 0 | - ; f(x): v1 ↗ v2 ↘ v3 » ; ts = « x: … ; facteur: - | 0 | + ; … » ; voix = texte dit, SANS symboles ni LaTeX. '
       + (hasQ ? '' : 'La leçon n’a AUCUNE question « À toi de jouer » : propose-en UNE (compréhension, pas mémoire) placée après la diapo la plus importante. ')
       + 'Réponds UNIQUEMENT en JSON : {"corrections":[{"i":2,"champ":"say|t|p|f|g|v|steps|rel|calc|tv|ts","valeur":…,"raison":"courte"}],"supprimer":[],"question":' + (hasQ ? 'null' : '{"apres":3,"q":"…","choix":["…","…","…","…"],"bonne":0,"exp":"explication courte"}') + '}'
@@ -1251,9 +1386,10 @@
     var a = String(raw || ''), x = a.indexOf('{'), y = a.lastIndexOf('}'), J = null; try { J = JSON.parse(a.slice(x, y + 1)); } catch (e) { return null; }
     return J && typeof J === 'object' ? J : null;
   }
-  function applyReview(slides, J, lang) {
+  function applyReview(slides, J, lang, dom) {
     var notes = [], S = slides.slice(), F = { say: 's', t: 's', f: 's', g: 's', v: 's', tv: 's', ts: 's', p: 'a', steps: 'a', rel: 'a', calc: 'a' };
-    (J.corrections || []).slice(0, 12).forEach(function (c) { var i = +c.i, f = String(c.champ || c.field || ''), v = c.valeur != null ? c.valeur : c.value; if (!(i >= 0 && i < S.length) || !F[f]) return;
+    (J.corrections || []).slice(0, 16).forEach(function (c) { var i = +c.i, f = String(c.champ || c.field || ''), v = c.valeur != null ? c.valeur : c.value; if (!(i >= 0 && i < S.length) || !F[f]) return;
+      if (dom && !SCI_DOM[dom] && /^(g|tv|ts|calc|rel|f)$/.test(f)) return; if (dom && !SCI_DOM[dom] && f === 'v') { var Vv = parseVis(v); if (!Vv || !/^(frise|carte|schema)$/.test(Vv.type)) return; }   /* hors sciences : jamais de schéma de physique */
       if (F[f] === 'a') { if (!Array.isArray(v)) v = typeof v === 'string' ? [v] : null; if (!v) return; v = v.map(String).filter(Boolean).slice(0, f === 'p' ? 4 : 7); }
       else { if (typeof v !== 'string') return; v = v.trim(); if (f === 'v' && v && !parseVis(v)) return; if (f === 'g' && v && !parseGraph(v)) return; if ((f === 'tv' || f === 'ts') && v && !parseTab(v, f === 'tv' ? 'var' : 'sign')) return; if (f === 'say') v = mathSay(v, lang) || v; }
       var o = {}; for (var k in S[i]) o[k] = S[i][k]; o[f] = v; S[i] = o; notes.push('Diapo ' + (i + 1) + ' (' + f + ') : ' + String(c.raison || c.reason || 'corrigé').slice(0, 120)); });
@@ -1264,10 +1400,10 @@
       notes.push('Question « À toi de jouer » ajoutée après la diapo ' + (at + 1) + '.'); }
     return { slides: S, notes: notes };
   }
-  async function reviewLesson(slides, lang, title, onMsg) {
-    var L = lintSlides(slides, lang), notes = L.notes.slice(), S = L.slides;
-    if (onMsg) onMsg('🔎 Brio relit la leçon : maths, figures, cohérence voix ↔ écran…');
-    var J = await aiReview(S, lang, title), ai = !!J; if (J) { var R = applyReview(S, J, lang); S = R.slides; notes = notes.concat(R.notes); }
+  async function reviewLesson(slides, lang, title, onMsg, dom) {
+    var L = lintSlides(slides, lang), notes = L.notes.slice(), S = L.slides; dom = dom || domainOf(S, title, lang);
+    if (onMsg) onMsg(SCI_DOM[dom] ? '🔎 Brio relit la leçon : maths, figures, cohérence voix ↔ écran…' : (lang === 'ar' ? '🔎 Brio يراجع الدرس: الدقة، الإملاء، الانسجام…' : '🔎 Brio relit la leçon : exactitude, orthographe, cohérence…'));
+    var J = await aiReview(S, lang, title, dom), ai = !!J; if (J) { var R = applyReview(S, J, lang, dom); S = R.slides; notes = notes.concat(R.notes); }
     return { slides: S, notes: notes, ai: ai };
   }
   /* versions : express (≈ 2 min, sans appel) et approfondie (sections ajoutées par l'IA) */
@@ -1771,7 +1907,7 @@
       try { await BrioVoice.ensure(o.gender, function (f) { if (o.onProg) o.onProg(0.02, 'inst:' + Math.round(f * 100)); }); } catch (e) { try { console.warn('[Brio] voix HD indisponible :', e && e.message); } catch (_) {} } }
     var cast = jobs.some(function (sg) { return sg.voice; }) || o.gender === 'studio';
     await pool(jobs, cast ? 3 : 4, async function (sg) {   /* Studio : 3 synthèses simultanées au plus */
-      try { sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate, o.ctx, sg.voice || o.voiceKey, !!(sg.voice || o.voiceKey) && o.strictVoice); }
+      try { var vk0 = sg.voice || o.voiceKey || null; sg.buf = await tts(ac, sg.say, o.lang || 'fr', o.gender, o.rate, o.ctx, vk0, !!vk0 && o.strictVoice); sg.vUsed = vk0; }   /* le badge affichera EXACTEMENT la voix de ce fichier audio */
       catch (e) { if (!o.silentOnFail) throw e; sg.buf = silence(ac, sg.say); }
       done++; if (o.onProg) o.onProg(0.02 + 0.3 * done / total, 'voice');
     });
@@ -1803,7 +1939,7 @@
         var nx = dir * PW * (1 - x); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40 * S; ctx.shadowOffsetX = -dir * 12 * S; ctx.drawImage(tmp, nx, 0); ctx.restore(); }
       ctx.setTransform(S, 0, 0, S, 0, 0);
       if (o.subtitles && sg && !sc.bigText && !hold) drawSubs(ctx, W, H, sg, st, o);
-      if (o.multi && sg && sg.spk && !hold) drawSpeaker(ctx, W, H, sg, st, rtlV);
+      if (o.multi && sg && sg.vUsed && !hold) drawSpeaker(ctx, W, H, sg, st, rtlV);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     } };
   }
@@ -1948,7 +2084,7 @@
         ctx.save(); try { o.draw(ctx, W, H, sc, st, o.assets); } catch (e) {} ctx.restore();
         var tx = tt - transAt; if (idx > 0 && tx < 0.55) { var x = easeIO(tx / 0.55); ctx.save(); ctx.globalAlpha = 1 - x; ctx.translate(W / 2, H / 2); ctx.scale(1 + 0.04 * x, 1 + 0.04 * x); ctx.drawImage(snap, -W / 2, -H / 2); ctx.restore(); }
         if (o.subtitles && sg && !sc.bigText) drawSubs(ctx, W, H, sg, st, o);
-        if (o.multi && sg && sg.spk) drawSpeaker(ctx, W, H, sg, st, lang === 'ar');
+        if (o.multi && sg && sg.vUsed) drawSpeaker(ctx, W, H, sg, st, lang === 'ar');
         if (o.onProg) o.onProg(0.36 + 0.64 * Math.min(1, tt / total), 'rec');
         if (tt < total) requestAnimationFrame(frame); else { try { rec.stop(); } catch (e) {} }
       }
@@ -2031,6 +2167,11 @@
     exercice: { l: 'EXERCICE', c: '#ffb27c', g: ['#2c1a0c', '#7c3f16'] }, correction: { l: 'CORRECTION', c: '#86e3ad', g: ['#0d2619', '#1d6a40'] },
     conclusion: { l: 'À RETENIR', c: '#d7b3ff', g: ['#1b1236', '#4f3599'] }, question: { l: 'À TOI DE JOUER', c: '#ff9ecb', g: ['#240d26', '#5e1f5c'] }, formules: { l: 'RELATIONS À APPRENDRE', c: '#ffd36b', g: ['#1a1233', '#3a2a7a'] }, outro: { l: '', c: '#ffd36b', g: ['#191338', '#3d2f8f'] }
   };
+  /* direction artistique par domaine (thème « Studio Brio ») */
+  var PAL = { hg: { g: ['#17151a', '#3f3024'], c: '#f2b84b' }, islam: { g: ['#04191a', '#0e4434'], c: '#e8c76c' }, maths: { g: ['#040d22', '#0b2b57'], c: '#5fe1ff' }, pc: { g: ['#040d22', '#0b2b57'], c: '#5fe1ff' },
+    svt: { g: ['#06170f', '#124632'], c: '#8be39a' }, lit: { g: ['#111014', '#2c2830'], c: '#ffb27c' }, philo: { g: ['#101018', '#2a2740'], c: '#c9b3ff' }, gen: { g: ['#0f0f12', '#28282e'], c: '#ffd36b' } };
+  function palK(k, kind, P) { if (kind === 'question') return k; var keep = kind === 'exercice' || kind === 'correction' || kind === 'exemple';
+    return { l: k.l, c: keep ? k.c : P.c, g: kind === 'exercice' ? [P.g[0], '#4a2a12'] : kind === 'correction' || kind === 'exemple' ? [P.g[0], '#163f2c'] : P.g }; }
   var KIND_AR = { 'RELATIONS À APPRENDRE': 'علاقات للحفظ', 'COURS': 'درس', 'DÉFINITION': 'تعريف', 'EXEMPLE': 'مثال', 'MÉTHODE': 'طريقة', 'FORMULE': 'صيغة', 'EXERCICE': 'تمرين', 'CORRECTION': 'تصحيح', 'À RETENIR': 'للحفظ', 'À TOI DE JOUER': 'دورك' };
   function kindOf(k) { k = String(k || '').toLowerCase(); if (/question|quiz|[àa] toi de jouer/.test(k)) return 'question'; if (/intro/.test(k)) return 'intro'; if (/outro/.test(k)) return 'outro'; if (/exemple|example/.test(k)) return 'exemple';
     if (/formules|relations|[àa] apprendre/.test(k)) return 'formules'; if (/m[ée]thode/.test(k)) return 'methode'; if (/exerc|applic/.test(k)) return 'exercice'; if (/correc|solution/.test(k)) return 'correction'; if (/formul|th[ée]or/.test(k)) return 'formule';
@@ -2058,8 +2199,8 @@
     });
     return out;
   }
-  function lessonScenes(slides, lang, title) {
-    slides = densify(slides);
+  function lessonScenes(slides, lang, title, o) {
+    o = o || {}; var dom = domainOf(slides, title, lang, o.dom); slides = densify(direct(slides, lang, title, dom));
     return slides.map(function (s, si) {
       var kind = kindOf(s.kind || (si === 0 ? 'intro' : si === slides.length - 1 ? 'outro' : 'cours'));
       if (s.say && /(visuels?|graphe|variations|signes|annotation)\s*:/i.test(s.say)) { try { s = lintSlides([s], lang).slides[0] || s; } catch (e) {} }   /* jamais de consigne lue ni sous-titrée */
@@ -2068,8 +2209,8 @@
         if (q && q.q && q.choices && q.choices.length >= 2) { var ar = lang === 'ar', L4 = 'ABCD', qa = clamp(+q.ans || 0, 0, q.choices.length - 1);
           var ask = String(s.say || '').trim() || (q.q + ' ' + q.choices.map(function (c, i) { return (ar ? '' : L4[i] + ' : ') + c; }).join(' ; ') + '. ' + (ar ? 'فكّر جيدا.' : 'Réfléchis bien.'));
           var ans = (ar ? 'الجواب الصحيح هو ' : 'La bonne réponse est ') + L4[qa] + '. ' + String(q.exp || '');
-          return { kind: 'question', title: String(s.t || (ar ? 'دورك' : 'À toi de jouer')), q: { q: q.q, choices: q.choices.slice(0, 4), ans: qa, exp: q.exp || '' }, items: [], cap: title, lang: lang, minDur: 0, bigText: false,
-            segs: [{ say: mathSay(ask, lang) || ask, show: arFix(mathShow(ask), lang), reveal: [], after: 4.5, voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }, { say: mathSay(ans, lang) || ans, show: arFix(mathShow(ans), lang), reveal: [], voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }] }; }
+          return { dom: dom, kind: 'question', title: String(s.t || (ar ? 'دورك' : 'À toi de jouer')), q: { q: q.q, choices: q.choices.slice(0, 4), ans: qa, exp: q.exp || '' }, items: [], cap: title, lang: lang, minDur: 0, bigText: false,
+            segs: [{ say: mathSay(ask, lang) || ask, show: arFix(mathShow(ask), lang), reveal: [], after: 3.2, voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }, { say: mathSay(ans, lang) || ans, show: arFix(mathShow(ans), lang), reveal: [], voice: s.voice, spk: s.spk, spkC: SPKC[s.voice] }] }; }
         kind = 'cours'; }
       var items = [];
       (s.p || []).slice(0, 5).forEach(function (x) { if (String(x).trim()) items.push({ type: 'p', text: String(x) }); });
@@ -2110,7 +2251,7 @@
       if (lang === 'ar') items.forEach(function (it) { if (it.text && (it.type === 'p' || it.type === 'crit' || it.type === 'warn' || (it.type === 'step' && !it.tex))) it.text = arShow(it.text); if (it.cap) it.cap = arShow(it.cap); });
       if (!segs.length) segs = [{ say: s.t || '…', reveal: items.map(function (_, i) { return i; }) }];
       items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; if (it.type === 'v' || it.type === 'g' || it.type === 'tab' || it.type === 'copie') it.seg = 0; });   /* figure / courbe visibles dès la 1re phrase */
-      return { kind: kind, title: arFix(String(s.t || ''), lang), photoQ: s.photo ? String(s.photo).slice(0, 80) : '', items: items, segs: segs, cap: title, lang: lang, minDur: vis || tab ? 6 : copie ? 4 + (copie.exact ? 1.2 : 2.2) * copie.ann.length : 0, pts: s.pts || '', temps: s.temps || '', bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
+      return { dom: dom, kind: kind, title: arFix(String(s.t || ''), lang), photoQ: s.photo ? String(s.photo).slice(0, 80) : '', items: items, segs: segs, cap: title, lang: lang, minDur: vis || tab ? 6 : copie ? 4 + (copie.exact ? 1.2 : 2.2) * copie.ann.length : 0, pts: s.pts || '', temps: s.temps || '', bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
     });
   }
 
@@ -2192,7 +2333,8 @@
     ctx.restore();
   }
   function drawLesson(ctx, W, H, sc, st, assets, opt) {
-    opt = opt || {}; var vert = H > W, rtl = sc.lang === 'ar', k = KIND[sc.kind] || KIND.cours, acc = k.c, M = vert ? 46 : 70;
+    opt = opt || {}; var vert = H > W, rtl = sc.lang === 'ar', k = KIND[sc.kind] || KIND.cours, M = vert ? 46 : 70;
+    if (opt.theme !== 't' && opt.theme !== 'c' && sc.dom && PAL[sc.dom]) k = palK(k, sc.kind, PAL[sc.dom]); var acc = k.c;
     if (opt.theme === 't') bgTableau(ctx, W, H); else if (opt.theme === 'c') { ctx.fillStyle = '#15120a'; ctx.fillRect(0, 0, W, H); } else if (sc.photoEl && opt.photos !== false) drawPhotoBg(ctx, W, H, sc, st); else bgLesson(ctx, W, H, k, st.time);
     ctx.textBaseline = 'alphabetic'; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {}
     var L = rtl ? W - M : M, sideR = rtl ? M : W - M;
@@ -2331,7 +2473,7 @@
       ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(px, sc._py, 4.5, 0, 7); ctx.fill(); ctx.restore(); }
     if (gIt && gBox && gIt.type === 'copie') { drawCopie(ctx, gBox, gIt.copie, sc, st, acc); }
     else if (gIt && gBox && gIt.type === 'v') { var rvv = st.seg >= gIt.seg, s0 = sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0, lastSg = sc.segs[sc.segs.length - 1], endT = sc.dur ? sc.dur - .35 : (lastSg ? (lastSg.start || 0) + (lastSg.dur || 3) : s0 + 6), Tv = Math.max(4, endT - s0), since = Math.max(0, st.t - s0);
-      ctx.save(); ctx.globalAlpha = rvv ? ease(since * 3) : 0.3; drawVis(ctx, gBox, gIt.v, { p: rvv ? clamp(since / Tv, 0, 1) : 0, t: rvv ? since : 0, T: Tv, acc: acc, time: st.time, vert: vert }); ctx.restore(); }
+      ctx.save(); ctx.globalAlpha = rvv ? ease(since * 3) : 0.3; drawVis(ctx, gBox, gIt.v, { p: rvv ? clamp(since / Tv, 0, 1) : 0, t: rvv ? since : 0, T: Tv, acc: acc, time: st.time, vert: vert, rtl: rtl }); ctx.restore(); }
     else if (gIt && gBox && gIt.type === 'tab') { var s0t = sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0, endTT = Math.max(s0t + 3, (sc.voiceEnd || sc.dur || 6) - .6);
       ctx.save(); ctx.globalAlpha = ease((st.t - s0t) * 3); drawTab(ctx, gBox, gIt.tab, clamp((st.t - s0t) / (endTT - s0t), 0, 1), acc, st.time, rtl); ctx.restore(); }
     else if (gIt && gBox) { var rv = st.seg >= gIt.seg, sinceG = st.t - (sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0);
@@ -2899,7 +3041,8 @@
     + '.bv-vrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0}.bv-vrow .bv-lab{min-width:44px}.bv-vh{font-size:.76rem;color:var(--muted,#777);margin:4px 2px 0;line-height:1.4;overflow-wrap:anywhere}.bv-vrow .bv-vh{margin:0 0 0 4px}'
     + '.bv-mv.on{background:linear-gradient(135deg,#4b3fa7,#7c5cff);color:#fff;border-color:transparent}'
     + '.bv-err{border:1px solid #f0b4b4;background:color-mix(in srgb,#e5484d 7%,transparent);border-radius:14px;padding:12px 14px;margin:6px 0}.bv-err p{margin:6px 0 10px;font-size:.88rem;line-height:1.45}.bv-err-b{display:flex;flex-wrap:wrap;gap:8px}'
-    + '[dir=rtl] .bv-vrow .bv-vh{margin:0 4px 0 0}';
+    + '[dir=rtl] .bv-vrow .bv-vh{margin:0 4px 0 0}'
+    + '.bv-src{font-size:.76rem;color:var(--muted,#777);margin:4px 0 6px;overflow-wrap:anywhere}.bv-src.ok{color:var(--good,#1e8266)}.bv-src b{font-weight:800}';
   function css() { if (document.getElementById('bvCss')) return; var s = document.createElement('style'); s.id = 'bvCss'; s.textContent = CSS + CSS2 + CSS3 + CSS4; document.head.appendChild(s); }
   function optsHTML(groups, state) {
     return '<div class="bv-opts">' + groups.map(function (g) {
@@ -3170,6 +3313,9 @@
     var state = { fmt: opts.fmt === 'v' ? 'v' : (opts.fmt === 'h' ? 'h' : (pref.fmt || 'h')), mus: pref.mus !== false, len: 's', voice: (function () { var own = !!(window.BrioVoice && BrioVoice._voices && BrioVoice._voices.own), g = window.BrioVoice ? BrioVoice.pref().g : 'female', v = g === 'studio' ? 's' : g === 'own' && own ? 'o' : g === 'male' ? 'm' : g === 'female' ? 'f' : 'o';   /* toujours la voix choisie dans 🎙️ */ return v === 's' && !(window.PB_isPremium && window.PB_isPremium()) ? (own ? 'o' : 'f') : v === 'o' && !own ? 'f' : v; })(), rate: pref.rate || '1', sl: AR ? 'ar' : (pref.sl && pref.sl !== 'ar' && pref.sl !== 'ar+fr' ? pref.sl : 'fr') };
     if (studioReady()) { var pv = String(pref.vk || ''); state.voice = /^(A|M|k:(studio|nicolas|elodie|tariq|hoda))$/.test(pv) ? pv : state.voice === 's' ? 'k:studio' : 'A'; }   /* casting Studio : Auto par défaut */
     state.lg = 'auto'; var trCache = {}, dlgCache = {}, diaCache = null, lgBusy = false, lgErr = '';
+    var DOMH = opts.subj || (md0 && md0.subj) || '', SEC = +(opts.sec || (md0 && md0.sec) || 0), COURSE = opts.course != null ? opts.course : (md0 && md0.course != null ? md0.course : null);
+    function domNow(cur) { return domainOf(cur || work, title, lang, DOMH); }
+    try { if (window.BrioVoice && BrioVoice.studioCast && studioReady()) BrioVoice.studioCast().then(function () { try { if (el.querySelector('.bv-vp')) idle(); } catch (e) {} }); } catch (e) {}   /* noms affichés du casting (ex. narrateur) */
     if (!state.th) state.th = /^[stc]$/.test(pref.th || '') ? pref.th : 's';
     state.img = pref.img !== false; state.noimg = {};
     function photoStrip(host, cur, vert) { if (!host) return; var qs = []; cur.forEach(function (s) { if (s.photo && qs.indexOf(s.photo) < 0) qs.push(s.photo); });
@@ -3209,11 +3355,13 @@
       var rb = el.querySelector('[data-lgretry]'); if (rb) rb.addEventListener('click', function () { var v = rb.getAttribute('data-lgretry'); state.lg = v; lgErr = ''; switchLang(v); });
       el.querySelectorAll('[data-vk]').forEach(function (b) { b.addEventListener('click', function () { state.voice = b.getAttribute('data-vk'); savePref(); idle(); }); }); }
     function saveWork() { reviewed = false; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 0, revNotes: [] }); }
-    function current() { return state.len === 'c' ? capsule(work, title, lang) : state.len === 'x' ? condense(work) : state.len === 'p' && deep ? deep : work; }
+    function current() { var c = state.len === 'c' ? capsule(work, title, lang) : state.len === 'x' ? condense(work) : state.len === 'p' && deep ? deep : work;
+      var max = state.len === 'c' ? 70 : SEC && state.len === 's' ? budgetFor(SEC, lang) : 0; return max ? fitWords(c, max) : c; }   /* capsule ≤ 70 mots ; durée demandée → budget de mots */
     function idle() {
-      var cur = current(), sc = lessonScenes(cur, lang, title), nPh = cur.filter(function (s) { return s.photo; }).length, nG = cur.filter(function (s) { return s.g || s.v || s.tv || s.ts; }).length, nQ = cur.filter(function (s) { return s.q; }).length, nC = cur.filter(function (s) { return s.calc && s.calc.length; }).length;
+      var cur = current(), sc = lessonScenes(cur, lang, title, { dom: domNow(cur) }), nPh = cur.filter(function (s) { return s.photo; }).length, nG = cur.filter(function (s) { return s.g || s.v || s.tv || s.ts; }).length, nQ = cur.filter(function (s) { return s.q; }).length, nC = cur.filter(function (s) { return s.calc && s.calc.length; }).length;
       var feat = [nG ? nG + ' animation' + (nG > 1 ? 's' : '') + ' (courbes, tableaux, expériences)' : '', nC ? nC + ' calcul' + (nC > 1 ? 's' : '') + ' au tableau' : '', nQ ? nQ + ' question' + (nQ > 1 ? 's' : '') + ' « À toi de jouer »' : ''].filter(Boolean).join(' · ');
       el.innerHTML = head + '<div class="bm-note">' + cur.length + ' diapositives expliquées par l’IA Brio · durée ' + estimate(sc, 0.9) + (feat ? ' · ' + feat : '') + '. Chaque point apparaît au moment où la voix l’explique.</div>'
+        + (COURSE != null ? '<div class="bv-src' + (COURSE ? ' ok' : '') + '">' + (COURSE ? '📘 ' + (AR ? 'مبني على الدرس الرسمي في Brio: ' : 'Basé sur le cours officiel Brio : ') + '<b>' + esc(String(COURSE).replace(/^(تاريخ|جغرافيا)\s*—\s*/, '')) + '</b>' : '🌐 ' + (AR ? 'ثقافة عامة: لا يوجد درس مطابق في Brio' : 'Culture générale : aucun cours Brio correspondant')) + '</div>' : '')
         + (opts.exact ? '<div class="bv-rev ok">✅ ' + (AR ? 'محتوى مأخوذ من تصحيح ورقتك' : 'Contenu tiré de la correction de ta copie (rien d’inventé)') + '</div>' : reviewed ? '<div class="bv-rev ok">🔎 ' + (AR ? 'راجعها Brio' : 'Leçon relue par Brio') + (revNotes.length ? ' · ' + revNotes.length + ' correction' + (revNotes.length > 1 ? 's' : '') : ' · rien à corriger') + '</div>' : '<div class="bv-rev">🔎 ' + (AR ? 'سيراجع Brio الدرس قبل إنشاء الفيديو' : 'Brio relira la leçon (maths, figures, cohérence) avant de fabriquer la vidéo') + '</div>')
         + optsHTML([{ label: 'Version', k: 'len', items: [{ t: '⏱️ Capsule 20 s', v: 'c' }, { t: '⚡ Express ~2 min', v: 'x' }, { t: 'Standard', v: 's' }, { t: '🔬 Approfondie', v: 'p' }] },
           { label: 'Format', k: 'fmt', items: [{ t: '🖥️ Horizontal 16:9', v: 'h' }, { t: '📱 Vertical 9:16', v: 'v' }] },
@@ -3230,7 +3378,7 @@
       if (nPh && state.img) photoStrip(el.querySelector('.bv-ph-l'), cur, state.fmt === 'v');
       var pt = el.querySelector('.bv-plan-t'), ph = el.querySelector('.bv-plan');
       function fillPlan() { ph.innerHTML = '<div class="bv-pl-h">' + (AR ? 'رتّب أو احذف أو عدّل الشرائح، ثم أنشئ الفيديو.' : 'Réordonne, retire ou modifie les diapos, puis génère la vidéo.') + ' <button type="button" class="bv-ghost" data-reset>↺ ' + (AR ? 'الخطة الأصلية' : 'Plan d’origine') + '</button></div><div class="bv-pl"></div>';
-        planEditor(ph.querySelector('.bv-pl'), work, function () { saveWork(); var n = el.querySelector('.bm-note'); if (n) { var sc2 = lessonScenes(current(), lang, title); n.textContent = current().length + ' diapositives · durée ' + estimate(sc2, 0.9) + ' (plan modifié)'; } pt.querySelector('span').textContent = work.length; var rv = el.querySelector('.bv-rev'); if (rv) { rv.className = 'bv-rev'; rv.textContent = '🔎 Brio relira la leçon modifiée avant de fabriquer la vidéo'; } }, lang);
+        planEditor(ph.querySelector('.bv-pl'), work, function () { saveWork(); var n = el.querySelector('.bm-note'); if (n) { var sc2 = lessonScenes(current(), lang, title, { dom: domNow() }); n.textContent = current().length + ' diapositives · durée ' + estimate(sc2, 0.9) + ' (plan modifié)'; } pt.querySelector('span').textContent = work.length; var rv = el.querySelector('.bv-rev'); if (rv) { rv.className = 'bv-rev'; rv.textContent = '🔎 Brio relira la leçon modifiée avant de fabriquer la vidéo'; } }, lang);
         ph.querySelector('[data-reset]').addEventListener('click', function () { work = orig.slice(); saveWork(); fillPlan(); pt.querySelector('span').textContent = work.length; }); }
       if (planOpen) fillPlan();
       pt.addEventListener('click', function () { planOpen = !planOpen; if (planOpen) { ph.hidden = false; fillPlan(); } else ph.hidden = true; pt.firstChild.textContent = '✏️ ' + (planOpen ? (AR ? 'إخفاء الخطة' : 'Masquer le plan') : (AR ? 'عرض الخطة وتعديلها' : 'Voir et modifier le plan')) + ' '; });
@@ -3284,14 +3432,15 @@
         if (state.len === 'p' && !deep) { say0(AR ? '🔬 Brio يعمّق الدرس…' : '🔬 Brio approfondit la leçon (exemple au tableau, exercice, question)…'); deep = await deepen(work, lang, title); if (!deep) { state.len = 's'; if (HP().toast) HP().toast('Approfondissement indisponible : version standard.'); } }
         /* 2) relecture (contrôles + IA) avant de fabriquer */
         var rv = null, phMap = {}; (state.len === 'p' && deep ? deep : work).forEach(function (s) { if (s && s.photo && s.t) phMap[String(s.t).toLowerCase()] = s.photo; });
-        if (state.len === 'p' && deep && !deep.__rev) { rv = await reviewLesson(deep, lang, title, say0); deep = rv.slides; deep.__rev = true; }
-        else if (state.len !== 'p' && !reviewed) { rv = await reviewLesson(work, lang, title, say0); work = rv.slides; reviewed = true; revNotes = rv.notes; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 1, revNotes: revNotes }); }
+        if (state.len === 'p' && deep && !deep.__rev) { rv = await reviewLesson(deep, lang, title, say0, domNow(deep)); deep = rv.slides; deep.__rev = true; }
+        else if (state.len !== 'p' && !reviewed) { rv = await reviewLesson(work, lang, title, say0, domNow()); work = rv.slides; reviewed = true; revNotes = rv.notes; if (key && HP().patch) HP().patch(key, { slides: work, orig: orig, reviewed: 1, revNotes: revNotes }); }
         var src = current(); src.forEach(function (s) { if (s && !s.photo && s.t && phMap[String(s.t).toLowerCase()]) s.photo = phMap[String(s.t).toLowerCase()]; });
         /* casting Studio : une voix, ou plusieurs (dialogue / alternance) — chaque réplique porte sa voix */
         var vp = voicePlanOf(src), sk = src.map(function (x) { return (x.t || '') + '|' + (x.say || ''); }).join('§');
         if (vp && lang === 'ar') { if (!diaCache || diaCache.k !== sk) diaCache = { k: sk, v: await arDiacritize(src, say0) }; src = diaCache.v; }
+        if (vp) { try { if (window.BrioVoice && BrioVoice.studioCast) await BrioVoice.studioCast(); } catch (e) {} }
         if (vp && vp.mode === 'multi') { var dk = vp.voices.join(',') + '#' + sk; if (!dlgCache[dk]) dlgCache[dk] = await dialogize(src, lang, title, vp.voices, say0); src = dlgCache[dk].slides; }
-        var scenes = lessonScenes(src, lang, title);
+        var scenes = lessonScenes(src, lang, title, { dom: domNow(src) });
         if (sl !== 'none' && sl.indexOf('+') > 0) { var sec = sl.split('+')[1]; say0(sec === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'); if (!(await translateSubs(scenes, sec, true))) { sl = AR ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } else sl = AR ? 'ar' : 'fr'; }
         else if (sl !== 'none' && sl !== (AR ? 'ar' : 'fr')) { say0(sl === 'ar' ? 'Traduction des sous-titres en arabe…' : 'Traduction des sous-titres en français…'); if (!(await translateSubs(scenes, sl))) { sl = AR ? 'ar' : 'fr'; if (HP().toast) HP().toast('Traduction indisponible : sous-titres dans la langue de la vidéo.'); } }
         /* formules (KaTeX) préparées EN MÊME TEMPS que la voix */
@@ -3337,6 +3486,6 @@
     P = persist(el, head, idle, show);
   }
 
-  window.BrioVideo = { parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,
+  window.BrioVideo = { __dialog: dialogize, __review: reviewLesson, __fit: fitWords, __words: wordsOf, direct: direct, domainOf: domainOf, parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,
     capsule: capsule, postCahier: postCahier, commonsPhoto: commonsPhoto, attachPhotos: attachPhotos, drawPhotoBg: drawPhotoBg, drawLesson: drawLesson, drawPromo: drawPromo, measureList: measureList, prepareLesson: prepareLesson, ensureKatex: ensureKatex, lessonAudio: lessonAudio, texShape: texShape, drawShape: drawShape, putImg: putImg, parseTab: parseTab, reviewLesson: reviewLesson, promoSubPos: promoSubPos, parseGraph: parseGraph, compile: compile, splitSentences: splitSentences };
 })();

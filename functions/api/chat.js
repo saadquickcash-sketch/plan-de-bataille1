@@ -109,7 +109,7 @@ export async function onRequestPost(context) {
   const o = (body && typeof body.opts === 'object' && body.opts) || {};
   const temp = Number.isFinite(+o.temperature) ? Math.max(0, Math.min(1, +o.temperature)) : 0.6;
   const wantTok = Number.isFinite(+o.maxTokens) ? Math.max(200, Math.min(4096, Math.round(+o.maxTokens))) : 0;
-  const tune = { temperature: temp, timeout: hasImage ? 70000 : REQUEST_TIMEOUT_MS };
+  const tune = { temperature: temp, timeout: hasImage ? 70000 : REQUEST_TIMEOUT_MS, json: o.json === true };   /* opts.json : sortie JSON stricte (scénarios vidéo) */
 
   /* ---- contrôle de classe : correction faite et SIGNÉE par le serveur ----
      consignes du serveur (celles du navigateur sont ignorées), corrigé vérifié, points lus ici */
@@ -324,11 +324,14 @@ async function callOpenAICompat(backend, trimmed, modelOverride, maxTokens, tune
   /* OpenAI : « detail: high » = l'image est lue en haute définition (écriture manuscrite) */
   const hiDef = /api\.openai\.com/.test(backend.base || '');
   const msgs = hiDef ? trimmed.map(m => Array.isArray(m.content) ? { role: m.role, content: m.content.map(p => (p && p.type === 'image_url' && p.image_url) ? { type: 'image_url', image_url: { url: p.image_url.url, detail: 'high' } } : p) } : m) : trimmed;
-  const res = await fetchWithTimeout(backend.base, {
+  const mk = (json) => JSON.stringify(Object.assign({ model, messages: msgs, temperature: tune.temperature != null ? tune.temperature : 0.6, max_tokens: maxTokens || 1800 }, json ? { response_format: { type: 'json_object' } } : {}));
+  let res = await fetchWithTimeout(backend.base, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + backend.key },
-    body: JSON.stringify({ model, messages: msgs, temperature: tune.temperature != null ? tune.temperature : 0.6, max_tokens: maxTokens || 1800 })
+    body: mk(!!tune.json)
   }, tune.timeout);
+  if (!res.ok && tune.json && res.status === 400) {   /* fournisseur sans response_format : même demande, sans l'option */
+    res = await fetchWithTimeout(backend.base, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + backend.key }, body: mk(false) }, tune.timeout); }
   if (!res.ok) { let d = ''; try { d = (await res.text()).slice(0, 200); } catch (e) {} throw new Error("HTTP " + res.status + " " + redactKeys(d)); }
   const data = await res.json();
   return (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
@@ -367,7 +370,7 @@ async function callGemini(backend, trimmed, modelOverride, maxTokens, tune) {
     contents,
     /* les modèles Gemini récents « réfléchissent » AVANT de répondre et ces jetons comptent dans la limite :
        on ajoute une marge, sinon la réponse (ex. la lecture d'une copie) est coupée et illisible */
-    generationConfig: { temperature: tune.temperature != null ? tune.temperature : 0.6, maxOutputTokens: (maxTokens || 1600) + (/2\.5|latest|gemini-3/i.test(wanted) ? 3072 : 0) }
+    generationConfig: Object.assign({ temperature: tune.temperature != null ? tune.temperature : 0.6, maxOutputTokens: (maxTokens || 1600) + (/2\.5|latest|gemini-3/i.test(wanted) ? 3072 : 0) }, tune.json ? { responseMimeType: 'application/json' } : {})
   };
   if (sysText) payload.systemInstruction = { parts: [{ text: sysText }] };
   const bodyStr = JSON.stringify(payload);
