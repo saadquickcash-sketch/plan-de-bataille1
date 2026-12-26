@@ -74,6 +74,22 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v236 — Vidéo promo : musique élégante mixée, CTA @brio.bac, carte Premium
+  1. Nouvelle musique (110 BPM, Si mineur / Ré majeur, Bm9 → Gmaj7 → Dmaj9 → A6), synthétisée en JavaScript
+     (table de sinus, enveloppes ADSR, 24 kHz) puis mixée dans l'OfflineAudioContext : Rhodes en FM douce, pad
+     chaud (harmoniques + chorus), sub-basse, kick feutré, snap sur 2 et 4, shaker, arpège cristallin,
+     réverbération Freeverb. Calée sur les scènes : accroche épurée (pad + riser) → micro-impact à l'entrée du
+     beat → groove complet → percussions retirées sur Premium → accord Ré majeur ample + fondu sur la dernière
+     seconde. Rendu < 1 s pour 50 s de musique (un graphe Web Audio équivalent prenait 20 s).
+     Mixage : creux 2,2 kHz sur la musique, auto-ducking −17 dB sous les voix / −10 dB dans les respirations
+     (rampes 120 ms), compresseur master doux ; SFX ≈ −14 dB : whoosh aux transitions, clic aux touchers
+     simulés, carillon sur 14,5/20, la flamme 30 jours et la carte Premium.
+  2. Encoche : barre d'état de ~28 px (inchangée, v235). Flamme : singulier « 1 jour », compteur 1 → 30 et
+     lueur ambre qui grandit avec la série.
+  3. Carte Premium : 49 DH / mois (inchangé) + badge « Paiement local Cash Plus • Sans carte bancaire » ; carte
+     de 480 px de large (bord droit ≤ 600 dans le tiers bas). CTA : logo rond lumineux, @brio.bac,
+     plan-de-bataille1.pages.dev, « Commence gratuitement • Lien en bio » (taille ajustée à la zone sûre).
+
 v235 — Vidéo promo : 2 micro-ajustements
   1. Téléphone : barre d'état de ~28 px sous l'encoche (couleur de la page) ; la capture commence en dessous,
      l'encoche ne recouvre plus « Prépare ton Bac », « Royaume du Maroc » ni l'écran Échecs.
