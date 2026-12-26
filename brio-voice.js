@@ -126,9 +126,11 @@
     return t.replace(/\bBrio\b|برِيو|بريو|بيريو|بْرِيو/g, 'بْرِيُو').replace(/\s{2,}/g, ' ').trim(); }
   function phon(t, lang) { t = String(t || '');
     if (lang === 'ar') return normalizeArabicForTTS(t);
-    t = t.replace(/\bWhats\s?App\b/gi, 'Ouat-sap').replace(/\bPremium\b/g, 'Prémium').replace(/\bQCM\b/g, 'Q.C.M.').replace(/\b1(?:re|ère|ere)\s+(?:ann[ée]e\s+)?Bac\b/gi, 'première année Bac')
-      .replace(/(\d+)\s*DH\b/g, '$1 dirhams').replace(/\bDH\b/g, 'dirhams').replace(/\bPDF\b/g, 'P.D.F.');
-    return t.replace(/\b([lL])['’]\s?I\.?\s?A\b\.?/g, '$1\'intelligence artificielle').replace(/\bIA\b\.?/g, 'I.A.').replace(/\bBrio\b/g, 'Bri-o'); }
+    /* « Brio » se dit d'un seul mot, comme « avec brio » (l'ancien « Bri-o » coupait le mot) ; BRIO_SAY permet de passer à « Briyo » si une voix coupe encore */
+    t = t.replace(/\bWhats\s?App\b/gi, 'Ouat-sap').replace(/\bPremium\b/g, 'Prémium').replace(/\bQCM\b/g, 'Q C M').replace(/\b1(?:re|ère|ere)\s+(?:ann[ée]e\s+)?Bac\b/gi, 'première année Bac')
+      .replace(/(\d+)\s*DH\b/g, '$1 dirhams').replace(/\bDH\b/g, 'dirhams').replace(/\bPDF\b/g, 'P D F').replace(/Q C M\s+/g, 'Q C M ').replace(/ {2,}/g, ' ');
+    return t.replace(/\b([lL])['’]\s?I\.?\s?A\b\.?/g, '$1\'intelligence artificielle').replace(/\bIA\b\.?/g, 'I.A.').replace(/\bBri-o\b/g, 'Brio').replace(/\bBrio\b/g, BRIO_SAY); }
+  var BRIO_SAY = 'Brio';
   async function studioFetch(text, lang, vk) {
     vk = vk || 'studio'; var k = vk + '|' + lang + '|' + text; if (studioMem[k]) return studioMem[k].slice(0); text = phon(text, lang);
     var u = fbUser(); if (!u) throw { studio: 'auth' }; var tok = await u.getIdToken();

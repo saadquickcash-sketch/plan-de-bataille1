@@ -74,6 +74,25 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v237 — Vidéo promo : version finale (prononciation, musique audible, vrai logo, retouches)
+  1. Prononciation : plus de tiret « Bri-o » (texte envoyé : « Brio », language_code fr ; variable BRIO_SAY
+     dans brio-voice.js → 'Briyo' si une voix coupe le mot). « QCM » → « Q C M » avec une seule espace
+     avant « corrigés ». Cache IndexedDB des voix versionné (TTSS 's3') : les anciennes prises sont ignorées.
+  2. Musique Uplifting Pop-Tech 112 BPM, Ré majeur / Si mineur, Dmaj9 → Aadd9 → Bm9 → Gmaj7 : Rhodes +
+     réverbération stéréo, mélodie pluck filtrée à 2,2 kHz, basse sine+triangle filtrée à 200 Hz, kick rond,
+     snap sur 2 et 4, shaker. Accroche : accords + pulsation + riser ; démo : groove ; Premium + CTA : accord
+     majeur lumineux, fondu sur la dernière seconde. Mixée dans le même buffer que la voix (celui envoyé à
+     l'AudioEncoder). Normalisée à -11 dB RMS ; ducking -10 dB sous la voix (jamais à moins de 7 dB sous la
+     voix mesurée, garde d'intelligibilité), -4 dB dans les pauses, transitions et 2 dernières secondes.
+     EQ -2,5 dB à 2 kHz (Q 1,2) ; compresseur master seuil -6 dB, ratio 3:1.
+  3. Vrai logo Brio : disque #372981 + étoile à 4 branches concaves blanche (tracé exact de icons/brio.svg),
+     halo indigo discret, à l'intro et à l'écran final. Sous le logo : @brio.bac · plan-de-bataille1.pages.dev
+     · Commence gratuitement • Lien en bio.
+  4. Retouches : badges « Français · العربية » / « 5 voix » posés sur le haut du cadre (la ligne de scène
+     identique s'efface avant leur arrivée) ; flamme + L M M J V S D remontés de 45 px ; nombres en lettres
+     seulement pour la voix (« quarante-neuf dirhams par mois », « cinquante niveaux »), chiffres dans les
+     sous-titres (« 50 niveaux », « 49 DH / mois », jamais coupés) ; titres équilibrés sans mot orphelin.
+
 v236 — Vidéo promo : musique élégante mixée, CTA @brio.bac, carte Premium
   1. Nouvelle musique (110 BPM, Si mineur / Ré majeur, Bm9 → Gmaj7 → Dmaj9 → A6), synthétisée en JavaScript
      (table de sinus, enveloppes ADSR, 24 kHz) puis mixée dans l'OfflineAudioContext : Rhodes en FM douce, pad
