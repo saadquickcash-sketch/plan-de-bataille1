@@ -74,6 +74,11 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v235 — Vidéo promo : 2 micro-ajustements
+  1. Téléphone : barre d'état de ~28 px sous l'encoche (couleur de la page) ; la capture commence en dessous,
+     l'encoche ne recouvre plus « Prépare ton Bac », « Royaume du Maroc » ni l'écran Échecs.
+  2. Flamme (montage) : « 1 jour de suite » au singulier, compteur rapide 1 → 30 « jours de suite » en ~1 s.
+
 v234 — Moteur « Vidéo Promo / Vitrine Brio » (Reel Instagram 9:16 ≈ 50 s · Vitrine 16:9 ≈ 80 s)
   Déclenchement : « Fais une vidéo pub de Brio », « Montre le contenu du site en vidéo », « reel Instagram pour
   Brio », « vidéo vitrine », « فيديو ترويجي لبريو »… → carte promo directe (aucun scénario généré par l'IA).

@@ -2995,9 +2995,9 @@
     var vert = st.vert, cx = b.x + b.w / 2, cy = b.y + b.h * (vert ? .4 : .42), fs = Math.min(b.w, b.h) * (vert ? .42 : .4);
     var gl = ctx.createRadialGradient(cx, cy, 0, cx, cy, fs * 1.3); gl.addColorStop(0, 'rgba(255,140,0,.38)'); gl.addColorStop(1, 'rgba(255,140,0,0)'); ctx.fillStyle = gl; ctx.fillRect(b.x, b.y, b.w, b.h);
     var grow = back(clamp(st.t / .9, 0, 1)); ctx.save(); ctx.translate(cx, cy); ctx.scale(grow, grow); drawFlame(ctx, 0, -fs * .1, fs, st.time, true); ctx.restore();
-    var cp = ease((st.t - .9) / Math.max(1.5, (st.voiceEnd || st.dur) - 1.3)), n = Math.max(1, Math.round(1 + 29 * cp));
+    var cp = st.flameFast ? ease((st.t - .12) / Math.max(.6, (st.dur || 1.8) * .62)) : ease((st.t - .9) / Math.max(1.5, (st.voiceEnd || st.dur) - 1.3)), n = Math.max(1, Math.round(1 + 29 * cp));   /* montage : 1 → 30 en ~1 s */
     ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '900 ' + Math.round(fs * .62) + 'px ' + SANS; ctx.fillText(String(n), cx, cy + fs * .95);
-    ctx.font = '700 26px ' + SANS; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('jours de suite', cx, cy + fs * .95 + 40);
+    ctx.font = '700 26px ' + SANS; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(n === 1 ? 'jour de suite' : 'jours de suite', cx, cy + fs * .95 + 40);
     var J = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], dw = 54, x0 = cx - dw * 3, yy = cy + fs * .95 + 98, lit = Math.min(7, Math.floor(cp * 9));
     for (var i = 0; i < 7; i++) { var on = i < lit, px = x0 + i * dw; ctx.fillStyle = on ? '#FF8A00' : 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.arc(px, yy, 19, 0, 7); ctx.fill();
       if (on) { ctx.save(); drawFlame(ctx, px, yy - 4, 18, st.time + i, true); ctx.restore(); } ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '800 15px ' + SANS; ctx.fillText(J[i], px, yy + 40); }
@@ -3769,6 +3769,9 @@
   /* écran du téléphone : capture réelle (défilement + zoom), jamais vide (repli vectoriel) */
   function p3Screen(ctx, s, img, p, o) { o = o || {};
     ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip();
+    /* barre d'état sous l'encoche (~28 px) : la page capturée commence en dessous, l'encoche ne cache jamais son texte */
+    var pad = Math.round(s.h * .049); if (img && img.naturalWidth > 0) { try { ctx.drawImage(img, 0, 0, img.naturalWidth, 1, s.x, s.y, s.w, pad + 2); } catch (e) {} } else { ctx.fillStyle = '#f6f3ec'; ctx.fillRect(s.x, s.y, s.w, pad + 2); }
+    ctx.beginPath(); ctx.rect(s.x, s.y + pad, s.w, s.h - pad); ctx.clip(); s = { x: s.x, y: s.y + pad, w: s.w, h: s.h - pad };
     if (img && img.naturalWidth > 0) { var sc = s.w / img.naturalWidth, dh = img.naturalHeight * sc, max = Math.max(0, dh - s.h), z = 1 + (o.zoom || 0) * easeIO(p), oy = (o.scroll ? (o.scroll[0] + (o.scroll[1] - o.scroll[0]) * easeIO(p)) : 0) * max;
       ctx.translate(s.x + s.w / 2, s.y + s.h * (o.zy || .5)); ctx.scale(z, z); ctx.translate(-(s.x + s.w / 2), -(s.y + s.h * (o.zy || .5)));
       try { ctx.drawImage(img, s.x, s.y - oy, s.w, dh); } catch (e) {} }
@@ -3832,7 +3835,7 @@
       notch(ctx, s2); if (qi === 0) p3Tap(ctx, s2.x + s2.w * .77, s2.y + s2.h * .495, (ql - .45) * 1.6);
       p3Chip(ctx, vert ? s2.x - 4 : s2.x - 10, s2.y + s2.h * .2, rtl ? 'العربية · Français' : 'Français · العربية', ease((p - .5) / .08), false, false);
       if (!rtl) p3Chip(ctx, vert ? s2.x + s2.w + 6 : s2.x + s2.w + 10, s2.y + s2.h * .32, '5 voix', ease((p - .6) / .08), true, false); }
-    else if (sc.type === 'montage') { var nC = sc.cuts.length, cd = Math.max(1.4, dur / nC), ci = Math.min(nC - 1, Math.floor(t / cd)), ct = t - ci * cd, cut = sc.cuts[ci], st2 = Object.assign({}, st, { t: ct, dur: cd, voiceEnd: cd }), zi = 1.05 - .05 * ease(ct / .35);
+    else if (sc.type === 'montage') { var nC = sc.cuts.length, cd = Math.max(1.4, dur / nC), ci = Math.min(nC - 1, Math.floor(t / cd)), ct = t - ci * cd, cut = sc.cuts[ci], st2 = Object.assign({}, st, { t: ct, dur: cd, voiceEnd: cd, flameFast: 1 }), zi = 1.05 - .05 * ease(ct / .35);
       ctx.save(); ctx.translate(vis.x + vis.w / 2, vis.y + vis.h / 2); ctx.scale(zi, zi); ctx.translate(-(vis.x + vis.w / 2), -(vis.y + vis.h / 2)); ctx.beginPath(); ctx.rect(0, vis.y - 40, W, vis.h + 80); ctx.clip();
       var fb = vert ? { x: 40, y: vis.y, w: W - 80, h: vis.h } : vis;
       if (cut === 'fx-rank') fxRank(ctx, fb, st2); else if (cut === 'fx-flame') fxFlame(ctx, fb, st2); else if (cut === 'fx-chess') fxChess(ctx, fb, st2); else if (/^img:/.test(cut)) { var s3 = p3Phone(ctx, vis, A[cut.slice(4)], clamp(ct / cd, 0, 1), { scroll: [0, .35], label: sc.cutLab[ci] }); }
