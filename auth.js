@@ -372,7 +372,7 @@ function analyse(raw) {
       pbSetAv(document.getElementById('profAv'),false);
       pbSetAv(document.getElementById('acctAv'),true);
       var lbl=document.getElementById('acctLabel'); if(lbl) lbl.textContent=nm.split(' ')[0];
-      var cfu=document.getElementById('cfUser'); if(cfu) cfu.textContent=nm+' · connecté';
+      window.PB_chatUserState={name:nm,on:true,photo:photo}; var cfu=document.getElementById('cfUser'); if(window.PB_chatUser) window.PB_chatUser(); else if(cfu) cfu.textContent=nm+' · connecté';
       /* ✉️ e-mails de Brio (contact.brio.bac@gmail.com) : choix de les recevoir + nous écrire */
       try{ var lo2=document.getElementById('authLogout');
         if(lo2 && !document.getElementById('pbMailPref')){ var mp=document.createElement('div'); mp.id='pbMailPref'; mp.style.cssText='display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:14px;font-size:.86rem';
@@ -444,7 +444,7 @@ function analyse(raw) {
       ADMIN_OK=false; adminLinks(false);
       try{ window.dispatchEvent(new CustomEvent('pb-admin')); }catch(e){}
       try{ if(window.PB_applyLocks) window.PB_applyLocks(); }catch(e){}
-      var cfu=document.getElementById('cfUser'); if(cfu) cfu.textContent='Non connecté — clique « Compte »';
+      window.PB_chatUserState={name:'',on:false}; var cfu=document.getElementById('cfUser'); if(window.PB_chatUser) window.PB_chatUser(); else if(cfu) cfu.textContent='Non connecté — clique « Compte »';
     }
   });
 })();

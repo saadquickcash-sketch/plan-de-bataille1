@@ -31,6 +31,10 @@
     target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/>',
     camera:'<path d="M4 8.5h3.2L9 6h6l1.8 2.5H20V19H4z"/><circle cx="12" cy="13.5" r="3.4"/>',
     chevron:'<path d="m9 6 6 6-6 6"/>',
+    sidebar:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/>',
+    back:'<path d="M19 12H5.5M11 6l-6 6 6 6"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+    moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     play:'<path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.7-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z" fill="currentColor" stroke="none"/>',
     pause:'<rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/>'
   };
@@ -78,6 +82,9 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     if(txt) txt.textContent = dark ? "Sombre" : "Clair";
   }
   applyTheme(state.theme||"system");
+  /* API pour la bascule Clair / Sombre de l'IA Brio (même préférence que le bouton du site) */
+  window.PB_isDark=function(){ var at=root.getAttribute("data-theme"); if(at==="dark"||at==="light") return at==="dark"; var t=state.theme||"system"; return t==="dark" || (t!=="light" && !!(window.matchMedia && window.matchMedia("(prefers-color-scheme:dark)").matches)); };
+  window.PB_setTheme=function(t){ state.theme=t; save(state); applyTheme(t); try{ window.dispatchEvent(new CustomEvent('pb-theme',{detail:t})); }catch(e){} };
   document.getElementById("themeBtn").addEventListener("click",function(){
     var cur=state.theme||"system";
     var next = cur==="system" ? "light" : (cur==="light" ? "dark" : "system");
@@ -196,7 +203,10 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   function byId(id){ for(var i=0;i<convos.length;i++) if(convos[i].id===id) return convos[i]; return null; }
   function cur(){ return byId(curId)||convos[0]; }
   function titleOf(m){ for(var i=0;i<m.length;i++){ if(m[i].role==='user') return m[i].content.slice(0,42); } return 'Nouvelle conversation'; }
-  function newConvo(act){ var c={id:uid(),title:'Nouvelle conversation',msgs:[],t:Date.now()}; convos.unshift(c); if(act!==false) curId=c.id; save(); return c; }
+  /* une conversation vide n'est jamais dupliquée (ni affichée dans l'historique avant le 1er message) */
+  function newConvo(act){ var e=null; for(var i=0;i<convos.length;i++) if(!convos[i].msgs.length){ e=convos[i]; break; }
+    if(e){ e.t=Date.now(); e.title='Nouvelle conversation'; delete e._titled; if(act!==false) curId=e.id; save(); return e; }
+    var c={id:uid(),title:'Nouvelle conversation',msgs:[],t:Date.now()}; convos.unshift(c); if(act!==false) curId=c.id; save(); return c; }
   function load(){
     try{ convos=JSON.parse(localStorage.getItem('pb_convos'))||[]; }catch(e){ convos=[]; }
     try{ curId=localStorage.getItem('pb_curc')||null; }catch(e){ curId=null; }
@@ -304,25 +314,32 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
           +'.cf-inwrap .cf-in{border-radius:26px}.cp-in{border-radius:22px}';
         document.head.appendChild(_hs);
       }
-      var nm=(window.PB_USERNAME||'').trim();
+      var nm=String(window.PB_USERNAME||'').trim().split(/\s+/)[0]||''; if(/^[A-Za-zÀ-ÿ'’-]+$/.test(nm)) nm=nm.toLowerCase().replace(/(^|[-'’])([a-zà-ÿ])/g,function(m,a,b){ return a+b.toUpperCase(); });   /* « SAAD BENNIS » → « Saad » */
       var w=document.createElement('div'); w.className='cf-hello';
       var I=window.PB_icon||function(){ return ''; };
       w.innerHTML='<div class="cf-hello-h"><span class="cf-hello-spark">'+I('spark')+'</span>Bonjour'+(nm?' '+esc(nm):'')+'</div>'
         +'<div class="cf-hello-p">Par quoi commence-t-on aujourd’hui&nbsp;?</div>'
         +'<div class="cf-sugg">'
-        +'<button type="button" data-s="Explique-moi ce chapitre pour que je le comprenne vraiment : pars de l’origine des notions (question de départ, intuition, construction des formules), puis un exemple et 2 exercices corrigés : ">'+I('book')+'<span>Expliquer un cours</span></button>'
-        +'<button type="button" data-s="Donne-moi une série d\'exercices bien choisis et progressifs (application, niveau moyen, puis 1-2 exercices « défi » qui demandent une vraie réflexion), chacun avec un indice puis la correction détaillée, sur : ">'+I('pencil')+'<span>Exercices corrigés</span></button>'
-        +'<button type="button" data-s="Fais-moi passer un QCM interactif de 6 questions (je clique mes réponses, tu corriges) sur : ">'+I('target')+'<span>Me tester (QCM)</span></button>'
-        +'<button type="button" data-photo="1" data-s="Corrige et note ma copie sur 20 (photos ci-dessus).">'+I('camera')+'<span>Corriger ma copie /20</span></button>'
-        +'<button type="button" data-photo="1" data-s="Explique-moi la correction de cet exercice en vidéo, étape par étape.">'+I('video')+'<span>Correction en vidéo</span></button>'
+        +'<button type="button" data-act="revise" data-s="Aide-moi à réviser ce chapitre pour que je le comprenne vraiment (origine des notions, méthode, exemple, 2 exercices corrigés) : ">'+I('book')+'<span>Réviser un chapitre</span></button>'
+        +'<button type="button" data-act="regional" data-s="Prépare-moi au régional : un sujet type, le barème, ce que le correcteur attend et la méthode, en matière : ">'+I('target')+'<span>Préparer un Régional</span></button>'
+        +'<button type="button" data-act="photo" data-photo="1" data-s="Corrige et note ma copie sur 20 (photos ci-dessus).">'+I('camera')+'<span>Corriger ma photo</span></button>'
+        +'<button type="button" data-act="video" data-s="">'+I('video')+'<span>Créer une vidéo IA</span></button>'
         +'</div>';
       box.appendChild(w);
-      Array.prototype.forEach.call(w.querySelectorAll('.cf-sugg button'),function(bt){
-        bt.addEventListener('click',function(){ var inp=activeInput(); if(inp){ inp.value=bt.getAttribute('data-s'); inp.focus(); try{ autoGrow(inp); }catch(_){} }
+      /* plein écran : les raccourcis passent SOUS la barre de saisie (accueil centré façon Gemini) */
+      var sg=w.querySelector('.cf-sugg'); if(box===cfMsgs&&full){ var hs=document.getElementById('cfSugg'); if(!hs){ hs=document.createElement('div'); hs.id='cfSugg'; var iw=full.querySelector('.cf-inwrap'); if(iw&&iw.parentNode) iw.parentNode.insertBefore(hs,iw.nextSibling); } if(hs){ hs.innerHTML=''; hs.appendChild(sg); } full.classList.add('cf-empty'); }
+      Array.prototype.forEach.call(sg.querySelectorAll('button'),function(bt){
+        bt.addEventListener('click',function(){ var act=bt.getAttribute('data-act');
+          if(window.PB_chatShortcut && window.PB_chatShortcut(act,bt)) return;
+          var inp=activeInput(); if(inp){ inp.value=bt.getAttribute('data-s'); inp.focus(); try{ autoGrow(inp); }catch(_){} }
           if(bt.getAttribute('data-photo')){ try{ if(fileInput) fileInput.click(); }catch(_){} } });
       });
       return;
     }
+    if(box===cfMsgs&&full){ var iw0=full.querySelector('.cf-inwrap'), was=full.classList.contains('cf-empty'), y0=was&&iw0&&!full.hidden?iw0.getBoundingClientRect().top:0;
+      full.classList.remove('cf-empty'); var hs2=document.getElementById('cfSugg'); if(hs2) hs2.innerHTML='';
+      /* 1er message : la barre de saisie descend en douceur vers le bas (FLIP) */
+      if(was&&iw0&&!full.hidden&&iw0.animate){ try{ var y1=iw0.getBoundingClientRect().top, dy=y0-y1; if(Math.abs(dy)>4 && !(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){ iw0.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.8,.2,1)'}); box.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'}); } }catch(_){} } }
     c.msgs.forEach(function(m){
       if(m.media && typeof brioMediaRender==='function'){ try{
         /* la carte média est conservée telle quelle d'un rendu à l'autre (vidéo générée, lecture, enregistrement en cours) */
@@ -333,7 +350,11 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     if(thinking && thinkPlan){ try{ thinkBubble(box); }catch(_){} }
     box.scrollTop=box.scrollHeight; }
   function renderMsgs(){ var c=cur(); fillBox(msgsEl,c); fillBox(cfMsgs,c); if(cfTitle) cfTitle.textContent=c.title||'Brio'; }
-  function renderList(){ if(!cfList)return; cfList.innerHTML=''; convos.slice().sort(function(a,b){return b.t-a.t;}).forEach(function(c){
+  function cfGroup(t){ var d=new Date(), t0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime(), day=864e5; return t>=t0?'Aujourd’hui':t>=t0-day?'Hier':t>=t0-6*day?'7 derniers jours':'Plus ancien'; }
+  function renderList(){ if(!cfList)return; cfList.innerHTML=''; var lastG='';
+    var shown=convos.slice().filter(function(c){ return c.msgs&&c.msgs.length; }).sort(function(a,b){return b.t-a.t;});
+    if(!shown.length){ var em=document.createElement('div'); em.className='cf-empty-list'; em.textContent='Tes conversations apparaîtront ici.'; cfList.appendChild(em); }
+    shown.forEach(function(c){ var g=cfGroup(c.t||0); if(g!==lastG){ lastG=g; var gh=document.createElement('div'); gh.className='cf-group'; gh.textContent=g; cfList.appendChild(gh); }
     var it=document.createElement('div'); it.className='cf-item'+(c.id===curId?' on':''); it.setAttribute('role','button'); it.tabIndex=0; if(c.id===curId) it.setAttribute('aria-current','true');
     var tt=document.createElement('span'); tt.className='cf-it-t'; tt.dir='auto'; tt.textContent=c.title||'Conversation'; tt.title=c.title||'Conversation'; it.appendChild(tt);
     /* un seul bouton « ⋯ » (Renommer / Supprimer) — l'ancienne croix reste en coulisse pour la suppression */
@@ -346,7 +367,11 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     it.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target===it){ e.preventDefault(); it.click(); } });
     it.addEventListener('click',function(){ if(it.classList.contains('editing')) return; curId=c.id; save(); renderList(); renderMsgs(); if(cfInput) cfInput.focus(); });
     cfList.appendChild(it);
-  }); }
+  });
+    if(shown.length>1){ var clr=document.createElement('button'); clr.type='button'; clr.className='cf-clear'; clr.innerHTML=(window.PB_icon?window.PB_icon('trash'):'')+'<span>Vider l’historique</span>';
+      clr.addEventListener('click',function(){ if(!window.confirm('Supprimer définitivement les '+shown.length+' conversations de l’historique ? Cette action est irréversible.')) return; convos=[]; newConvo(true); save(); render(); });
+      cfList.appendChild(clr); }
+  }
   /* mini-menu d'une conversation : Renommer (sur place) · Supprimer */
   function cfItemMenu(btn,it,c,del){ var old=document.querySelector('.cf-menu-pop'); if(old){ var same=old.__for===it; old.remove(); if(same) return; }
     var I=window.PB_icon||function(){ return ''; }, m=document.createElement('div'); m.className='cf-menu-pop'; m.setAttribute('role','menu'); m.__for=it;
@@ -371,7 +396,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   try{ agApplyHash(); }catch(e){} window.addEventListener('hashchange',function(){ try{ agApplyHash(); }catch(e){} });
   function pageCtx(){ var p=window.PB_PAGE||{}; var s='CONTEXTE : l\'élève est actuellement sur la page « '+(p.label||'?')+' » du site Brio.';
     var st=document.querySelector('.subject-tab[aria-selected="true"]'); if(st) s+=' Matière affichée : '+st.textContent.trim().replace(/\s+/g,' ')+'.';
-    var op=document.querySelector('.lz-head[aria-expanded="true"] .lz-title'); if(op) s+=' Leçon ouverte : '+op.textContent.trim()+'.';
+    var op=document.querySelector('.lz-head[aria-expanded="true"] .lz-title'); if(op && !window.PB_ctxDetached) s+=' Leçon ouverte : '+op.textContent.trim()+'.';
     return s; }
   function extract(r){ if(r==null) return ''; if(typeof r==='string') return r;
     if(r.message&&r.message.content){ return (typeof r.message.content==='string')?r.message.content:JSON.stringify(r.message.content); }
@@ -480,7 +505,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   /* Nettoie/raccourcit une réponse d'IA en un vrai titre court (3-6 mots). */
   function pbCleanTitle(t){
     t=String(t||'').split('\n').filter(function(l){return l.trim();})[0]||'';
-    t=t.replace(/["'«»`*]/g,'')
+    t=t.replace(/["«»“”`*]/g,'').replace(/^\s*['’]+|['’]+\s*$/g,'')   /* les apostrophes internes restent : « Jeune entraîneur d’échecs » */
        .replace(/^\s*(voici|bien sûr|bien sur|d'accord)[^:]*:\s*/i,'')
        .replace(/^\s*(titre|sujet|thème|theme)\s*[:\-–]\s*/i,'')
        .replace(/[\s.:;,–-]+$/,'')

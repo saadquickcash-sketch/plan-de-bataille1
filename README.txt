@@ -74,6 +74,28 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v233 — IA Brio : historique groupé, volet repliable, accueil centré, raccourcis, infobulles
+  1. Historique : groupes Aujourd'hui / Hier / 7 derniers jours / Plus ancien ; une conversation vide
+     n'apparaît plus jamais (et « Nouvelle conversation » ne crée plus de doublon vide) ; « Vider
+     l'historique » (avec confirmation) ; barres de défilement fines visibles au survol ; titres FR/AR
+     dir="auto" + unicode-bidi:plaintext + text-align:start.
+     Bug des apostrophes corrigé (pbCleanTitle retirait TOUS les « ' ») : « Jeune entraîneur d'échecs ».
+     (Les titres déjà abîmés restent tels quels : renomme-les via « ⋯ ».)
+  2. Volet repliable sur ordinateur (bouton en haut du volet, réouverture par le bouton ☰ de la barre du
+     haut, transition 200 ms, mémorisé : brio_side_closed) ; tiroir + voile sur mobile, Échap le ferme.
+  3. Pied du volet : avatar aux initiales (ou photo), « Saad Bennis » + point vert, bouton Soleil / Lune
+     (même préférence que le bouton du site : window.PB_setTheme / PB_isDark).
+  4. Accueil : salutation « Bonjour Saad » (prénom seul, bien écrit) → barre de saisie centrée → 4 raccourcis
+     d'intention : Réviser un chapitre (choix matière → leçon Brio), Préparer un Régional (Raisonnement),
+     Corriger ma photo (sélecteur photo), Créer une vidéo IA (mode Vidéo IA + focus). Au 1er message, la
+     barre descend en douceur (animation FLIP).
+  5. Barre du haut : « Retour à Brio » / « Retour au cours » ; infobulles (survol + focus clavier, délai
+     court, désactivées au tactile). Puce du mode actif DANS la barre de saisie (Raisonnement, Vidéo IA,
+     document joint) avec « × » ; placeholders adaptés au mode. « Lié au cours : … » quand IA Brio est ouvert
+     sur une leçon (× pour détacher : la leçon n'est plus envoyée dans le contexte). Pied : « Brio IA peut
+     faire des erreurs. Vérifie les informations importantes. »
+  6. Clavier : Ctrl/⌘ + K (recherche), Ctrl/⌘ + Maj + O (nouvelle conversation), Échap (menus, tiroir).
+
 v232 — Finition UI/UX de l'IA Brio (composer façon Gemini, icônes SVG, lecteur vidéo, historique)
   1. Vidéo : dès que le lecteur instantané est prêt, les 4 étapes et le bandeau jaune se replient (fondu +
      hauteur) ; plus de bannière au-dessus du lecteur. Barre d'actions sous le lecteur : bouton

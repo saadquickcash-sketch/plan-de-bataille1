@@ -116,7 +116,8 @@
   var mode = ls('brio_chat_mode', 'auto'); if (mode === 'video') mode = 'auto';         /* la vidéo ne reste pas collée d'une visite à l'autre */
   window.PB_chatMode = function () { return mode; };
   function setMode(m) { mode = m; try { localStorage.setItem('brio_chat_mode', m); } catch (e) {} document.querySelectorAll('.pbm[data-m]').forEach(function (b) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m ? 'true' : 'false'); });
-    var ph = m === 'video' ? 'Décris la vidéo à générer…' : m === 'raison' ? 'Énoncé à résoudre étape par étape…' : 'Demande à Brio…';
+    var ph = m === 'video' ? 'Décris la vidéo à générer (FR ou AR)…' : m === 'raison' ? 'Pose un problème à résoudre étape par étape…' : pending ? 'Importe ou pose une question sur ton document…' : 'Demande à Brio…';
+    try { paintChips(); } catch (e) {}
     document.querySelectorAll('.pbx-vset').forEach(function (b) { b.hidden = m !== 'video' || !document.querySelector('.bv-hb'); });
     ['chatInput', 'cfInput'].forEach(function (id) { var t = document.getElementById(id); if (t) t.placeholder = ph; }); }
   function modeRow() {
@@ -126,7 +127,7 @@
     d.addEventListener('click', function () { pickDoc(); }); r.appendChild(d); return r; }
   function mount() {
     [['cpImgPrev', '.cp-in'], ['cfImgPrev', '.cf-in']].forEach(function (p) { var prev = document.getElementById(p[0]); if (!prev || prev.parentNode.querySelector('.pbm-row')) return; prev.parentNode.insertBefore(modeRow(), prev); });
-    setMode(mode); searchBox(); composer(); chrome();
+    setMode(mode); searchBox(); composer(); chrome(); shell();
   }
   /* ---------------- composer : « + » (menu), micro, envoyer ---------------- */
   function composer() {
@@ -207,7 +208,7 @@
   /* ---------------- documents ---------------- */
   var pending = null;
   window.PB_takePendingDoc = function () { var d = pending; pending = null; renderDoc(); return d; };
-  function renderDoc() {
+  function renderDoc() { try { setTimeout(function () { setMode(mode); }, 0); } catch (e) {}
     ['cpImgPrev', 'cfImgPrev'].forEach(function (id) { var prev = document.getElementById(id); if (!prev) return; var old = prev.parentNode.querySelector('.pbd-card'); if (old) old.remove(); if (!pending) return;
       var c = document.createElement('div'); c.className = 'pbd-card'; c.innerHTML = '<span class="pbd-ic">📄</span><span style="min-width:0"><b></b><small></small></span><button class="pbd-x" type="button" aria-label="Retirer le document">×</button>';
       c.querySelector('b').textContent = pending.name; c.querySelector('small').textContent = (pending.pages ? pending.pages + ' page' + (pending.pages > 1 ? 's' : '') + ' · ' : '') + Math.round(pending.chars / 100) / 10 + ' k caractères' + (pending.scan ? ' · pages scannées envoyées en photo' : '') + (pending.cut ? ' · long : début du document' : '');
@@ -274,6 +275,151 @@
     var inp = document.getElementById(document.getElementById('chatFull') && !document.getElementById('chatFull').hidden ? 'cfInput' : 'chatInput'); if (inp) { inp.placeholder = 'Une question sur « ' + nm.slice(0, 40) + ' » ? (ou choisis une action)'; inp.focus(); }
     toast('📄 « ' + nm + ' » prêt' + (pending.pages ? ' — ' + pending.pages + ' pages' : '') + '.');
   }
+
+  /* ======================= v233 · coque de l'IA Brio ======================= */
+  var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || ''), KM = MAC ? '⌘' : 'Ctrl';
+  function fullEl() { return document.getElementById('chatFull'); }
+  function fullOpen() { var f = fullEl(); return !!(f && !f.hidden); }
+  function activeTa() { return document.getElementById(fullOpen() ? 'cfInput' : 'chatInput'); }
+  function isDesk() { return window.innerWidth > 640; }
+  function tip(el, t, up) { if (!el) return; el.setAttribute('data-tip', t); if (up) el.setAttribute('data-tip-up', ''); if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', t.replace(/\s*·.*$/, '')); el.removeAttribute('title'); }
+  function shellCss() { if (document.getElementById('brioShellCss')) return; var c = document.createElement('style'); c.id = 'brioShellCss'; c.textContent = [
+    /* barres de défilement fines, visibles au survol */
+    '.chatfull .cf-list,.chatfull .cf-msgs,.chatpanel .cp-msgs{scrollbar-width:thin;scrollbar-color:transparent transparent}',
+    '.chatfull .cf-list:hover,.chatfull .cf-msgs:hover,.chatpanel .cp-msgs:hover{scrollbar-color:color-mix(in srgb,var(--muted,#888) 45%,transparent) transparent}',
+    '.chatfull .cf-list::-webkit-scrollbar,.chatfull .cf-msgs::-webkit-scrollbar,.chatpanel .cp-msgs::-webkit-scrollbar{width:5px;height:5px}',
+    '.chatfull .cf-list::-webkit-scrollbar-thumb,.chatfull .cf-msgs::-webkit-scrollbar-thumb,.chatpanel .cp-msgs::-webkit-scrollbar-thumb{background:transparent;border-radius:6px}',
+    '.chatfull .cf-list:hover::-webkit-scrollbar-thumb,.chatfull .cf-msgs:hover::-webkit-scrollbar-thumb,.chatpanel .cp-msgs:hover::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted,#888) 45%,transparent)}',
+    '.chatfull .cf-list::-webkit-scrollbar-track,.chatfull .cf-msgs::-webkit-scrollbar-track{background:transparent}',
+    /* historique : groupes, vide, vider */
+    '.cf-group{position:sticky;top:0;z-index:1;padding:12px 12px 5px;font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}.cf-group:first-child{padding-top:4px}',
+    '.cf-empty-list{padding:16px 12px;font-size:.82rem;color:var(--muted);line-height:1.5}',
+    '.cf-clear{display:flex;align-items:center;gap:8px;margin:14px 6px 4px;padding:7px 10px;border:0;border-radius:999px;background:none;color:var(--muted);font:inherit;font-size:.78rem;cursor:pointer;opacity:.8}.cf-clear:hover{opacity:1;color:#c0281f;background:color-mix(in srgb,#c0281f 8%,transparent)}.cf-clear .pbi{width:15px;height:15px}',
+    '.chatfull .cf-it-t{direction:inherit;unicode-bidi:plaintext;text-align:start}',
+    /* volet repliable (ordinateur) */
+    '.cf-brand .cf-collapse{margin-left:auto;order:9}',
+    '.cf-collapse{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;padding:0}.cf-collapse:hover{background:color-mix(in srgb,var(--muted,#888) 12%,transparent);color:var(--text)}.cf-collapse .pbi{width:19px;height:19px}',
+    '@media(min-width:641px){.chatfull .cf-side{transition:width .2s ease,padding .2s ease,opacity .2s ease,border-color .2s ease;overflow:hidden}.chatfull.side-closed .cf-side{width:0;padding-left:0;padding-right:0;opacity:0;border-right-width:0;pointer-events:none}.chatfull.side-closed .cf-menu{display:inline-flex!important}.chatfull:not(.side-closed) .cf-menu{display:none!important}}',
+    /* pied : avatar + nom + bascule clair / sombre */
+    '.chatfull .cf-side-foot{display:flex;align-items:center;gap:10px;white-space:normal;overflow:visible}',
+    '.cfu-av{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font:700 .78rem/1 system-ui,sans-serif;letter-spacing:.02em;color:#fff;background:linear-gradient(135deg,#7c5cff,#4b3fa7);background-size:cover;background-position:center;position:relative}',
+    '.cfu-av.off{background:color-mix(in srgb,var(--muted,#888) 22%,transparent);color:var(--muted)}.cfu-av .pbi{width:18px;height:18px}',
+    '.cfu-dot{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:#22a861;box-shadow:0 0 0 2px var(--surface-2)}',
+    '.cfu-tx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.cfu-tx b{font-size:.86rem;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cfu-tx small{font-size:.72rem;color:var(--muted)}',
+    '.cfu-in{border:0;background:none;padding:0;color:var(--royal,#4b3fa7);font:inherit;font-size:.74rem;font-weight:600;cursor:pointer;text-align:left}',
+    '.cfu-th{flex:0 0 auto;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--border) 80%,transparent);border-radius:50%;background:var(--surface);color:var(--muted);cursor:pointer;padding:0;transition:color .15s,background .15s}.cfu-th:hover{color:var(--accent,#e0a92e)}.cfu-th .pbi{width:17px;height:17px}',
+    /* accueil centré (conversation vide) */
+    '.chatfull.cf-empty .cf-msgs{flex:1 1 0;justify-content:flex-end;padding-bottom:6px}',
+    '.chatfull.cf-empty .cf-msgs .cf-hello{min-height:0!important;padding:0 8px 14px;justify-content:flex-end}',
+    '.chatfull.cf-empty .cf-note{display:none}',
+    '#cfSugg{display:none}.chatfull.cf-empty #cfSugg{display:block;flex:1 1 0;min-height:0;overflow:auto;padding:12px 12px 16px}',
+    '#cfSugg .cf-sugg{margin:0 auto;max-width:820px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}',
+    '#cfSugg .cf-sugg button{display:inline-flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--border) 90%,transparent);background:var(--surface);color:var(--text);border-radius:999px;padding:10px 16px;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}',
+    '#cfSugg .cf-sugg button:hover{border-color:color-mix(in srgb,var(--royal,#4b3fa7) 40%,transparent);background:color-mix(in srgb,var(--royal,#4b3fa7) 7%,var(--surface))}#cfSugg .cf-sugg button:active{transform:scale(.97)}#cfSugg .cf-sugg button .pbi{width:18px;height:18px;color:var(--royal,#4b3fa7)}',
+    '@media(max-width:640px){.chatfull.cf-empty .cf-msgs .cf-hello-h{font-size:1.6rem}#cfSugg .cf-sugg{gap:8px}#cfSugg .cf-sugg button{padding:9px 13px;font-size:.84rem}}',
+    /* barre du haut : retour + infobulles */
+    '.cf-back{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:34px;padding:0 12px 0 9px;margin-right:6px;border:1px solid color-mix(in srgb,var(--border) 85%,transparent);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:.82rem;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}.cf-back:hover{border-color:color-mix(in srgb,var(--royal,#4b3fa7) 40%,transparent)}.cf-back .pbi{width:17px;height:17px}',
+    '.cf-top{gap:6px}.cf-top .cf-title{flex:1;min-width:0}',
+    '@media(max-width:480px){.cf-back{padding:0;width:36px;justify-content:center;margin-right:0}.cf-back span{display:none}}',
+    '[data-tip]{position:relative}',
+    '@media(hover:hover){[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;top:calc(100% + 8px);transform:translate(-50%,-3px);z-index:60;padding:6px 10px;border-radius:8px;background:#1d1a2e;color:#fff;font:500 12px/1.3 system-ui,sans-serif;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s ease,transform .12s ease;box-shadow:0 6px 18px rgba(0,0,0,.18)}',
+    '[data-tip-up]::after{top:auto;bottom:calc(100% + 8px);transform:translate(-50%,3px)}',
+    '[data-tip]:hover::after,[data-tip]:focus-visible::after{opacity:1;transform:translate(-50%,0);transition-delay:.35s}',
+    '.cp-hbtns [data-tip]:last-child::after,.cf-top .cp-hbtns [data-tip]:last-child::after{left:auto;right:0;transform:translateY(-3px)}.cp-hbtns [data-tip]:last-child:hover::after,.cp-hbtns [data-tip]:last-child:focus-visible::after{transform:none}',
+    '.cf-brand [data-tip]::after,.cf-menu[data-tip]::after{left:0;transform:translateY(-3px)}.cf-brand [data-tip]:hover::after,.cf-menu[data-tip]:hover::after{transform:none}',
+    ':root[data-theme="dark"] [data-tip]::after{background:#f1effa;color:#151226}}',
+    '@media(hover:none){[data-tip]::after{display:none}}',
+    /* puce de mode / document dans la barre de saisie */
+    '.pbx-chip{order:0;flex:0 1 auto;min-width:0;max-width:46%;align-self:center;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 10px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap;background:color-mix(in srgb,var(--royal,#4b3fa7) 12%,transparent);color:var(--royal,#4b3fa7)}',
+    '.pbx-chip[data-k="video"]{background:color-mix(in srgb,#e0a92e 18%,transparent);color:color-mix(in srgb,#b97c06 88%,var(--text))}.pbx-chip[data-k="doc"]{background:color-mix(in srgb,#2f8f6a 14%,transparent);color:color-mix(in srgb,#1f7a57 90%,var(--text))}',
+    ':root[data-theme="dark"] .pbx-chip{color:#cfc8ff}:root[data-theme="dark"] .pbx-chip[data-k="video"]{color:#ffd88a}:root[data-theme="dark"] .pbx-chip[data-k="doc"]{color:#9fe3c4}',
+    '.pbx-chip .pbi{width:15px;height:15px}.pbx-chip>span{overflow:hidden;text-overflow:ellipsis}.pbx-chip button{flex:0 0 auto;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;padding:0;opacity:.75}.pbx-chip button:hover{opacity:1;background:color-mix(in srgb,currentColor 14%,transparent)}.pbx-chip button .pbi{width:14px;height:14px}',
+    '.cf-inwrap .pbd-card,.chatpanel .pbd-card{display:none}',
+    /* cours lié */
+    '.pbx-course{display:flex;align-items:center;gap:8px;max-width:820px;margin:0 auto 8px;width:max-content;max-width:100%;box-sizing:border-box;padding:5px 5px 5px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--royal,#4b3fa7) 22%,transparent);background:color-mix(in srgb,var(--royal,#4b3fa7) 6%,var(--surface));font-size:.8rem;color:var(--text)}',
+    '.pbx-course .pbi{width:15px;height:15px;color:var(--royal,#4b3fa7);flex:0 0 auto}.pbx-course b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.pbx-course>span{display:flex;gap:4px;min-width:0;align-items:center}.pbx-course small{color:var(--muted);font-size:.78rem;white-space:nowrap}',
+    '.pbx-course button{flex:0 0 auto;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:none;color:var(--muted);cursor:pointer;padding:0}.pbx-course button:hover{background:color-mix(in srgb,var(--muted,#888) 14%,transparent);color:var(--text)}.pbx-course button .pbi{width:14px;height:14px;color:inherit}',
+    '.cf-note,.cp-note{font-size:.7rem;opacity:.85}'
+  ].join(''); document.head.appendChild(c); }
+  function fmtName(n) { n = String(n || '').trim(); if (!n) return ''; if (/[A-Za-zÀ-ÿ]/.test(n) && !/[\u0600-\u06FF]/.test(n)) n = n.toLowerCase().replace(/(^|[\s\-'’.])([a-zà-ÿ])/g, function (m, a, b) { return a + b.toUpperCase(); }); return n; }
+  function initials(n) { var w = String(n || '').trim().split(/[\s._-]+/).filter(Boolean); return ((w[0] || '?').charAt(0) + (w[1] ? w[1].charAt(0) : '')).toUpperCase(); }
+  function paintUser() { var box = document.getElementById('cfUser'); if (!box) return; var st = window.PB_chatUserState || null, dark = window.PB_isDark ? window.PB_isDark() : false;
+    var th = '<button type="button" class="cfu-th" aria-label="' + (dark ? 'Passer en mode clair' : 'Passer en mode sombre') + '" data-tip="' + (dark ? 'Mode clair' : 'Mode sombre') + '" data-tip-up>' + ic(dark ? 'sun' : 'moon') + '</button>';
+    if (st && st.on) { var nm = fmtName(st.name), av = st.photo ? '<span class="cfu-av" style="background-image:url(&quot;' + esc(st.photo) + '&quot;)"><i class="cfu-dot"></i></span>' : '<span class="cfu-av">' + esc(initials(nm)) + '<i class="cfu-dot"></i></span>';
+      box.innerHTML = av + '<span class="cfu-tx"><b dir="auto">' + esc(nm) + '</b><small>Connecté</small></span>' + th; }
+    else if (st && !st.on) { box.innerHTML = '<span class="cfu-av off">' + ic('spark') + '</span><span class="cfu-tx"><b>Non connecté</b><button type="button" class="cfu-in">Se connecter</button></span>' + th;
+      var bi = box.querySelector('.cfu-in'); if (bi) bi.addEventListener('click', function () { var a = document.getElementById('acctBtn'); if (a) a.click(); }); }
+    else { box.innerHTML = '<span class="cfu-av off">' + ic('spark') + '</span><span class="cfu-tx"><b>Brio</b><small>Tuteur IA</small></span>' + th; }
+    var tb = box.querySelector('.cfu-th'); if (tb) tb.addEventListener('click', function () { if (window.PB_setTheme) window.PB_setTheme(window.PB_isDark && window.PB_isDark() ? 'light' : 'dark'); else { var b = document.getElementById('themeBtn'); if (b) b.click(); } paintUser(); }); }
+  /* volet : replié (ordinateur, mémorisé) / tiroir (mobile) */
+  function sideInit() { var f = fullEl(); if (!f) return; var brand = f.querySelector('.cf-brand');
+    try { if (localStorage.getItem('brio_side_closed') === '1') f.classList.add('side-closed'); } catch (e) {}
+    if (brand && !brand.querySelector('.cf-collapse')) { var cb = document.createElement('button'); cb.type = 'button'; cb.className = 'cf-collapse'; cb.innerHTML = ic('sidebar'); tip(cb, 'Masquer l’historique'); brand.appendChild(cb);
+      cb.addEventListener('click', function (e) { e.stopPropagation(); if (isDesk()) { f.classList.add('side-closed'); try { localStorage.setItem('brio_side_closed', '1'); } catch (e2) {} var m = document.getElementById('cfMenu'); if (m) setTimeout(function () { m.focus(); }, 210); } else f.classList.remove('side-open'); }); }
+    var mb = document.getElementById('cfMenu'); if (mb && !mb.__pbx) { mb.__pbx = 1; tip(mb, 'Afficher l’historique');
+      mb.addEventListener('click', function () { if (!isDesk()) return; f.classList.remove('side-open'); f.classList.remove('side-closed'); try { localStorage.setItem('brio_side_closed', '0'); } catch (e2) {} }); } }
+  function topbar() { var f = fullEl(); if (!f) return; var top = f.querySelector('.cf-top'), ttl = document.getElementById('cfTitle');
+    if (top && ttl && !top.querySelector('.cf-back')) { var pid = (window.PB_PAGE && window.PB_PAGE.id) || '', lab = /revision|lecon|cours|hg|isl/.test(pid) ? 'Retour au cours' : 'Retour à Brio';
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'cf-back'; b.innerHTML = ic('back') + '<span>' + lab + '</span>'; tip(b, 'Quitter IA Brio'); b.setAttribute('aria-label', lab);
+      b.addEventListener('click', function () { var c = document.getElementById('cfClose'); if (c) c.click(); }); top.insertBefore(b, ttl); }
+    tip(document.getElementById('cfReduce'), 'Réduire'); tip(document.getElementById('cfClose'), 'Fermer IA Brio'); tip(document.getElementById('chatExpand'), 'Plein écran'); tip(document.getElementById('chatNew'), 'Nouvelle conversation'); tip(document.getElementById('chatClose'), 'Fermer');
+    document.querySelectorAll('.bv-hb').forEach(function (x) { if (!x.getAttribute('data-tip')) tip(x, 'Voix de Brio · mode audio'); });
+    var nw = document.getElementById('cfNew'); if (nw && !nw.getAttribute('data-tip')) { tip(nw, 'Nouvelle conversation · ' + KM + '+Maj+O'); nw.setAttribute('aria-keyshortcuts', MAC ? 'Meta+Shift+O' : 'Control+Shift+O'); }
+    var sq = document.getElementById('cfSearch'); if (sq && !sq.__k) { sq.__k = 1; sq.placeholder = window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Rechercher (' + KM + ' K)' : 'Rechercher'; sq.setAttribute('aria-keyshortcuts', MAC ? 'Meta+K' : 'Control+K'); }
+    document.querySelectorAll('.pbx-plus').forEach(function (x) { if (!x.getAttribute('data-tip')) tip(x, 'Ajouter', true); });
+    document.querySelectorAll('.cf-in.pbx .mic-btn,.cp-in.pbx .mic-btn').forEach(function (x) { if (!x.getAttribute('data-tip')) tip(x, 'Dicter', true); });
+    document.querySelectorAll('.cf-in.pbx .cf-send').forEach(function (x) { if (!x.getAttribute('data-tip')) tip(x, 'Envoyer · Entrée', true); });
+    document.querySelectorAll('.cf-note,.cp-note').forEach(function (n) { var t = 'Brio IA peut faire des erreurs. Vérifie les informations importantes.'; if (n.textContent !== t) n.textContent = t; }); }
+  /* puce du mode actif (ou du document joint) dans la barre de saisie */
+  var CHIP = { raison: ['steps', 'Raisonnement'], video: ['video', 'Vidéo IA'] };
+  function paintChips() { [['cfInput', '.cf-in'], ['chatInput', '.cp-in']].forEach(function (p) { var ta = document.getElementById(p[0]), bar = ta && ta.closest(p[1]); if (!bar || !bar.classList.contains('pbx')) return;
+    var k = pending ? 'doc' : CHIP[mode] ? mode : '', ch = bar.querySelector('.pbx-chip');
+    if (!k) { if (ch) ch.remove(); return; }
+    var lab = k === 'doc' ? String(pending.name || 'Document') : CHIP[k][1], icn = k === 'doc' ? 'file' : CHIP[k][0];
+    if (ch && ch.getAttribute('data-k') === k && ch.getAttribute('data-l') === lab) return; if (ch) ch.remove();
+    ch = document.createElement('span'); ch.className = 'pbx-chip'; ch.setAttribute('data-k', k); ch.setAttribute('data-l', lab);
+    ch.innerHTML = ic(icn) + '<span dir="auto"></span><button type="button" aria-label="' + (k === 'doc' ? 'Retirer le document' : 'Désactiver le mode ' + lab) + '">' + ic('close') + '</button>'; ch.querySelector('span').textContent = lab;
+    ch.querySelector('button').addEventListener('click', function (e) { e.stopPropagation(); if (k === 'doc') { pending = null; renderDoc(); } else setMode('auto'); ta.focus(); });
+    var ref = bar.querySelector('.pbx-vset') || bar.querySelector('.pbx-plus'); bar.insertBefore(ch, ref ? ref.nextSibling : bar.firstChild); }); }
+  /* « Lié au cours : … » quand IA Brio est ouvert depuis une leçon */
+  var lastLesson = '';
+  function courseBadge() { var op = document.querySelector('.lz-head[aria-expanded="true"] .lz-title'), name = op ? op.textContent.trim().replace(/\s+/g, ' ') : '';
+    if (name !== lastLesson) { lastLesson = name; window.PB_ctxDetached = false; }
+    [['cfImgPrev'], ['cpImgPrev']].forEach(function (p) { var prev = document.getElementById(p[0]); if (!prev) return; var host = prev.parentNode, b = host.querySelector('.pbx-course');
+      if (!name || window.PB_ctxDetached) { if (b) b.remove(); return; }
+      if (b && b.getAttribute('data-n') === name) return; if (b) b.remove();
+      b = document.createElement('div'); b.className = 'pbx-course'; b.setAttribute('data-n', name); b.setAttribute('role', 'status');
+      b.innerHTML = ic('book') + '<span><small>Lié au cours :</small><b dir="auto"></b></span><button type="button" aria-label="Détacher ce cours de la discussion" data-tip="Détacher le cours">' + ic('close') + '</button>'; b.querySelector('b').textContent = name;
+      b.querySelector('button').addEventListener('click', function () { window.PB_ctxDetached = true; courseBadge(); });
+      var row = host.querySelector('.pbm-row'); host.insertBefore(b, row || prev); }); }
+  /* raccourcis d'intention de l'accueil */
+  function pickChapter(anchor, done) { var S = window.EDU_SUBJECTS; if (!S) return false; closeMenu();
+    var m = document.createElement('div'); m.className = 'pbx-menu'; m.setAttribute('role', 'menu'); m.__btn = anchor;
+    function list(items, back) { m.innerHTML = ''; if (back) { var bb = document.createElement('button'); bb.type = 'button'; bb.innerHTML = ic('back') + '<span class="pbx-tx">Matières</span>'; bb.addEventListener('click', function (e) { e.stopPropagation(); subjects(); }); m.appendChild(bb); m.appendChild(document.createElement('hr')); }
+      items.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.innerHTML = (x.ic ? ic(x.ic) : '') + '<span class="pbx-tx" dir="auto"></span>' + (x.sub ? ic('chevron') : ''); b.querySelector('.pbx-tx').textContent = x.t; b.addEventListener('click', function (e) { e.stopPropagation(); x.go(); }); m.appendChild(b); });
+      var f = m.querySelector('button[role="menuitem"]'); if (f) f.focus({ preventScroll: true }); }
+    function subjects() { list(Object.keys(S).map(function (k) { return { t: S[k].label || k, ic: 'book', sub: 1, go: function () { list((S[k].chapters || []).map(function (ch) { return { t: ch, go: function () { closeMenu(); done(ch, S[k].label || k); } }; }), true); } }; })); }
+    m.style.cssText = 'position:fixed;z-index:400;max-height:min(60vh,460px);overflow-y:auto;width:min(340px,calc(100vw - 16px))'; subjects(); document.body.appendChild(m);
+    var br = anchor.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth, mh = m.offsetHeight, below = br.bottom + 6 + mh <= vh - 8;
+    m.style.left = Math.max(8, Math.min(br.left, vw - m.offsetWidth - 8)) + 'px'; m.style.top = (below ? br.bottom + 6 : Math.max(8, br.top - mh - 6)) + 'px';
+    anchor.setAttribute('aria-expanded', 'true'); setTimeout(function () { document.addEventListener('pointerdown', menuOut, true); document.addEventListener('keydown', menuKey, true); }, 0); return true; }
+  window.PB_chatShortcut = function (act, btn) { var ta = activeTa(); if (!ta) return false;
+    function put(t) { ta.value = t; ta.focus(); try { ta.setSelectionRange(t.length, t.length); } catch (e) {} ta.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (act === 'video') { setMode('video'); put(''); return true; }
+    if (act === 'regional') { setMode('raison'); put(btn.getAttribute('data-s') || ''); return true; }
+    if (act === 'revise') { setMode('auto'); return pickChapter(btn, function (ch, subj) { put((btn.getAttribute('data-s') || '') + '« ' + ch + ' » (' + subj + ')'); }); }
+    return false; };
+  /* raccourcis clavier : Ctrl/⌘+K recherche · Ctrl/⌘+Maj+O nouvelle conversation · Échap */
+  function keys() { if (window.__pbKeys) return; window.__pbKeys = 1;
+    window.addEventListener('keydown', function (e) { var mod = e.ctrlKey || e.metaKey, k = String(e.key || '').toLowerCase(), f = fullEl();
+      if (mod && !e.shiftKey && !e.altKey && k === 'k') { e.preventDefault(); if (!fullOpen() && window.PB_openTutor) window.PB_openTutor();
+        setTimeout(function () { var ff = fullEl(); if (!ff) return; if (isDesk()) { ff.classList.remove('side-closed'); try { localStorage.setItem('brio_side_closed', '0'); } catch (e2) {} } else ff.classList.add('side-open'); var q = document.getElementById('cfSearch'); if (q) { q.focus(); q.select(); } }, fullOpen() ? 0 : 260); return; }
+      if (mod && e.shiftKey && !e.altKey && k === 'o') { e.preventDefault(); if (!fullOpen() && window.PB_openTutor) window.PB_openTutor(); setTimeout(function () { var n = document.getElementById('cfNew'); if (n) n.click(); }, fullOpen() ? 0 : 260); return; }
+      if (k === 'escape' && f && !f.hidden) { if (document.querySelector('.pbx-menu,.cf-menu-pop')) return; if (f.classList.contains('side-open')) { e.preventDefault(); e.stopImmediatePropagation(); f.classList.remove('side-open'); } }
+    }, true); }
+  function shell() { shellCss(); sideInit(); topbar(); paintUser(); paintChips(); courseBadge(); keys();
+    window.PB_chatUser = paintUser; window.addEventListener('pb-theme', paintUser);
+    setInterval(function () { if (document.hidden) return; var f = fullEl(), p = document.getElementById('chatpanel'); if ((f && !f.hidden) || (p && p.classList.contains('on'))) { topbar(); courseBadge(); } }, 900); }
 
   window.BrioChat = { takeDoc: takeDoc, setMode: setMode, mode: function () { return mode; }, _t: { readDocx: readDocx } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
