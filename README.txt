@@ -74,6 +74,30 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v234 — Moteur « Vidéo Promo / Vitrine Brio » (Reel Instagram 9:16 ≈ 50 s · Vitrine 16:9 ≈ 80 s)
+  Déclenchement : « Fais une vidéo pub de Brio », « Montre le contenu du site en vidéo », « reel Instagram pour
+  Brio », « vidéo vitrine », « فيديو ترويجي لبريو »… → carte promo directe (aucun scénario généré par l'IA).
+  Format Reel 9:16 par défaut ; 16:9 si « YouTube / vitrine / 16:9 / ordinateur » ; arabe si demandé en arabe.
+  1. VRAIES pages : promo/v2/*.jpg = captures haute fidélité des pages actuelles (accueil, IA Brio sombre,
+     mode Vidéo IA, lecteur vidéo avec formule et courbe, examen régional officiel A4, échecs, QCM, Premium),
+     rendues avec les vraies polices. Défilement fluide, zoom, doigt qui touche, chrono 02:00:00, « Imprimer A4 ».
+     Si une image ne charge pas : écran Brio vectoriel de repli → jamais un téléphone blanc.
+     Pour les rafraîchir : node tools/promo-shots.mjs (voir l'en-tête du fichier).
+  2. Scénario Reel en 8 scènes (accroche, appli, IA Brio, copie corrigée, régionaux, montage classe/défis/
+     flamme/échecs, Gratuit + Premium, CTA « Lien en bio ») ; Vitrine en 11 scènes. Chiffres VÉRIFIÉS sur le
+     site : 800+ QCM, académie d'échecs de 50 niveaux, Premium 49 DH / mois (Cash Plus ou PayPal).
+  3. Casting Studio (Premium) : Nicolas (accroche, rythme), Élodie (IA, copie, régionaux), narrateur Studio
+     (Premium, fin) ; en arabe : Tariq + Hoda (eleven_multilingual_v2). Une voix par phrase, jamais au milieu.
+     Sans voix Studio, ou si ElevenLabs refuse (quota…) : bascule automatique sur les voix gratuites.
+     Phonétique : Brio → Bri-o, WhatsApp → Ouat-sap, Premium → Prémium, IA → I.A., QCM → Q.C.M., PDF → P.D.F.,
+     « 49 DH » → « 49 dirhams », « 1re Bac » → « première année Bac » (la voix seulement ; sous-titres naturels).
+  4. Rapidité : lots de 4 synthèses, cache IndexedDB des voix Studio, lecteur instantané, export MP4 WebCodecs en
+     tâche de fond (« Export MP4… % » → « Télécharger MP4 »).
+  5. Son : musique synthétisée (OfflineAudioContext), ducking −18 dB sous la voix, whoosh aux changements de scène
+     et aux coupes, pop aux badges. Transitions fondu + zoom bornées à l'image (aucun texte coupé).
+  6. Zones sûres Instagram (720×1280) : titres à partir de y = 150, sous-titres mot à mot avec bas ≤ 1018 et
+     bord droit ≤ 600, rien dans la bande des boutons Instagram.
+
 v233 — IA Brio : historique groupé, volet repliable, accueil centré, raccourcis, infobulles
   1. Historique : groupes Aujourd'hui / Hier / 7 derniers jours / Plus ancien ; une conversation vide
      n'apparaît plus jamais (et « Nouvelle conversation » ne crée plus de doublon vide) ; « Vider

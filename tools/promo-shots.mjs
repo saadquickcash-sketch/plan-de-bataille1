@@ -1,0 +1,85 @@
+/* ============================================================================
+   Brio — régénère les captures RÉELLES utilisées par la vidéo promo (promo/v2/*.jpg)
+   À lancer sur ton ordinateur quand l'interface change :
+     npm i playwright @fontsource/newsreader @fontsource/hanken-grotesk @fontsource/jetbrains-mono @fontsource/amiri
+     npx playwright install chromium
+     node tools/promo-shots.mjs          (depuis la racine du projet ; python3 + Pillow pour la conversion JPEG)
+   Les pages sont rendues en local (aucune donnée de compte), Premium simulé pour les pages verrouillées,
+   voix simulées pour fabriquer les 2 images du lecteur vidéo.
+============================================================================ */
+import fs from 'fs';
+import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+const { chromium } = require('playwright'); import http from 'http'; import path from 'path';
+const MIME={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg'};
+const FD=path.resolve('node_modules/@fontsource')+'/';
+const FONTS={'Newsreader':['newsreader',[400,500,600,700],true],'Hanken Grotesk':['hanken-grotesk',[400,500,600,700,800],false],'JetBrains Mono':['jetbrains-mono',[400,500,700],false],'Amiri':['amiri',[400,700],true]};
+function fontCss(){ let c=''; for(const [fam,[dir,ws,it]] of Object.entries(FONTS)){ for(const w of ws){ for(const st of it?['normal','italic']:['normal']){ for(const sub of (dir==='amiri'?['arabic','latin']:['latin','latin-ext'])){ const f=`${dir}-${sub}-${w}-${st}.woff2`; if(fs.existsSync(FD+dir+'/files/'+f)) c+=`@font-face{font-family:'${fam}';font-style:${st};font-weight:${w};font-display:block;src:url(/__font/${dir}/${f}) format('woff2');}\n`; } } } } return c; }
+function wav(text){ const words=String(text).split(/\s+/).filter(Boolean).length, dur=Math.max(0.8,Math.min(14,words/2.7)), sr=22050, n=Math.floor(sr*dur), buf=Buffer.alloc(44+n*2);
+  buf.write('RIFF',0); buf.writeUInt32LE(36+n*2,4); buf.write('WAVE',8); buf.write('fmt ',12); buf.writeUInt32LE(16,16); buf.writeUInt16LE(1,20); buf.writeUInt16LE(1,22); buf.writeUInt32LE(sr,24); buf.writeUInt32LE(sr*2,28); buf.writeUInt16LE(2,32); buf.writeUInt16LE(16,34); buf.write('data',36); buf.writeUInt32LE(n*2,40);
+  for(let i=0;i<n;i++){ const t=i/sr, env=Math.min(1,t*8,(dur-t)*8); buf.writeInt16LE(Math.round(Math.sin(2*Math.PI*200*t)*2500*env*(0.6+0.4*Math.sin(t*9))),44+i*2); } return buf; }
+const calls=[];
+async function start(port){ const site=http.createServer(async (q,r)=>{ const u=new URL(q.url,'http://x');
+  if(u.pathname==='/api/studio'){ if(q.method==='GET'){ r.writeHead(200,{'content-type':'application/json'}); r.end(JSON.stringify({voices:[{key:'studio',name:'François Berland'}]})); return; } let body=''; for await (const c of q) body+=c; const j=JSON.parse(body); calls.push(j); if(process.env.STUDIO_QUOTA){ r.writeHead(402,{'content-type':'application/json'}); r.end(JSON.stringify({error:'quota'})); return; } r.writeHead(200,{'content-type':'audio/wav'}); r.end(wav(j.text)); return; }
+  if(u.pathname==='/api/tts'){ r.writeHead(200,{'content-type':'audio/wav'}); r.end(wav(u.searchParams.get('text')||'')); return; }
+  if(u.pathname.startsWith('/__font/')){ const p=FD+u.pathname.slice(8).replace('/','/files/'); fs.readFile(p,(e,d)=>{ if(e){r.writeHead(404);r.end();return;} r.writeHead(200,{'content-type':'font/woff2'}); r.end(d); }); return; }
+  if(u.pathname==='/__fonts.css'){ r.writeHead(200,{'content-type':'text/css'}); r.end(fontCss()); return; }
+  let f=path.join(process.cwd(),decodeURIComponent(u.pathname)); fs.readFile(f,(e,d)=>{ if(e){r.writeHead(404);r.end();return;} r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'}); r.end(d); }); });
+  await new Promise(r=>site.listen(port,r)); return site; }
+async function page(b,port,o={}){ const ctx=await b.newContext({viewport:{width:o.w||390,height:o.h||844},deviceScaleFactor:o.dpr||2, colorScheme:o.dark?'dark':'light', serviceWorkers:'block'}); const pg=await ctx.newPage();
+  await pg.route(/fonts\.googleapis\.com\/css2/, r=>r.fulfill({status:200,contentType:'text/css',body:fontCss().replace(/\/__font\//g,'http://localhost:'+port+'/__font/')}));
+  await pg.route(/vendor\/firebase|gstatic|firebase-config|jsdelivr|puter|huggingface|geogebra|google\.com/,r=>r.abort());
+  await pg.addInitScript((o)=>{ localStorage.setItem('brio_notify_v1',JSON.stringify({dismissed:Date.now(),autoAsk:Date.now()})); localStorage.setItem('planbataille_v1',JSON.stringify({theme:o.dark?'dark':'light'})); try{ localStorage.setItem('brio_cookie_ok','1'); }catch(e){} },o);
+  return pg; }
+
+const site=await start(8902); const b=await chromium.launch(); fs.mkdirSync('out',{recursive:true}); fs.mkdirSync('promo/v2',{recursive:true});
+await (async()=>{ const pg=await page(b,8902,{}); await pg.goto('http://localhost:8902/index.html'); await pg.waitForTimeout(1600); await pg.screenshot({path:'out/home.png',fullPage:true}); await pg.context().close(); })();
+ const P='http://localhost:8902/';
+const prem=()=>{ localStorage.setItem('pb_plan',JSON.stringify({plan:'premium',until:Date.now()+365*864e5,since:Date.now()})); };
+async function shot(name,url,o,fn){ const pg=await page(b,8902,o); if(o.prem) await pg.addInitScript(prem); await pg.goto(P+url); await pg.waitForTimeout(1600); await pg.evaluate(()=>document.fonts.ready); if(fn) await fn(pg); await pg.waitForTimeout(500);
+  await pg.screenshot({path:'out/'+name+'.png', fullPage:!!o.full, clip:o.clip}); console.log('ok',name); await pg.context().close(); }
+// 1) IA Brio sombre (accueil centré)
+await shot('ia','index.html',{dark:true},async pg=>{ await pg.evaluate(()=>window.PB_openTutor()); await pg.waitForTimeout(1500); });
+await shot('ia-video','index.html',{dark:true},async pg=>{ await pg.evaluate(()=>window.PB_openTutor()); await pg.waitForTimeout(1500); await pg.evaluate(()=>window.BrioChat.setMode('video')); const t=await pg.$('#cfInput'); await t.type('Le théorème de l’énergie cinétique'); await pg.waitForTimeout(300); });
+// 2) examen régional ouvert (feuille A4)
+await shot('examen','examens.html',{prem:true},async pg=>{ await pg.evaluate(()=>{ const ex=(window.PB_EXAMS||[]).find(e=>/tangertetouan-2024/.test(e.id)&&/^fr|fr-/.test(e.id))||(window.PB_EXAMS||[]).find(e=>/tanger/.test(e.id)); window.__ex=ex&&ex.id; window.BrioSheet.open(ex); }); await pg.waitForTimeout(1200); console.log('exam',await pg.evaluate(()=>window.__ex)); });
+// 3) échecs (Premium)
+await shot('echecs','echecs.html',{prem:true,full:true});
+// 4) premium
+await shot('premium','premium.html',{full:true});
+// 5) qcm
+await shot('qcm','qcm.html',{full:true});
+
+
+{
+const pg=await page(b,8902,{w:430,h:900,dpr:1});
+await pg.addInitScript(()=>{ window.PB_isPremium=()=>true; window.__fb={apps:[1],auth:()=>({currentUser:{getIdToken:async()=>'tok'}})}; Object.defineProperty(window,'firebase',{get(){return window.__fb;},set(v){},configurable:true}); });
+await pg.goto('http://localhost:8902/index.html'); await pg.waitForTimeout(1200);
+await pg.evaluate(async()=>{ await window.BrioVideo.load(); if(!window.BrioVoice){ await new Promise(res=>{ const s=document.createElement('script'); s.src='brio-voice.js'; s.onload=res; document.head.appendChild(s); }); } window.PB_isPremium=()=>true; window.PB_rawAI=async()=>'null';
+  const el=document.createElement('div'); el.id='vl'; el.className='cp-msg ai bmedia'; document.body.prepend(el);
+  window.BrioVideo.lessonCard(el,[{t:'Le théorème de l’énergie cinétique',kind:'intro',p:[],say:'Bienvenue.'},
+    {t:'Le théorème',kind:'formule',p:['Entre deux instants A et B','Toutes les forces comptent'],f:'$\\Delta E_c=\\sum W_{A\\to B}(\\vec{F})$',say:'La variation de l’énergie cinétique entre A et B est égale à la somme des travaux des forces. Toutes les forces comptent.'},
+    {t:'L’énergie cinétique',kind:'cours',p:['Ec = ½ m v²','Elle croît avec le carré de la vitesse'],g:'f(x)=0.5*x^2 ; [0;4]',say:'L’énergie cinétique vaut un demi m v au carré. La courbe montre qu’elle croît avec le carré de la vitesse.'},
+    {t:'Fin',kind:'outro',p:[],say:'Merci.'}],'fr','Théorème de l’énergie cinétique',{fmt:'v',voice:'M',course:''}); });
+await pg.waitForTimeout(800); await pg.evaluate(()=>document.querySelector('#vl .bm-btn').click());
+for(let i=0;i<300;i++){ await pg.waitForTimeout(300); if(await pg.evaluate(()=>document.querySelectorAll('#vl .bv-lch button').length>=3)) break; }
+const ch=await pg.evaluate(()=>[...document.querySelectorAll('#vl .bv-lch button')].map(b=>+b.dataset.t));
+console.log('chapters',ch);
+const grabs=[[1,6600,'lecon-formule'],[2,5600,'lecon-courbe']];
+for(const [ci,ms,name] of grabs){ await pg.evaluate((ci)=>document.querySelectorAll('#vl .bv-lch button')[ci].click(),ci); await pg.waitForTimeout(ms); await pg.evaluate(()=>document.querySelector('#vl .bv-lp').click()); await pg.waitForTimeout(200);
+  const d=await pg.evaluate(()=>document.querySelector('#vl .bv-live-cv').toDataURL('image/png')); fs.writeFileSync('out/'+name+'.png',Buffer.from(d.split(',')[1],'base64')); console.log('ok',name, await pg.evaluate(()=>document.querySelector('#vl .bv-lt').textContent)); }
+
+
+}
+await b.close(); site.close();
+
+/* conversion JPEG (600 px de large) → promo/v2 */
+import { execFileSync } from 'child_process';
+execFileSync('python3',['-c',`
+from PIL import Image
+Image.MAX_IMAGE_PIXELS=None
+spec={'home':('home.png',0,2400),'ia':('ia.png',0,844),'ia-video':('ia-video.png',0,844),'examen':('examen.png',0,1700),'echecs':('echecs.png',0,1900),'qcm':('qcm.png',0,981),'premium':('premium.png',0,2600)}
+for k,(f,y0,y1) in spec.items():
+    im=Image.open('out/'+f).convert('RGB'); d=im.width/390; c=im.crop((0,int(y0*d),im.width,min(im.height,int(y1*d)))); c=c.resize((600,int(c.height*600/c.width)),Image.LANCZOS); c.save('promo/v2/'+k+'.jpg',quality=80,optimize=True,progressive=True)
+for k in ['lecon-formule','lecon-courbe']:
+    Image.open('out/'+k+'.png').convert('RGB').resize((540,960),Image.LANCZOS).save('promo/v2/'+k+'.jpg',quality=84,optimize=True)
+`],{stdio:'inherit'});
