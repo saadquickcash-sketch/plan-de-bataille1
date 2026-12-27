@@ -25,7 +25,7 @@ async function start(port){ const site=http.createServer(async (q,r)=>{ const u=
   if(u.pathname==='/__fonts.css'){ r.writeHead(200,{'content-type':'text/css'}); r.end(fontCss()); return; }
   let f=path.join(process.cwd(),decodeURIComponent(u.pathname)); fs.readFile(f,(e,d)=>{ if(e){r.writeHead(404);r.end();return;} r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream'}); r.end(d); }); });
   await new Promise(r=>site.listen(port,r)); return site; }
-async function page(b,port,o={}){ const ctx=await b.newContext({viewport:{width:o.w||390,height:o.h||844},deviceScaleFactor:o.dpr||2, colorScheme:o.dark?'dark':'light', serviceWorkers:'block'}); const pg=await ctx.newPage();
+async function page(b,port,o={}){ const ctx=await b.newContext({viewport:{width:o.w||390,height:o.h||844},deviceScaleFactor:o.dpr||2, colorScheme:o.dark?'dark':'light', serviceWorkers:'block', locale:o.locale||undefined}); const pg=await ctx.newPage();
   await pg.route(/fonts\.googleapis\.com\/css2/, r=>r.fulfill({status:200,contentType:'text/css',body:fontCss().replace(/\/__font\//g,'http://localhost:'+port+'/__font/')}));
   await pg.route(/vendor\/firebase|gstatic|firebase-config|jsdelivr|puter|huggingface|geogebra|google\.com/,r=>r.abort());
   await pg.addInitScript((o)=>{ localStorage.setItem('brio_notify_v1',JSON.stringify({dismissed:Date.now(),autoAsk:Date.now()})); localStorage.setItem('planbataille_v1',JSON.stringify({theme:o.dark?'dark':'light'})); try{ localStorage.setItem('brio_cookie_ok','1'); }catch(e){} },o);
@@ -93,24 +93,26 @@ fs.writeFileSync('out/v2-y.json',JSON.stringify(v2y)); console.log('v2',v2y);
    faux /api/chat de ce script (aucune clé, aucun compte) — refais cette capture sur le vrai site si tu veux une réponse réelle. */
 const V3_ANSWER=`C'est l'erreur la plus fréquente sur ce chapitre : on oublie que le solide **s'arrête**.
 
-**1) Le système et les deux instants.** Le solide S (m = 0,50 kg), entre B, où v_B² = 20 m²/s² (question précédente), et C, où il s'arrête : v_C = 0.
+**1) Les données.** m = 0,50 kg ; en B, v_B² = 2 g AB sin α = 2 × 10 × 2,0 × 0,5 = 20 m²/s² (question précédente, frottements négligés sur AB) ; en C, le solide s'arrête : v_C = 0 ; BC = 4,0 m.
 
 **2) Le bilan des forces sur BC.** Le poids et la réaction normale sont perpendiculaires au déplacement : ils ne travaillent pas. Seule la force de frottement travaille, et elle s'oppose au mouvement : W(f) = −f × BC.
 
 **3) Le théorème de l'énergie cinétique entre B et C.**
 $$E_c(C)-E_c(B)=W(\\vec f)\\;\\Rightarrow\\;0-\\tfrac12\\,m\\,v_B^2=-f\\times BC$$
 
-**4) Le résultat.** f = m v_B² / (2 × BC) = (0,50 × 20) / (2 × 4,0) = **1,25 N**.
+**4) Le résultat.** f = m v_B² / (2 × BC) = (0,50 × 20) / (2 × 4,0) = 10 / 8 = **1,25 N**.
 
 **Le piège :** Ec(C) = 0, donc ΔEc est **négative**, comme le travail de f. Si tu trouves une force négative, c'est un oubli de signe.
 
-**À toi :** une voiture de 800 kg roule à 20 m/s et s'arrête sur 40 m. Calcule la force de freinage, supposée constante. (Réponse : 4 000 N.)`;
+**À toi :** une voiture de 800 kg roule à 20 m/s et s'arrête sur 40 m. Calcule l'intensité de la force de freinage, supposée constante.`;
 const V3_PLAN=()=>{ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+1); const iso=d.toISOString().slice(0,10), now=Date.now();
   localStorage.setItem('brio_ctrl_v1',JSON.stringify({plans:[{id:'demo3',subject:'pc',date:iso,chs:[2],custom:'',created:now,steps:{fiche:now,qcm:now,ex:now,blanc:now},qcm:{ok:8,n:10,t:now},exRes:{n20:12.5},
     blanc:{n20:13.5,weak:[{lost:2,q:"Sur le plan horizontal BC, le solide est soumis à une force de frottement constante f et s'arrête en C, avec BC = 4,0 m. Calculer f.",fb:"Ec(C) = 0 : la variation d'énergie cinétique est négative, comme le travail de f."},
       {lost:1.5,q:"En réalité, on mesure v_B = 4,0 m/s : il existe des frottements f' sur AB. Calculer f'.",fb:"Le travail du poids sur AB vaut m g AB sin α, pas m g AB."},
       {lost:1,q:"Calculer la vitesse du solide au milieu I de [BC].",fb:"Jusqu'à I, le frottement n'agit que sur BC/2."}]}}],hist:[]})); };
-async function ctrlPage(seed){ const pg=await page(b,8902,{}); await pg.addInitScript(prem); if(seed) await pg.addInitScript(V3_PLAN); await pg.goto(P+'examens.html'); await pg.waitForTimeout(1600); await pg.evaluate(()=>document.fonts.ready); return pg; }
+/* navigateur en français : le champ date s'affiche JJ/MM/AAAA (format marocain / français) */
+const bFR=await chromium.launch({args:['--lang=fr-FR'],env:{...process.env,LANG:'fr_FR.UTF-8',LANGUAGE:'fr_FR:fr',LC_ALL:'fr_FR.UTF-8'}});
+async function ctrlPage(seed){ const pg=await page(bFR,8902,{locale:'fr-FR'});   /* date au format JJ/MM/AAAA */ await pg.addInitScript(prem); if(seed) await pg.addInitScript(V3_PLAN); await pg.goto(P+'examens.html'); await pg.waitForTimeout(1600); await pg.evaluate(()=>document.fonts.ready); return pg; }
 async function mountShot(pg,name,pre){ await pg.evaluate(()=>window.scrollTo(0,0)); await pg.waitForTimeout(500); const r=await pg.evaluate(()=>{ const m=document.getElementById('ctrlMount'); const b=m.getBoundingClientRect(); return {y:Math.round(b.top+scrollY),h:Math.round(b.height)}; });
   await pg.screenshot({path:'out/'+name+'.png',fullPage:true}); v3y[name]=r; console.log('ok',name,r); await pg.context().close(); }
 const v3y={};
@@ -119,7 +121,7 @@ const v3y={};
 { const pg=await ctrlPage(false); await pg.evaluate(()=>document.querySelector('#ctrlMount [data-new]').click()); await pg.waitForTimeout(300); await pg.evaluate(()=>document.querySelector('#ctrlMount [data-sub=pc]').click()); await pg.waitForTimeout(300); await pg.evaluate(()=>document.querySelector('#ctrlMount [data-ch="2"]').click()); await pg.waitForTimeout(300); await pg.evaluate(()=>document.querySelector('#ctrlMount [data-create]').click()); await pg.waitForTimeout(700); await mountShot(pg,'v3-plan'); }
 { const pg=await ctrlPage(true); await mountShot(pg,'v3-result'); }
 /* IA Brio : la question part du bouton « Comprendre avec Brio » de la 1re erreur (même texte que sur le site) */
-{ const pg=await page(b,8902,{w:390,h:844}); await pg.addInitScript(prem); await pg.addInitScript(V3_PLAN);
+{ const pg=await page(bFR,8902,{w:390,h:844,locale:'fr-FR'}); await pg.addInitScript(prem); await pg.addInitScript(V3_PLAN);
   await pg.addInitScript(()=>{ window.PB_isPremium=()=>true; window.__fb={apps:[1],auth:()=>({currentUser:{getIdToken:async()=>'tok'}})}; Object.defineProperty(window,'firebase',{get(){return window.__fb;},set(v){},configurable:true}); });
   await pg.route(/\/api\/chat/, async r=>{ let j={}; try{ j=JSON.parse(r.request().postData()||'{}'); }catch(e){} const sys=JSON.stringify(j.messages||[]); const title=/titre court de 3 à 6 mots/.test(sys);
     await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({reply:title?'Force de frottement et énergie cinétique':V3_ANSWER})}); });
@@ -129,7 +131,21 @@ const v3y={};
   const h=await pg.evaluate(`(${MS.toString()})() ? (${MS.toString()})().scrollHeight - (${MS.toString()})().clientHeight : 0`); console.log('chat extra',h);
   await pg.setViewportSize({width:390,height:Math.max(844,Math.min(844+h+40,3400))}); await pg.waitForTimeout(900); await pg.evaluate(`(()=>{ const m=(${MS.toString()})(); if(m) m.scrollTop=0; return 1; })()`);
   await pg.waitForTimeout(400); await pg.screenshot({path:'out/v3-ia.png'}); console.log('ok v3-ia'); await pg.context().close(); }
-fs.writeFileSync('out/v3-y.json',JSON.stringify(v3y));
+/* Vidéo IA en arabe : le vrai moteur vidéo de Brio sur une diapositive « مبرهنة الطاقة الحركية » (voix simulées) */
+{ const pg=await page(b,8902,{w:430,h:900,dpr:1});
+  await pg.addInitScript(()=>{ window.PB_isPremium=()=>true; window.__fb={apps:[1],auth:()=>({currentUser:{getIdToken:async()=>'tok'}})}; Object.defineProperty(window,'firebase',{get(){return window.__fb;},set(v){},configurable:true}); });
+  await pg.goto('http://localhost:8902/index.html'); await pg.waitForTimeout(1200);
+  await pg.evaluate(async()=>{ await window.BrioVideo.load(); if(!window.BrioVoice){ await new Promise(res=>{ const s=document.createElement('script'); s.src='brio-voice.js'; s.onload=res; document.head.appendChild(s); }); } window.PB_isPremium=()=>true; window.PB_rawAI=async()=>'null';
+    const el=document.createElement('div'); el.id='va'; el.className='cp-msg ai bmedia'; document.body.prepend(el);
+    window.BrioVideo.lessonCard(el,[{t:'مبرهنة الطاقة الحركية',kind:'intro',p:[],say:'مرحبا.'},
+      {t:'نص المبرهنة',kind:'formule',p:['بين لحظتين من الحركة','نحسب أشغال جميع القوى'],f:'$\\Delta E_c=\\sum W_{A\\to B}(\\vec{F})$',say:'تغيُّر الطاقة الحركية بين لحظتين يساوي مجموع أشغال جميع القوى المطبقة على الجسم.'},
+      {t:'الطاقة الحركية',kind:'cours',p:['Ec = ½ m v²','تتناسب مع مربع السرعة'],say:'الطاقة الحركية تساوي نصف الكتلة مضروبا في مربع السرعة، لذلك تتضاعف أربع مرات عندما تتضاعف السرعة.'},
+      {t:'خاتمة',kind:'outro',p:[],say:'شكرا.'}],'ar','مبرهنة الطاقة الحركية',{fmt:'v',voice:'M',course:''}); });
+  await pg.waitForTimeout(800); await pg.evaluate(()=>document.querySelector('#va .bm-btn').click());
+  for(let i=0;i<300;i++){ await pg.waitForTimeout(300); if(await pg.evaluate(()=>document.querySelectorAll('#va .bv-lch button').length>=2)) break; }
+  await pg.evaluate(()=>document.querySelectorAll('#va .bv-lch button')[1].click()); let d=null;
+  for(let i=0;i<16;i++){ await pg.waitForTimeout(300); const x=await pg.evaluate(()=>{ const c=document.querySelector('#va .bv-live-cv'); return c?c.toDataURL('image/png'):null; }); if(x){ d=x; if(i>=9) break; } else if(d) break; }   /* ≈ 3 s : formule écrite + sous-titre de Hoda */ fs.writeFileSync('out/v3-video-ar.png',Buffer.from(d.split(',')[1],'base64')); console.log('ok v3-video-ar'); await pg.context().close(); }
+fs.writeFileSync('out/v3-y.json',JSON.stringify(v3y)); await bFR.close();
 
 
 await b.close(); site.close();
@@ -150,6 +166,7 @@ Z=json.load(open('out/v3-y.json'))
 for k,(f,dy,hh) in {'v3-hero':('v3-hero.png',-14,900),'v3-wizard':('v3-wizard.png',-14,560),'v3-plan':('v3-plan.png',-14,750),'v3-result':('v3-result.png',-14,1430)}.items():
     im=Image.open('out/'+f).convert('RGB'); d=im.width/390; y0=Z[k]['y']+dy; c=im.crop((0,int(y0*d),im.width,int((y0+hh)*d))); c=c.resize((600,int(c.height*600/c.width)),Image.LANCZOS); c.save('promo/v2/'+k+'.jpg',quality=82,optimize=True,progressive=True)
 im=Image.open('out/v3-ia.png').convert('RGB'); im.resize((600,int(im.height*600/im.width)),Image.LANCZOS).save('promo/v2/v3-ia.jpg',quality=82,optimize=True,progressive=True)
+Image.open('out/v3-video-ar.png').convert('RGB').resize((540,960),Image.LANCZOS).save('promo/v2/v3-video-ar.jpg',quality=84,optimize=True)
 a4=Image.open('out/v2-a4.png').convert('RGB'); pw=760; k=pw/794; pg=Image.new('RGB',(pw,int(1123*k)),(255,255,255)); a4=a4.resize((int(680*k),int(1017*k)),Image.LANCZOS); pg.paste(a4,(int(57*k),int(53*k)))
 y1=int(53*k)+a4.height; fade=Image.linear_gradient('L').resize((pw,40)); pg.paste(Image.new('RGB',(pw,40),(255,255,255)),(0,y1-40),fade); pg.save('promo/v2/v2-a4.jpg',quality=84,optimize=True)   # marges 15 × 14 mm
 for k in ['lecon-formule','lecon-courbe']:

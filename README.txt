@@ -74,6 +74,20 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v240 — Vidéo 3 « La veille du contrôle » : corrections avant publication (Vidéos 1 et 2 inchangées)
+  1. Voix : l'accroche est une seule phrase, envoyée telle quelle (« Vingt-deux heures quarante-sept, contrôle de physique
+     demain, et tu bloques encore ? ») ; « jour J » remplacé par « jusqu'à demain matin » ; fin : « Tu peux commencer
+     gratuitement sur Brio. » (plus de « Brio est… »). Texte voix exact par phrase (vsay). Cache IndexedDB « promo3_v2 ».
+  2. Réponse de l'IA : données explicites (v_B² = 2 g AB sin α = 20 m²/s², frottements négligés sur AB, comme dans le
+     corrigé du contrôle), calcul (0,50 × 20) / (2 × 4,0) = 10 / 8 = 1,25 N ; plus de réponse donnée dans l'exercice.
+  3. Compte à rebours en temps réel (1 seconde par seconde, 9 h 12 min 47 s → 46 s → 45 s…).
+  4. Date du contrôle au format JJ/MM/AAAA (capture faite avec un navigateur en français).
+  5. Scène IA : bulle courte (« Explique-moi mon erreur (−2 pts) : « …Calculer f. » ») — vraie amélioration du site :
+     le bouton « Comprendre avec Brio » affiche désormais une bulle courte, l'IA reçoit toujours le contexte complet ;
+     puis clic sur « Vidéo IA » et la vraie vidéo du moteur Brio, en arabe (formule écrite, voix de Hoda).
+  6. Écran final : « Gratuit pour commencer / Premium : 49 DH / mois / Cash Plus, sans carte bancaire » sur 3 lignes
+     lisibles (25 px), dans la zone sûre.
+
 v239 — Vidéo promo n°3 « La veille du contrôle » : mode Contrôle demain + IA Brio (Reel 9:16, ≈ 35 s, français)
   1. Sélecteur : Vidéo 1 (lancement), Vidéo 2 (cours, examens blancs, régionaux), Vidéo 3 (veille du contrôle).
      Depuis le chat : « fais la vidéo 3 », « reel sur l'IA Brio », « contrôle demain », « veille de contrôle »…

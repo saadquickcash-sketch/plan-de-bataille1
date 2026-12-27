@@ -347,7 +347,10 @@
     q('[data-step]').forEach(function (b) { b.addEventListener('click', function () { runStep(plan(b.getAttribute('data-p')), b.getAttribute('data-step'), b); }); });
     q('[data-why]').forEach(function (b) { b.addEventListener('click', function () { var p = plan(b.getAttribute('data-p')), w = p && p.blanc && p.blanc.weak[+b.getAttribute('data-why')]; if (!w) return;
       var pr = 'Dans mon contrôle blanc de ' + SUBJ[p.subject].label + ', j\'ai perdu ' + dec(w.lost) + ' point(s) sur la question : « ' + w.q.slice(0, 260) + ' ». ' + (w.fb ? 'Le correcteur a dit : « ' + w.fb.slice(0, 260) + ' ». ' : '') + 'Explique-moi la méthode correcte étape par étape, puis donne-moi un exercice semblable à faire.';
-      try { if (window.PB_ASK) window.PB_ASK(pr); } catch (e) {} }); });
+      /* bulle courte à l'écran (2–3 lignes) ; l'IA reçoit toujours le contexte complet (question + remarque du correcteur) */
+      var qs = String(w.q).replace(/\s+/g, ' ').trim(), key = qs.length > 100 ? '…' + qs.slice(-92).replace(/^\S*\s/, '') : qs;   /* la fin de l'énoncé : là où se trouve la consigne */
+      var show = 'Explique-moi mon erreur (−' + dec(w.lost) + ' pt' + (w.lost > 1 ? 's' : '') + ') : « ' + key + ' »';
+      try { if (window.PB_ASK) window.PB_ASK(pr, show); } catch (e) {} }); });
     q('[data-reblanc]').forEach(function (b) { b.addEventListener('click', function () { var p = plan(b.getAttribute('data-reblanc')); if (!p) return; if (p.exams) delete p.exams.blanc; p.steps.blanc = false; save(); runStep(p, 'blanc', b); }); });
     q('[data-realok]').forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-realok'), p = plan(id), inp = M.querySelector('[data-real="' + id + '"]'), v = parseFloat(String(inp && inp.value || '').replace(',', '.'));
       if (!p || !(v >= 0 && v <= 20)) { toast('Entre une note entre 0 et 20.'); return; }

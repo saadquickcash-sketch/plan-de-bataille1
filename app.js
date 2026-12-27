@@ -345,7 +345,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         /* la carte média est conservée telle quelle d'un rendu à l'autre (vidéo générée, lecture, enregistrement en cours) */
         var _mk=brioMediaKey(m.media), _mc=box.__mc||(box.__mc={}), _me=_mc[_mk]; if(!_me){ _me=brioMediaRender(m.media); _mc[_mk]=_me; }
         box.appendChild(_me); return; }catch(_){} }
-      box.appendChild(bubbleEl(m.role==='assistant'?'ai':'user',m.content,m.img));
+      box.appendChild(bubbleEl(m.role==='assistant'?'ai':'user',(m.role==='user'&&m.show)||m.content,m.img));
     });
     if(thinking && thinkPlan){ try{ thinkBubble(box); }catch(_){} }
     box.scrollTop=box.scrollHeight; }
@@ -687,7 +687,8 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   function stopGen(){ if(_live){ _live.stopped=true; try{ _live.ctrl.abort(); }catch(_){} } try{ genCancel=true; }catch(_){} }
   window.PB_stopGen=stopGen;
   function markBusy(on){ document.querySelectorAll('#chatSend,#cfSend').forEach(function(b){ b.classList.toggle('is-stop',!!on); b.setAttribute('aria-label',on?'Arrêter':'Envoyer'); b.title=on?'Arrêter la réponse':'Envoyer'; b.innerHTML=window.PB_icon?window.PB_icon(on?'stop':'send'):(on?'&#9632;':'&#10148;'); }); }
-  async function ask(text, raw){ text=(text||'').trim(); var imgs=pendingImgs.slice(); var img=imgs[0]||null; if((!text&&!imgs.length)||busy) return;
+  var pendingShow=null;
+  async function ask(text, raw){ var _show=pendingShow; pendingShow=null; text=(text||'').trim(); var imgs=pendingImgs.slice(); var img=imgs[0]||null; if((!text&&!imgs.length)||busy) return;
     pendingForceQuiz=false; pendingForceMedia=null; pendingExpress=false;
     if(!img && !raw){
       if(agWantsPromo(text)){ // vidéo de présentation du site : scènes fixes, vraies pages + musique + voix off
@@ -746,7 +747,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     } }catch(_){}
     if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); } setPending(null);
     var c=cur(); var _doc=window.PB_takePendingDoc?window.PB_takePendingDoc():null; if(_doc){ c.doc=_doc; if(!text) text='Résume ce document de façon structurée.'; }
-    var um={role:'user',content:(_doc?'📄 '+_doc.name+' — ':'')+(text||(imgs.length>1?('📸 '+imgs.length+' photos envoyées'):'(photo envoyée)'))}; if(img){ um.img=img; try{ if(window.BrioScan && img.length>160000) um.img=await window.BrioScan.thumb(img,760); }catch(_){} } c.msgs.push(um);   /* historique : miniature (la photo HD part à l'IA) */
+    var um={role:'user',content:(_doc?'📄 '+_doc.name+' — ':'')+(text||(imgs.length>1?('📸 '+imgs.length+' photos envoyées'):'(photo envoyée)'))}; if(_show) um.show=_show; if(img){ um.img=img; try{ if(window.BrioScan && img.length>160000) um.img=await window.BrioScan.thumb(img,760); }catch(_){} } c.msgs.push(um);   /* historique : miniature (la photo HD part à l'IA) */
     if(!c.title||c.title==='Nouvelle conversation') c.title=(text||(imgs.length>1?'Correction de copie':'Photo — exercice')).slice(0,42); c.t=Date.now(); save(); renderMsgs(); renderList();
     var typ=addTyping(text, imgs.length), _streamed=false;
     /* v218 : réponse en direct + bouton « Arrêter » (le texte s'affiche pendant que l'IA écrit) */
@@ -3478,8 +3479,8 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
     ctx.putImageData(id,0,0); res(cv.toDataURL('image/jpeg',0.9)); }catch(e){ res(dataUrl); } };
   img.onerror=function(){ res(dataUrl); }; img.src=dataUrl; }catch(e){ res(dataUrl); } }); }
 
-  window.PB_ASK=function(prompt){ openPanel(); prompt=(prompt||'').trim(); var last=prompt.slice(-1);
-    if(last===':'||last==='：'){ if(input){ input.value=prompt+' '; input.focus(); } } else { ask(prompt); } };
+  window.PB_ASK=function(prompt, show){ openPanel(); prompt=(prompt||'').trim(); var last=prompt.slice(-1);
+    if(last===':'||last==='：'){ if(input){ input.value=prompt+' '; input.focus(); } } else { pendingShow=show?String(show).slice(0,220):null; ask(prompt); } };   /* show : texte court affiché dans la bulle (l'IA reçoit le prompt complet) */
   // Ponts pour la synchronisation avec le compte (auth.js) — multi-conversations
   window.PB_chat={
     getAll:function(){ return convos; },
