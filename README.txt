@@ -74,6 +74,27 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v238 — Vidéo promo n°2 « Cours, examens blancs et régionaux » (Reel 9:16, ≈ 40 s, français)
+  1. Sélecteur dans la carte vidéo : « Vidéo 1 — Lancement Brio » (inchangée : Reel / Vitrine, FR / AR) ou
+     « Vidéo 2 — Cours, examens blancs et régionaux » (Reel 9:16 en français). Depuis le chat : « fais la vidéo 2 »,
+     « pub spécial cours et examens », « examens blancs », « régionaux »…
+  2. Scènes (uniquement de vraies pages de Brio, promo/v2/v2-*.jpg) :
+     • accroche : PDF scannés flous / incomplets / sans corrigé (tampons) → coupure nette sur le vrai logo ;
+     • cours « Travail et énergie cinétique » (Physique-Chimie) : choix de la matière, puis la leçon (question de
+       départ, construction pas à pas) et zoom sur la formule encadrée ;
+     • examen blanc : devoir surveillé n°1 de PC, en-tête « Sujet d'entraînement rédigé par Brio — Non officiel »,
+       barème par question, puis le corrigé qui apparaît sous la question et la méthode du théorème ;
+     • régionaux officiels : liste des 32 sujets (7 régions, 2021 à 2025), « Voir le corrigé », Régional Fès-Meknès
+       2024 (français) et sa vraie feuille d'impression A4 (rendu d'impression de exam-sheet.js) ;
+     • fin : logo, @brio.bac, plan-de-bataille1.pages.dev, « Enregistre pour tes révisions • Lien en bio », mention
+       discrète « Gratuit pour commencer · Premium 49 DH / mois (Cash Plus) ».
+  3. Caméra par images-clés (défilements lents, pauses, zooms), projecteur doré sur la zone commentée, toucher animé,
+     badges synchronisés avec la voix (la ligne de scène s'efface avant eux). Voix Nicolas / Élodie / voix de fin,
+     cache IndexedDB propre à la Vidéo 2 (espace « promo2 »). Phonétique : A4 → « A quatre », SM, SVT, BIOF.
+  4. Même musique et même mixage que la Vidéo 1 (accord final dès l'écran de fin) ; micro-effets : tampons,
+     souffles de défilement, clics, carillon à l'apparition du corrigé, papier à l'impression.
+  5. tools/promo-shots.mjs régénère aussi les 7 captures de la Vidéo 2.
+
 v237 — Vidéo promo : version finale (prononciation, musique audible, vrai logo, retouches)
   1. Prononciation : plus de tiret « Bri-o » (texte envoyé : « Brio », language_code fr ; variable BRIO_SAY
      dans brio-voice.js → 'Briyo' si une voix coupe le mot). « QCM » → « Q C M » avec une seule espace

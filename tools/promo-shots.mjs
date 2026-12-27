@@ -70,6 +70,24 @@ for(const [ci,ms,name] of grabs){ await pg.evaluate((ci)=>document.querySelector
 
 
 }
+/* ---- Vidéo 2 « Cours, examens blancs et régionaux » : vraies pages (cours, devoir surveillé, régional officiel, feuille A4) ---- */
+async function sheetShot(name,id,all){ const pg=await page(b,8902,{}); await pg.addInitScript(prem); await pg.goto(P+'examens.html'); await pg.waitForTimeout(1600); await pg.evaluate(()=>document.fonts.ready);
+  const h=await pg.evaluate(([id,all])=>{ const x=(window.PB_EXAMS||[]).find(e=>e.id===id); const ov=window.BrioSheet.open(x); if(all) ov.querySelector('[data-m=all]').click(); return ov.scrollHeight; },[id,all]); await pg.waitForTimeout(800);
+  await pg.setViewportSize({width:390,height:Math.min(h,6000)}); await pg.waitForTimeout(600); await pg.screenshot({path:'out/'+name+'.png'}); console.log('ok',name); await pg.context().close(); }
+const v2y={};
+await shot('v2-matieres','revision.html',{full:true},async pg=>{ await pg.evaluate(()=>{ const t=[...document.querySelectorAll('button,a,div')].find(e=>/^\s*★?\s*Physique-Chimie/.test(e.textContent)&&e.children.length<4); if(t) t.click(); }); await pg.waitForTimeout(700);
+  v2y.mat=await pg.evaluate(()=>{ const e=[...document.querySelectorAll('div,p,span,h2,h3,h4,label')].find(x=>/choisis ta mati/i.test(x.textContent)&&x.textContent.trim().length<40&&x.getBoundingClientRect().top+scrollY>200); return e?Math.round(e.getBoundingClientRect().top+scrollY)-14:560; });
+  await pg.evaluate(()=>{ const h=[...document.querySelectorAll('.subject-panel.on .lz-head')].find(e=>/cinétique/i.test(e.textContent)); if(h) h.click(); }); await pg.waitForTimeout(1400);
+  v2y.cours=await pg.evaluate(()=>{ const o=document.querySelector('.subject-panel.on .lz-body.open'); return o?Math.round(o.getBoundingClientRect().top+scrollY)-58:1180; }); });
+await sheetShot('v2-ds','ds-pc-1',false); await sheetShot('v2-ds-corr','ds-pc-1',true); await sheetShot('v2-reg','fr-fesmeknes-2024',false);
+await shot('v2-reg-liste','examens.html',{full:true},async pg=>{ await pg.evaluate(()=>{ const s=document.getElementById('fTy'); if(s){ s.value='off'; s.dispatchEvent(new Event('change',{bubbles:true})); } }); await pg.waitForTimeout(800);
+  v2y.liste=await pg.evaluate(()=>{ const s=document.getElementById('fTy'); return s?Math.round(s.getBoundingClientRect().top+scrollY)-8:2150; }); });
+/* feuille A4 : le vrai rendu d'impression (CSS print de exam-sheet.js), page 1 du sujet officiel */
+{ const pg=await page(b,8902,{w:680,h:1017,dpr:1.4}); await pg.addInitScript(prem); await pg.goto(P+'examens.html'); await pg.waitForTimeout(1600);
+  await pg.evaluate(()=>{ window.print=()=>{}; const x=(window.PB_EXAMS||[]).find(e=>e.id==='fr-fesmeknes-2024'); window.BrioSheet.print(x,'sujet',false); }); await pg.emulateMedia({media:'print'}); await pg.waitForTimeout(700);
+  await pg.screenshot({path:'out/v2-a4.png',clip:{x:0,y:0,width:680,height:1017}}); console.log('ok v2-a4'); await pg.context().close(); }
+fs.writeFileSync('out/v2-y.json',JSON.stringify(v2y)); console.log('v2',v2y);
+
 await b.close(); site.close();
 
 /* conversion JPEG (600 px de large) → promo/v2 */
@@ -80,6 +98,12 @@ Image.MAX_IMAGE_PIXELS=None
 spec={'home':('home.png',0,2400),'ia':('ia.png',0,844),'ia-video':('ia-video.png',0,844),'examen':('examen.png',0,1700),'echecs':('echecs.png',0,1900),'qcm':('qcm.png',0,981),'premium':('premium.png',0,2600)}
 for k,(f,y0,y1) in spec.items():
     im=Image.open('out/'+f).convert('RGB'); d=im.width/390; c=im.crop((0,int(y0*d),im.width,min(im.height,int(y1*d)))); c=c.resize((600,int(c.height*600/c.width)),Image.LANCZOS); c.save('promo/v2/'+k+'.jpg',quality=80,optimize=True,progressive=True)
+import json
+Y=json.load(open('out/v2-y.json'))
+for k,(f,y0,y1) in {'v2-matieres':('v2-matieres.png',Y['mat'],Y['mat']+560),'v2-cours':('v2-matieres.png',Y['cours'],Y['cours']+2900),'v2-ds':('v2-ds.png',0,2020),'v2-ds-corr':('v2-ds-corr.png',0,2600),'v2-reg':('v2-reg.png',0,1500),'v2-reg-liste':('v2-reg-liste.png',Y['liste'],Y['liste']+1150)}.items():
+    im=Image.open('out/'+f).convert('RGB'); d=im.width/390; c=im.crop((0,int(y0*d),im.width,min(im.height,int(y1*d)))); c=c.resize((600,int(c.height*600/c.width)),Image.LANCZOS); c.save('promo/v2/'+k+'.jpg',quality=82,optimize=True,progressive=True)
+a4=Image.open('out/v2-a4.png').convert('RGB'); pw=760; k=pw/794; pg=Image.new('RGB',(pw,int(1123*k)),(255,255,255)); a4=a4.resize((int(680*k),int(1017*k)),Image.LANCZOS); pg.paste(a4,(int(57*k),int(53*k)))
+y1=int(53*k)+a4.height; fade=Image.linear_gradient('L').resize((pw,40)); pg.paste(Image.new('RGB',(pw,40),(255,255,255)),(0,y1-40),fade); pg.save('promo/v2/v2-a4.jpg',quality=84,optimize=True)   # marges 15 × 14 mm
 for k in ['lecon-formule','lecon-courbe']:
     Image.open('out/'+k+'.png').convert('RGB').resize((540,960),Image.LANCZOS).save('promo/v2/'+k+'.jpg',quality=84,optimize=True)
 `],{stdio:'inherit'});

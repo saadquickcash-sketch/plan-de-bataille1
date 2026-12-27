@@ -128,7 +128,7 @@
     if (lang === 'ar') return normalizeArabicForTTS(t);
     /* « Brio » se dit d'un seul mot, comme « avec brio » (l'ancien « Bri-o » coupait le mot) ; BRIO_SAY permet de passer à « Briyo » si une voix coupe encore */
     t = t.replace(/\bWhats\s?App\b/gi, 'Ouat-sap').replace(/\bPremium\b/g, 'Prémium').replace(/\bQCM\b/g, 'Q C M').replace(/\b1(?:re|ère|ere)\s+(?:ann[ée]e\s+)?Bac\b/gi, 'première année Bac')
-      .replace(/(\d+)\s*DH\b/g, '$1 dirhams').replace(/\bDH\b/g, 'dirhams').replace(/\bPDF\b/g, 'P D F').replace(/Q C M\s+/g, 'Q C M ').replace(/ {2,}/g, ' ');
+      .replace(/(\d+)\s*DH\b/g, '$1 dirhams').replace(/\bDH\b/g, 'dirhams').replace(/\bPDF\b/g, 'P D F').replace(/\bA4\b/g, 'A quatre').replace(/\bBIOF\b/g, 'Biof').replace(/\bSM\b/g, 'S M').replace(/\bSVT\b/g, 'S V T').replace(/Q C M\s+/g, 'Q C M ').replace(/ {2,}/g, ' ');
     return t.replace(/\b([lL])['’]\s?I\.?\s?A\b\.?/g, '$1\'intelligence artificielle').replace(/\bIA\b\.?/g, 'I.A.').replace(/\bBri-o\b/g, 'Brio').replace(/\bBrio\b/g, BRIO_SAY); }
   var BRIO_SAY = 'Brio';
   async function studioFetch(text, lang, vk) {

@@ -1982,10 +1982,10 @@
       var keys = Object.keys(ix), tot = keys.reduce(function (a, x) { return a + (ix[x].s || 0); }, 0);
       if (tot > TTSMAX) { keys.sort(function (a, b) { return ix[a].t - ix[b].t; }); while (tot > TTSMAX * .8 && keys.length) { var old = keys.shift(); tot -= ix[old].s || 0; delete ix[old]; (function (kk) { idb('readwrite', function (st) { return st.delete(kk); }); })(old); } }
       localStorage.setItem('brio_tts_ix', JSON.stringify(ix)); } catch (e) {} }
-  async function tts(ac, text, lang, gender, rate, ctx, vk, strict) {
+  async function tts(ac, text, lang, gender, rate, ctx, vk, strict, ns) {
     var c = cleanSay(text) || text; c = String(c).slice(0, 1450); if (vk) gender = 'studio';
     /* cache IndexedDB (hash texte + voix) : voix gratuites, et voix Studio en mode strict (là, l'audio est forcément celui d'ElevenLabs : une voix de secours ne peut pas être mémorisée par erreur) */
-    var ck = gender !== 'studio' ? ttsKey(c, lang, gender, rate, ctx) : (vk && strict ? ttsKey(c, lang, 'eleven:' + TTSS + ':' + vk, rate, ctx) : null), hit = ck ? await ttsGet(ck) : null;
+    var nsx = ns ? ':' + ns : '', ck = gender !== 'studio' ? ttsKey(c, lang, (gender || '') + nsx, rate, ctx) : (vk && strict ? ttsKey(c, lang, 'eleven:' + TTSS + ':' + vk + nsx, rate, ctx) : null), hit = ck ? await ttsGet(ck) : null;
     if (hit) { var hb = ac.createBuffer(1, hit.pcm.length, hit.sr), ch = hb.getChannelData(0); for (var z = 0; z < hit.pcm.length; z++) ch[z] = hit.pcm[z] / 32767; return hb; }
     var out = await ttsRaw(ac, c, lang, gender, rate, ctx, vk, strict); try { if (ck && out && out.length > 0) ttsPut(ck, out.getChannelData(0), out.sampleRate); } catch (e) {} return out;
   }
@@ -2011,7 +2011,7 @@
         /* respiration naturelle : un peu plus de silence après une annonce (« : »), une question, ou une formule à lire */
         var said = String(sg.say || ''), br = /[:：]\s*$/.test(said) ? 0.28 : /[?؟]\s*$/.test(said) ? 0.32 : /[=≈]/.test(String(sg.show || said)) ? 0.16 : 0;
         u += sg.dur + SG + br + (sg.after || 0); });
-      sc.voiceEnd = u - SG; sc.start = t; sc.dur = Math.max(sc.minDur || o.minScene || 0, u - SG + SC); t += sc.dur; kept.push(sc); }
+      sc.voiceEnd = u - SG; sc.start = t; sc.dur = Math.max(sc.minDur || o.minScene || 0, u - SG + SC + (sc.tail || 0)); t += sc.dur; kept.push(sc); }
     return { scenes: kept, voice: voice, total: t + 0.4 };
   }
   /* chapitres + sous-titres (SRT) de la vidéo produite */
@@ -2032,7 +2032,7 @@
       try { await BrioVoice.ensure(o.gender, function (f) { if (o.onProg) o.onProg(0.02, 'inst:' + Math.round(f * 100)); }); } catch (e) { try { console.warn('[Brio] voix HD indisponible :', e && e.message); } catch (_) {} } }
     var cast = jobs.some(function (sg) { return sg.voice; }) || o.gender === 'studio';
     await pool(jobs, 4, async function (sg) {   /* lots de 4 synthèses simultanées (Studio compris) */
-      try { var vk0 = sg.voice || o.voiceKey || null; sg.buf = await tts(ac, sg.say, o.lang || 'fr', sg.gender || o.gender, o.rate, o.ctx, vk0, !!vk0 && o.strictVoice); sg.vUsed = vk0; }   /* le badge affichera EXACTEMENT la voix de ce fichier audio */
+      try { var vk0 = sg.voice || o.voiceKey || null; sg.buf = await tts(ac, sg.say, o.lang || 'fr', sg.gender || o.gender, o.rate, o.ctx, vk0, !!vk0 && o.strictVoice, sg.ns); sg.vUsed = vk0; }   /* le badge affichera EXACTEMENT la voix de ce fichier audio */
       catch (e) { if (!o.silentOnFail) throw e; sg.buf = silence(ac, sg.say); }
       done++; if (o.onProg) o.onProg(0.02 + 0.3 * done / total, 'voice');
     });
@@ -3757,14 +3757,42 @@
     { id: 'cta', type: 'cta', v: 'hoda', g: 'female', title: 'انضم إلى بريو', reel: 1,
       say: 'انضم إلى بريو الآن. الرابط في الملف الشخصي.' }
   ];
+  /* ===== VIDÉO 2 — « Cours, examens blancs et régionaux » (Reel 9:16, ≈ 40 s)
+     Uniquement de vraies pages de Brio (captures promo/v2/v2-*.jpg, régénérées par tools/promo-shots.mjs) :
+     cours « Travail et énergie cinétique » (PC), devoir surveillé n°1 de PC (examen blanc, en-tête « Non officiel »),
+     liste des 32 sujets officiels, Régional Fès-Meknès 2024 (français) et sa vraie feuille d'impression A4.
+     shots : [{ img, p1, kf: [[p, y, zoom, cx]], hl: [[p0, p1, x, y, w, h]], tap: [[p, x, y]], chime }] — coordonnées en pixels de l'image (600 px de large), p = avancement de la voix ===== */
+  var REEL2_FR = [
+    { id: 'hook', type: 'hook2', v: 'nicolas', g: 'male', tail: .45, title: 'Cours · Examens blancs · Régionaux',
+      say: 'Des PDF flous, des cours incomplets, des corrigés introuvables ?' },
+    { id: 'cours', type: 'tour', v: 'elodie', g: 'female', eyebrow: 'COURS · 1RE BAC SCIENCES MATHS', title: 'Des cours pour vraiment comprendre', tag: '8 matières · cours, exemples et exercices corrigés',
+      shots: [{ img: PV + 'v2-matieres.jpg', p1: .3, kf: [[0, 0, 1]], tap: [[.14, 182, 174]] },
+        { img: PV + 'v2-cours.jpg', p1: 1, kf: [[.3, 0, 1], [.4, 0, 1], [.5, 560, 1.12], [.6, 560, 1.12], [.68, 1380, 1.12], [.8, 2109, 1.35], [1, 2125, 1.42]], hl: [[.44, .6, 80, 648, 440, 305], [.82, 1.2, 82, 2450, 436, 186]] }],
+      chips: [[.4, 'L’intuition d’abord'], [.56, 'Démonstration pas à pas'], [.8, 'Formule encadrée']],
+      say: 'Les cours de Brio vont droit au but : l’intuition d’abord, la démonstration pas à pas, puis la formule à retenir, encadrée.' },
+    { id: 'blancs', type: 'tour', v: 'nicolas', g: 'male', eyebrow: 'EXAMENS BLANCS BRIO', title: 'Entraîne-toi en conditions réelles', tag: 'Maths · Physique-Chimie · SVT — chronométrés, notés sur 20',
+      shots: [{ img: PV + 'v2-ds.jpg', p1: .5, kf: [[0, 0, 1], [.22, 0, 1], [.34, 640, 1.2]], hl: [[.06, .28, 28, 205, 545, 160], [.38, .52, 484, 779, 94, 32]] },
+        { img: PV + 'v2-ds-corr.jpg', p1: 1, chime: .52, kf: [[.5, 640, 1.2], [.74, 640, 1.2], [.86, 2353, 1.15]], hl: [[.54, .76, 24, 1010, 556, 186], [.88, 1.2, 22, 2824, 558, 270]] }],
+      chips: [[.38, 'Barème précis'], [.54, 'Corrigé pas à pas']],
+      say: 'Ensuite, entraîne-toi sur des examens blancs : un barème précis, et un corrigé qui t’explique la méthode, pas seulement la réponse.' },
+    { id: 'regional', type: 'tour', v: 'elodie', g: 'female', eyebrow: 'RÉGIONAUX OFFICIELS', title: 'Les vrais sujets du régional', tag: '32 sujets officiels · 7 régions · 2021 à 2025',
+      shots: [{ img: PV + 'v2-reg-liste.jpg', p1: .56, kf: [[0, 0, 1], [.3, 0, 1], [.42, 80, 1.04]], hl: [[.04, .2, 484, 244, 92, 32], [.22, .42, 298, 422, 152, 38], [.44, .58, 344, 718, 176, 58]], tap: [[.49, 432, 746]] },
+        { img: PV + 'v2-reg.jpg', p1: .72, kf: [[.56, 0, 1.1]], hl: [[.58, .76, 104, 272, 392, 30]] },
+        { print: PV + 'v2-a4.jpg' }],
+      chips: [[.26, 'Français · Arabe · Histoire-Géo · Islamique'], [.46, 'Avec leur corrigé'], [.72, 'Impression A4']],
+      say: 'Et pour le jour J : les vrais sujets officiels du régional, avec leur corrigé, et une impression A4 propre, comme le jour de l’examen.' },
+    { id: 'cta', type: 'cta', v: 'studio', g: 'male', title: 'Prêt pour le jour J', reel: 1, outro: 1, ctaLine: 'Enregistre pour tes révisions • Lien en bio', ctaSmall: 'Gratuit pour commencer · Premium 49 DH / mois (Cash Plus)',
+      say: 'Brio est gratuit pour commencer. Enregistre cette vidéo pour tes révisions : le lien est dans la bio.' }
+  ];
+  var PROMO_VIDS = { 1: 'Vidéo 1 — Lancement Brio', 2: 'Vidéo 2 — Cours, examens blancs et régionaux' };
   function promoWords(x, lang) { if (lang === 'ar') return x;   /* l'arabe passe par normalizeArabicForTTS (chiffres → lettres vocalisées) */
     return String(x).replace(/\b49\s*DH\s*\/\s*mois\b/g, 'quarante-neuf dirhams par mois').replace(/\b49\s*DH\b/g, 'quarante-neuf dirhams').replace(/\b50 niveaux\b/g, 'cinquante niveaux').replace(/\b800\b/g, 'huit cents'); }
-  function promo3Scenes(fmt, lang) {
-    var reel = fmt !== 'h', ar = lang === 'ar', src = ar ? REEL_AR : reel ? REEL_FR : VITRINE_FR, studio = studioReady();
+  function promo3Scenes(fmt, lang, vid) {
+    var v2 = String(vid) === '2', reel = v2 || fmt !== 'h', ar = !v2 && lang === 'ar', src = v2 ? REEL2_FR : ar ? REEL_AR : reel ? REEL_FR : VITRINE_FR, studio = studioReady();   /* Vidéo 2 : Reel 9:16 en français */
     return src.map(function (s0) { var o = {}; for (var k in s0) o[k] = s0[k]; o.lang = ar ? 'ar' : 'fr'; o.reel = reel; o.v3 = 1; if (o.type === 'cta' && !reel) o.reel = 0;
       var P = window.BrioVoice && BrioVoice.phon ? BrioVoice.phon : function (x) { return x; };
-      o.segs = splitSentences(o.say).map(function (x) { return { say: P(promoWords(x, o.lang), o.lang), sub: x, voice: studio ? o.v : null, gender: studio ? null : o.g }; });   /* voix : nombres en toutes lettres + phonétique ; sous-titres : chiffres lisibles (50 niveaux, 49 DH / mois) */
-      o.minDur = o.type === 'montage' ? (reel ? 7.2 : 6.6) : o.type === 'hook' ? 3.4 : o.type === 'cta' ? 3.6 : reel ? 4.2 : 5.2;
+      o.segs = splitSentences(o.say).map(function (x) { return { say: P(promoWords(x, o.lang), o.lang), sub: x, voice: studio ? o.v : null, gender: studio ? null : o.g, ns: v2 ? 'promo2' : null }; });   /* ns : clé de cache IndexedDB propre à la Vidéo 2 */   /* voix : nombres en toutes lettres + phonétique ; sous-titres : chiffres lisibles (50 niveaux, 49 DH / mois) */
+      o.minDur = o.type === 'montage' ? (reel ? 7.2 : 6.6) : o.type === 'hook2' ? 4.2 : o.type === 'hook' ? 3.4 : o.type === 'cta' ? 3.6 : reel ? 4.2 : 5.2;
       if (reel) delete o.bullets; return o; }); }
   /* zones : Reel 720×1280 (zone sûre Instagram) / Vitrine 1280×720 */
   function p3Lay(W, H) { if (H > W) return { vis: { x: 140, y: 334, w: 440, h: 574 }, txt: { x: 60, y: 150, w: 600, center: true }, rtl: false };
@@ -3803,7 +3831,7 @@
     y += vert ? 14 : 18; var ta = ease((st.t - .12) / .45), fs = vert ? 48 : 52; ctx.save(); ctx.globalAlpha = ta; ctx.fillStyle = '#fff'; ctx.font = '800 ' + fs + 'px ' + (rtl ? SANS : SERIF);
     var tl = wrapBal(ctx, arPin(sc.title || ''), b.w); if (tl.length > 2) { fs = vert ? 40 : 44; ctx.font = '800 ' + fs + 'px ' + (rtl ? SANS : SERIF); tl = wrapBal(ctx, arPin(sc.title || ''), b.w).slice(0, 2); }
     tl.forEach(function (l) { y += fs * 1.12; ctx.fillText(l, x, y); }); ctx.restore();
-    if (sc.tag) { var ga = ease((st.t - .3) / .45); if (sc.type === 'ia') { var pq = clamp(st.t / Math.max(1, (st.voiceEnd || st.dur || 5)), 0, 1); ga *= 1 - ease((pq - .44) / .06); }   /* la ligne « En français ou en arabe · 5 voix » s'efface quand les badges du même contenu arrivent (pas de chevauchement) */ ctx.save(); ctx.globalAlpha = ga; ctx.fillStyle = 'rgba(255,255,255,.78)'; var tf = vert ? 22 : 24, gl;
+    if (sc.tag) { var ga = ease((st.t - .3) / .45); if (sc.type === 'ia') { var pq = clamp(st.t / Math.max(1, (st.voiceEnd || st.dur || 5)), 0, 1); ga *= 1 - ease((pq - .44) / .06); } else if (sc.chips && sc.chips.length && vert) { var pq2 = clamp(st.t / Math.max(1, (st.voiceEnd || st.dur || 5)), 0, 1); ga *= 1 - ease((pq2 - (sc.chips[0][0] - .05)) / .045); }   /* la ligne « En français ou en arabe · 5 voix » s'efface quand les badges du même contenu arrivent (pas de chevauchement) */ ctx.save(); ctx.globalAlpha = ga; ctx.fillStyle = 'rgba(255,255,255,.78)'; var tf = vert ? 22 : 24, gl;
       for (var zz = 0; zz < 6; zz++) { ctx.font = '600 ' + tf + 'px ' + SANS; gl = wrap(ctx, arPin(sc.tag), b.w); if (gl.length <= (vert ? 1 : 2)) break; tf -= 2; }   /* le sous-titre de scène tient toujours en entier */
       gl = gl.slice(0, 2); gl.forEach(function (l, i) { y += vert ? tf + (i ? 8 : rtl ? 20 : 12) : 36; ctx.fillText(l, x, y); }); ctx.restore(); }
     var bs = sc.bullets || []; if (!vert && bs.length) { y += 22; var vEnd = Math.max(1.5, (st.voiceEnd || st.dur) - .3);
@@ -3821,12 +3849,79 @@
     ctx.restore(); }
   function p3Star(ctx, cx, cy, R, t, glow) { var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.4); g.addColorStop(0, 'rgba(255,211,107,' + (.45 * glow).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,211,107,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R * 2.4, 0, 7); ctx.fill();
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(t * 1.3) * .06); ctx.fillStyle = '#ffd36b'; ctx.beginPath(); for (var i = 0; i < 8; i++) { var an = i * Math.PI / 4 - Math.PI / 2, rr2 = i % 2 ? R * .26 : R; ctx.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+  /* ===== Vidéo 2 : visite guidée d'une vraie page (caméra par images-clés, projecteur, toucher, impression A4) ===== */
+  function p3Key(sh, p) { var k = sh.kf || [[0, 0, 1]], i = 0; if (p <= k[0][0]) return { y: k[0][1], z: k[0][2] || 1, cx: k[0][3] };
+    while (i < k.length - 1 && k[i + 1][0] <= p) i++; var a = k[i], b = k[i + 1]; if (!b) return { y: a[1], z: a[2] || 1, cx: a[3] };
+    var u = easeIO((p - a[0]) / Math.max(1e-3, b[0] - a[0])), L = function (x, y) { return x == null || y == null ? (x == null ? y : x) : x + (y - x) * u; };
+    return { y: L(a[1], b[1]), z: L(a[2] || 1, b[2] || 1), cx: L(a[3], b[3]) }; }
+  function p3CamScreen(ctx, s, img, cam) {   /* écran : barre d'état sous l'encoche, puis la région (y, zoom) de la capture */
+    var pad = Math.round(s.h * .049); ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip();
+    if (!img || !(img.naturalWidth > 0)) { ctx.restore(); p3Screen(ctx, s, null, 0, { label: 'Brio' }); return null; }
+    var iw = img.naturalWidth, ih = img.naturalHeight, z = Math.max(1, cam.z || 1), vw = iw / z, k = s.w / vw, vh = (s.h - pad) / k, cx = cam.cx == null ? iw / 2 : cam.cx,
+      x0 = clamp(cx - vw / 2, 0, iw - vw), y0 = clamp(cam.y || 0, 0, Math.max(0, ih - vh)), sh = Math.min(vh, ih - y0);
+    try { ctx.drawImage(img, 0, 0, iw, 1, s.x, s.y, s.w, pad + 2); } catch (e) {}
+    ctx.beginPath(); ctx.rect(s.x, s.y + pad, s.w, s.h - pad); ctx.clip(); ctx.fillStyle = '#f6f3ec'; ctx.fillRect(s.x, s.y + pad, s.w, s.h - pad);
+    try { ctx.drawImage(img, x0, y0, vw, sh, s.x, s.y + pad, s.w, sh * k); } catch (e) {}
+    ctx.restore(); return { X: function (x) { return s.x + (x - x0) * k; }, Y: function (y) { return s.y + pad + (y - y0) * k; }, k: k, top: s.y + pad }; }
+  function rrAdd(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function p3Spot(ctx, s, M, r, a) { if (!M || a <= .01) return; var m = 5, x = M.X(r[0]) - m, y = M.Y(r[1]) - m, w = r[2] * M.k + 2 * m, h = r[3] * M.k + 2 * m, R = Math.min(14, h / 2);
+    ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip(); ctx.globalAlpha = a; ctx.beginPath(); ctx.rect(s.x, M.top, s.w, s.y + s.h - M.top); rrAdd(ctx, x, y, w, h, R); ctx.fillStyle = 'rgba(14,9,36,.36)'; ctx.fill('evenodd');
+    ctx.shadowColor = 'rgba(255,200,80,.85)'; ctx.shadowBlur = 16; ctx.strokeStyle = '#ffc94d'; ctx.lineWidth = 3; ctx.beginPath(); rrAdd(ctx, x, y, w, h, R); ctx.stroke(); ctx.restore(); }
+  function p3Env(t, a0, a1, ve) { var on = ease((t - a0 * ve) / .3); return a1 >= 1 ? on : on * (1 - ease((t - (a1 * ve - .28)) / .28)); }
+  function p3ShotAt(ctx, s, sh, A, t, p, ve) { var M = p3CamScreen(ctx, s, A[sh.img], p3Key(sh, p));
+    (sh.hl || []).forEach(function (h) { p3Spot(ctx, s, M, h.slice(2), p3Env(t, h[0], h[1], ve)); });
+    if (M) (sh.tap || []).forEach(function (tp) { p3Tap(ctx, M.X(tp[1]), M.Y(tp[2]), (t - tp[0] * ve) / 1.1); }); return M; }
+  function drawTour(ctx, W, H, sc, st, A, vis, rtl) { var t = st.t, ve = Math.max(1, st.voiceEnd || st.dur || 5), p = clamp(t / ve, 0, 1), vert = H > W, shots = sc.shots || [];
+    var hP = Math.min(vis.h, vis.w * 2.04), cx = vis.x + vis.w / 2, cy = vis.y + vis.h / 2, i = 0, p0 = 0;
+    for (var q = 0; q < shots.length; q++) { var st0 = q ? (shots[q - 1].p1 || 1) : 0; if (p >= st0) { i = q; p0 = st0; } }
+    var cur = shots[i], prt = cur && cur.print ? cur : null, base = prt ? shots[i - 1] : cur, bp = prt ? p0 : p, pu = prt ? ease((t - p0 * ve - .3) / .85) : 0;
+    ctx.save(); if (prt) { var ds = 1 - .08 * pu; ctx.translate(cx, cy); ctx.scale(ds, ds); ctx.translate(-cx, -cy); ctx.globalAlpha = 1 - .55 * pu; }
+    var s = phoneFrame(ctx, cx, cy, hP);
+    if (base) { var ft = i > 0 && !prt ? (t - p0 * ve) / .35 : 1; if (ft < 1) { p3ShotAt(ctx, s, shots[i - 1], A, t, p0, ve); ctx.save(); ctx.globalAlpha *= ease(ft); p3ShotAt(ctx, s, base, A, t, bp, ve); ctx.restore(); } else p3ShotAt(ctx, s, base, A, t, bp, ve); }
+    notch(ctx, s); ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip(); var gl = ctx.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h * .6); gl.addColorStop(0, 'rgba(255,255,255,.08)'); gl.addColorStop(.35, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(s.x, s.y, s.w, s.h); ctx.restore();
+    if (prt) { var ca = ease((t - p0 * ve + .25) / .3) * (1 - pu); p3Chip(ctx, s.x + s.w / 2, s.y + s.h - 64, '⎙ Imprimer A4', ca, true, false); p3Tap(ctx, s.x + s.w / 2 + 24, s.y + s.h - 60, (t - p0 * ve) / 1.1); }
+    ctx.restore();
+    if (prt && pu > 0) { var im = A[prt.print], pw = vert ? 420 : vis.h * .66, ph = pw * 1.414, fx = vert ? W / 2 : cx, fy = vert ? vis.y - 12 + ph / 2 : cy, hold = clamp((t - p0 * ve - 1.15) / 3, 0, 1), sc2 = (.72 + .28 * pu) * (1 + .035 * easeIO(hold));
+      ctx.save(); ctx.translate(fx, fy + (1 - pu) * 420); ctx.rotate((1 - pu) * .16 - .022); ctx.scale(sc2, sc2); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 16; ctx.fillStyle = '#fff'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      if (im && im.naturalWidth > 0) { try { ctx.drawImage(im, -pw / 2, -ph / 2, pw, ph); } catch (e) {} } else { ctx.fillStyle = '#d9d4c7'; for (var l = 0; l < 22; l++) ctx.fillRect(-pw / 2 + 30, -ph / 2 + 40 + l * 24, (pw - 60) * (.6 + .4 * ((l * 37) % 10) / 10), 7); }
+      ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.lineWidth = 1; ctx.strokeRect(-pw / 2, -ph / 2, pw, ph); ctx.restore(); }
+    var ch = sc.chips || [], ci = -1; for (var c = 0; c < ch.length; c++) if (p >= ch[c][0]) ci = c;
+    if (ci >= 0) { var ct = t - ch[ci][0] * ve, chx = vert ? W / 2 : vis.x + vis.w / 2, chy = vert ? vis.y - 30 : vis.y + vis.h - 6;
+      if (ci > 0 && ct < .16) p3Chip(ctx, chx, chy, ch[ci - 1][1], 1 - ct / .16, ci - 1 === ch.length - 1, rtl);   /* l'ancien badge sort avant que le nouveau n'entre : jamais deux textes superposés */
+      p3Chip(ctx, chx, chy, ch[ci][1], ci > 0 ? ease((ct - .16) / .28) : ease(ct / .3), ci === ch.length - 1, rtl); } }
+  /* accroche Vidéo 2 : la douleur (PDF scannés flous, incomplets, sans corrigé) → coupure nette vers Brio */
+  var SCANC = {};
+  function scanSheet(kind) { if (SCANC[kind]) return SCANC[kind]; var w = 300, h = 406, S = 1.6, c; try { c = document.createElement('canvas'); c.width = w * S; c.height = h * S; } catch (e) { return null; }
+    var x = c.getContext('2d'); x.scale(S, S); var sd = 7 + kind * 13, R = function () { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    x.fillStyle = kind === 1 ? '#d3cdbd' : '#dcd7ca'; x.fillRect(0, 0, w, h); var g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,.32)'); g.addColorStop(.18, 'rgba(0,0,0,0)'); g.addColorStop(.85, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    try { x.filter = 'blur(' + (kind === 0 ? 2.3 : 1.3) + 'px)'; } catch (e) {}
+    x.fillStyle = '#4c483f'; x.font = '700 21px ' + SERIF; x.fillText(['Exercice 2', 'Chapitre 3 — suite', 'Devoir n°2'][kind], 26, 44);
+    for (var l = 0; l < 15; l++) { var yy = 70 + l * 21; if (kind === 2 && yy > 250) break; x.fillStyle = 'rgba(60,56,48,' + (.55 + .3 * R()).toFixed(2) + ')'; x.fillRect(26, yy, (w - 52) * (.45 + .55 * R()), 7); if (l === 4 || l === 10) { x.font = 'italic 19px ' + SERIF; x.fillText(l === 4 ? 'Ec = ½ m v² ...' : 'W(F) = F·d·cos α', 40, yy + 26); l++; } }
+    try { x.filter = 'none'; } catch (e) {}
+    if (kind === 2) { x.strokeStyle = 'rgba(60,56,48,.6)'; x.setLineDash([6, 5]); x.lineWidth = 1.5; x.strokeRect(22, 266, w - 44, 112); x.setLineDash([]); x.fillStyle = '#4c483f'; x.font = '700 17px ' + SANS; x.fillText('Corrigé :', 34, 292); x.font = '800 54px ' + SANS; x.fillStyle = 'rgba(60,56,48,.45)'; x.fillText('?', w / 2 - 14, 358); }
+    for (var d = 0; d < 700; d++) { x.fillStyle = 'rgba(0,0,0,' + (.08 + .22 * R()).toFixed(2) + ')'; x.fillRect(R() * w, R() * h, 1 + R() * 1.4, 1 + R() * 1.4); }
+    if (kind === 1) { x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.moveTo(0, h); x.lineTo(0, h * .66); for (var zx = 0; zx <= w; zx += 15) x.lineTo(zx, h * .66 + (zx / 15 % 2 ? 13 : -6) + R() * 6); x.lineTo(w, h); x.closePath(); x.fill(); x.globalCompositeOperation = 'source-over'; }
+    SCANC[kind] = c; return c; }
+  function drawHook2(ctx, W, H, sc, st) { var t = st.t, ve = Math.max(1.5, st.voiceEnd || st.dur || 4), vert = H > W, cx = W / 2, cy = H * (vert ? .4 : .42), tL = Math.max(2, ve - .3);   /* logo : fin de la voix + 0,45 s de tenue (sc.tail) */
+    var P = vert ? [[236, 560, -.15], [470, 520, .11], [352, 640, -.035]] : [[W * .36, 380, -.15], [W * .64, 350, .11], [W * .5, 420, -.035]], IN = [0, .3, .58], ST = [.2, .53, .84], LAB = ['FLOU', 'INCOMPLET', 'SANS CORRIGÉ'], sw = vert ? 300 : 230;
+    var out = ease((t - tL) / .3);
+    if (out < 1) for (var k = 0; k < 3; k++) { var a = ease((t - IN[k] * ve) / .3); if (a <= .01) continue; var sh = scanSheet(k), sx = P[k][0], sy = P[k][1], z = (1.18 - .18 * a) * (1 + .5 * out);
+      ctx.save(); ctx.globalAlpha = a * (1 - out); ctx.translate(sx, sy + (1 - a) * -60); ctx.rotate(P[k][2]); ctx.scale(z, z); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; var hh = sw * 406 / 300;
+      if (sh) ctx.drawImage(sh, -sw / 2, -hh / 2, sw, hh); else { ctx.fillStyle = '#d8d3c4'; ctx.fillRect(-sw / 2, -hh / 2, sw, hh); } ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(ctx, -sw / 2 + 10, -hh / 2 + 10, 58, 26, 7); ctx.fill(); ctx.fillStyle = '#ff6b6b'; ctx.font = '800 15px ' + SANS; ctx.textAlign = 'center'; ctx.fillText('PDF', -sw / 2 + 39, -hh / 2 + 28);
+      var sa = ease((t - ST[k] * ve) / .18); if (sa > .01) { var ss = 1.5 - .5 * back(clamp((t - ST[k] * ve) / .25, 0, 1)); ctx.save(); ctx.globalAlpha *= sa; ctx.rotate(-.2 - P[k][2] * .5); ctx.scale(ss, ss); ctx.font = '900 ' + (vert ? 30 : 25) + 'px ' + SANS; var tw = ctx.measureText(LAB[k]).width + 30;
+        ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 4; rr(ctx, -tw / 2, -26, tw, 52, 9); ctx.fillStyle = 'rgba(255,240,240,.88)'; ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d93036'; ctx.fillText(LAB[k], 0, 11); ctx.restore(); }
+      ctx.restore(); }
+    if (t >= tL) { var fl = (t - tL) / .2; if (fl < 1) { ctx.fillStyle = 'rgba(255,255,255,' + ((1 - fl) * .6).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+      var a2 = ease((t - tL - .05) / .4); p3Logo(ctx, cx, cy - (vert ? 84 : 72), 62, back(clamp((t - tL - .05) / .45, 0, 1)), a2); ctx.save(); ctx.globalAlpha = a2; ctx.textAlign = 'center'; try { ctx.direction = 'ltr'; } catch (e) {} ctx.fillStyle = '#fff'; ctx.font = '800 ' + (vert ? 86 : 80) + 'px ' + SERIF; ctx.fillText('Brio', cx, cy + (vert ? 70 : 60));
+      ctx.fillStyle = '#ffd36b'; ctx.font = '700 ' + (vert ? 30 : 28) + 'px ' + SANS; ctx.fillText(sc.title, cx, cy + (vert ? 124 : 108)); ctx.restore(); } }
   function drawPromo3(ctx, W, H, sc, st, A) { A = A || {}; var vert = H > W, rtl = sc.lang === 'ar', lay = p3Lay(W, H), t = st.t, dur = st.dur || 5, p = clamp(t / Math.max(1, (st.voiceEnd || dur)), 0, 1);
     bgPromo(ctx, W, H, st.time); ctx.textBaseline = 'alphabetic';
     if (!vert && sc.type !== 'hook' && sc.type !== 'cta') { ctx.font = '800 24px ' + SANS; ctx.fillStyle = '#ffd36b'; ctx.textAlign = 'left'; try { ctx.direction = 'ltr'; } catch (e) {} ctx.fillText('✦ Brio', 64, 58); var n = st.total, dx0 = W - 64 - (n - 1) * 16; for (var d = 0; d < n; d++) { ctx.fillStyle = d === st.idx ? '#ffd36b' : 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(dx0 + d * 16, 52, d === st.idx ? 6 : 4, 0, 7); ctx.fill(); } }
     var vis = lay.vis; if (!vert && rtl) vis = { x: 70, y: vis.y, w: vis.w, h: vis.h };
     var txt = lay.txt; if (!vert && rtl) txt = { x: W * .5, y: txt.y, w: W * .44 - 60, center: false };
     var vin = ease(t / .55);
+    if (sc.type === 'hook2') { drawHook2(ctx, W, H, sc, st); return; }
     if (sc.type === 'hook') { var cx = W / 2, cy = H * (vert ? .4 : .42), z = back(clamp(t / .7, 0, 1));
       if (t < .85) { p3Logo(ctx, cx, cy, vert ? 110 : 92, z, 1); }
       else if (t < 2.05) { var k = Math.min(2, Math.floor((t - .85) / .4)), lt = (t - .85 - k * .4) / .4, im = A[sc.flash[k]];   /* 3 pages réelles en flash */
@@ -3841,8 +3936,9 @@
       var yb = cy2 + LR + (vert ? 86 : 64) + (tl2.length - 1) * 62, gp = vert ? 1 : .86;
       p3Chip(ctx, cx2, yb + 62 * gp, '@brio.bac', ease((t - .45) / .4), true, false);
       p3Chip(ctx, cx2, yb + 120 * gp, promoHost(), ease((t - .7) / .4), false, false);
-      var ab = ease((t - .95) / .4); ctx.save(); ctx.globalAlpha = ab; ctx.textAlign = 'center'; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {} ctx.fillStyle = 'rgba(255,255,255,.9)'; var cl = sc.reel ? (rtl ? 'ابدأ مجانا • الرابط في الملف الشخصي' : 'Commence gratuitement • Lien en bio') : (rtl ? 'ابدأ مجانا' : 'Commence gratuitement'), cf = vert ? 26 : 23; do { ctx.font = '700 ' + cf + 'px ' + SANS; cf -= 1; } while (ctx.measureText(cl).width > 470 && cf > 16);   /* reste dans la zone sûre */
-      ctx.fillText(sc.reel ? (rtl ? 'ابدأ مجانا • الرابط في الملف الشخصي' : 'Commence gratuitement • Lien en bio') : (rtl ? 'ابدأ مجانا' : 'Commence gratuitement'), cx2, yb + 182 * gp); ctx.restore();
+      var ab = ease((t - .95) / .4); ctx.save(); ctx.globalAlpha = ab; ctx.textAlign = 'center'; try { ctx.direction = rtl ? 'rtl' : 'ltr'; } catch (e) {} ctx.fillStyle = 'rgba(255,255,255,.9)'; var cl = sc.ctaLine || (sc.reel ? (rtl ? 'ابدأ مجانا • الرابط في الملف الشخصي' : 'Commence gratuitement • Lien en bio') : (rtl ? 'ابدأ مجانا' : 'Commence gratuitement')), cf = vert ? 26 : 23; do { ctx.font = '700 ' + cf + 'px ' + SANS; cf -= 1; } while (ctx.measureText(cl).width > 470 && cf > 16);   /* reste dans la zone sûre */
+      ctx.fillText(cl, cx2, yb + 182 * gp); ctx.restore();
+      if (sc.ctaSmall) { var asm = ease((t - 1.25) / .45); ctx.save(); ctx.globalAlpha = asm * .72; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; var sf = vert ? 20 : 18; do { ctx.font = '600 ' + sf + 'px ' + SANS; sf -= 1; } while (ctx.measureText(sc.ctaSmall).width > 470 && sf > 14); ctx.fillText(sc.ctaSmall, cx2, yb + 182 * gp + (vert ? 44 : 36)); ctx.restore(); }   /* mention Premium discrète */
       return; }
     ctx.save(); ctx.globalAlpha = vin; ctx.translate(0, (1 - vin) * 30);
     if (sc.type === 'shot') { var ims = sc.imgs || [sc.img], seg = ims.length > 1 ? Math.min(ims.length - 1, Math.floor(p * ims.length)) : 0, pp = ims.length > 1 ? clamp(p * ims.length - seg, 0, 1) : p;
@@ -3871,6 +3967,7 @@
       var pl = rtl ? 'دفع محلي Cash Plus · بدون بطاقة بنكية' : 'Paiement local Cash Plus • Sans carte bancaire', pa2 = ease((t - .9) / .35); if (pa2 > 0) { ctx.save(); ctx.globalAlpha = f2 * pa2; ctx.font = '800 18px ' + SANS; var pw = Math.min(cw - 28, ctx.measureText(pl).width + 30); ctx.fillStyle = '#2a1a00'; rr(ctx, cxp - pw / 2, y1 + 182, pw, 36, 18); ctx.fill(); ctx.fillStyle = '#ffe39a'; ctx.fillText(pl, cxp, y1 + 206); ctx.restore(); }
       (rtl ? ['ذكاء اصطناعي أقوى بكثير', 'رسائل غير محدودة', 'الأصوات الاستوديو'] : ['IA beaucoup plus puissante', 'Messages illimités', 'Voix studio']).forEach(function (b2, i) { var ba = ease((t - 1.2 - i * .3) / .3); if (ba <= 0) return; ctx.globalAlpha = f2 * ba; ctx.fillStyle = '#2a1a00'; ctx.font = '700 22px ' + SANS; ctx.fillText('✓ ' + b2, cxp, y1 + 254 + i * 32); });
       ctx.restore(); }
+    else if (sc.type === 'tour') drawTour(ctx, W, H, sc, st, A, vis, rtl);
     else if (sc.type === 'fx-copie') { fxCopie(ctx, vert ? { x: 40, y: vis.y - 10, w: W - 80, h: vis.h + 20 } : vis, st); }
     else if (sc.type === 'fx-bareme') fxBareme(ctx, vis, st);
     else if (sc.type === 'fx-rank') fxRank(ctx, vis, st);
@@ -3889,7 +3986,7 @@
   function musicElegant(ac, dest, scenes, total, voice) {
     var sr = 24000, N = Math.ceil(total * sr), Lb = new Float32Array(N), Rb = new Float32Array(N), S = new Float32Array(N), T = sinT();
     var BPM = 112, beat = 60 / BPM, bar = beat * 4, end = total;
-    var hookEnd = scenes[1] ? scenes[1].start : Math.min(4, total * .1), outro = scenes.filter(function (s) { return s.type === 'premium'; })[0], outroAt = outro ? outro.start : total - 8;
+    var hookEnd = scenes[1] ? scenes[1].start : Math.min(4, total * .1), outro = scenes.filter(function (s) { return s.type === 'premium' || s.outro; })[0], outroAt = outro ? outro.start : total - 8;
     function put(i, v, pan, send) { if (i < 0 || i >= N) return; Lb[i] += v * (1 - pan); Rb[i] += v * (1 + pan); if (send) S[i] += v * send; }
     var CH = [{ b: 73.42, n: [146.83, 185, 220, 277.18, 329.63] }, { b: 55, n: [110, 138.59, 164.81, 220, 246.94] }, { b: 61.74, n: [123.47, 146.83, 185, 220, 277.18] }, { b: 49, n: [98, 123.47, 146.83, 185, 220] }];
     var MEL = [[739.99, 880, 987.77, 880, 739.99, 659.25], [659.25, 739.99, 880, 739.99, 659.25, 554.37], [739.99, 880, 739.99, 587.33, 659.25, 739.99], [587.33, 659.25, 739.99, 880, 987.77, 880]], MPOS = [0, 1.5, 3, 4, 5.5, 6.5];   /* pentatonique de Ré, rythme syncopé (en croches) */
@@ -3964,6 +4061,12 @@
     function whoosh(t0) { var n = Math.floor(sr * .5), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); for (var i = 0; i < n; i++) { var x = i / n; d[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * x), 1.6); }
       var s = ac.createBufferSource(); s.buffer = b; var f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .9; f.frequency.setValueAtTime(420, t0); f.frequency.exponentialRampToValueAtTime(3000, t0 + .45); var g = ac.createGain(); g.gain.value = .22; s.connect(f); f.connect(g); g.connect(out); try { s.start(t0); } catch (e) {} }
     function click(t0) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(1500, t0); o.frequency.exponentialRampToValueAtTime(900, t0 + .03); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(.32, t0 + .004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + .07); o.connect(g); g.connect(out); try { o.start(t0); o.stop(t0 + .09); } catch (e) {} }
+    function noiseB(t0, d, f0, f1, q, gain) { var n = Math.floor(sr * d), b = ac.createBuffer(1, n, sr), dd = b.getChannelData(0); for (var i = 0; i < n; i++) { var x = i / n; dd[i] = (Math.random() * 2 - 1) * Math.pow(Math.sin(Math.PI * x), 1.4); }
+      var s = ac.createBufferSource(); s.buffer = b; var f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + d); var g = ac.createGain(); g.gain.value = gain; s.connect(f); f.connect(g); g.connect(out); try { s.start(t0); } catch (e) {} }
+    function swish(t0) { noiseB(t0, .32, 900, 2600, .8, .08); }
+    function paperS(t0) { noiseB(t0, .5, 2400, 700, 1.4, .16); }
+    function tick(t0) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = 2200; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(.07, t0 + .003); g.gain.exponentialRampToValueAtTime(0.0001, t0 + .06); o.connect(g); g.connect(out); try { o.start(t0); o.stop(t0 + .08); } catch (e) {} }
+    function thud(t0) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(55, t0 + .14); g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(.42, t0 + .006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + .22); o.connect(g); g.connect(out); try { o.start(t0); o.stop(t0 + .25); } catch (e) {} noiseB(t0, .06, 1800, 900, .7, .12); }
     function chime(t0) { [1760, 2349.3, 2637].forEach(function (f, k) { var o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; var tt = t0 + k * .07; g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(.16 - k * .03, tt + .005); g.gain.exponentialRampToValueAtTime(0.0001, tt + 1.1); o.connect(g); g.connect(out); try { o.start(tt); o.stop(tt + 1.2); } catch (e) {} }); }
     scenes.forEach(function (sc, i) { if (i > 0) whoosh(Math.max(0, sc.start - .16)); var dur = sc.dur || 5, ve = Math.max(1.2, sc.voiceEnd || dur);
       if (sc.type === 'montage') { var n = sc.cuts.length, cd = Math.max(1.4, dur / n); for (var k = 1; k < n; k++) whoosh(sc.start + k * cd - .12); var fi = sc.cuts.indexOf('fx-flame'); if (fi >= 0) chime(sc.start + fi * cd + .12 + Math.max(.6, cd * .62)); }   /* flamme : 30 jours */
@@ -3973,33 +4076,44 @@
       if (sc.id === 'accueil') click(sc.start + 1.1);
       if (sc.type === 'ia') click(sc.start + .1125 * ve);
       if (sc.type === 'shot' && sc.print) click(sc.start + .78 * ve);
-      if (sc.type === 'shot' && sc.chrono) click(sc.start + .5); }); }
+      if (sc.type === 'shot' && sc.chrono) click(sc.start + .5);
+      if (sc.type === 'hook2') [.2, .53, .84].forEach(function (q) { thud(sc.start + q * ve); });   /* tampons FLOU / INCOMPLET / SANS CORRIGÉ */
+      if (sc.type === 'tour') { (sc.shots || []).forEach(function (sh, k) { var a0 = k ? (sc.shots[k - 1].p1 || 1) : 0;
+          (sh.tap || []).forEach(function (tp) { click(sc.start + tp[0] * ve); }); if (sh.chime != null) chime(sc.start + sh.chime * ve);
+          if (sh.print) { click(sc.start + a0 * ve + .05); paperS(sc.start + a0 * ve + .3); }
+          var kf = sh.kf || []; for (var j = 1; j < kf.length; j++) if (Math.abs(kf[j][1] - kf[j - 1][1]) > 300) swish(sc.start + kf[j - 1][0] * ve); });   /* micro-souffle sur les défilements */
+        (sc.chips || []).forEach(function (c) { tick(sc.start + c[0] * ve); }); } }); }
   function promoCard(el, media) {
     css(); media = media || {}; var title = String(media.title || 'Brio — Vidéo publicitaire'), I = window.PB_icon, head = '<div class="bm-head">' + (I ? '<span class="bm-hic">' + I('video') + '</span>' : '🎬 ') + '<span>' + esc(title) + '</span></div>';
     if (!supported() && !fastCapable()) { unsupported(el, head, '', 'fr', title); return; }
-    var state = { fmt: media.fmt === 'h' ? 'h' : 'v', lang: media.lang === 'ar' ? 'ar' : 'fr', subs: true, mus: true };
+    var state = { vid: String(media.vid) === '2' ? '2' : '1', fmt: media.fmt === 'h' ? 'h' : 'v', lang: media.lang === 'ar' ? 'ar' : 'fr', subs: true, mus: true };
     var P = null;
+    function eff() { return state.vid === '2' ? { fmt: 'v', lang: 'fr' } : { fmt: state.fmt, lang: state.lang }; }   /* Vidéo 2 : Reel 9:16 en français */
     function idle() {
-      var reel = state.fmt !== 'h', st0 = studioReady(), sc = promo3Scenes(state.fmt, state.lang);
-      el.innerHTML = head + '<div class="bm-note">' + (reel ? '<b>Reel Instagram</b> · 9:16 · ≈ 50 s · ' : '<b>Vitrine complète</b> · 16:9 · ≈ 80 s · ') + sc.length + ' scènes rythmées avec les vraies pages de Brio. '
-        + (st0 ? (state.lang === 'ar' ? 'Voix Studio : Tariq et Hoda.' : 'Voix Studio : Nicolas (accroche), Élodie (démonstration), ' + esc(castName('studio')) + ' (fin).') : 'Voix gratuites (les voix Studio sont réservées à Premium).') + ' Sous-titres dans la zone sûre Instagram, musique et effets sans droits d’auteur.</div>'
-        + optsHTML([{ label: 'Format', k: 'fmt', items: [{ t: 'Reel Instagram 9:16', v: 'v' }, { t: 'Vitrine 16:9 (YouTube, site)', v: 'h' }] }, { label: 'Langue', k: 'lang', items: [{ t: 'Français', v: 'fr' }, { t: 'العربية', v: 'ar' }] }, { label: 'Options', multi: true, items: [{ t: 'Sous-titres', k: 'subs' }, { t: 'Musique et effets', k: 'mus' }] }], state)
+      var E = eff(), v2 = state.vid === '2', reel = E.fmt !== 'h', st0 = studioReady(), sc = promo3Scenes(E.fmt, E.lang, state.vid);
+      var groups = [{ label: 'Vidéo', k: 'vid', items: [{ t: PROMO_VIDS[1], v: '1' }, { t: PROMO_VIDS[2], v: '2' }] }];
+      if (!v2) groups.push({ label: 'Format', k: 'fmt', items: [{ t: 'Reel Instagram 9:16', v: 'v' }, { t: 'Vitrine 16:9 (YouTube, site)', v: 'h' }] }, { label: 'Langue', k: 'lang', items: [{ t: 'Français', v: 'fr' }, { t: 'العربية', v: 'ar' }] });
+      groups.push({ label: 'Options', multi: true, items: [{ t: 'Sous-titres', k: 'subs' }, { t: 'Musique et effets', k: 'mus' }] });
+      el.innerHTML = head + '<div class="bm-note">' + (v2 ? '<b>' + esc(PROMO_VIDS[2]) + '</b> · Reel Instagram 9:16 · ≈ 40 s · en français · ' + sc.length + ' scènes : un vrai cours, un examen blanc avec son corrigé, les sujets officiels du régional et leur impression A4. '
+          : (reel ? '<b>Reel Instagram</b> · 9:16 · ≈ 50 s · ' : '<b>Vitrine complète</b> · 16:9 · ≈ 80 s · ') + sc.length + ' scènes rythmées avec les vraies pages de Brio. ')
+        + (st0 ? (E.lang === 'ar' ? 'Voix Studio : Tariq et Hoda.' : v2 ? 'Voix Studio : Nicolas et Élodie, puis ' + esc(castName('studio')) + ' pour la fin.' : 'Voix Studio : Nicolas (accroche), Élodie (démonstration), ' + esc(castName('studio')) + ' (fin).') : 'Voix gratuites (les voix Studio sont réservées à Premium).') + ' Sous-titres dans la zone sûre Instagram, musique et effets sans droits d’auteur.</div>'
+        + optsHTML(groups, state)
         + '<button class="bm-btn" type="button">Générer la vidéo</button>';
       wireOpts(el, state, idle); el.querySelector('.bm-btn').addEventListener('click', function () { go(false); });
     }
     function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); }
     function load(urls) { return Promise.all(urls.map(function (u) { return new Promise(function (res) { var im = new Image(); im.decoding = 'async'; im.onload = function () { (im.decode ? im.decode().catch(function () {}) : Promise.resolve()).then(function () { res([u, im.naturalWidth > 0 ? im : null]); }); }; im.onerror = function () { res([u, null]); }; im.src = u; setTimeout(function () { res([u, null]); }, 12000); }); })); }
     function go(freeVoices) {
-      var vert = state.fmt !== 'h', prog = progressUI(el, head), sc = promo3Scenes(state.fmt, state.lang); if (P) prog = P.start(prog); prog(0.01, 'img');
+      var E = eff(), v2 = state.vid === '2', vert = E.fmt !== 'h', prog = progressUI(el, head), sc = promo3Scenes(E.fmt, E.lang, state.vid); if (P) prog = P.start(prog); prog(0.01, 'img');
       if (freeVoices) sc.forEach(function (s) { s.segs.forEach(function (g) { g.gender = s.g; g.voice = null; }); });
-      var studio = !freeVoices && studioReady(), urls = {}; sc.forEach(function (s) { [s.img].concat(s.imgs || [], s.flash || [], (s.cuts || []).filter(function (c) { return /^img:/.test(c); }).map(function (c) { return c.slice(4); }), s.type === 'ia' ? [PV + 'ia.jpg', PV + 'ia-video.jpg', PV + 'lecon-formule.jpg', PV + 'lecon-courbe.jpg'] : []).forEach(function (u) { if (u) urls[u] = 1; }); });
+      var studio = !freeVoices && studioReady(), urls = {}; sc.forEach(function (s) { [s.img].concat(s.imgs || [], s.flash || [], (s.cuts || []).filter(function (c) { return /^img:/.test(c); }).map(function (c) { return c.slice(4); }), s.type === 'ia' ? [PV + 'ia.jpg', PV + 'ia-video.jpg', PV + 'lecon-formule.jpg', PV + 'lecon-courbe.jpg'] : [], (s.shots || []).map(function (h) { return h.img || h.print; })).forEach(function (u) { if (u) urls[u] = 1; }); });
       var live = null;
       load(Object.keys(urls)).then(function (pairs) { var assets = {}; pairs.forEach(function (p) { if (p[1]) assets[p[0]] = p[1]; });   /* image absente → repli vectoriel (jamais un écran blanc) */
-        return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: hdOk() ? 1.5 : 1, fps: 24, scenes: sc, lang: state.lang, gender: state.lang === 'ar' ? 'male' : 'male', draw: drawPromo3, assets: assets, music: state.mus ? 'elegant' : null, sfx: state.mus, master: true, trans: 'zoom', subtitles: state.subs, subPos: p3SubPos, subColor: '#ffd36b',
+        return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: hdOk() ? 1.5 : 1, fps: 24, scenes: sc, lang: E.lang, gender: 'male', draw: drawPromo3, assets: assets, music: state.mus ? 'elegant' : null, sfx: state.mus, master: true, trans: 'zoom', subtitles: state.subs, subPos: p3SubPos, subColor: '#ffd36b',
           strictVoice: studio, silentOnFail: !studio, bitrate: hdOk() ? 6000000 : 4000000, lead: vert ? .2 : .28, segGap: vert ? .07 : .1, sceneGap: vert ? .16 : .22,
-          onReady: function (R) { try { if (el.querySelector('.bv-steps') && !el.querySelector('.bv-live')) live = livePlayer(el, R, state.lang); } catch (e) { live = null; } }, liveBusy: function () { return !!(live && live.playing()); },
+          onReady: function (R) { try { if (el.querySelector('.bv-steps') && !el.querySelector('.bv-live')) live = livePlayer(el, R, E.lang); } catch (e) { live = null; } }, liveBusy: function () { return !!(live && live.playing()); },
           onProg: function (p, ph) { prog(p, ph); if (live) live.prog(p, ph); } }); })
-        .then(function (out) { var nm = 'brio-' + (vert ? 'reel-instagram' : 'vitrine') + (state.lang === 'ar' ? '-ar' : ''), lab = (vert ? 'Reel 9:16' : 'Vitrine 16:9') + (state.lang === 'ar' ? ' · العربية' : '') + (studio ? ' · voix Studio' : '');
+        .then(function (out) { var nm = v2 ? 'brio-reel-cours-examens' : 'brio-' + (vert ? 'reel-instagram' : 'vitrine') + (E.lang === 'ar' ? '-ar' : ''), lab = (v2 ? 'Vidéo 2 · Cours et examens · Reel 9:16' : (vert ? 'Reel 9:16' : 'Vitrine 16:9') + (E.lang === 'ar' ? ' · العربية' : '')) + (studio ? ' · voix Studio' : '');
           var keep = !!(live && live.playing() && el.querySelector('.bv-live')); if (keep) el.__live = true;
           var r = P ? P.done(out, { name: nm, vert: vert, label: lab }) : null;
           var finish = function () { el.__live = false; if (live) { live.stop(); live = null; } if (r) show(r.v, r.list); else resultUI(el, head, out, nm, vert, idle); };

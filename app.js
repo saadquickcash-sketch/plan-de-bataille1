@@ -223,7 +223,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   // diapositives, arbre) — jamais en octets : ils sont re-synthétisés à l'identique sur
   // chaque appareil (la limite d'1 Mo d'un document Firestore interdit de stocker l'audio/vidéo).
   function stripMedia(md){ md=md||{}; var o={kind:md.kind||'mp3',title:(md.title||'').toString().slice(0,90),lang:md.lang||'fr'}; if(md.id) o.id=String(md.id).slice(0,24);
-    if(md.kind==='promo'){ if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.cut) o.cut=md.cut==='short'?'short':'full'; if(md.lang==='ar') o.lang='ar'; }
+    if(md.kind==='promo'){ if(String(md.vid)==='2') o.vid=2; if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.cut) o.cut=md.cut==='short'?'short':'full'; if(md.lang==='ar') o.lang='ar'; }
     else if(md.kind==='video'){ if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.express) o.express=1;
       if(Array.isArray(md.quiz)) o.quiz=md.quiz.slice(0,4).map(function(q){ return {q:String(q.q||'').slice(0,300),choix:(q.choix||[]).slice(0,5).map(function(c){ return String(c).slice(0,160); }),correct:+q.correct||0,exp:String(q.exp||'').slice(0,300)}; });
       if(Array.isArray(md.qa)) o.qa=md.qa.slice(-12).map(function(x){ return {t:+x.t||0,q:String(x.q||'').slice(0,400),a:String(x.a||'').slice(0,3000),ctx:String(x.ctx||'').slice(0,120)}; });
@@ -695,6 +695,10 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         var _pc=cur(); _pc.msgs.push({role:'user',content:text}); if(!_pc.title||_pc.title==='Nouvelle conversation') _pc.title='Vidéo de présentation';
         var _lt=text.toLowerCase(), _ar=/[\u0600-\u06FF]/.test(text)&&((text.match(/[\u0600-\u06FF]/g)||[]).length>(text.match(/[a-zà-ÿ]/gi)||[]).length*0.4) || /en\s+arabe|بالعربية|بالعربي/.test(_lt);
         var _fmt=/16\s*[:/x]\s*9|vitrine|youtube|\b(pc|ordinateur|ordi)\b|page d['’]accueil|horizontal|paysage/.test(_lt)&&!/reels?|insta|tiktok|9\s*[:/x]\s*16|vertical|stor(y|ies)|statut/.test(_lt)?'h':'v';
+        var _v2=!_ar && /vid[ée]o\s*(n[°o]\s*)?2\b|deuxi[èe]me\s+(vid[ée]o|reel|pub)|sp[ée]cial\s+(cours|examens?)|examens?\s+blancs?|r[ée]gionaux|cours\s*(,|et)\s*(les\s+)?examens?/.test(_lt);
+        if(_v2){ _pc.msgs.push({role:'assistant',content:'Avec plaisir ! Voici la Vidéo 2 de Brio : un Reel 9:16 d’environ 40 s consacré aux cours, aux examens blancs et aux vrais sujets du régional, avec leur corrigé et l’impression A4. Tu peux revenir à la Vidéo 1 juste en dessous.'}); _pc.t=Date.now(); save(); renderMsgs(); renderList();
+          try{ brioMediaPush({kind:'promo',vid:2,title:'Brio — Reel « Cours et examens »',lang:'fr',fmt:'v'}, 'Reel Brio : cours, examens blancs et régionaux'); }catch(_){}
+          var _api2=activeInput(); if(_api2) _api2.focus(); return; }
         _pc.msgs.push({role:'assistant',content:_ar?'بكل سرور! إليك فيديو بريو الترويجي بالعربية، بصوتي طارق وهدى، مع الصفحات الحقيقية للموقع.':(_fmt==='v'?'Avec plaisir ! Voici le Reel Instagram de Brio (9:16, ≈ 50 s) : les vraies pages du site, l’accroche, l’IA Brio, la copie corrigée, les régionaux, les défis et Premium. Tu peux passer en Vitrine 16:9 juste en dessous.':'Avec plaisir ! Voici la vidéo vitrine de Brio (16:9, ≈ 80 s) avec les vraies pages du site. Tu peux passer au format Reel 9:16 juste en dessous.')});
         _pc.t=Date.now(); save(); renderMsgs(); renderList();
         try{ brioMediaPush({kind:'promo',title:_fmt==='v'?'Brio — Reel Instagram':'Brio — Vidéo vitrine',lang:_ar?'ar':'fr',fmt:_fmt}, _fmt==='v'?'Reel Instagram de Brio':'Vidéo vitrine de Brio'); }catch(_){}
