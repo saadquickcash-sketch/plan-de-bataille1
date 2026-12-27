@@ -74,6 +74,24 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v239 — Vidéo promo n°3 « La veille du contrôle » : mode Contrôle demain + IA Brio (Reel 9:16, ≈ 35 s, français)
+  1. Sélecteur : Vidéo 1 (lancement), Vidéo 2 (cours, examens blancs, régionaux), Vidéo 3 (veille du contrôle).
+     Depuis le chat : « fais la vidéo 3 », « reel sur l'IA Brio », « contrôle demain », « veille de contrôle »…
+  2. Scènes : écran verrouillé 22:47 + rappel « Contrôle de physique · demain 8 h 00 » + compte à rebours + « je bloque »
+     → mode Contrôle demain (vraie page : matière, date, chapitre, plan en 4 étapes) → résultat du contrôle blanc
+     (note estimée 13,5/20, « les 3 erreurs qui t'ont coûté le plus de points ») → « Comprendre avec Brio » ouvre
+     l'IA Brio, dont la réponse s'écrit à l'écran (méthode pas à pas, formule, piège, exercice) → fin : logo,
+     @brio.bac, plan-de-bataille1.pages.dev, « Envoie-la à ton binôme • Lien en bio », mention Premium discrète.
+  3. Démonstration : la note et les 3 erreurs sont celles d'un élève fictif (plan enregistré dans le navigateur, sur
+     de vraies questions du contrôle « Travail et énergie cinétique ») ; la réponse de l'IA est un exemple rédigé et
+     vérifié (1,25 N ; 4 000 N), servi par un faux /api/chat dans tools/promo-shots.mjs. Pour une réponse réelle,
+     refaire la capture « v3-ia » sur le site en ligne.
+  4. Moteur : marge intérieure gauche/droite dans le téléphone (bords prolongés, sans couture) et bornes de contenu
+     (bx) : le zoom ne rogne plus jamais une feuille — corrige aussi le micro-rognage de l'examen blanc de la Vidéo 2
+     (et le zoom sur la formule, qui garde l'encadré entier). Effet « réponse qui s'écrit » (rev) avec curseur.
+     Sous-titres : jamais de « : », « ? », « ! » en début de ligne. Cache IndexedDB propre à la Vidéo 3 (« promo3 »).
+     Voix : « 22 h 47 », « sur 20 », « 3 erreurs », « 8 h » en toutes lettres ; chiffres dans les sous-titres.
+
 v238 — Vidéo promo n°2 « Cours, examens blancs et régionaux » (Reel 9:16, ≈ 40 s, français)
   1. Sélecteur dans la carte vidéo : « Vidéo 1 — Lancement Brio » (inchangée : Reel / Vitrine, FR / AR) ou
      « Vidéo 2 — Cours, examens blancs et régionaux » (Reel 9:16 en français). Depuis le chat : « fais la vidéo 2 »,

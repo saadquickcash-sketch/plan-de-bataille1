@@ -2275,7 +2275,7 @@
   /* pages de 1 ou 2 lignes équilibrées, coupées de préférence après une virgule */
   function subLayout(ctx, text, maxW) {
     /* une formule (« Ec = ½ × 2 × 3² = 9 ») ne se coupe jamais en deux */
-    text = text.replace(/ ([=×+−·≈÷→≤≥⇒]) (?=\S)/g, '\u00a0$1\u00a0').replace(/(\d) (DH|dirhams?|niveaux|jours|mois|QCM|%)(?=[\s.,;!?]|$)/g, '$1\u00a0$2').replace(/(\S) \/ (\S)/g, '$1\u00a0/\u00a0$2');   /* « 49 DH / mois », « 50 niveaux » ne se coupent jamais */
+    text = text.replace(/ ([=×+−·≈÷→≤≥⇒]) (?=\S)/g, '\u00a0$1\u00a0').replace(/(\d) (DH|dirhams?|niveaux|jours|mois|QCM|%)(?=[\s.,;!?]|$)/g, '$1\u00a0$2').replace(/(\S) \/ (\S)/g, '$1\u00a0/\u00a0$2').replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');   /* jamais de « : » ou de « ? » en début de ligne */   /* « 49 DH / mois », « 50 niveaux » ne se coupent jamais */
     var words = text.split(' '), sp = ctx.measureText(' ').width, wl = words.map(function (w) { return ctx.measureText(w).width; }), pages = [], cur = [], cw = 0, cap = maxW * 1.86;
     function flush() { if (cur.length) { pages.push(cur); cur = []; cw = 0; } }
     for (var i = 0; i < words.length; i++) { var add = (cur.length ? sp : 0) + wl[i];
@@ -3767,32 +3767,58 @@
       say: 'Des PDF flous, des cours incomplets, des corrigés introuvables ?' },
     { id: 'cours', type: 'tour', v: 'elodie', g: 'female', eyebrow: 'COURS · 1RE BAC SCIENCES MATHS', title: 'Des cours pour vraiment comprendre', tag: '8 matières · cours, exemples et exercices corrigés',
       shots: [{ img: PV + 'v2-matieres.jpg', p1: .3, kf: [[0, 0, 1]], tap: [[.14, 182, 174]] },
-        { img: PV + 'v2-cours.jpg', p1: 1, kf: [[.3, 0, 1], [.4, 0, 1], [.5, 560, 1.12], [.6, 560, 1.12], [.68, 1380, 1.12], [.8, 2109, 1.35], [1, 2125, 1.42]], hl: [[.44, .6, 80, 648, 440, 305], [.82, 1.2, 82, 2450, 436, 186]] }],
+        { img: PV + 'v2-cours.jpg', p1: 1, kf: [[.3, 0, 1], [.4, 0, 1], [.5, 560, 1.12], [.6, 560, 1.12], [.68, 1380, 1.12], [.8, 2090, 1.28], [1, 2100, 1.31]], hl: [[.44, .6, 80, 648, 440, 305], [.82, 1.2, 82, 2450, 436, 186]] }],
       chips: [[.4, 'L’intuition d’abord'], [.56, 'Démonstration pas à pas'], [.8, 'Formule encadrée']],
       say: 'Les cours de Brio vont droit au but : l’intuition d’abord, la démonstration pas à pas, puis la formule à retenir, encadrée.' },
     { id: 'blancs', type: 'tour', v: 'nicolas', g: 'male', eyebrow: 'EXAMENS BLANCS BRIO', title: 'Entraîne-toi en conditions réelles', tag: 'Maths · Physique-Chimie · SVT — chronométrés, notés sur 20',
-      shots: [{ img: PV + 'v2-ds.jpg', p1: .5, kf: [[0, 0, 1], [.22, 0, 1], [.34, 640, 1.2]], hl: [[.06, .28, 28, 205, 545, 160], [.38, .52, 484, 779, 94, 32]] },
-        { img: PV + 'v2-ds-corr.jpg', p1: 1, chime: .52, kf: [[.5, 640, 1.2], [.74, 640, 1.2], [.86, 2353, 1.15]], hl: [[.54, .76, 24, 1010, 556, 186], [.88, 1.2, 22, 2824, 558, 270]] }],
+      shots: [{ img: PV + 'v2-ds.jpg', p1: .5, bx: [26, 577], kf: [[0, 0, 1], [.22, 0, 1], [.34, 640, 1.2]], hl: [[.06, .28, 28, 205, 545, 160], [.38, .52, 484, 779, 94, 32]] },
+        { img: PV + 'v2-ds-corr.jpg', p1: 1, chime: .52, bx: [26, 577], kf: [[.5, 640, 1.2], [.74, 640, 1.2], [.86, 2353, 1.15]], hl: [[.54, .76, 24, 1010, 556, 186], [.88, 1.2, 22, 2824, 558, 270]] }],
       chips: [[.38, 'Barème précis'], [.54, 'Corrigé pas à pas']],
       say: 'Ensuite, entraîne-toi sur des examens blancs : un barème précis, et un corrigé qui t’explique la méthode, pas seulement la réponse.' },
     { id: 'regional', type: 'tour', v: 'elodie', g: 'female', eyebrow: 'RÉGIONAUX OFFICIELS', title: 'Les vrais sujets du régional', tag: '32 sujets officiels · 7 régions · 2021 à 2025',
       shots: [{ img: PV + 'v2-reg-liste.jpg', p1: .56, kf: [[0, 0, 1], [.3, 0, 1], [.42, 80, 1.04]], hl: [[.04, .2, 484, 244, 92, 32], [.22, .42, 298, 422, 152, 38], [.44, .58, 344, 718, 176, 58]], tap: [[.49, 432, 746]] },
-        { img: PV + 'v2-reg.jpg', p1: .72, kf: [[.56, 0, 1.1]], hl: [[.58, .76, 104, 272, 392, 30]] },
+        { img: PV + 'v2-reg.jpg', p1: .72, bx: [24, 576], kf: [[.56, 0, 1.1]], hl: [[.58, .76, 104, 272, 392, 30]] },
         { print: PV + 'v2-a4.jpg' }],
       chips: [[.26, 'Français · Arabe · Histoire-Géo · Islamique'], [.46, 'Avec leur corrigé'], [.72, 'Impression A4']],
       say: 'Et pour le jour J : les vrais sujets officiels du régional, avec leur corrigé, et une impression A4 propre, comme le jour de l’examen.' },
     { id: 'cta', type: 'cta', v: 'studio', g: 'male', title: 'Prêt pour le jour J', reel: 1, outro: 1, ctaLine: 'Enregistre pour tes révisions • Lien en bio', ctaSmall: 'Gratuit pour commencer · Premium 49 DH / mois (Cash Plus)',
       say: 'Brio est gratuit pour commencer. Enregistre cette vidéo pour tes révisions : le lien est dans la bio.' }
   ];
-  var PROMO_VIDS = { 1: 'Vidéo 1 — Lancement Brio', 2: 'Vidéo 2 — Cours, examens blancs et régionaux' };
+  /* ===== VIDÉO 3 — « La veille du contrôle » : mode Contrôle demain + IA Brio (Reel 9:16, ≈ 35 s, français)
+     Vraies pages : module « Contrôle demain » (examens.html), plan en 4 étapes, résultat du contrôle blanc avec les
+     « 3 erreurs qui t'ont coûté le plus de points » (vraies questions du contrôle « Travail et énergie cinétique »),
+     bouton « Comprendre avec Brio » → chat IA Brio. Élève de démonstration ; réponse IA = exemple rédigé et vérifié
+     (voir tools/promo-shots.mjs). rev : [p0, p1, yA, yB, couleur] = réponse qui s'écrit (effet de diffusion). ===== */
+  var REEL3_FR = [
+    { id: 'hook', type: 'hook3', v: 'nicolas', g: 'male', tail: .2,
+      say: '22 h 47. Contrôle de physique demain, et tu bloques encore ?' },
+    { id: 'plan', type: 'tour', v: 'elodie', g: 'female', eyebrow: 'MODE CONTRÔLE DEMAIN', title: 'Ton plan jusqu’à demain matin', tag: 'Fiche express · QCM ciblés · exercices · contrôle blanc',
+      shots: [{ img: PV + 'v3-hero.jpg', p1: .24, kf: [[0, 0, 1]], tap: [[.12, 186, 310]] },
+        { img: PV + 'v3-wizard.jpg', p1: .62, kf: [[.24, 0, 1]], tap: [[.33, 400, 178], [.42, 115, 302], [.52, 232, 689]], hl: [[.33, .62, 287, 146, 226, 64], [.42, .62, 56, 273, 118, 58], [.52, .62, 58, 658, 350, 62]] },
+        { img: PV + 'v3-plan.jpg', p1: 1, kf: [[.62, 0, 1]], hl: [[.66, .82, 418, 52, 124, 46], [.76, 1.2, 56, 219, 488, 757]] }],
+      chips: [[.33, 'Physique-Chimie · demain'], [.68, '4 étapes jusqu’au contrôle']],
+      say: 'Ouvre le mode Contrôle demain. Choisis ta matière et ton chapitre : Brio te construit un plan jusqu’au jour J.' },
+    { id: 'blanc', type: 'tour', v: 'nicolas', g: 'male', eyebrow: 'CONTRÔLE BLANC CHRONOMÉTRÉ', title: 'Ton contrôle blanc, corrigé', tag: 'Corrigé au barème · note estimée sur 20',
+      shots: [{ img: PV + 'v3-result.jpg', p1: 1, bx: [40, 560], kf: [[0, 380, 1], [.22, 380, 1], [.4, 820, 1], [.56, 1120, 1]], hl: [[.24, .5, 60, 962, 480, 222], [.58, .74, 58, 1277, 484, 225], [.7, .86, 58, 1517, 484, 195], [.82, 1.2, 58, 1728, 484, 170]] }],
+      chips: [[.24, 'Note estimée : 13,5/20'], [.56, 'Les 3 erreurs les plus coûteuses']],
+      say: 'Fais le contrôle blanc chronométré : tu obtiens ta note estimée sur 20, et les 3 erreurs qui t’ont coûté le plus de points.' },
+    { id: 'ia', type: 'tour', v: 'elodie', g: 'female', eyebrow: 'IA BRIO', title: 'L’IA Brio t’explique ton erreur', tag: 'Le programme de 1re Bac, en français ou en arabe',
+      shots: [{ img: PV + 'v3-result.jpg', p1: .13, bx: [40, 560], kf: [[0, 1120, 1]], tap: [[.04, 204, 1469]], hl: [[0, .14, 58, 1277, 484, 225]] },
+        { img: PV + 'v3-ia.jpg', p1: 1, bx: [14, 586], rev: [.15, .64, 596, 1592, '#f5f2eb', 26, 574], chime: .8, kf: [[.13, 170, 1], [.3, 170, 1], [.52, 560, 1], [.78, 760, 1]], hl: [[.42, .6, 30, 1070, 540, 80], [.6, .76, 30, 1192, 540, 72], [.82, 1.2, 30, 1424, 540, 100]] }],
+      chips: [[.13, 'Comprendre avec Brio'], [.42, 'La méthode, pas à pas'], [.82, 'Un exercice pour t’entraîner']],
+      say: 'Un clic sur ton erreur, et l’IA Brio t’explique la bonne méthode, étape par étape, puis te donne un exercice pour t’entraîner.' },
+    { id: 'cta', type: 'cta', v: 'studio', g: 'male', title: 'Prêt pour demain 8 h', reel: 1, outro: 1, ctaLine: 'Envoie-la à ton binôme • Lien en bio', ctaSmall: 'Gratuit pour commencer · Premium 49 DH / mois · Cash Plus, sans carte',
+      say: 'Brio est gratuit pour commencer. Envoie cette vidéo à ton binôme de révision : le lien est dans la bio.' }
+  ];
+  var PROMO_VIDS = { 1: 'Vidéo 1 — Lancement Brio', 2: 'Vidéo 2 — Cours, examens blancs et régionaux', 3: 'Vidéo 3 — La veille du contrôle avec l’IA Brio' };
   function promoWords(x, lang) { if (lang === 'ar') return x;   /* l'arabe passe par normalizeArabicForTTS (chiffres → lettres vocalisées) */
-    return String(x).replace(/\b49\s*DH\s*\/\s*mois\b/g, 'quarante-neuf dirhams par mois').replace(/\b49\s*DH\b/g, 'quarante-neuf dirhams').replace(/\b50 niveaux\b/g, 'cinquante niveaux').replace(/\b800\b/g, 'huit cents'); }
+    return String(x).replace(/\b22 h 47\b/g, 'vingt-deux heures quarante-sept').replace(/\bsur 20\b/g, 'sur vingt').replace(/\b3 erreurs\b/g, 'trois erreurs').replace(/\b8 h\b/g, 'huit heures').replace(/\b49\s*DH\s*\/\s*mois\b/g, 'quarante-neuf dirhams par mois').replace(/\b49\s*DH\b/g, 'quarante-neuf dirhams').replace(/\b50 niveaux\b/g, 'cinquante niveaux').replace(/\b800\b/g, 'huit cents'); }
   function promo3Scenes(fmt, lang, vid) {
-    var v2 = String(vid) === '2', reel = v2 || fmt !== 'h', ar = !v2 && lang === 'ar', src = v2 ? REEL2_FR : ar ? REEL_AR : reel ? REEL_FR : VITRINE_FR, studio = studioReady();   /* Vidéo 2 : Reel 9:16 en français */
+    var vn = String(vid) === '3' ? 3 : String(vid) === '2' ? 2 : 1, v2 = vn > 1, reel = v2 || fmt !== 'h', ar = !v2 && lang === 'ar', src = vn === 3 ? REEL3_FR : vn === 2 ? REEL2_FR : ar ? REEL_AR : reel ? REEL_FR : VITRINE_FR, studio = studioReady();   /* Vidéos 2 et 3 : Reel 9:16 en français */
     return src.map(function (s0) { var o = {}; for (var k in s0) o[k] = s0[k]; o.lang = ar ? 'ar' : 'fr'; o.reel = reel; o.v3 = 1; if (o.type === 'cta' && !reel) o.reel = 0;
       var P = window.BrioVoice && BrioVoice.phon ? BrioVoice.phon : function (x) { return x; };
-      o.segs = splitSentences(o.say).map(function (x) { return { say: P(promoWords(x, o.lang), o.lang), sub: x, voice: studio ? o.v : null, gender: studio ? null : o.g, ns: v2 ? 'promo2' : null }; });   /* ns : clé de cache IndexedDB propre à la Vidéo 2 */   /* voix : nombres en toutes lettres + phonétique ; sous-titres : chiffres lisibles (50 niveaux, 49 DH / mois) */
-      o.minDur = o.type === 'montage' ? (reel ? 7.2 : 6.6) : o.type === 'hook2' ? 4.2 : o.type === 'hook' ? 3.4 : o.type === 'cta' ? 3.6 : reel ? 4.2 : 5.2;
+      o.segs = splitSentences(o.say).map(function (x) { return { say: P(promoWords(x, o.lang), o.lang), sub: x, voice: studio ? o.v : null, gender: studio ? null : o.g, ns: vn > 1 ? 'promo' + vn : null }; });   /* ns : clé de cache IndexedDB propre à la Vidéo 2 */   /* voix : nombres en toutes lettres + phonétique ; sous-titres : chiffres lisibles (50 niveaux, 49 DH / mois) */
+      o.minDur = o.type === 'montage' ? (reel ? 7.2 : 6.6) : o.type === 'hook2' ? 4.2 : o.type === 'hook3' ? 3.6 : o.type === 'hook' ? 3.4 : o.type === 'cta' ? 3.6 : reel ? 4.2 : 5.2;
       if (reel) delete o.bullets; return o; }); }
   /* zones : Reel 720×1280 (zone sûre Instagram) / Vitrine 1280×720 */
   function p3Lay(W, H) { if (H > W) return { vis: { x: 140, y: 334, w: 440, h: 574 }, txt: { x: 60, y: 150, w: 600, center: true }, rtl: false };
@@ -3854,21 +3880,29 @@
     while (i < k.length - 1 && k[i + 1][0] <= p) i++; var a = k[i], b = k[i + 1]; if (!b) return { y: a[1], z: a[2] || 1, cx: a[3] };
     var u = easeIO((p - a[0]) / Math.max(1e-3, b[0] - a[0])), L = function (x, y) { return x == null || y == null ? (x == null ? y : x) : x + (y - x) * u; };
     return { y: L(a[1], b[1]), z: L(a[2] || 1, b[2] || 1), cx: L(a[3], b[3]) }; }
-  function p3CamScreen(ctx, s, img, cam) {   /* écran : barre d'état sous l'encoche, puis la région (y, zoom) de la capture */
-    var pad = Math.round(s.h * .049); ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip();
+  function p3CamScreen(ctx, s, img, cam, bx) {   /* écran : barre d'état sous l'encoche, marge intérieure gauche/droite, puis la région (y, zoom) de la capture */
+    var pad = Math.round(s.h * .049), hp = Math.max(4, Math.round(s.w * .02)); ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip();
     if (!img || !(img.naturalWidth > 0)) { ctx.restore(); p3Screen(ctx, s, null, 0, { label: 'Brio' }); return null; }
-    var iw = img.naturalWidth, ih = img.naturalHeight, z = Math.max(1, cam.z || 1), vw = iw / z, k = s.w / vw, vh = (s.h - pad) / k, cx = cam.cx == null ? iw / 2 : cam.cx,
-      x0 = clamp(cx - vw / 2, 0, iw - vw), y0 = clamp(cam.y || 0, 0, Math.max(0, ih - vh)), sh = Math.min(vh, ih - y0);
+    var iw = img.naturalWidth, ih = img.naturalHeight, z = Math.max(1, cam.z || 1), cx = cam.cx == null ? iw / 2 : cam.cx;
+    if (bx) { var bw = bx[1] - bx[0] + 8; z = Math.min(z, Math.max(1, iw / bw)); }   /* bornes du contenu (feuille, carte) : le zoom ne les rogne jamais */
+    var vw = iw / z, iw2 = s.w - 2 * hp, k = iw2 / vw, vh = (s.h - pad) / k, x0 = clamp(cx - vw / 2, 0, iw - vw); if (bx) x0 = clamp(x0, Math.max(0, bx[1] + 4 - vw), Math.min(iw - vw, Math.max(0, bx[0] - 4)));
+    var y0 = clamp(cam.y || 0, 0, Math.max(0, ih - vh)), sh = Math.min(vh, ih - y0);
     try { ctx.drawImage(img, 0, 0, iw, 1, s.x, s.y, s.w, pad + 2); } catch (e) {}
     ctx.beginPath(); ctx.rect(s.x, s.y + pad, s.w, s.h - pad); ctx.clip(); ctx.fillStyle = '#f6f3ec'; ctx.fillRect(s.x, s.y + pad, s.w, s.h - pad);
-    try { ctx.drawImage(img, x0, y0, vw, sh, s.x, s.y + pad, s.w, sh * k); } catch (e) {}
-    ctx.restore(); return { X: function (x) { return s.x + (x - x0) * k; }, Y: function (y) { return s.y + pad + (y - y0) * k; }, k: k, top: s.y + pad }; }
+    try { ctx.drawImage(img, x0, y0, 1, sh, s.x, s.y + pad, hp + 1, sh * k); ctx.drawImage(img, x0 + vw - 1, y0, 1, sh, s.x + s.w - hp - 1, s.y + pad, hp + 1, sh * k); } catch (e) {}   /* bords : prolongement de la page (marge sans couture) */
+    try { ctx.drawImage(img, x0, y0, vw, sh, s.x + hp, s.y + pad, iw2, sh * k); } catch (e) {}
+    ctx.restore(); return { X: function (x) { return s.x + hp + (x - x0) * k; }, Y: function (y) { return s.y + pad + (y - y0) * k; }, k: k, top: s.y + pad }; }
+  function p3Reveal(ctx, s, M, r, p) { if (!M) return; var u = clamp((p - r[0]) / Math.max(.01, r[1] - r[0]), 0, 1); if (u >= 1) return; var yR = r[2] + (r[3] - r[2]) * u, x = M.X(r[5] == null ? 0 : r[5]), x2 = M.X(r[6] == null ? 600 : r[6]), y = M.Y(yR), y2 = M.Y(r[3]);
+    ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip(); ctx.beginPath(); ctx.rect(s.x, M.top, s.w, s.y + s.h - M.top); ctx.clip(); var g = ctx.createLinearGradient(0, y - 18, 0, y + 6); g.addColorStop(0, 'rgba(245,242,235,0)'); g.addColorStop(1, r[4] || '#f5f2eb');
+    ctx.fillStyle = g; ctx.fillRect(x, y - 18, x2 - x, 24); ctx.fillStyle = r[4] || '#f5f2eb'; ctx.fillRect(x, y + 6, x2 - x, Math.max(0, y2 - y - 6));
+    if (u > 0 && Math.sin(p * 90) > -.2) { ctx.fillStyle = '#6c5ce7'; ctx.fillRect(x + 6, y - 14, 3, 18); }   /* curseur de saisie */
+    ctx.restore(); }
   function rrAdd(ctx, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function p3Spot(ctx, s, M, r, a) { if (!M || a <= .01) return; var m = 5, x = M.X(r[0]) - m, y = M.Y(r[1]) - m, w = r[2] * M.k + 2 * m, h = r[3] * M.k + 2 * m, R = Math.min(14, h / 2);
     ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip(); ctx.globalAlpha = a; ctx.beginPath(); ctx.rect(s.x, M.top, s.w, s.y + s.h - M.top); rrAdd(ctx, x, y, w, h, R); ctx.fillStyle = 'rgba(14,9,36,.36)'; ctx.fill('evenodd');
     ctx.shadowColor = 'rgba(255,200,80,.85)'; ctx.shadowBlur = 16; ctx.strokeStyle = '#ffc94d'; ctx.lineWidth = 3; ctx.beginPath(); rrAdd(ctx, x, y, w, h, R); ctx.stroke(); ctx.restore(); }
   function p3Env(t, a0, a1, ve) { var on = ease((t - a0 * ve) / .3); return a1 >= 1 ? on : on * (1 - ease((t - (a1 * ve - .28)) / .28)); }
-  function p3ShotAt(ctx, s, sh, A, t, p, ve) { var M = p3CamScreen(ctx, s, A[sh.img], p3Key(sh, p));
+  function p3ShotAt(ctx, s, sh, A, t, p, ve) { var M = p3CamScreen(ctx, s, A[sh.img], p3Key(sh, p), sh.bx); if (sh.rev) p3Reveal(ctx, s, M, sh.rev, p);
     (sh.hl || []).forEach(function (h) { p3Spot(ctx, s, M, h.slice(2), p3Env(t, h[0], h[1], ve)); });
     if (M) (sh.tap || []).forEach(function (tp) { p3Tap(ctx, M.X(tp[1]), M.Y(tp[2]), (t - tp[0] * ve) / 1.1); }); return M; }
   function drawTour(ctx, W, H, sc, st, A, vis, rtl) { var t = st.t, ve = Math.max(1, st.voiceEnd || st.dur || 5), p = clamp(t / ve, 0, 1), vert = H > W, shots = sc.shots || [];
@@ -3889,6 +3923,25 @@
     if (ci >= 0) { var ct = t - ch[ci][0] * ve, chx = vert ? W / 2 : vis.x + vis.w / 2, chy = vert ? vis.y - 30 : vis.y + vis.h - 6;
       if (ci > 0 && ct < .16) p3Chip(ctx, chx, chy, ch[ci - 1][1], 1 - ct / .16, ci - 1 === ch.length - 1, rtl);   /* l'ancien badge sort avant que le nouveau n'entre : jamais deux textes superposés */
       p3Chip(ctx, chx, chy, ch[ci][1], ci > 0 ? ease((ct - .16) / .28) : ease(ct / .3), ci === ch.length - 1, rtl); } }
+  /* accroche Vidéo 3 : écran verrouillé à 22:47, rappel « Contrôle de physique demain 8 h », compte à rebours qui file */
+  function drawHook3(ctx, W, H, sc, st) { var t = st.t, ve = Math.max(1.5, st.voiceEnd || st.dur || 4), vert = H > W, cx = W / 2, k = vert ? 1 : .8, y0 = vert ? 300 : 120;
+    var vg = ctx.createRadialGradient(cx, y0 + 260 * k, 40, cx, y0 + 260 * k, 620); vg.addColorStop(0, 'rgba(229,72,77,' + (.12 + .06 * Math.sin(t * 5)).toFixed(3) + ')'); vg.addColorStop(1, 'rgba(229,72,77,0)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.textAlign = 'center'; try { ctx.direction = 'ltr'; } catch (e) {} var a0 = ease(t / .25);
+    ctx.globalAlpha = a0; ctx.fillStyle = 'rgba(255,255,255,.78)'; ctx.font = '600 ' + Math.round(28 * k) + 'px ' + SANS; ctx.fillText('mercredi', cx, y0);
+    ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(172 * k) + 'px ' + SANS; ctx.fillText('22:47', cx, y0 + 170 * k);
+    /* notification de rappel */
+    var na = ease((t - .25) / .35), ny = y0 + 230 * k + (1 - na) * -40, nw = vert ? 560 : 520, nh = 124, nx = cx - nw / 2; ctx.globalAlpha = na;
+    ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 30; ctx.fillStyle = 'rgba(38,30,70,.92)'; rr(ctx, nx, ny, nw, nh, 26); ctx.fill(); ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 1.5; rr(ctx, nx, ny, nw, nh, 26); ctx.stroke();
+    p3Logo(ctx, nx + 52, ny + nh / 2, 28, 1, 0); ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.font = '700 18px ' + SANS; ctx.fillText('BRIO · RAPPEL', nx + 98, ny + 38);
+    ctx.fillStyle = '#fff'; ctx.font = '800 27px ' + SANS; ctx.fillText('Contrôle de physique', nx + 98, ny + 72); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '600 21px ' + SANS; ctx.fillText('Demain 8 h 00 · Travail et énergie cinétique', nx + 98, ny + 103);
+    /* compte à rebours : les secondes filent */
+    var ca = ease((t - .55) / .3); if (ca > .01) { var left = 9 * 3600 + 13 * 60 - Math.floor(t * 9), hh = Math.floor(left / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60, txt = 'dans ' + hh + ' h ' + ('0' + mm).slice(-2) + ' min ' + ('0' + ss).slice(-2) + ' s';
+      ctx.globalAlpha = ca; ctx.textAlign = 'center'; ctx.font = '800 26px ' + SANS; var tw = ctx.measureText(txt).width + 44, cy = ny + nh + 58; ctx.fillStyle = '#e5484d'; rr(ctx, cx - tw / 2, cy - 26, tw, 52, 26); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(txt, cx, cy + 9); }
+    /* la bulle de l'élève : « je bloque » */
+    var ba = ease((t - .55 * ve) / .3); if (ba > .01) { var bw = vert ? 470 : 440, bx = cx - bw / 2 - 10, by = ny + nh + 110, sh = Math.sin(t * 38) * 4 * Math.max(0, 1 - (t - .55 * ve) / .5);
+      ctx.globalAlpha = ba; ctx.translate(sh, (1 - ba) * 26); ctx.fillStyle = '#fff'; rr(ctx, bx, by, bw, 104, 26); ctx.fill(); ctx.beginPath(); ctx.moveTo(bx + 30, by + 104); ctx.lineTo(bx + 20, by + 124); ctx.lineTo(bx + 56, by + 104); ctx.fill();
+      ctx.fillStyle = '#1d1640'; ctx.textAlign = 'left'; ctx.font = '700 25px ' + SANS; ctx.fillText('Je bloque sur l’exercice 2…', bx + 26, by + 44); ctx.fillStyle = '#6b6488'; ctx.font = '600 21px ' + SANS; ctx.fillText('le théorème de l’énergie cinétique', bx + 26, by + 78); }
+    ctx.restore(); }
   /* accroche Vidéo 2 : la douleur (PDF scannés flous, incomplets, sans corrigé) → coupure nette vers Brio */
   var SCANC = {};
   function scanSheet(kind) { if (SCANC[kind]) return SCANC[kind]; var w = 300, h = 406, S = 1.6, c; try { c = document.createElement('canvas'); c.width = w * S; c.height = h * S; } catch (e) { return null; }
@@ -3922,6 +3975,7 @@
     var txt = lay.txt; if (!vert && rtl) txt = { x: W * .5, y: txt.y, w: W * .44 - 60, center: false };
     var vin = ease(t / .55);
     if (sc.type === 'hook2') { drawHook2(ctx, W, H, sc, st); return; }
+    if (sc.type === 'hook3') { drawHook3(ctx, W, H, sc, st); return; }
     if (sc.type === 'hook') { var cx = W / 2, cy = H * (vert ? .4 : .42), z = back(clamp(t / .7, 0, 1));
       if (t < .85) { p3Logo(ctx, cx, cy, vert ? 110 : 92, z, 1); }
       else if (t < 2.05) { var k = Math.min(2, Math.floor((t - .85) / .4)), lt = (t - .85 - k * .4) / .4, im = A[sc.flash[k]];   /* 3 pages réelles en flash */
@@ -4077,6 +4131,8 @@
       if (sc.type === 'ia') click(sc.start + .1125 * ve);
       if (sc.type === 'shot' && sc.print) click(sc.start + .78 * ve);
       if (sc.type === 'shot' && sc.chrono) click(sc.start + .5);
+      if (sc.type === 'hook3') { click(sc.start + .3); for (var tk = 0; tk < 6; tk++) tick(sc.start + .6 + tk * .4); thud(sc.start + .55 * ve); }   /* rappel, secondes qui filent, bulle */
+      if (sc.type === 'tour') (sc.shots || []).forEach(function (sh) { if (sh.rev) for (var ty = 0; ty < 9; ty++) tick(sc.start + (sh.rev[0] + (sh.rev[1] - sh.rev[0]) * ty / 8) * ve); });   /* frappe discrète pendant que la réponse s'écrit */
       if (sc.type === 'hook2') [.2, .53, .84].forEach(function (q) { thud(sc.start + q * ve); });   /* tampons FLOU / INCOMPLET / SANS CORRIGÉ */
       if (sc.type === 'tour') { (sc.shots || []).forEach(function (sh, k) { var a0 = k ? (sc.shots[k - 1].p1 || 1) : 0;
           (sh.tap || []).forEach(function (tp) { click(sc.start + tp[0] * ve); }); if (sh.chime != null) chime(sc.start + sh.chime * ve);
@@ -4086,15 +4142,16 @@
   function promoCard(el, media) {
     css(); media = media || {}; var title = String(media.title || 'Brio — Vidéo publicitaire'), I = window.PB_icon, head = '<div class="bm-head">' + (I ? '<span class="bm-hic">' + I('video') + '</span>' : '🎬 ') + '<span>' + esc(title) + '</span></div>';
     if (!supported() && !fastCapable()) { unsupported(el, head, '', 'fr', title); return; }
-    var state = { vid: String(media.vid) === '2' ? '2' : '1', fmt: media.fmt === 'h' ? 'h' : 'v', lang: media.lang === 'ar' ? 'ar' : 'fr', subs: true, mus: true };
+    var state = { vid: /^[23]$/.test(String(media.vid)) ? String(media.vid) : '1', fmt: media.fmt === 'h' ? 'h' : 'v', lang: media.lang === 'ar' ? 'ar' : 'fr', subs: true, mus: true };
     var P = null;
-    function eff() { return state.vid === '2' ? { fmt: 'v', lang: 'fr' } : { fmt: state.fmt, lang: state.lang }; }   /* Vidéo 2 : Reel 9:16 en français */
+    function eff() { return state.vid !== '1' ? { fmt: 'v', lang: 'fr' } : { fmt: state.fmt, lang: state.lang }; }   /* Vidéos 2 et 3 : Reel 9:16 en français */
     function idle() {
-      var E = eff(), v2 = state.vid === '2', reel = E.fmt !== 'h', st0 = studioReady(), sc = promo3Scenes(E.fmt, E.lang, state.vid);
-      var groups = [{ label: 'Vidéo', k: 'vid', items: [{ t: PROMO_VIDS[1], v: '1' }, { t: PROMO_VIDS[2], v: '2' }] }];
+      var E = eff(), v2 = state.vid !== '1', reel = E.fmt !== 'h', st0 = studioReady(), sc = promo3Scenes(E.fmt, E.lang, state.vid);
+      var groups = [{ label: 'Vidéo', k: 'vid', items: [{ t: PROMO_VIDS[1], v: '1' }, { t: PROMO_VIDS[2], v: '2' }, { t: PROMO_VIDS[3], v: '3' }] }];
       if (!v2) groups.push({ label: 'Format', k: 'fmt', items: [{ t: 'Reel Instagram 9:16', v: 'v' }, { t: 'Vitrine 16:9 (YouTube, site)', v: 'h' }] }, { label: 'Langue', k: 'lang', items: [{ t: 'Français', v: 'fr' }, { t: 'العربية', v: 'ar' }] });
       groups.push({ label: 'Options', multi: true, items: [{ t: 'Sous-titres', k: 'subs' }, { t: 'Musique et effets', k: 'mus' }] });
-      el.innerHTML = head + '<div class="bm-note">' + (v2 ? '<b>' + esc(PROMO_VIDS[2]) + '</b> · Reel Instagram 9:16 · ≈ 40 s · en français · ' + sc.length + ' scènes : un vrai cours, un examen blanc avec son corrigé, les sujets officiels du régional et leur impression A4. '
+      el.innerHTML = head + '<div class="bm-note">' + (state.vid === '3' ? '<b>' + esc(PROMO_VIDS[3]) + '</b> · Reel Instagram 9:16 · ≈ 35 s · en français · ' + sc.length + ' scènes : 22 h 47, contrôle demain → le mode Contrôle demain, le contrôle blanc corrigé et ses 3 erreurs, puis l’IA Brio qui explique la méthode. '
+          : v2 ? '<b>' + esc(PROMO_VIDS[2]) + '</b> · Reel Instagram 9:16 · ≈ 40 s · en français · ' + sc.length + ' scènes : un vrai cours, un examen blanc avec son corrigé, les sujets officiels du régional et leur impression A4. '
           : (reel ? '<b>Reel Instagram</b> · 9:16 · ≈ 50 s · ' : '<b>Vitrine complète</b> · 16:9 · ≈ 80 s · ') + sc.length + ' scènes rythmées avec les vraies pages de Brio. ')
         + (st0 ? (E.lang === 'ar' ? 'Voix Studio : Tariq et Hoda.' : v2 ? 'Voix Studio : Nicolas et Élodie, puis ' + esc(castName('studio')) + ' pour la fin.' : 'Voix Studio : Nicolas (accroche), Élodie (démonstration), ' + esc(castName('studio')) + ' (fin).') : 'Voix gratuites (les voix Studio sont réservées à Premium).') + ' Sous-titres dans la zone sûre Instagram, musique et effets sans droits d’auteur.</div>'
         + optsHTML(groups, state)
@@ -4104,7 +4161,7 @@
     function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); }
     function load(urls) { return Promise.all(urls.map(function (u) { return new Promise(function (res) { var im = new Image(); im.decoding = 'async'; im.onload = function () { (im.decode ? im.decode().catch(function () {}) : Promise.resolve()).then(function () { res([u, im.naturalWidth > 0 ? im : null]); }); }; im.onerror = function () { res([u, null]); }; im.src = u; setTimeout(function () { res([u, null]); }, 12000); }); })); }
     function go(freeVoices) {
-      var E = eff(), v2 = state.vid === '2', vert = E.fmt !== 'h', prog = progressUI(el, head), sc = promo3Scenes(E.fmt, E.lang, state.vid); if (P) prog = P.start(prog); prog(0.01, 'img');
+      var E = eff(), v2 = state.vid !== '1', vert = E.fmt !== 'h', prog = progressUI(el, head), sc = promo3Scenes(E.fmt, E.lang, state.vid); if (P) prog = P.start(prog); prog(0.01, 'img');
       if (freeVoices) sc.forEach(function (s) { s.segs.forEach(function (g) { g.gender = s.g; g.voice = null; }); });
       var studio = !freeVoices && studioReady(), urls = {}; sc.forEach(function (s) { [s.img].concat(s.imgs || [], s.flash || [], (s.cuts || []).filter(function (c) { return /^img:/.test(c); }).map(function (c) { return c.slice(4); }), s.type === 'ia' ? [PV + 'ia.jpg', PV + 'ia-video.jpg', PV + 'lecon-formule.jpg', PV + 'lecon-courbe.jpg'] : [], (s.shots || []).map(function (h) { return h.img || h.print; })).forEach(function (u) { if (u) urls[u] = 1; }); });
       var live = null;
@@ -4113,7 +4170,7 @@
           strictVoice: studio, silentOnFail: !studio, bitrate: hdOk() ? 6000000 : 4000000, lead: vert ? .2 : .28, segGap: vert ? .07 : .1, sceneGap: vert ? .16 : .22,
           onReady: function (R) { try { if (el.querySelector('.bv-steps') && !el.querySelector('.bv-live')) live = livePlayer(el, R, E.lang); } catch (e) { live = null; } }, liveBusy: function () { return !!(live && live.playing()); },
           onProg: function (p, ph) { prog(p, ph); if (live) live.prog(p, ph); } }); })
-        .then(function (out) { var nm = v2 ? 'brio-reel-cours-examens' : 'brio-' + (vert ? 'reel-instagram' : 'vitrine') + (E.lang === 'ar' ? '-ar' : ''), lab = (v2 ? 'Vidéo 2 · Cours et examens · Reel 9:16' : (vert ? 'Reel 9:16' : 'Vitrine 16:9') + (E.lang === 'ar' ? ' · العربية' : '')) + (studio ? ' · voix Studio' : '');
+        .then(function (out) { var nm = state.vid === '3' ? 'brio-reel-veille-controle' : v2 ? 'brio-reel-cours-examens' : 'brio-' + (vert ? 'reel-instagram' : 'vitrine') + (E.lang === 'ar' ? '-ar' : ''), lab = (state.vid === '3' ? 'Vidéo 3 · Veille de contrôle · Reel 9:16' : v2 ? 'Vidéo 2 · Cours et examens · Reel 9:16' : (vert ? 'Reel 9:16' : 'Vitrine 16:9') + (E.lang === 'ar' ? ' · العربية' : '')) + (studio ? ' · voix Studio' : '');
           var keep = !!(live && live.playing() && el.querySelector('.bv-live')); if (keep) el.__live = true;
           var r = P ? P.done(out, { name: nm, vert: vert, label: lab }) : null;
           var finish = function () { el.__live = false; if (live) { live.stop(); live = null; } if (r) show(r.v, r.list); else resultUI(el, head, out, nm, vert, idle); };
