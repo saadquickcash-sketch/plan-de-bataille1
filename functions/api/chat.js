@@ -92,8 +92,8 @@ export async function onRequestPost(context) {
   const vd = validate(messages, rawLen); if (!vd.ok) return bad(vd.status, vd.why);
   const isAdmin = authUser.email === ADMIN_EMAIL && authUser.emailVerified;
   const g = await gate(env, authUser, isAdmin);
-  if (!g.ok) return new Response(JSON.stringify({ error: g.why, quota: { used: g.n, limit: g.lim, premium: g.prem } }), { status: 429, headers: Object.assign({}, cors, { 'X-AI-Quota': g.n + '/' + g.lim }) });
-  const qh = g.off ? 'off' : (g.n + 1) + '/' + (g.lim === Infinity ? '∞' : g.lim);
+  if (!g.ok) return new Response(JSON.stringify({ error: g.why, quota: { used: g.n, limit: g.lim, premium: g.prem } }), { status: g.status || 429, headers: Object.assign({}, cors, { 'X-AI-Quota': g.off ? 'indisponible' : g.n + '/' + g.lim }) });
+  const qh = g.off ? 'off' : g.n + '/' + (g.lim === Infinity ? '∞' : g.lim);   /* v245 : la requête est déjà réservée (compteur atomique) */
   const rec = (ok, cout, stream) => { try { const p = record(g, { ok, ms: Date.now() - t0, cin: vd.chars, cout: cout || 0, img: vd.imgs, stream }); if (context.waitUntil) context.waitUntil(p); } catch (e) {} };
 
   // borne la taille pour maîtriser le coût ; garde le contenu "vision" (tableau texte+image) tel quel

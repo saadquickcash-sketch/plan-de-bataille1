@@ -214,7 +214,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     if(!convos.length){ newConvo(true); }
     if(!curId||!byId(curId)) curId=convos[0].id;
   }
-  function strip(cv){ return cv.slice(0,40).map(function(c){ return {id:c.id,title:c.title,t:c.t,msgs:c.msgs.map(function(m){
+  function strip(cv){ return cv.slice(0,40).map(function(c){ return {id:c.id,title:c.title,t:c.t,model:c.model||undefined,msgs:c.msgs.map(function(m){
     var o={role:m.role,content:m.content};
     if(m.img){ if(m.img.indexOf('data:')===0){ var t=m.content||'photo'; if(t.indexOf('🖼️')!==0) t='🖼️ '+t; o.content=t; } else { o.img=m.img; } }
     if(m.media){ try{ o.media=stripMedia(m.media); }catch(_){} }
@@ -450,13 +450,48 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   try{ window.__PB_AITEST={ detectLang:detectLang, langLock:langLockMsg, msgsForAPI:msgsForAPI,
     textToQuiz:(typeof agTextToQuiz==='function'?agTextToQuiz:null), textToSurvey:(typeof agTextToSurvey==='function'?agTextToSurvey:null) }; }catch(e){}
 
+  /* ===== v245 — BRIO 2.0 : génération adaptative (registre : brio-models.js) =====
+     La génération est propre à CHAQUE conversation (c.model) ; elle est indépendante du mode Assistant / Raisonnement / Vidéo IA.
+     Une conversation déjà commencée sans génération enregistrée reste en Brio Classic (comportement historique). */
+  function brio2Id(c){ var M=window.BrioModels; if(c && c.model && (!M || M.valid(c.model))) return c.model; return (c && c.msgs && c.msgs.length) ? 'classic' : (M ? M.defaultId() : 'classic'); }
+  function brio2On(c){ return brio2Id(c)==='brio2'; }
+  window.PB_chatModel={ get:function(){ return brio2Id(cur()); }, set:function(id){ var M=window.BrioModels; if(M && !M.valid(id)) return false; var c=cur(); if(c){ c.model=id; save(); } try{ window.dispatchEvent(new CustomEvent('pb-model-change',{detail:{id:id}})); }catch(_){} return true; } };
+  /* profondeur du raisonnement selon la question (déterministe, sans appel IA) */
+  function brio2Level(q){ q=String(q||''); var t=agNorm(q), n=(q.match(/\d/g)||[]).length, qs=(q.match(/\?/g)||[]).length, steps=(q.match(/(^|\s)(\d\)|[a-c]\)|\d\.)\s/g)||[]).length;
+    if(/\b(demontr|montrer que|montre que|justifi|prouve|etabli|resou|etudi|exercice|probleme|calcule|determine|deduis|en deduire)/.test(t) || q.length>280 || steps>=2 || qs>=2) return 'complexe';
+    if(q.length<90 && n<2 && /^(c ?est quoi|qu ?est[- ]ce|definition|defini|que veut dire|ca veut dire|merci|salut|bonjour|ok\b|d ?accord)/.test(t.trim())) return 'simple';
+    if(q.length<50 && n===0) return 'simple'; return 'standard'; }
+  var B2_STRAT={ simple:'STRATÉGIE BRIO 2.0 — question simple : réponds directement en 2 à 6 lignes, avec un exemple court si utile ; pas de long développement.',
+    standard:'STRATÉGIE BRIO 2.0 — question standard : 1) l’idée clé en une phrase ; 2) la méthode ; 3) l’application, calculs écrits ; 4) vérifie le résultat (ordre de grandeur, unité, signe) ; 5) termine par UNE question qui vérifie la compréhension.',
+    complexe:'STRATÉGIE BRIO 2.0 — problème complexe : relève d’abord les DONNÉES et ce qui est DEMANDÉ ; si une donnée manque ou se contredit, dis-le au lieu de l’inventer ; résous étape par étape en nommant chaque loi, théorème ou propriété ; écris l’expression littérale avant l’application numérique ; vérifie chaque calcul, chaque unité et chaque signe ; si une autre méthode valide existe, mentionne-la en une phrase (une méthode correcte différente de la tienne est juste) ; termine par le résultat mis en évidence et une phrase de conclusion.' };
+  var B2_TUNE={ simple:{max:700,temp:.5}, standard:{max:1600,temp:.4}, complexe:{max:3000,temp:.25} };
+  function brio2Blocks(c, lastU){ var out=[];
+    try{ var ic=window.BrioIntel && window.BrioIntel.context(lastU); if(ic) out.push(ic); }catch(_){}
+    var lv=brio2Level(lastU); c._b2lv=lv; if(!pendingForceMedia && !pendingForceQuiz && !pendingForcePage) out.push(B2_STRAT[lv]);   /* pas de consigne de longueur pour une vidéo, un QCM ou une page */
+    var src=window._pbSrc||[]; c._b2src=src;
+    if(src.length) out.push('SOURCES DU COURS BRIO (numérotées et vérifiables par l’élève) :\n'+src.map(function(x,i){ return '[S'+(i+1)+'] '+(x.title||x.subj)+' — '+x.text; }).join('\n')+'\nQuand ta réponse s’appuie sur l’une d’elles, cite-la entre crochets, par exemple [S1]. Ne cite AUCUNE autre source, n’invente aucune référence au programme.');
+    return out; }
+  /* sources citées → note « Sources Brio » ; une citation qui ne correspond à aucune source fournie est retirée */
+  function brio2Sources(c, text){ var src=c._b2src||[], used={}; text=String(text||'').replace(/\[S(\d+)\]/g,function(m,n){ n=+n; if(n>=1 && n<=src.length){ used[n]=1; return m; } return ''; });
+    var ks=Object.keys(used).map(Number).sort(); if(!ks.length) return text;
+    return text+'\n\n> 📚 Sources Brio : '+ks.map(function(n){ var x=src[n-1]; return '[S'+n+'] '+(window.EDU_SUBJECTS&&window.EDU_SUBJECTS[x.subj]?window.EDU_SUBJECTS[x.subj].label+' · ':'')+String(x.title||'').replace(/^(Physique|Chimie)\s+—\s+/,''); }).join(' ; ')+'.'; }
+  /* vérification déterministe + correction avant affichage (une seule passe supplémentaire, seulement si un calcul est faux) */
+  async function brio2AutoFix(c, raw){ try{ if(!window.BrioVerify) return raw; var bad=window.BrioVerify.check(raw); if(!bad.length) return raw;
+      try{ toast('Brio revérifie un calcul…'); }catch(_){}
+      var msgs=msgsForAPI(c).concat([{role:'assistant',content:raw},{role:'user',content:'VÉRIFICATION AUTOMATIQUE DE BRIO (ne la mentionne pas) : ces égalités de ta réponse sont FAUSSES — '+bad.slice(0,4).map(function(x){ return x.expr+' = '+x.shown+' (et non '+x.given+')'; }).join(' ; ')+'. Réécris ta réponse COMPLÈTE en corrigeant ces calculs et tout ce qui en dépend, sans rien ajouter d’autre.'}]);
+      var fixed=await callRawAI(msgs); if(!fixed) return raw; var bad2=window.BrioVerify.check(fixed);
+      if(bad2.length<bad.length){ c._b2fix=(c._b2fix||0)+1; return fixed+(bad2.length?'':'\n\n> ✓ Brio a revérifié ses calculs et corrigé sa réponse avant de l’afficher.'); }
+    }catch(_){} return raw; }
+  if(typeof window!=='undefined') window.__brio2={ level:brio2Level, sources:brio2Sources, blocks:brio2Blocks, autofix:function(c,r){ return brio2AutoFix(c,r); }, bvs:function(t,co){ return agVideoBVS(t,co); }, retrieve:function(q){ return agRetrieve(q); } };
   function msgsForAPI(c){ var base=[{role:'system',content:sysText()}];
     try{ if(_webCtx) base.push({role:'system',content:_webCtx}); }catch(e){}
     /* v218 : document joint (PDF, texte…) — reste disponible pour toute la conversation */
     try{ if(c.doc && c.doc.text){ base.push({role:'system',content:'DOCUMENT JOINT PAR L\'ÉLÈVE : « '+c.doc.name+' »'+(c.doc.pages?' ('+c.doc.pages+' pages)':'')+'. Appuie-toi sur CE document pour répondre ; cite la page ([p. N]) quand c\'est utile ; s\'il ne contient pas la réponse, dis-le. Contenu'+(c.doc.cut?' (extrait — le document est plus long)':'')+' :\n'+c.doc.text}); } }catch(e){}
     try{ var _md=window.PB_chatMode&&window.PB_chatMode(); if(_md==='raison') base.push({role:'system',content:'MODE RAISONNEMENT (choisi par l\'élève) : résous de façon RIGOUREUSE et COMPLÈTE, étape par étape, en justifiant chaque passage (théorème, propriété, loi utilisée). Vérifie chaque calcul (unités, signes, domaine). Signale les pièges. Termine par un encadré **Réponse :** clair. Ici, donne directement la solution complète (pas seulement un indice).'}); }catch(e){}
     try{ var lastU=''; for(var i=c.msgs.length-1;i>=0;i--){ if(c.msgs[i].role==='user'){ lastU=c.msgs[i].content||''; break; } }
-      var g=agRetrieve(lastU); if(g){ base.push({role:'system',content:g}); }
+      window._pbSrc=null; var g=agRetrieve(lastU), _b2=brio2On(c);
+      if(_b2){ brio2Blocks(c, lastU).forEach(function(x){ base.push({role:'system',content:x}); }); }   /* v245 : Brio 2.0 — profil calculé, stratégie de raisonnement, sources numérotées */
+      else if(g){ base.push({role:'system',content:g}); }
       try{ var _oc=window.PB_oeuvreCtx&&window.PB_oeuvreCtx(lastU); if(_oc){ base.push({role:'system',content:_oc}); } }catch(_){}
       try{ if(window._pbTopChap&&window._pbTopChap.t){ agLogChapter(window._pbTopChap.t, window._pbTopChap.s); } }catch(_){}
       // Variété : jeton changeant pour éviter que les QCM/exercices/plannings se répètent
@@ -750,20 +785,22 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       window.PB_trackAI({ images:(imgs&&imgs.length)||0, premium:!!(window.PB_isPremium&&window.PB_isPremium()), subject:(_asl||_asub||'') });
     } }catch(_){}
     if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); } setPending(null);
-    var c=cur(); var _doc=window.PB_takePendingDoc?window.PB_takePendingDoc():null; if(_doc){ c.doc=_doc; if(!text) text='Résume ce document de façon structurée.'; }
+    var c=cur(); if(c && !c.model) c.model=brio2Id(c);   /* v245 : la génération est fixée au 1er message */ var _doc=window.PB_takePendingDoc?window.PB_takePendingDoc():null; if(_doc){ c.doc=_doc; if(!text) text='Résume ce document de façon structurée.'; }
     var um={role:'user',content:(_doc?'📄 '+_doc.name+' — ':'')+(text||(imgs.length>1?('📸 '+imgs.length+' photos envoyées'):'(photo envoyée)'))}; if(_show) um.show=_show; if(img){ um.img=img; try{ if(window.BrioScan && img.length>160000) um.img=await window.BrioScan.thumb(img,760); }catch(_){} } c.msgs.push(um);   /* historique : miniature (la photo HD part à l'IA) */
     if(!c.title||c.title==='Nouvelle conversation') c.title=(text||(imgs.length>1?'Correction de copie':'Photo — exercice')).slice(0,42); c.t=Date.now(); save(); renderMsgs(); renderList();
     var typ=addTyping(text, imgs.length), _streamed=false;
     /* v218 : réponse en direct + bouton « Arrêter » (le texte s'affiche pendant que l'IA écrit) */
     _live={ ctrl:(window.AbortController?new AbortController():{signal:null,abort:function(){}}), text:'', stopped:false, el:null, last:0,
       maxTok:(window.PB_chatMode&&window.PB_chatMode()==='raison')?3600:0, temp:0.35 };
+    try{ if(brio2On(c) && !(window.PB_chatMode&&window.PB_chatMode()==='raison') && !pendingForceMedia){ var _tu=B2_TUNE[brio2Level(text)]||B2_TUNE.standard; _live.maxTok=_tu.max; _live.temp=_tu.temp; } }catch(_){}
     var _hideLive=!!pendingForceMedia;
     _live.onDelta=function(acc){ if(!_live) return; _live.text=acc; if(_hideLive) return; var vis=liveVisible(acc); if(!vis) return;
       var now=Date.now(); if(now-_live.last<60) return; _live.last=now; liveRender(vis, typ); };
     markBusy(true);
     try{ var raw;
       if(imgs.length){ raw=await callVision(text,imgs); }
-      else { _webCtx=''; try{ _webCtx=await fetchWebContext(text); }catch(_w){ _webCtx=''; } raw=await callAI(c); }
+      else { _webCtx=''; try{ _webCtx=await fetchWebContext(text); }catch(_w){ _webCtx=''; } raw=await callAI(c);
+        if(brio2On(c) && !pendingForceMedia && !pendingForceQuiz && !/\*\(R[ée]ponse arr[êe]t[ée]e/.test(raw||'')){ raw=await brio2AutoFix(c, raw); } }
       if(_live && _live.text && !_hideLive){ liveRender(liveVisible(_live.text), typ); _streamed=true; }
       liveEnd(); rmTyping(typ);
       var _sv=agSplitSuivi(raw); raw=_sv.text; var _suivi=_sv.items;
@@ -773,6 +810,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       // Média demandé + outil média bien déclenché : le média EST la réponse -> on n'affiche PAS le long texte
       // (évite le « grand texte » quand l'IA recopie toute la leçon au-dessus de la vidéo/carte/MP3).
       if(pendingForceMedia && hasAct){ try{ var _hasMediaAct=pr.actions.some(function(a){ var tn=(a.outil||a.tool||'').toString().toLowerCase(); return /mp3|audio|podcast|vid|film|clip|mindmap|carte|mental/.test(tn); }); if(_hasMediaAct) clean=''; }catch(_){} }
+      try{ if(brio2On(c) && !pendingForceMedia) clean=brio2Sources(c, clean); }catch(_){}
       try{ clean=agVerifyArithmetic(clean); }catch(_){} try{ clean=agMathNormalize(clean); }catch(_){}
       /* VIDÉO forcée : on récupère les diapos (balise/JSON OU texte structuré), on étoffe pour tenir la durée,
          on affiche UNIQUEMENT la carte vidéo (jamais le texte/JSON). */
@@ -781,6 +819,10 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         if(hasAct){ for(var _ia=0;_ia<pr.actions.length;_ia++){ var _aa=pr.actions[_ia], _tn2=(_aa.outil||_aa.tool||'').toString().toLowerCase();
           if(/vid|film|clip/.test(_tn2)){ var _ag=_aa.args||_aa; try{ _vslides=brioNormSlides(_ag.slides||_ag.diapos||_ag.diapositives||_ag.scenes); }catch(_){} break; } } }
         if(!_vslides||!_vslides.length){ _vslides=agTextToVideo(clean); }
+        if(brio2On(c) && !_ar2 && !pendingExpress && !(imgs&&imgs.length)){ try{ var _bv=await agVideoBVS(text, pendingCourse);
+          if(_bv){ var _bt=String(_bv.sc.titre||'Vidéo de cours').replace(/[*`#>$]/g,'').slice(0,80);
+            brioMediaPush({kind:'video',title:_bt,slides:_bv.slides,lang:'fr',bvs:1,fmt:agWantsVertical(text)?'v':undefined,course:pendingCourse?pendingCourse.title:'',subj:_bv.sc.matiere||'',voice:agWantsVoice(text)||undefined}, '🎬 '+_bt);
+            try{ pbMaybeTitle(c,text); }catch(_){} pendingForcePage=null; pendingForceQuiz=false; pendingForceMedia=null; busy=false; var _aib=activeInput(); if(_aib) _aib.focus(); return; } }catch(_){} }
         /* fuite de script (« Script pour la vidéo », « Narrateur : », conseils de montage…) ou narration absente → scénario JSON STRICT */
         try{ if(agVideoLeaky(clean,_vslides)){ var _js=await agVideoStrict(clean||text, text, _ar2?'ar':'fr', pendingCourse, pendingMediaSec); if(_js&&_js.length>=2) _vslides=_js; } }catch(_){}
         try{ if(_vslides && imgs && imgs.length && _vslides.some(function(s){ return s.ann&&s.ann.length; }) && window.BrioVideo && window.BrioVideo.putImg){
@@ -1547,7 +1589,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     try{ var nB=(String(outro.say).match(/Brio|بريو|بْرِيُو/g)||[]).length; if(nB>1){ var seen=false; outro.say=String(outro.say).split(/(?<=[.!?؟])\s+/).filter(function(x){ var hb=/Brio|بريو|بْرِيُو/.test(x); if(!hb) return true; if(/bient[ôo]t|اللقاء/.test(x)){ return true; } return false; }).join(' ')||outro.say; if((String(outro.say).match(/Brio|بريو/g)||[]).length>1) outro.say=String(outro.say).replace(/\s*(avec|sur|mit|مع)\s+(Brio|بريو)(?=[^]*(Brio|بريو))/,''); } }catch(_){}
     return [intro].concat(slides, [outro]); }
   function brioNormSlides(raw){ if(!Array.isArray(raw)) return [];
-    return raw.map(function(s){ if(typeof s==='string') return {t:s,p:[],say:'',f:'',kind:''}; return {t:(s.t||s.titre||s.title||'').toString(), p:(s.p||s.points||s.puces||[]).map(String), say:(s.say||s.narration||s.texte||'').toString(), f:(s.f||s.formule||s.formula||'').toString(), g:(s.g||s.graphe||s.courbe||s.graph||'').toString(), v:(s.v||s.visuel||s.animation||s.simulation||'').toString(), steps:(s.steps||s.etapes||s.étapes||[]).map(String), rel:(s.rel||s.relations||[]).map(String), kind:(s.kind||s.type||s.genre||'').toString(), tv:(s.tv||s.variations||'').toString(), ts:(s.ts||s.signes||'').toString(), calc:(s.calc||s.calculs||[]).map(String), q:(s.q&&s.q.q&&Array.isArray(s.q.choices))?s.q:null, pts:s.pts?String(s.pts):'', temps:s.temps?String(s.temps):'', crit:(s.crit||[]).map(String), piege:(s.piege||'').toString(), ann:Array.isArray(s.ann)?s.ann:[], parts:Array.isArray(s.parts)?s.parts.map(String):null, img:(s.img||'').toString(), photo:(s.photo||s.photos||'').toString().replace(/["<>]/g,'').slice(0,80), note:(s.ann&&s.ann.length&&s.note!=null)?String(s.note).slice(0,12):'', note:(s.note||'').toString()}; }).filter(function(s){ return s.t||s.p.length||s.say||s.f||s.q; }); }
+    return raw.map(function(s){ if(typeof s==='string') return {t:s,p:[],say:'',f:'',kind:''}; return {t:(s.t||s.titre||s.title||'').toString(), p:(s.p||s.points||s.puces||[]).map(String), say:(s.say||s.narration||s.texte||'').toString(), f:(s.f||s.formule||s.formula||'').toString(), g:(s.g||s.graphe||s.courbe||s.graph||'').toString(), v:(s.v||s.visuel||s.animation||s.simulation||'').toString(), steps:(s.steps||s.etapes||s.étapes||[]).map(String), rel:(s.rel||s.relations||[]).map(String), kind:(s.kind||s.type||s.genre||'').toString(), tv:(s.tv||s.variations||'').toString(), ts:(s.ts||s.signes||'').toString(), calc:(s.calc||s.calculs||[]).map(String), q:(s.q&&s.q.q&&Array.isArray(s.q.choices))?s.q:null, pts:s.pts?String(s.pts):'', temps:s.temps?String(s.temps):'', crit:(s.crit||[]).map(String), piege:(s.piege||'').toString(), ann:Array.isArray(s.ann)?s.ann:[], parts:Array.isArray(s.parts)?s.parts.map(String):null, img:(s.img||'').toString(), photo:(s.photo||s.photos||'').toString().replace(/["<>]/g,'').slice(0,80), fig:(s.fig&&typeof s.fig==='object'&&Array.isArray(s.fig.el))?s.fig:null, note:(s.ann&&s.ann.length&&s.note!=null)?String(s.note).slice(0,12):'', note:(s.note||'').toString()}; }).filter(function(s){ return s.t||s.p.length||s.say||s.f||s.q; }); }
   // Construit la carte vidéo (persistante) : bouton de génération -> vidéo + téléchargement.
   function brioVideoBuild(el, slides, lang, titre){ slides=brioNormSlides(slides);
     var head='<div class="bm-head">🎬 '+esc(titre)+'</div>';
@@ -1587,6 +1629,20 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   var AG_META=/(^|\n)\s*(?:#+\s*|\*\*)?\s*(script|sc[ée]nario|storyboard|conseils?( de| pour( la)?)? (cr[ée]ation|r[ée]alisation|montage)|plan de (la )?vid[ée]o|سيناريو|نصائح للمونتاج)\b|logiciel de montage|capcut|premiere pro|b-?roll|(^|\n)\s*(?:\*\*)?\s*(narrat(eur|rice)|voix off|voix dynamique|الراوي|التعليق الصوتي)\s*(?:\*\*)?\s*:/i;
   function agVideoLeaky(clean,slides){ var t=String(clean||''); if(AG_META.test(t)) return true; var S=slides||[]; if(!S.length) return true;
     var says=S.filter(function(s){ return s&&String(s.say||'').trim().split(/\s+/).length>=6; }).length; return says < Math.ceil(S.length/2); }
+  /* v245 — Brio 2.0 · Video Intelligence : scénario pédagogique BVS (objectifs, figures calculées, actions synchronisées)
+     validé AVANT le rendu (structure, synchronisation, calculs revérifiés) ; 1 réparation au plus ; sinon repli sur l'ancien format. */
+  async function agVideoBVS(userText, course){ var VS=window.BrioVScript; if(!VS || typeof window.PB_rawAI!=='function') return null;
+    try{ if(localStorage.getItem('brio_bvs_off')==='1') return null; }catch(_){}
+    var ch=null; try{ ch=window.BrioIntel&&window.BrioIntel.chapterOf(String(userText||'')+' '+(course&&course.title||'')); }catch(_){}
+    var subj=(course&&course.subj)||(ch?ch.split(':')[0]:''); if(!/^(maths|pc)$/.test(subj) || /[؀-ۿ]/.test(userText||'')) return null;
+    var ctx=''; try{ ctx=window.BrioIntel?window.BrioIntel.context(userText):''; }catch(_){}
+    var opt={ compile: window.BrioVideo&&window.BrioVideo.compile }, msgs=[{role:'system',content:VS.prompt(userText, ctx)},{role:'user',content:String(userText||'').slice(0,600)+(course&&course.text?'\n\nCOURS DE RÉFÉRENCE (source de vérité) :\n'+String(course.text).slice(0,5000):'')}];
+    var t0=Date.now(), sc=null, v=null, tries=0; window.__bvsLast={ tries:0 };
+    for(tries=1; tries<=2; tries++){ var raw=''; try{ raw=await window.PB_rawAI(msgs,{json:true,temperature:0.35}); }catch(_){ break; }
+      sc=VS.parse(raw); v=sc?VS.validate(sc,opt):{ok:false,errors:['réponse non JSON']}; if(v.ok) break;
+      msgs=msgs.concat([{role:'assistant',content:String(raw||'').slice(0,12000)},{role:'user',content:'Ton scénario a été REFUSÉ par le validateur de Brio. Corrige exactement ces points et renvoie le JSON complet, rien d’autre :\n- '+v.errors.slice(0,12).join('\n- ')}]); }
+    window.__bvsLast={ tries:Math.min(tries,2), ok:!!(v&&v.ok), ms:Date.now()-t0, errors:v?v.errors:[], warnings:v?v.warnings:[], stats:v?v.stats:null };
+    if(!v || !v.ok) return null; sc.chapitre=sc.chapitre||ch||undefined; return { sc:sc, slides:VS.compile(sc) }; }
   async function agVideoStrict(draft, userText, lang, course, sec){
     if(typeof window.PB_rawAI!=='function') return null; var ar=lang==='ar', budget=sec?Math.round(sec*(ar?2.0:2.3)):0;
     var sys='Tu es scénariste pédagogique de vidéos de cours (1ère Bac, Maroc). Réponds UNIQUEMENT par un objet JSON valide (aucun texte autour, aucun Markdown). '+'En français, la narration TUTOIE toujours l\'élève (tu, jamais vous). '+'N\'annonce jamais de durée précise (« en 20 secondes »…) : « En bref », « L\'essentiel ». '
@@ -2814,9 +2870,10 @@ function agMemPanel(){ try{
       +sect('Points à retravailler','faibles',p.faibles)+sect('Points forts','forts',p.forts)+sect('À retenir','notes',p.notes)
       +sect('Chapitres travaillés','chapitres',p.chapitres,function(c){ return [c.t, (c.m?'maîtrise '+c.m+'/5 · ':'')+(c.n||1)+' fois · '+dt(c.d)]; })
       +sect('Derniers résultats','scores',p.scores,function(c){ return [c.t+' : '+c.s+'/'+c.n, dt(c.d)]; })
-      +(n?'<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-all style="font:inherit;font-weight:700;border:1px solid var(--warn,#bc5330);color:var(--warn,#bc5330);background:none;border-radius:10px;padding:8px 12px;cursor:pointer">Tout effacer</button></div>':'')
+      +'<div style="margin-top:14px"><button type="button" data-intel class="btn" style="width:100%">Mon diagnostic (maîtrise de chaque chapitre)</button></div>'+(n?'<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-all style="font:inherit;font-weight:700;border:1px solid var(--warn,#bc5330);color:var(--warn,#bc5330);background:none;border-radius:10px;padding:8px 12px;cursor:pointer">Tout effacer</button></div>':'')
       +'</div>'; }
   ov.addEventListener('click',function(e){ var t=e.target; if(t===ov || (t.closest&&t.closest('[data-x]'))){ ov.remove(); return; }
+    if(t.closest&&t.closest('[data-intel]')){ ov.remove(); agIntelPanel(); return; }
     var d=t.closest&&t.closest('[data-del]'); if(d){ var kv=d.getAttribute('data-del').split(':'), p=agProfileLoad(); if(Array.isArray(p[kv[0]])){ p[kv[0]].splice(+kv[1],1); agProfileSave(p); } paint(); return; }
     if(t.closest&&t.closest('[data-saveobj]')){ var p2=agProfileLoad(), v=String((ov.querySelector('[data-obj]')||{}).value||'').trim().slice(0,120); if(v) p2.objectif=v; else delete p2.objectif; agProfileSave(p2); agToast('Objectif enregistré.'); paint(); return; }
     var all=t.closest&&t.closest('[data-all]'); if(all){ if(!all._armed){ all._armed=1; all.textContent='Confirmer : tout effacer définitivement'; all.style.background='var(--warn,#bc5330)'; all.style.color='#fff'; return; }
@@ -2826,6 +2883,35 @@ function agMemPanel(){ try{
   paint(); document.body.appendChild(ov);
 }catch(e){} }
 if(typeof window!=='undefined'){ window.PB_memPanel=agMemPanel; window.PB_mem={ remember:function(o){ return agRememberRich(o); }, text:function(){ return agMemText(); }, verify:function(t){ return agVerifyArithmetic(t); } }; }
+
+/* ===== v245 — « Mon diagnostic » (Brio Intelligence) : maîtrise calculée, preuves, recommandations, réévaluations ===== */
+function agIntelPanel(){ try{
+  var I=window.BrioIntel; if(!I) return; var old=document.getElementById('pbIntelPanel'); if(old) old.remove();
+  var esc=function(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var SRC={exam:'examen corrigé',qcm:'QCM',err:'carnet d’erreurs',errfix:'erreur corrigée',card:'carte mémoire',ai:'estimation du tuteur',mark:'ta note de progression',coach:'erreur de QCM à revoir'};
+  var ov=document.createElement('div'); ov.id='pbIntelPanel'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-modal','true'); ov.setAttribute('aria-label','Mon diagnostic');
+  ov.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(19,18,25,.55);display:flex;align-items:flex-end;justify-content:center';
+  var D=I.diagnose(), recs=I.recommend(), hist=I.history().filter(function(r){ return r.done; }).slice(0,4), all=Object.keys(D.map).map(function(k){ return D.map[k]; });
+  var S=window.EDU_SUBJECTS||{}, col=function(st){ return st==='acquis'?'var(--good,#1e8266)':st==='fragile'?'var(--accent,#9c7522)':st==='lacune'?'var(--warn,#bc5330)':'var(--muted,#6b6577)'; };
+  function bar(c){ var pc=Math.round(c.m*100); return '<div style="display:flex;align-items:center;gap:8px;margin-top:4px"><div style="flex:1;height:8px;border-radius:4px;background:var(--surface-2,#f5f2eb);overflow:hidden"><i style="display:block;height:100%;width:'+pc+'%;background:'+col(c.status)+'"></i></div><b style="font:700 .8rem \'JetBrains Mono\',monospace;min-width:3.2em;text-align:right">'+pc+' %</b></div>'; }
+  function chap(c){ return '<details style="border:1px solid var(--border,#e0dacd);border-radius:12px;padding:8px 10px;background:var(--surface,#fbfaf6)"><summary style="cursor:pointer;list-style:none"><span style="font-weight:700">'+esc(c.title)+'</span> <small style="color:'+col(c.status)+';font-weight:800">'+esc(c.status)+'</small><small style="color:var(--muted,#6b6577)"> · '+esc((S[c.subj]||{}).label||c.subj)+' · confiance '+(c.conf>=.6?'élevée':c.conf>=.35?'moyenne':'faible')+'</small>'+bar(c)+'</summary>'
+    +'<ul style="margin:6px 0 0;padding-left:18px;font-size:.82rem;color:var(--muted,#6b6577)">'+c.why.map(function(w){ return '<li>'+esc(SRC[w.src]||w.src)+' : '+Math.round(w.s*100)+' %'+(w.note?' — '+esc(w.note.slice(0,80)):'')+' <small>(poids '+w.w+')</small></li>'; }).join('')+'</ul></details>'; }
+  var weak=D.weak, strong=D.strong.slice(0,6);
+  ov.innerHTML='<div style="background:var(--bg,#f2f0ea);color:var(--text,#211f2b);width:min(600px,100%);max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px 24px;box-shadow:0 -10px 40px rgba(0,0,0,.25)">'
+    +'<div style="display:flex;align-items:center;gap:10px"><h3 style="margin:0;font-family:Newsreader,serif;font-size:1.35rem;flex:1">Mon diagnostic</h3><button type="button" data-x style="border:0;background:none;font:inherit;font-size:1.2rem;cursor:pointer;color:var(--muted,#6b6577)" aria-label="Fermer">✕</button></div>'
+    +'<p style="margin:6px 0 0;font-size:.85rem;color:var(--muted,#6b6577)">Calculé sur ton appareil à partir de tes QCM, examens corrigés, carnet d’erreurs et cartes mémoire. Les preuves récentes et fiables (un examen) comptent plus qu’une estimation. Brio 2.0 s’en sert pour adapter ses explications'+((window.PB_profile&&window.PB_profile.getAll().pause)?' — <b>mémoire désactivée : rien n’est envoyé à l’IA</b>':'')+'.</p>'
+    +(all.length?'':'<p style="margin:14px 0 0">Pas encore assez de données : fais un QCM, un examen ou quelques cartes mémoire, et ton diagnostic apparaîtra ici.</p>')
+    +(recs.length?'<h4 style="margin:16px 0 6px;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#6b6577)">À faire maintenant</h4>'+recs.map(function(r){ return '<div style="border:1px solid color-mix(in srgb,var(--royal,#4a3ea0) 35%,var(--border,#e0dacd));border-radius:14px;padding:10px 12px;margin-bottom:8px;background:var(--surface,#fbfaf6)"><b>'+esc(r.title)+'</b><br><small style="color:var(--muted,#6b6577)">'+esc(r.why)+'</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">'
+      +r.actions.map(function(a,i){ return a.href?'<a class="btn" style="font-size:.82rem;padding:6px 10px" href="'+esc(a.href)+'">'+esc(a.label)+'</a>':'<button type="button" class="btn" style="font-size:.82rem;padding:6px 10px" data-ask="'+esc(a.ask)+'">'+esc(a.label)+'</button>'; }).join('')+'</div></div>'; }).join(''):'')
+    +(weak.length?'<h4 style="margin:16px 0 6px;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#6b6577)">À consolider</h4><div style="display:grid;gap:6px">'+weak.map(chap).join('')+'</div>':'')
+    +(strong.length?'<h4 style="margin:16px 0 6px;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#6b6577)">Acquis</h4><div style="display:grid;gap:6px">'+strong.map(chap).join('')+'</div>':'')
+    +(hist.length?'<h4 style="margin:16px 0 6px;font-size:.82rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#6b6577)">Réévaluations</h4><ul style="margin:0;padding-left:18px;font-size:.86rem">'+hist.map(function(r){ return '<li>'+esc(r.title)+' : '+Math.round(r.m0*100)+' % → '+(r.m1==null?'?':Math.round(r.m1*100)+' %')+(r.delta!=null?' <b style="color:'+(r.delta>=0?'var(--good,#1e8266)':'var(--warn,#bc5330)')+'">('+(r.delta>=0?'+':'')+r.delta+' pts)</b>':'')+'</li>'; }).join('')+'</ul>':'')
+    +'</div>';
+  ov.addEventListener('click',function(e){ var t=e.target; if(t===ov || (t.closest&&t.closest('[data-x]'))){ ov.remove(); return; } var b=t.closest&&t.closest('[data-ask]'); if(b){ ov.remove(); if(window.PB_ASK) window.PB_ASK(b.getAttribute('data-ask')); } });
+  document.addEventListener('keydown',function k(e){ if(e.key==='Escape'){ ov.remove(); document.removeEventListener('keydown',k); } });
+  document.body.appendChild(ov);
+}catch(e){} }
+if(typeof window!=='undefined') window.PB_intelPanel=agIntelPanel;
 function agMemText(){ var p=agProfileLoad(); var s=''; if(p.pause) return ' MÉMOIRE DÉSACTIVÉE par l\'élève : n\'utilise aucune information mémorisée et n\'émets AUCUNE balise [[MEM]].';
   if(p.faibles&&p.faibles.length) s+=' Points faibles connus : '+p.faibles.slice(-6).join(', ')+'.';
   if(p.forts&&p.forts.length) s+=' Points forts : '+p.forts.slice(-4).join(', ')+'.';
@@ -2865,6 +2951,7 @@ function agRetrieve(query){ query=agNorm(query); if(query.length<4) return '';
   var seen={}, lines=[];
   top.forEach(function(x){ var t=x.e.text.replace(/\s+/g,' ').trim(); var key=t.slice(0,40); if(seen[key]) return; seen[key]=1; if(t.length>240) t=t.slice(0,240)+'…'; lines.push('- ('+(x.e.title||x.e.subj)+') '+t); });
   if(!lines.length) return '';
+  try{ window._pbSrc=top.slice(0,5).map(function(x){ var t=x.e.text.replace(/\s+/g,' ').trim(); return {title:x.e.title||'', subj:x.e.subj||'', text:t.length>240?t.slice(0,240)+'…':t}; }); }catch(_){}
   return 'ÉLÉMENTS DU COURS (programme officiel 1BAC SM — appuie-toi dessus, reste cohérent avec eux) :\n'+lines.slice(0,5).join('\n');
 }
 if(typeof window!=='undefined') window.PB_retrieve=agRetrieve;

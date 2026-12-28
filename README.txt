@@ -74,6 +74,31 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v245 — Brio 2.0 : sélecteur de générations, moteur adaptatif, Video Intelligence 2.0 (aucune fonction retirée)
+  1. Sélecteur de génération dans le tuteur (brio-models.js, registre extensible) : Brio Classic (comportement historique)
+     et Brio 2.0 (par défaut pour une nouvelle conversation). Choix mémorisé PAR conversation, distinct des modes
+     Assistant / Raisonnement / Vidéo IA. Seules les capacités réellement codées et testées sont affichées.
+  2. brio-intel.js : maîtrise de chaque chapitre calculée à partir des preuves (QCM, examens corrigés, carnet d'erreurs,
+     cartes, profil), pondérées par fiabilité, difficulté et récence ; diagnostic expliqué (« Mon diagnostic ») ;
+     recommandations avec prérequis ; réévaluation après chaque nouvelle preuve ; contexte compact (≤ 900 caractères)
+     envoyé à Brio 2.0. Respecte la pause mémoire et l'isolation des comptes (brio_intel_v1 rattaché au compte).
+     Rattachement d'un texte au bon chapitre : 56 % → 78 % sur la moitié « contrôle » de la banque de QCM.
+  3. Brio 2.0 : profondeur de raisonnement selon la question, sources du cours numérotées (citations inventées retirées),
+     calculs revérifiés et UNE passe de correction automatique si une erreur est détectée.
+  4. Quota serveur (ai-guard.js) : réservation ATOMIQUE avant l'appel au modèle (Firestore commit conditionnel) ;
+     80 requêtes simultanées → 60 acceptées, compteur = 60 (v244 : 80 acceptées, compteur = 1). Sans compte de
+     service ou Firestore indisponible : refus 503 (fail-closed) sauf administrateur ; AI_QUOTA_FAILOPEN=1 rétablit
+     l'ancien comportement. Règle Firestore ai_usage : lecture/écriture client interdites (inchangée depuis v244).
+  5. Video Intelligence 2.0 : brio-vscript.js (format de scénario BVS v1 : objectifs, progression intuition →
+     formalisation → exemple / contre-exemple → question → bilan, figures calculées, actions synchronisées sur un mot
+     de la narration) + validateur (structure, synchronisation, calculs revérifiés, questions, durée) AVANT le rendu.
+     Nouvelle figure « fig2 » dans brio-video.js : courbes, points, tangentes, sécantes animées, aires, plans inclinés,
+     blocs, forces, signe du travail, barres d'énergie, arbres, étiquettes calculées. 3 pilotes : nombre dérivé
+     (maths), théorème de l'énergie cinétique (physique), remédiation personnalisée (signe du travail, construite à
+     partir du diagnostic). Lecteur : bouton « 🎯 Un exercice ciblé ». En Brio 2.0 + mode Vidéo (maths/PC, français),
+     l'IA produit un scénario BVS ; refusé → 1 réparation → sinon ancien format (1 à 2 requêtes de plus).
+     Interrupteur : localStorage brio_bvs_off = 1. Caches audio des vidéos 1–4 non modifiés.
+
 v244 — Brio Intelligence 2.0, LOT 1 : sécurité, fiabilité et mémoire (aucune fonction retirée)
   1. /api/chat (serveur) : plan Premium RELU dans Firestore et quota quotidien PAR COMPTE compté sur le serveur
      (AI_FREE_DAILY = 60 requêtes/jour par défaut pour un compte gratuit, AI_PREM_DAILY = 800 anti-abus) ; requêtes

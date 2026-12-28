@@ -6,14 +6,25 @@ const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const SA = JSON.stringify({ client_email: 'test@brio.iam', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) });
 const USERS = { 'tok-free-0123456789abcdef': { localId: 'uFree', email: 'eleve@test.ma', emailVerified: true }, 'tok-prem-0123456789abcdef': { localId: 'uPrem', email: 'prem@test.ma', emailVerified: true } };
 const DB = { 'users/uPrem': { plan: { mapValue: { fields: { plan: { stringValue: 'premium' }, until: { integerValue: String(Date.now() + 864e5) } } } } } };
-let lastProviderBody = null, providerCalls = 0, fsWrites = [];
-global.fetch = async (url, o = {}) => { url = String(url);
+let lastProviderBody = null, providerCalls = 0, fsWrites = [], utime = 0, FS_DOWN = false;
+const DBT = {};   /* updateTime par document (préconditions) */
+const tick = () => new Promise(r => setTimeout(r, Math.random() * 3));   /* latence réseau simulée : entrelace les requêtes concurrentes */
+global.fetch = async (url, o = {}) => { url = String(url); await tick();
   const J = (obj, st) => new Response(JSON.stringify(obj), { status: st || 200, headers: { 'content-type': 'application/json' } });
   if (url.includes('identitytoolkit')) { const t = JSON.parse(o.body).idToken; return USERS[t] ? J({ users: [USERS[t]] }) : J({ error: 1 }, 400); }
   if (url.includes('oauth2.googleapis.com/token')) return J({ access_token: 'at', expires_in: 3600 });
-  if (url.includes('firestore.googleapis.com')) { const p = decodeURIComponent(url.split('/documents/')[1].split('?')[0]);
-    if ((o.method || 'GET') === 'PATCH') { const f = JSON.parse(o.body).fields; DB[p] = Object.assign(DB[p] || {}, f); fsWrites.push({ p, f }); return J({ name: p, fields: DB[p] }); }
-    return DB[p] ? J({ fields: DB[p], updateTime: 'x' }) : J({ error: 'NOT_FOUND' }, 404); }
+  if (url.includes('firestore.googleapis.com')) { if (FS_DOWN) return J({ error: 'UNAVAILABLE' }, 503);
+    if (url.endsWith(':commit')) { const w = JSON.parse(o.body).writes[0];
+      if (w.update) { const p = w.update.name.split('/documents/')[1], cd = w.currentDocument || {};
+        if (cd.exists === false && DB[p]) return J({ error: { status: 'ALREADY_EXISTS' } }, 409);
+        if (cd.updateTime && DBT[p] !== cd.updateTime) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400);
+        DB[p] = Object.assign(DB[p] || {}, w.update.fields); DBT[p] = 't' + (++utime); fsWrites.push({ p, f: w.update.fields }); return J({ writeResults: [{}] }); }
+      if (w.transform) { const p = w.transform.document.split('/documents/')[1]; DB[p] = DB[p] || {};
+        w.transform.fieldTransforms.forEach(t => { const cur = DB[p][t.fieldPath] ? +DB[p][t.fieldPath].integerValue : 0; DB[p][t.fieldPath] = { integerValue: String(cur + (+t.increment.integerValue)) }; });
+        DBT[p] = 't' + (++utime); fsWrites.push({ p, transform: w.transform.fieldTransforms }); return J({ writeResults: [{}] }); } }
+    const p = decodeURIComponent(url.split('/documents/')[1].split('?')[0]);
+    if ((o.method || 'GET') === 'PATCH') { DB[p] = Object.assign(DB[p] || {}, JSON.parse(o.body).fields); DBT[p] = 't' + (++utime); fsWrites.push({ p, f: JSON.parse(o.body).fields }); return J({ name: p }); }   /* écriture non conditionnelle (ancienne version) */
+    return DB[p] ? J({ fields: DB[p], updateTime: DBT[p] || 't0' }) : J({ error: 'NOT_FOUND' }, 404); }
   if (url.includes('provider.test')) { providerCalls++; lastProviderBody = JSON.parse(o.body); return J({ choices: [{ message: { content: 'Réponse de test.' } }] }); }
   throw new Error('réseau inattendu ' + url); };
 const mod = await import(pathToFileURL(target).href);
@@ -42,9 +53,19 @@ let pOk = true; for (let i = 0; i < 70; i++) if ((await call({ messages: msg(), 
 ok(pOk, 'compte Premium (plan relu dans Firestore) : 70 appels acceptés');
 ok((await call({ messages: msg(), idToken: 'tok-free-0123456789abcdef' }, ENV({ AI_FREE_DAILY: '200' }))).status === 200, 'limite réglable par AI_FREE_DAILY');
 const u = DB['ai_usage/uFree'] || {}; const keys = Object.keys(u).sort().join(',');
-ok(keys === 'cin,cout,day,fail,img,ms,n,prem,stream,upd', 'mesures anonymes uniquement (champs : ' + keys + ')');
+ok(['cin','cout','day','fail','img','ms','n','prem','stream','upd'].every(k => keys.split(',').includes(k)) && keys.split(',').length === 10, 'mesures anonymes uniquement (champs : ' + keys + ')');
 ok(!JSON.stringify(fsWrites).includes('Bonjour'), 'aucun contenu de message écrit dans Firestore');
 const noSA = await call({ messages: msg(), idToken: 'tok-free-0123456789abcdef' }, ENV({ FIREBASE_SERVICE_ACCOUNT: '' }));
-ok(noSA.status === 200 && noSA.headers.get('X-AI-Quota') === 'off', 'sans compte de service : IA maintenue, quota signalé « off »');
+ok(noSA.status === 503, 'quota NON contournable : sans compte de service, la requête est refusée (503)');
+FS_DOWN = true; const down = await call({ messages: msg(), idToken: 'tok-free-0123456789abcdef' }, ENV({ AI_FREE_DAILY: '500' })); FS_DOWN = false;
+ok(down.status === 503, 'quota NON contournable : Firestore indisponible → refus (503), aucun appel au modèle sans contrôle');
+const fo = await call({ messages: msg(), idToken: 'tok-free-0123456789abcdef' }, ENV({ FIREBASE_SERVICE_ACCOUNT: '', AI_QUOTA_FAILOPEN: '1' }));
+ok(fo.status === 200 && fo.headers.get('X-AI-Quota') === 'off', 'ancien comportement seulement si AI_QUOTA_FAILOPEN = 1 (explicite)');
+/* atomicité : 80 requêtes SIMULTANÉES d'un nouveau compte gratuit (limite 60) */
+USERS['tok-burst-0123456789abcdef'] = { localId: 'uBurst', email: 'burst@test.ma', emailVerified: true };
+const pc0 = providerCalls; const burst = await Promise.all(Array.from({ length: 80 }, () => call({ messages: msg(), idToken: 'tok-burst-0123456789abcdef' })));
+const acc = burst.filter(r => r.status === 200).length, nDoc = +((DB['ai_usage/uBurst'] || {}).n || {}).integerValue;
+ok(acc <= 60 && nDoc === acc && providerCalls - pc0 === acc, 'atomicité : 80 requêtes simultanées → ' + acc + ' acceptées (≤ 60), compteur = ' + nDoc + ', appels au modèle = ' + (providerCalls - pc0));
+ok(acc === 60, 'atomicité : la limite est atteinte exactement (60) malgré la concurrence');
 console.log(pass + ' PASS / ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);

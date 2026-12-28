@@ -94,7 +94,7 @@
   /* note de vérification ajoutée sous la réponse (3 au plus) */
   function annotate(text) { var bad = check(text); if (!bad.length) return { text: text, bad: bad };
     var SUPR = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' }, pretty = function (z) { return String(z).replace(/\^\((-?\d+)\)/g, function (m, e) { return e.split('').map(function (c) { return SUPR[c]; }).join(''); }).replace(/\(\(([^()]+)\)\/\(([^()]+)\)\)/g, '$1/$2').replace(/\(1\/2\)/g, '½').replace(/\*/g, '×').replace(/(^|[^\d])-/g, '$1−').replace(/ - /g, ' − '); }, notes = bad.slice(0, 3).map(function (x) { return pretty(x.expr) + ' = ' + pretty(x.shown) + ' (et non ' + pretty(x.given) + ')'; });
-    return { text: String(text) + '\n\n> 🔎 *Vérification automatique de Brio : ' + notes.join(' ; ') + '.*', bad: bad }; }
+    return { text: String(text) + '\n\n> 🔎 Vérification automatique de Brio : ' + notes.join(' ; ') + '.', bad: bad }; }
   var api = { check: check, annotate: annotate, evalExpr: evalExpr, _norm: norm, version: 1 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.BrioVerify = api;

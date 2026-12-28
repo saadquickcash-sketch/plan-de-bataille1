@@ -1,0 +1,30 @@
+/* Video Intelligence 2.0 — format BVS : validateur, compilation, remédiation personnalisée (Node, sans réseau ni IA) */
+import { createRequire } from 'module'; const require = createRequire(import.meta.url);
+const VS = require('../brio-vscript.js'); globalThis.BrioVerify = require('../brio-verify.js');
+let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
+const clone = o => JSON.parse(JSON.stringify(o));
+for (const k of Object.keys(VS.pilots)) { const v = VS.validate(VS.pilots[k]); ok(v.ok && !v.warnings.length, 'pilote « ' + k + ' » validé sans avertissement (' + v.stats.scenes + ' scènes, ' + v.stats.actions + ' actions, ' + v.stats.calculs + ' égalités revérifiées)'); }
+let s = clone(VS.pilots.tec); s.scenes[2].equations[2] = '$= 2 \\times 10 \\times 4 \\times 0{,}5 = 80\\ \\text{J}$';
+let v = VS.validate(s); ok(!v.ok && v.errors.some(e => /calcul faux/.test(e) && /40/.test(e)), 'calcul faux dans une équation → refusé (' + v.errors[0] + ')');
+s = clone(VS.pilots.derivee); s.scenes[0].figure.act[0].at = { mot: 'hyperbole' }; v = VS.validate(s);
+ok(!v.ok && v.errors.some(e => /ancrage « hyperbole »/.test(e)), 'mot d’ancrage absent de la narration → refusé (synchronisation impossible)');
+s = clone(VS.pilots.derivee); s.scenes[0].figure.el.push({ id: 'z', t: 'hologramme' }); v = VS.validate(s); ok(!v.ok && v.errors.some(e => /élément inconnu/.test(e)), 'élément de figure inconnu → refusé');
+s = clone(VS.pilots.derivee); s.scenes[1].figure.act.push({ at: { mot: 'sécante' }, cible: 'fantome', fait: 'trace' }); v = VS.validate(s); ok(!v.ok && v.errors.some(e => /inexistant « fantome »/.test(e)), 'action sur un élément inexistant → refusée');
+s = clone(VS.pilots.derivee); const f = s.scenes.splice(2, 1)[0]; s.scenes.unshift(f); v = VS.validate(s); ok(!v.ok && v.errors.some(e => /formalisation arrive avant l’intuition/.test(e)), 'formalisation avant l’intuition → refusée (progression pédagogique)');
+s = clone(VS.pilots.derivee); s.scenes[4].question.ans = 7; v = VS.validate(s); ok(!v.ok && v.errors.some(e => /question mal formée/.test(e)), 'question dont la réponse n’existe pas → refusée');
+s = clone(VS.pilots.derivee); s.scenes[0].narration = Array(90).fill('mot').join(' ') + ' parabole point A mesurer'; v = VS.validate(s); ok(!v.ok && v.errors.some(e => /trop longue/.test(e)), 'narration trop longue pour une scène → refusée');
+s = clone(VS.pilots.derivee); s.scenes[2].narration = 'Ce nombre est le nombre dérivé de f en un, noté f prime de un. Quand h tend vers zéro, la pente tend vers deux : la sécante devient la tangente.'; v = VS.validate(s);
+ok(v.ok && v.warnings.some(w => /fin de narration/.test(w)), 'animation ancrée sur le dernier mot → avertissement (défaut réel trouvé au 1er rendu du pilote)');
+s = clone(VS.pilots.tec); s.niveau = 'cours'; v = VS.validate(s); ok(v.warnings.some(w => /durée estimée/.test(w)), 'durée incohérente avec le format « cours » → avertissement');
+const sl = VS.compile(VS.pilots.derivee); ok(sl.length === 7 && sl.filter(x => x.fig).length === 4 && sl[4].kind === 'question' && sl[4].q.ans === 1 && sl[6].kind === 'outro', 'compilation : 6 scènes → 7 diapositives (4 figures, 1 question, fin)');
+ok(sl[1].fig.act.length === 2 && sl[1].steps.length === 2 && sl[1].fig !== VS.pilots.derivee.scenes[1].figure, 'compilation : figure copiée (le pilote n’est pas modifié), actions et équations conservées');
+const diag = { weak: [{ key: 'pc:2', title: 'Travail et énergie cinétique', m: .18, errNotes: ['Erreur de signe : W(f) = +200 000 J au lieu de −200 000 J (travail résistant).'] }] };
+const r = VS.remediation(diag); v = VS.validate(r);
+ok(v.ok && !v.warnings.length && /\+200 000 J/.test(r.scenes[0].narration) && r.personnalise.maitrise === 18, 'remédiation : part de l’erreur RÉELLE relevée et de la maîtrise mesurée (18 %)');
+ok(r.scenes.some(x => x.role === 'intuition') && r.personnalise.approfondi, 'maîtrise < 35 % → scène de rappel des bases ajoutée');
+const r2 = VS.remediation({ weak: [{ key: 'pc:2', title: 'Travail et énergie cinétique', m: .55, errNotes: [] }] });
+ok(r2 && !r2.scenes.some(x => x.role === 'intuition') && /55 %/.test(r2.scenes[0].narration), 'maîtrise 55 %, aucune erreur notée → remédiation plus courte, accroche fondée sur la maîtrise');
+ok(VS.remediation({ weak: [{ key: 'maths:9', title: 'Dérivation', m: .2 }] }) === null, 'aucun modèle de remédiation pour ce chapitre → rien d’inventé (null)');
+const p = VS.prompt('Explique le nombre dérivé', 'Lacune : Dérivation (20 %)'); ok(/BVS v1/.test(p) && /mot EXACT/.test(p) && /PROFIL DE L’ÉLÈVE : Lacune/.test(p), 'consigne IA : format, synchronisation, profil');
+ok(VS.parse('Voici ```json\n{"bvs":1,"titre":"x"}\n```').titre === 'x' && VS.parse('pas de json') === null, 'lecture de la réponse IA (bloc ```json, texte parasite)');
+console.log(pass + ' PASS / ' + fail + ' FAIL'); process.exit(fail ? 1 : 0);

@@ -108,6 +108,8 @@
     '@media(min-width:641px){.chatfull .cf-side{position:relative}}.chatfull .cf-side-foot{border-top:1px solid color-mix(in srgb,var(--border) 70%,transparent);margin-top:10px;padding:12px 8px 2px;font-size:.78rem}',
     '@media(max-width:640px){.cf-in.pbx,.cp-in.pbx{flex-wrap:wrap;row-gap:2px;padding:4px 6px 6px}.cf-in.pbx textarea,.cp-in.pbx textarea{order:-1;flex:1 1 100%;padding:10px 8px 4px;font-size:16px!important;min-height:42px}.cf-in.pbx .mic-btn,.cp-in.pbx .mic-btn{margin-left:auto}.pbx-menu{min-width:0;width:calc(100% - 16px);left:8px!important}.chatfull .cf-inwrap{padding:4px 8px calc(8px + env(safe-area-inset-bottom))}.pbm{min-height:32px;padding:5px 11px}}',
     '@media(max-width:560px){.pbm{padding:6px 10px;font-size:.8rem;flex:none}.pbm-row,.chatfull .pbm-row{gap:5px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;-webkit-overflow-scrolling:touch}.pbm-row::-webkit-scrollbar{display:none}.pbm-doc{margin-left:0}.pbd-card b{max-width:46vw}}'
+    ,'.pbm-gen{font-weight:800;border-color:color-mix(in srgb,var(--royal,#4a3ea0) 45%,var(--border))}.pbm-gen .pbm-car{font-size:.7em;opacity:.7;margin-left:2px}.pbm-gen[data-gen="brio2"]{background:color-mix(in srgb,var(--royal,#4a3ea0) 10%,transparent)}'
+    ,'.pbx-gen{min-width:min(340px,86vw)}.pbx-gen .pbx-new{font-style:normal;font-size:.68rem;font-weight:800;color:#fff;background:var(--royal,#4a3ea0);border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}.pbx-gen .pbx-caps{margin-top:3px;font-size:.7rem;opacity:.75}'
   ].join(''); document.head.appendChild(css);
 
   /* ---------------- mode ---------------- */
@@ -122,9 +124,28 @@
     ['chatInput', 'cfInput'].forEach(function (id) { var t = document.getElementById(id); if (t) t.placeholder = ph; }); }
   function modeRow() {
     var r = document.createElement('div'); r.className = 'pbm-row'; r.setAttribute('role', 'group'); r.setAttribute('aria-label', 'Mode de Brio');
+    var gp = modelPill(); if (gp) r.appendChild(gp);
     MODES.forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pbm'; b.dataset.m = x[0]; b.innerHTML = ic(x[3]) + '<span>' + x[1] + '</span>'; b.title = x[2]; b.addEventListener('click', function () { setMode(x[0]); toast(x[1] + ' — ' + x[2]); }); r.appendChild(b); });
     var d = document.createElement('button'); d.type = 'button'; d.className = 'pbm pbm-doc'; d.innerHTML = ic('file') + '<span>PDF / Doc</span>'; d.title = 'Joindre un PDF, un document Word ou un texte';
     d.addEventListener('click', function () { pickDoc(); }); r.appendChild(d); return r; }
+  /* ---------------- v245 : sélecteur de GÉNÉRATION (Brio Classic · Brio 2.0), propre à chaque conversation ---------------- */
+  function curModel() { try { return window.PB_chatModel ? window.PB_chatModel.get() : 'classic'; } catch (e) { return 'classic'; } }
+  function modelPill() { var M = window.BrioModels; if (!M) return null; var b = document.createElement('button'); b.type = 'button'; b.className = 'pbm pbm-gen'; b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false');
+    b.title = 'Génération de Brio pour cette conversation'; b.addEventListener('click', function (e) { e.stopPropagation(); genMenu(b); }); paintPill(b); return b; }
+  function paintPill(b) { var M = window.BrioModels, m = M && M.get(curModel()); if (!m) return; var html = ic('spark') + '<span>' + esc(m.label) + '</span><span class="pbm-car" aria-hidden="true">▾</span>'; if (b.__h !== html) { b.__h = html; b.innerHTML = html; } b.dataset.gen = m.id; }
+  function genMenu(btn) { var M = window.BrioModels; if (!M) return; if (document.querySelector('.pbx-menu')) { var same = document.querySelector('.pbx-menu').__btn === btn; closeMenu(); if (same) return; }
+    var cur = curModel(), m = document.createElement('div'); m.className = 'pbx-menu pbx-gen'; m.setAttribute('role', 'menu'); m.__btn = btn;
+    M.list().forEach(function (x) { var it = document.createElement('button'); it.type = 'button'; it.setAttribute('role', 'menuitemradio'); it.setAttribute('aria-checked', x.id === cur ? 'true' : 'false');
+      it.innerHTML = ic('spark') + '<span class="pbx-tx">' + esc(x.label) + (x.badge ? ' <em class="pbx-new">' + esc(x.badge) + '</em>' : '') + '<small>' + esc(x.desc) + '</small><small class="pbx-caps">' + x.caps.map(function (k) { return esc(M.caps[k] || k); }).join(' · ') + '</small></span>' + (x.id === cur ? ic('check').replace('class="pbi"', 'class="pbi pbx-ck"') : '');
+      it.addEventListener('click', function (e) { e.stopPropagation(); closeMenu(); if (window.PB_chatModel && window.PB_chatModel.set(x.id)) { document.querySelectorAll('.pbm-gen').forEach(paintPill); toast(x.label + ' — pour cette conversation'); } }); m.appendChild(it); });
+    m.appendChild(document.createElement('hr'));
+    var dg = document.createElement('button'); dg.type = 'button'; dg.setAttribute('role', 'menuitem'); dg.innerHTML = ic('steps') + '<span class="pbx-tx">Mon diagnostic<small>Ce que Brio 2.0 sait de tes acquis, et pourquoi</small></span>';
+    dg.addEventListener('click', function (e) { e.stopPropagation(); closeMenu(); if (window.PB_intelPanel) window.PB_intelPanel(); }); m.appendChild(dg);
+    m.style.position = 'fixed'; m.style.zIndex = '10040'; document.body.appendChild(m);   /* au-dessus de tout le tuteur (panneau ou plein écran) */
+    var br = btn.getBoundingClientRect(), mh = m.offsetHeight, mw = m.offsetWidth; m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, br.left)) + 'px'; m.style.top = (br.top - mh - 8 > 8 ? br.top - mh - 8 : br.bottom + 8) + 'px';
+    btn.setAttribute('aria-expanded', 'true'); setTimeout(function () { document.addEventListener('pointerdown', menuOut, true); document.addEventListener('keydown', menuKey, true); }, 0); var f = m.querySelector('button'); if (f) f.focus({ preventScroll: true }); }
+  window.addEventListener('pb-model-change', function () { document.querySelectorAll('.pbm-gen').forEach(paintPill); });
+  setInterval(function () { if (!document.hidden) document.querySelectorAll('.pbm-gen').forEach(paintPill); }, 700);   /* changement de conversation */
   function mount() {
     [['cpImgPrev', '.cp-in'], ['cfImgPrev', '.cf-in']].forEach(function (p) { var prev = document.getElementById(p[0]); if (!prev || prev.parentNode.querySelector('.pbm-row')) return; prev.parentNode.insertBefore(modeRow(), prev); });
     setMode(mode); searchBox(); composer(); chrome(); shell();

@@ -1022,7 +1022,81 @@
     if (p > .8) txt(ctx, 'Ca·Va = Cb·Ve', gx + 12, gy + 22, '#ffd36b', '800 ' + (fs + 2) + 'px ' + MATHF, 'left');
     return 'À l’équivalence, les réactifs ont été introduits dans les proportions stœchiométriques : Ca·Va = Cb·Ve, d’où Ca = Cb·Ve / Va.';
   }
-  var VIS = { art: visArt, frise: visFrise, carte: visCarte, schema: visSchema, secante: visSecante, limite: visLimite, transfo: visTransfo, integrale: visIntegrale, droite: visDroite, barycentre: visBarycentre, avancement: visAvancement, rc: visRC, trigo: visTrigo, tangente: visTangente, suite: visSuite, vecteurs: visVecteurs, chute: visChute, projectile: visProjectile, plan: visPlan, pendule: visPendule, ressort: visRessort, rotation: visRotation, circuit: visCircuit, champ: visChamp, laplace: visLaplace, lentille: visLentille, dosage: visDosage };
+  /* =====================================================================
+     v245 — VIDEO INTELLIGENCE 2.0 : figure CALCULÉE pilotée par un scénario (format BVS, brio-vscript.js)
+     Une figure = des éléments (repère, courbe, point, tangente, sécante, aire, droite, plan incliné, bloc, force,
+     angle force/déplacement, barres d'énergie, arbre de probabilités, étiquette) + des ACTIONS datées
+     (« apparait », « trace », « anime », « surligne », « efface ») ancrées sur un MOT de la narration ou sur une seconde.
+     Tout est recalculé à chaque image (aucun dessin figé) : la pente d'une sécante, une énergie, un signe sont vrais.
+  ===================================================================== */
+  function f2Fn(src) { try { var f = compile(String(src)); return function (x) { var y = f(x); return isFinite(y) ? y : NaN; }; } catch (e) { return function () { return NaN; }; } }
+  function f2WordTime(ph, mot) { var sc = ph.sc; if (!sc || !sc.segs) return null; var re = deacc(String(mot || '')).toLowerCase(); if (!re) return null;
+    for (var i = 0; i < sc.segs.length; i++) { var sg = sc.segs[i], s = deacc(String(sg.show || sg.say || '')).toLowerCase(), k = s.indexOf(re); if (k < 0 || sg.start == null) continue;
+      var d = sg.dur || (sg.buf && sg.buf.duration) || 2, vm = sg._vm === undefined ? (sg._vm = voicedMap(sg.buf)) : sg._vm, f = k / Math.max(1, s.length);
+      return sg.start + (vm ? vmInv(vm, f) : f * d); } return null; }
+  /* état de chaque élément à l'instant t (secondes de la diapo) */
+  function f2State(fig, ph) { var t = ph.lt != null ? ph.lt : ph.t, S = {}, acts = (fig.act || []).map(function (a, i) { var at = typeof a.at === 'number' ? a.at : a.at && a.at.mot ? f2WordTime(ph, a.at.mot) : null;
+      if (at == null) at = (i + 1) * 1.2; return { a: a, at: at + (a.at && a.at.dec ? +a.at.dec : 0) }; });
+    (fig.el || []).forEach(function (e) { S[e.id] = { vis: e.visible ? 1 : 0, prog: e.visible ? 1 : 0, hi: 0, v: {} }; });
+    acts.sort(function (x, y) { return x.at - y.at; }).forEach(function (o) { var a = o.a, s = S[a.cible]; if (!s) return; var d = Math.max(.15, +a.duree || (a.fait === 'trace' ? 1.4 : a.fait === 'anime' ? 2.2 : .5)), u = clamp((t - o.at) / d, 0, 1);
+      if (t < o.at) { if (a.fait === 'anime' && a.prop && s.v[a.prop] == null && a.de != null) s.v[a.prop] = +a.de; return; }
+      if (a.fait === 'apparait') { s.vis = Math.max(s.vis, ease(u)); s.prog = 1; }
+      else if (a.fait === 'trace') { s.vis = 1; s.prog = Math.max(s.prog === 1 && s.vis ? 1 : 0, easeIO(u)); }
+      else if (a.fait === 'anime' && a.prop) { var de = a.de != null ? +a.de : (s.v[a.prop] != null ? s.v[a.prop] : 0); s.v[a.prop] = de + (+a.a - de) * easeIO(u); s.vis = Math.max(s.vis, 1); s.prog = Math.max(s.prog, 1); }
+      else if (a.fait === 'surligne') { s.hi = Math.max(s.hi, Math.sin(Math.PI * u)); }
+      else if (a.fait === 'efface') { s.vis = Math.min(s.vis, 1 - ease(u)); } });
+    return S; }
+  function f2P(e, st, k, d) { return st && st.v[k] != null ? st.v[k] : e[k] != null ? +e[k] : d; }
+  function f2Spot(ctx, x, y, w, h, a) { if (a <= .01) return; ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = 'rgba(255,200,80,.9)'; ctx.shadowBlur = 18; ctx.strokeStyle = '#ffc94d'; ctx.lineWidth = 3; rr(ctx, x, y, w, h, Math.min(14, h / 2)); ctx.stroke(); ctx.restore(); }
+  function visFig2(ctx, b, V, ph) { var fig = V.fig || {}, S = f2State(fig, ph), fs = clamp(Math.min(b.w, b.h) * .045, 14, 22), cap = '', COL = { a: ph.acc || '#ffd36b', b: '#8fd0ff', c: '#86e3ad', d: '#ff7a59', e: '#c9b8ff' };
+    var R = fig.repere, M = null, els = fig.el || [], byId = {}; els.forEach(function (e) { byId[e.id] = e; });
+    if (R && R.x && R.y) M = plotFrame(ctx, b, +R.x[0], +R.x[1], +R.y[0], +R.y[1], fs);
+    var U = function (u, v) { return [b.x + u * b.w, b.y + (1 - v) * b.h]; };   /* scène physique : coordonnées 0..1 */
+    var planOf = function (id) { var p = byId[id]; if (!p) return null; var ang = f2P(p, S[p.id], 'angle', 30) * Math.PI / 180, L = p.L || .78, x0 = p.x0 != null ? p.x0 : .1, y0 = p.y0 != null ? p.y0 : .12, A = U(x0, y0), Wd = L * b.w;
+      return { A: A, B: [A[0] + Wd * Math.cos(ang), A[1] - Wd * Math.sin(ang)], ang: ang, len: Wd }; };
+    var blocOf = function (id) { var e = byId[id]; if (!e) return null; var P = planOf(e.sur), s = f2P(e, S[e.id], 's', 0), sz = (e.taille || .09) * b.w; if (!P) return null;
+      var px = P.B[0] + (P.A[0] - P.B[0]) * s, py = P.B[1] + (P.A[1] - P.B[1]) * s;   /* glisse du haut (s = 0) vers le bas (s = 1) ; posé SUR le plan */
+      return { c: [px, py], G: [px - sz / 2 * Math.sin(P.ang), py - sz / 2 * Math.cos(P.ang)], ang: P.ang, sz: sz, P: P, s: s }; };
+    els.forEach(function (e) { var st = S[e.id]; if (!st || st.vis <= .01) return; ctx.save(); ctx.globalAlpha *= st.vis; var col = COL[e.col] || e.col || COL.a, hi = st.hi;
+      try {
+        if (e.t === 'courbe' && M) { var f = f2Fn(e.f), A = +R.x[0], B = +R.x[1]; curve(ctx, M, f, A, B, col, 3.2, st.prog); if (e.label && st.prog > .9) txt(ctx, e.label, M.sx(B - (B - A) * .12) + 6, M.sy(f(B - (B - A) * .12)) - 10, col, 'italic 700 ' + fs + 'px ' + MATHF); }
+        else if (e.t === 'point' && M) { var x = f2P(e, st, 'x', 0), y = e.f ? f2Fn(e.f)(x) : f2P(e, st, 'y', 0), X = M.sx(x), Y = M.sy(y); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X, Y, 6.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+          if (e.label) txt(ctx, e.label + (e.coords ? ' (' + fmtN(x, 2) + ' ; ' + fmtN(y, 2) + ')' : ''), X + 10, Y - 10, '#fff', '700 ' + Math.round(fs * .85) + 'px ' + SANS); if (hi) f2Spot(ctx, X - 16, Y - 16, 32, 32, hi); }
+        else if ((e.t === 'tangente' || e.t === 'secante') && M) { var g = f2Fn(e.f), x0 = f2P(e, st, 'x0', 0), h = e.t === 'secante' ? f2P(e, st, 'h', 1) : 1e-4, y0 = g(x0), sl = (g(x0 + h) - y0) / h, A2 = +R.x[0], B2 = +R.x[1];
+          var xa = A2, xb = B2; ctx.strokeStyle = col; ctx.lineWidth = 2.6; ctx.setLineDash(e.t === 'secante' ? [8, 6] : []); ctx.beginPath(); ctx.moveTo(M.sx(xa), M.sy(y0 + sl * (xa - x0))); ctx.lineTo(M.sx(xa + (xb - xa) * st.prog), M.sy(y0 + sl * (xa + (xb - xa) * st.prog - x0))); ctx.stroke(); ctx.setLineDash([]);
+          if (e.t === 'secante') { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(M.sx(x0 + h), M.sy(g(x0 + h)), 6, 0, 7); ctx.fill(); if (e.labelM) txt(ctx, e.labelM, M.sx(x0 + h) + 9, M.sy(g(x0 + h)) + 22, col, '700 ' + Math.round(fs * .85) + 'px ' + SANS); }
+          if (e.affiche) { var lab = String(e.affiche).replace('{pente}', fmtN(sl, 2)).replace('{h}', fmtN(h, 2)); if (e.legende) cap = cap || lab; chips(ctx, { x: b.x + b.w - Math.min(300, b.w * .56) - 6, y: e.pos === 'bas' ? b.y + 6 + fs * 2.3 : b.y + 6, w: Math.min(300, b.w * .56), h: fs * 1.9 }, [[lab, col]], Math.round(fs * .9)); } }
+        else if (e.t === 'aire' && M) { var fa = f2Fn(e.f), a1 = +e.a, b1 = a1 + (+e.b - a1) * st.prog; ctx.fillStyle = (e.col && COL[e.col] || col) + ''; ctx.globalAlpha *= .35; ctx.beginPath(); ctx.moveTo(M.sx(a1), M.sy(0)); for (var i = 0; i <= 80; i++) { var xx = a1 + (b1 - a1) * i / 80; ctx.lineTo(M.sx(xx), M.sy(fa(xx))); } ctx.lineTo(M.sx(b1), M.sy(0)); ctx.closePath(); ctx.fill(); }
+        else if (e.t === 'droite' && M) { ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(M.sx(e.a[0]), M.sy(e.a[1])); ctx.lineTo(M.sx(e.a[0] + (e.b[0] - e.a[0]) * st.prog), M.sy(e.a[1] + (e.b[1] - e.a[1]) * st.prog)); ctx.stroke(); }
+        else if (e.t === 'plan') { var P = planOf(e.id); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(P.A[0], P.A[1]); ctx.lineTo(P.A[0] + (P.B[0] - P.A[0]) * st.prog, P.A[1] + (P.B[1] - P.A[1]) * st.prog); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P.A[0] - 10, P.A[1]); ctx.lineTo(P.A[0] + P.len * Math.cos(P.ang) + 10, P.A[1]); ctx.stroke();
+          if (e.angleLabel && st.prog > .9) { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(P.A[0], P.A[1], 44, -P.ang, 0); ctx.stroke(); txt(ctx, e.angleLabel, P.A[0] + 52, P.A[1] - 10, col, 'italic 700 ' + fs + 'px ' + MATHF); } }
+        else if (e.t === 'bloc') { var Bk = blocOf(e.id); if (Bk) { ctx.translate(Bk.c[0], Bk.c[1]); ctx.rotate(-Bk.ang); ctx.fillStyle = col; rr(ctx, -Bk.sz / 2, -Bk.sz, Bk.sz, Bk.sz, 8); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; rr(ctx, -Bk.sz / 2, -Bk.sz, Bk.sz, Bk.sz, 8); ctx.stroke();
+          if (e.label) { ctx.fillStyle = '#141019'; ctx.font = '800 ' + Math.round(fs * .8) + 'px ' + SANS; ctx.textAlign = 'center'; ctx.fillText(e.label, 0, -Bk.sz / 2 + fs * .3); } } }
+        else if (e.t === 'force') { var Bf = blocOf(e.sur); if (Bf) { var g0 = Bf.G, Lf = (e.norme || .18) * b.h * st.prog, dir;
+          if (e.type === 'poids') dir = [0, 1]; else if (e.type === 'reaction') dir = [-Math.sin(Bf.ang), -Math.cos(Bf.ang)]; else if (e.type === 'frottement') dir = [Math.cos(Bf.ang), -Math.sin(Bf.ang)]; else if (e.type === 'deplacement') dir = [-Math.cos(Bf.ang), Math.sin(Bf.ang)]; else { var ad = (+e.angle || 0) * Math.PI / 180; dir = [Math.cos(ad), -Math.sin(ad)]; }
+          arrow(ctx, g0[0], g0[1], g0[0] + dir[0] * Lf, g0[1] + dir[1] * Lf, col, 4, st.prog > .8 ? e.label : '', Math.round(fs * 1.05)); if (hi) f2Spot(ctx, Math.min(g0[0], g0[0] + dir[0] * Lf) - 14, Math.min(g0[1], g0[1] + dir[1] * Lf) - 14, Math.abs(dir[0] * Lf) + 28, Math.abs(dir[1] * Lf) + 28, hi); } }
+        else if (e.t === 'angleW') { /* force F à l'angle α du déplacement : le signe de cos α décide du travail */ var al = f2P(e, st, 'angle', 0), ar = al * Math.PI / 180, O = U(e.x != null ? e.x : .3, e.y != null ? e.y : .45), Ld = .42 * b.w, Lf2 = .26 * b.w, cs = Math.cos(ar);
+          arrow(ctx, O[0], O[1], O[0] + Ld, O[1], 'rgba(255,255,255,.85)', 4, e.labelD || 'déplacement', Math.round(fs * .8));
+          var cW = Math.abs(cs) < .04 ? '#cfcfcf' : cs > 0 ? '#86e3ad' : '#ff7a59'; arrow(ctx, O[0], O[1], O[0] + Lf2 * Math.cos(ar), O[1] - Lf2 * Math.sin(ar), cW, 5, e.labelF || 'F', Math.round(fs * 1.1));
+          ctx.strokeStyle = cW; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(O[0], O[1], 46, -Math.max(0, ar), -Math.min(0, ar)); ctx.stroke(); txt(ctx, 'α = ' + Math.round(al) + '°', O[0] + 54, O[1] - 18, cW, 'italic 700 ' + fs + 'px ' + MATHF);
+          var sign = Math.abs(cs) < .04 ? 'cos α = 0 : W = 0 (la force ne travaille pas)' : cs > 0 ? 'cos α > 0 : W > 0, travail moteur' : 'cos α < 0 : W < 0, travail résistant'; if (e.legende) cap = sign;
+          chips(ctx, { x: b.x + 8, y: b.y + b.h - fs * 2.2, w: b.w - 16, h: fs * 2 }, [['W = F · d · cos α → ' + sign, cW]], Math.round(fs * .9)); }
+        else if (e.t === 'barres') { var lk = e.lie && byId[e.lie], pv = lk ? (lk.t === 'bloc' ? f2P(lk, S[lk.id], 's', 0) : 0) : st.prog, items = e.items || [], bx0 = b.x + b.w * (e.x != null ? e.x : .72), bw = Math.min(46, b.w * .06), base = b.y + b.h * .86, hh = b.h * .55, mx = +e.max || 1;
+          items.forEach(function (it, k) { var v = (+it[1]) + ((+it[2]) - (+it[1])) * pv, X2 = bx0 + k * (bw + 18), H2 = clamp(v / mx, 0, 1) * hh; ctx.fillStyle = COL[it[3]] || it[3] || COL.a; ctx.fillRect(X2, base - H2, bw, H2);
+            txt(ctx, it[0], X2 + bw / 2, base + fs * 1.1, '#fff', '700 ' + Math.round(fs * .8) + 'px ' + SANS, 'center'); txt(ctx, fmtN(v, 1) + (e.unite ? ' ' + e.unite : ''), X2 + bw / 2, base - H2 - 6, '#fff', '700 ' + Math.round(fs * .72) + 'px ' + SANS, 'center'); }); }
+        else if (e.t === 'arbre') { var n1 = (e.branches || []).length, x0b = b.x + 30, xm = b.x + b.w * .42, x2b = b.x + b.w * .82, y0b = b.y + b.h / 2;
+          (e.branches || []).forEach(function (br, i) { var y1 = b.y + b.h * (i + .5) / n1, u1 = clamp(st.prog * 2 - i * .2, 0, 1); if (u1 <= 0) return; ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(x0b, y0b); ctx.lineTo(x0b + (xm - x0b) * u1, y0b + (y1 - y0b) * u1); ctx.stroke();
+            if (u1 > .9) { txt(ctx, br.label, xm + 8, y1 + 6, '#fff', '800 ' + fs + 'px ' + SANS); txt(ctx, br.p, (x0b + xm) / 2 - 10, (y0b + y1) / 2 - 8, col, '700 ' + Math.round(fs * .85) + 'px ' + MATHF); }
+            var ns = (br.sous || []).length; (br.sous || []).forEach(function (sb, j) { var y2 = y1 + (j - (ns - 1) / 2) * b.h / (n1 * Math.max(2, ns)), u2 = clamp(st.prog * 2 - 1 - i * .2, 0, 1); if (u2 <= 0) return; ctx.beginPath(); ctx.moveTo(xm + 40, y1); ctx.lineTo(xm + 40 + (x2b - xm - 40) * u2, y1 + (y2 - y1) * u2); ctx.stroke();
+              if (u2 > .9) { txt(ctx, sb.label, x2b + 8, y2 + 6, '#fff', '800 ' + Math.round(fs * .9) + 'px ' + SANS); txt(ctx, sb.p, (xm + 40 + x2b) / 2, (y1 + y2) / 2 - 8, col, '700 ' + Math.round(fs * .8) + 'px ' + MATHF, 'center'); } }); }); }
+        else if (e.t === 'etiquette') { var pt = M && e.repere !== false && e.x != null && e.coord !== 'u' ? [M.sx(+e.x), M.sy(+e.y)] : U(+e.u || 0, +e.v || 0), tx = String(e.texte || '').replace(/\{(\w+)\.(\w+)\}/g, function (m0, id, k) { var o = byId[id]; return o ? fmtN(f2P(o, S[id], k, 0), 2) : m0; });
+          ctx.globalAlpha *= st.prog; txt(ctx, tx, pt[0], pt[1], col, (e.math ? 'italic 700 ' : '700 ') + Math.round(fs * (e.taille || 1)) + 'px ' + (e.math ? MATHF : SANS), e.align || 'left');
+          if (hi) { ctx.font = '700 ' + Math.round(fs * (e.taille || 1)) + 'px ' + SANS; var tw = ctx.measureText(tx).width; f2Spot(ctx, pt[0] - 8 - (e.align === 'center' ? tw / 2 : 0), pt[1] - fs * 1.2, tw + 16, fs * 1.7, hi); } }
+      } catch (err) {}
+      ctx.restore(); });
+    return fig.retenir ? '' : cap; }
+  var VIS = { fig2: visFig2, art: visArt, frise: visFrise, carte: visCarte, schema: visSchema, secante: visSecante, limite: visLimite, transfo: visTransfo, integrale: visIntegrale, droite: visDroite, barycentre: visBarycentre, avancement: visAvancement, rc: visRC, trigo: visTrigo, tangente: visTangente, suite: visSuite, vecteurs: visVecteurs, chute: visChute, projectile: visProjectile, plan: visPlan, pendule: visPendule, ressort: visRessort, rotation: visRotation, circuit: visCircuit, champ: visChamp, laplace: visLaplace, lentille: visLentille, dosage: visDosage };
   var VIS_TITLE_AR = { art: ' ', frise: 'خط زمني', carte: 'شبكة العلاقات', schema: 'خطاطة: الأسباب والنتائج' };
   var VIS_TITLE = { art: ' ', schema: 'Causes et conséquences', frise: 'Frise chronologique', carte: 'Carte des relations', secante: 'De la sécante à la tangente', limite: 'Limite : on zoome', transfo: 'Transformer une courbe', integrale: 'L’intégrale : une aire', droite: 'Droite des réels et intervalles', barycentre: 'Barycentre de deux points', avancement: 'Avancement de la réaction', rc: 'Dipôle RC : charge du condensateur', trigo: 'Cercle trigonométrique', tangente: 'Tangente et variations', suite: 'Suite récurrente', vecteurs: 'Vecteurs', chute: 'Chute libre et énergie', projectile: 'Mouvement d’un projectile', plan: 'Plan incliné : travail et énergie', pendule: 'Pendule : échanges d’énergie', ressort: 'Oscillateur à ressort', rotation: 'Rotation autour d’un axe fixe', circuit: 'Circuit : transferts d’énergie', champ: 'Champ électrostatique', laplace: 'Rails de Laplace', lentille: 'Lentille convergente', dosage: 'Dosage acide-base' };
   /* panneau complet : titre, scène, phrase « à retenir » */
@@ -2385,7 +2459,7 @@
       (s.crit || []).slice(0, 4).forEach(function (x) { if (String(x).trim()) items.push({ type: 'crit', text: String(x) }); });
       (s.calc || []).slice(0, 7).forEach(function (x) { if (!String(x).trim()) return; if (isTex(x)) { var sp = splitTex(x); items.push({ type: 'calc', tex: sp.tex, cap: sp.cap, text: math(sp.tex) + (sp.cap ? ' — ' + sp.cap : '') }); } else items.push({ type: 'calc', text: math(String(x)) }); });
       if (s.f && String(s.f).trim()) { var ft = String(s.f); if (isTex(ft)) items.push({ type: 'f', tex: splitTex(ft).tex, text: math(splitTex(ft).tex) }); else items.push({ type: 'f', text: HP().fml ? HP().fml(ft) : ft }); }
-      var vis = s.v ? parseVis(s.v) : null, g = (!vis && s.g) ? parseGraph(s.g) : null;
+      var vis = s.fig && typeof s.fig === 'object' ? { type: 'fig2', fig: s.fig, raw: 'fig2', P: {}, n: function (k, d) { return d; }, s: function (k, d) { return /titre/.test(k) ? (s.fig.titre || d || '') : /retenir/.test(k) ? (s.fig.retenir || d || '') : d; } } : s.v ? parseVis(s.v) : null, g = (!vis && s.g) ? parseGraph(s.g) : null;   /* v245 : figure calculée d'un scénario BVS */
       /* garde-fou : l'IA demande parfois le cercle trigo pour la PARITÉ → on montre la bonne courbe (x² paire, x³ impaire) */
       var txt0 = deacc([s.t].concat(s.p || []).join(' ') + ' ' + (s.v || ''));
       if (vis && vis.type === 'trigo' && /pair|impair|parite/.test(txt0) && !/\b(cos|sin|tan|cosinus|sinus|trigo|radian|angle)/.test(deacc([s.t].concat(s.p || []).join(' ')))) {
@@ -2417,7 +2491,7 @@
       if (lang === 'ar') items.forEach(function (it) { if (it.text && (it.type === 'p' || it.type === 'crit' || it.type === 'warn' || (it.type === 'step' && !it.tex))) it.text = arShow(it.text); if (it.cap) it.cap = arShow(it.cap); });
       if (!segs.length) segs = [{ say: s.t || '…', reveal: items.map(function (_, i) { return i; }) }];
       items.forEach(function (it, i) { for (var z = 0; z < segs.length; z++) if (segs[z].reveal.indexOf(i) >= 0) { it.seg = z; break; } if (it.seg == null) it.seg = 0; if (it.type === 'v' || it.type === 'g' || it.type === 'tab' || it.type === 'copie') it.seg = 0; });   /* figure / courbe visibles dès la 1re phrase */
-      return { dom: dom, kind: kind, title: arFix(String(s.t || ''), lang), photoQ: s.photo ? String(s.photo).slice(0, 80) : '', items: items, segs: segs, cap: title, lang: lang, minDur: vis || tab ? 6 : copie ? 4 + (copie.exact ? 1.2 : 2.2) * copie.ann.length : 0, pts: s.pts || '', temps: s.temps || '', bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
+      return { dom: dom, kind: kind, title: arFix(String(s.t || ''), lang), photoQ: s.photo ? String(s.photo).slice(0, 80) : '', items: items, segs: segs, cap: title, lang: lang, minDur: vis && vis.type === 'fig2' ? Math.max(6, (s.fig.act || []).reduce(function (m, x) { return typeof x.at === 'number' ? Math.max(m, x.at + (+x.duree || 1.5) + 1.2) : m; }, 0)) : vis || tab ? 6 : copie ? 4 + (copie.exact ? 1.2 : 2.2) * copie.ann.length : 0, pts: s.pts || '', temps: s.temps || '', bigText: !items.length && kind !== 'intro' && kind !== 'outro' };
     });
   }
 
@@ -2639,7 +2713,7 @@
       ctx.fillStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(px, sc._py, 4.5, 0, 7); ctx.fill(); ctx.restore(); }
     if (gIt && gBox && gIt.type === 'copie') { drawCopie(ctx, gBox, gIt.copie, sc, st, acc); }
     else if (gIt && gBox && gIt.type === 'v') { var rvv = st.seg >= gIt.seg, s0 = sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0, lastSg = sc.segs[sc.segs.length - 1], endT = sc.dur ? sc.dur - .35 : (lastSg ? (lastSg.start || 0) + (lastSg.dur || 3) : s0 + 6), Tv = Math.max(4, endT - s0), since = Math.max(0, st.t - s0);
-      ctx.save(); ctx.globalAlpha = rvv ? ease(since * 3) : 0.3; drawVis(ctx, gBox, gIt.v, { p: rvv ? clamp(since / Tv, 0, 1) : 0, t: rvv ? since : 0, T: Tv, acc: acc, time: st.time, vert: vert, rtl: rtl, photo: gIt.v && gIt.v.type === 'art' ? sc.photoEl : null }); ctx.restore(); }
+      ctx.save(); ctx.globalAlpha = rvv ? ease(since * 3) : 0.3; drawVis(ctx, gBox, gIt.v, { p: rvv ? clamp(since / Tv, 0, 1) : 0, t: rvv ? since : 0, T: Tv, acc: acc, time: st.time, vert: vert, rtl: rtl, sc: sc, lt: st.t, photo: gIt.v && gIt.v.type === 'art' ? sc.photoEl : null }); ctx.restore(); }
     else if (gIt && gBox && gIt.type === 'tab') { var s0t = sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0, endTT = Math.max(s0t + 3, (sc.voiceEnd || sc.dur || 6) - .6);
       ctx.save(); ctx.globalAlpha = ease((st.t - s0t) * 3); drawTab(ctx, gBox, gIt.tab, clamp((st.t - s0t) / (endTT - s0t), 0, 1), acc, st.time, rtl); ctx.restore(); }
     else if (gIt && gBox) { var rv = st.seg >= gIt.seg, sinceG = st.t - (sc.segs[gIt.seg] ? sc.segs[gIt.seg].start : 0);
@@ -3451,8 +3525,8 @@
      mini-question — à l'écrit et à voix haute — puis la vidéo reprend.
   =================================================================== */
   var ASKCHIPS = [['🤔 Je n’ai pas compris ce passage', 'Je n’ai pas compris ce passage. Peux-tu me le réexpliquer plus en détail, étape par étape ?'], ['🪜 Plus simplement', 'Explique-moi ce passage plus simplement, avec des mots de tous les jours.'],
-    ['🔢 Un autre exemple', 'Donne-moi un autre exemple chiffré pour bien comprendre ce passage.'], ['❓ Pourquoi ?', 'Pourquoi c’est comme ça ? Explique-moi l’idée qui se cache derrière.']];
-  var ASKCHIPS_AR = [['🤔 لم أفهم هذا الجزء', 'لم أفهم هذا الجزء، هل يمكنك شرحه بتفصيل خطوة بخطوة؟'], ['🪜 بشكل أبسط', 'اشرح لي هذا الجزء بطريقة أبسط.'], ['🔢 مثال آخر', 'أعطني مثالاً آخر بالأرقام.'], ['❓ لماذا؟', 'لماذا؟ اشرح لي الفكرة.']];
+    ['🔢 Un autre exemple', 'Donne-moi un autre exemple chiffré pour bien comprendre ce passage.'], ['❓ Pourquoi ?', 'Pourquoi c’est comme ça ? Explique-moi l’idée qui se cache derrière.'], ['🎯 Un exercice ciblé', 'Donne-moi un exercice court et ciblé sur ce passage, adapté à mon niveau, puis corrige-moi étape par étape.']];
+  var ASKCHIPS_AR = [['🤔 لم أفهم هذا الجزء', 'لم أفهم هذا الجزء، هل يمكنك شرحه بتفصيل خطوة بخطوة؟'], ['🪜 بشكل أبسط', 'اشرح لي هذا الجزء بطريقة أبسط.'], ['🔢 مثال آخر', 'أعطني مثالاً آخر بالأرقام.'], ['❓ لماذا؟', 'لماذا؟ اشرح لي الفكرة.'], ['🎯 تمرين موجّه', 'أعطني تمرينا قصيرا وموجّها حول هذا الجزء، ثم صحّح لي خطوة بخطوة.']];
   function askTeacher(el, v, vid, box, A) {
     var ar = A.lang === 'ar', key = A.key, course = null, hist = [], speakOn = true;
     try { speakOn = localStorage.getItem('brio_ask_voice') !== '0'; } catch (e) {}
@@ -3531,6 +3605,11 @@
     paintHist();
   }
   function hasImg(sl) { return (sl || []).some(function (s) { return s && (s.img || (s.ann && s.ann.length)); }); }
+  /* v245 — scénario BVS (brio-vscript.js) → vidéo : validé AVANT le rendu (structure, synchronisation, calculs), puis rendu par le moteur de cours */
+  function scenarioCard(el, sc, opts) { opts = opts || {}; var VS = window.BrioVScript; if (!VS) { el.textContent = 'Module de scénario absent.'; return null; }
+    var v = VS.validate(sc, { compile: compile }); el.__bvs = v;
+    if (!v.ok) { css(); el.innerHTML = '<div class="bm-head">' + esc(sc && sc.titre || 'Scénario') + '</div><div class="bm-note"><b>Scénario refusé avant le rendu</b> :<br>' + v.errors.slice(0, 6).map(esc).join('<br>') + '</div>'; return v; }
+    lessonCard(el, VS.compile(sc), opts.lang || 'fr', sc.titre, Object.assign({ bvs: 1 }, opts)); return v; }
   function lessonCard(el, slides, lang, title, opts) {
     css(); slides = HP().norm ? HP().norm(slides) : slides; title = title || 'Vidéo de cours'; opts = opts || {};
     var head = '<div class="bm-head">' + (window.PB_icon ? '<span class="bm-hic">' + window.PB_icon('video') + '</span>' : '🎬 ') + '<span dir="auto">' + esc(title) + '</span></div>', AR = lang === 'ar';
@@ -4519,6 +4598,6 @@
     P = persist(el, head, idle, show);
   }
 
-  window.BrioVideo = { __dialog: dialogize, __capsule: capsule, __review: reviewLesson, __fit: fitWords, __words: wordsOf, direct: direct, domainOf: domainOf, parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,
+  window.BrioVideo = { scenarioCard: scenarioCard, __dialog: dialogize, __capsule: capsule, __review: reviewLesson, __fit: fitWords, __words: wordsOf, direct: direct, domainOf: domainOf, parseVis: parseVis, drawVis: drawVis, supported: supported, record: record, lessonCard: lessonCard, promoCard: promoCard, lessonScenes: lessonScenes, promoScenes: promoScenes,
     capsule: capsule, postCahier: postCahier, commonsPhoto: commonsPhoto, attachPhotos: attachPhotos, drawPhotoBg: drawPhotoBg, drawLesson: drawLesson, drawPromo: drawPromo, measureList: measureList, prepareLesson: prepareLesson, ensureKatex: ensureKatex, lessonAudio: lessonAudio, texShape: texShape, drawShape: drawShape, putImg: putImg, parseTab: parseTab, reviewLesson: reviewLesson, promoSubPos: promoSubPos, promo3Scenes: promo3Scenes, drawPromo3: drawPromo3, parseGraph: parseGraph, compile: compile, splitSentences: splitSentences };
 })();
