@@ -86,7 +86,7 @@ export async function gate(env, user, isAdmin, now) {
     if (n >= lim) return { ok: false, status: 429, prem, lim, n, day, why: prem ? 'Limite quotidienne atteinte (' + lim + ' requêtes). Elle se réinitialise demain.' : 'Tu as utilisé les ' + lim + ' requêtes IA gratuites du jour. Elles se réinitialisent demain, ou passe à Premium.' };
     const d = cur ? { day, n: n + 1, prem } : { day, n: 1, fail: 0, ms: 0, cin: 0, cout: 0, img: 0, stream: 0, prem };
     d.upd = now; const fields = {}; Object.keys(d).forEach(f => { fields[f] = enc(d[f]); });
-    const write = { update: { name, fields }, updateMask: { fieldPaths: Object.keys(d) }, currentDocument: us.exists ? { updateTime: us.updateTime } : { exists: false } };
+    const write = { update: { name, fields }, currentDocument: us.exists ? { updateTime: us.updateTime } : { exists: false } }; if (cur) write.updateMask = { fieldPaths: Object.keys(d) };   /* nouveau jour : document remplacé (les compteurs par activité de la veille repartent de zéro) */
     let r; try { r = await fetch(COMMIT, { method: 'POST', headers: { Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [write] }) }); } catch (e) { return closed('écriture du quota impossible'); }
     if (r.ok) return { ok: true, prem, lim, n: n + 1, day, at, uid: user.uid, name };
     if (![400, 409, 412].includes(r.status)) return closed('écriture du quota refusée (' + r.status + ')');
@@ -96,9 +96,15 @@ export async function gate(env, user, isAdmin, now) {
 }
 
 /* mesures anonymes : incréments ATOMIQUES (aucune lecture), rien d'autre que des compteurs ; si tous les modèles échouent, la requête réservée est rendue (n − 1) */
+export const LAT_B = [1000, 2000, 5000, 10000, 20000, 60000, Infinity];
 export async function record(g, st) {
   if (!g || g.off || !g.at || !g.name) return;
   const inc = { n: st.ok ? 0 : -1, fail: st.ok ? 0 : 1, ms: Math.round(st.ms || 0), cin: st.cin || 0, cout: st.cout || 0, img: st.img || 0, stream: st.stream ? 1 : 0 };
+  /* v246 : compteurs par activité et histogramme de latence (médiane / p95 approchées côté administrateur) */
+  const f = /^[a-z0-9]{2,16}$/.test(st.feat || '') ? st.feat : 'autre';
+  inc['fc_' + f] = 1; inc['fi_' + f] = st.cin || 0; inc['fo_' + f] = st.cout || 0; if (!st.ok) inc['ff_' + f] = 1;
+  inc['lb_' + LAT_B.findIndex(b => (st.ms || 0) <= b)] = 1;
+  if (st.loc > 0) inc.loc = Math.min(50, Math.round(st.loc));
   const fieldTransforms = Object.keys(inc).filter(k => inc[k]).map(k => ({ fieldPath: k, increment: { integerValue: String(Math.round(inc[k])) } }));
   if (!fieldTransforms.length) return;
   try { await fetch(COMMIT, { method: 'POST', headers: { Authorization: 'Bearer ' + g.at, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ transform: { document: g.name, fieldTransforms } }] }) }); } catch (e) {}

@@ -94,7 +94,11 @@ export async function onRequestPost(context) {
   const g = await gate(env, authUser, isAdmin);
   if (!g.ok) return new Response(JSON.stringify({ error: g.why, quota: { used: g.n, limit: g.lim, premium: g.prem } }), { status: g.status || 429, headers: Object.assign({}, cors, { 'X-AI-Quota': g.off ? 'indisponible' : g.n + '/' + g.lim }) });
   const qh = g.off ? 'off' : g.n + '/' + (g.lim === Infinity ? '∞' : g.lim);   /* v245 : la requête est déjà réservée (compteur atomique) */
-  const rec = (ok, cout, stream) => { try { const p = record(g, { ok, ms: Date.now() - t0, cin: vd.chars, cout: cout || 0, img: vd.imgs, stream }); if (context.waitUntil) context.waitUntil(p); } catch (e) {} };
+  /* v246 : activité déclarée par le client (liste fermée) — mesure seulement, n'accorde aucun droit */
+  const FEATS = ['local', 'retrieval', 'hybrid', 'deep', 'classic', 'brio2', 'raison', 'vision', 'autofix', 'video', 'outil', 'grade'];
+  const feat = (() => { const f = String(((body && body.opts) || {}).feature || ''); return FEATS.indexOf(f) >= 0 ? f : (body && body.opts && body.opts.grade ? 'grade' : 'autre'); })();
+  const loc = Math.max(0, Math.min(50, parseInt(((body && body.opts) || {}).loc, 10) || 0));   /* réponses données localement par Brio Core depuis la dernière requête */
+  const rec = (ok, cout, stream) => { try { const p = record(g, { ok, ms: Date.now() - t0, cin: vd.chars, cout: cout || 0, img: vd.imgs, stream, feat, loc }); if (context.waitUntil) context.waitUntil(p); } catch (e) {} };
 
   // borne la taille pour maîtriser le coût ; garde le contenu "vision" (tableau texte+image) tel quel
   // les consignes (system) sont toujours gardées, même dans une longue conversation ; on garde les 16 derniers échanges

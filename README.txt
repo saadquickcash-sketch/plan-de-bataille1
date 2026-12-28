@@ -74,6 +74,20 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v246 — Brio Core, LOT A : compréhension des demandes, routeur, calcul local, contrats d'outils, mesures (aucune fonction retirée)
+  1. brio-core.js : classe chaque demande (14 intentions, français et arabe, matière, complexité, confiance) et choisit la
+     stratégie AVANT tout appel IA : LOCAL (calcul complet fait par Brio, aucun appel, quota non consommé), RETRIEVAL
+     (notion du cours : 3 sources, sans profil, 1100 jetons), HYBRID (IA + calculs exacts de Brio), DEEP (photo,
+     démonstration, problème, mode Raisonnement). Brio 2.0 seulement ; Brio Classic garde le comportement v245.
+  2. Calcul local exact : arithmétique, conversions d'unités, 9 formules (Ec, Epp, poids, travail, puissance, n = m/M,
+     C = n/V, vitesse moyenne, Q = m c ΔT). Aucune valeur supposée (g, angle) ; question à plusieurs parties → modèle.
+  3. Outils contrôlés : un document joint ne peut plus déclencher une navigation, une écriture en mémoire ou un
+     changement d'apparence que l'élève n'a pas demandés ; pages et paramètres validés.
+  4. Mesures : par compte (BrioCore.metrics) et sur le serveur (activité, tranche de latence, réponses locales) ;
+     page administrateur « Usage de l'IA » (/api/ai-stats) ; coût estimé si AI_PRICE_IN / AI_PRICE_OUT sont renseignés.
+  5. Corrections : compteurs ai_usage remis à zéro chaque jour ; liens internes vers le cours cliquables dans le tuteur.
+  6. BRIO_CORE_CONTEXT.md : état du moteur pour poursuivre le développement. Banc d'essai : tests/bench/.
+
 v245 — Brio 2.0 : sélecteur de générations, moteur adaptatif, Video Intelligence 2.0 (aucune fonction retirée)
   1. Sélecteur de génération dans le tuteur (brio-models.js, registre extensible) : Brio Classic (comportement historique)
      et Brio 2.0 (par défaut pour une nouvelle conversation). Choix mémorisé PAR conversation, distinct des modes

@@ -25,7 +25,7 @@
   window.PB_owner = (function(){
     var OWN='pb_owner', STASH='pb_stash_';
     var CLOUD=['pb_convos','pb_curc','chat_hist','pb_profile','pb_pages','pb_custom','pb_custom_hist','brio_srs_v1','brio_coach_v1','brio_streak_v1','brio_echecs_academy_v1','brio_echecs_rated_v1','brio_chess_mistakes_v1','gam','brio_daily_pz','brio_league','brio_prenom','brio_atelier_v1','brio_ctrl_v1'];
-    var LOCAL=['progress','qcm_log','exam_log','errors','streak','daily_res','fc_sched','pomos','brio_quiz_ans','brio_modele_v1','brio_ctrl_gen_v1','brio_var_recent','brio_rappels','brio_coran_v1','brio_salle_q','brio_classes','pb_code_files','brio_intel_v1'];
+    var LOCAL=['progress','qcm_log','exam_log','errors','streak','daily_res','fc_sched','pomos','brio_quiz_ans','brio_modele_v1','brio_ctrl_gen_v1','brio_var_recent','brio_rappels','brio_coran_v1','brio_salle_q','brio_classes','pb_code_files','brio_intel_v1', 'brio_core_stats', 'brio_core_locq'];
     var LOCAL_PRE=['pb_exam_ans_','pb_exam_self_','brio_ctrl_fiche_','brio_cls_'];
     function L(){ try{ return window.localStorage; }catch(e){ return null; } }
     function keysAll(){ var st=L(), out=[]; if(!st) return out; for(var i=0;i<st.length;i++) out.push(st.key(i)); return out; }

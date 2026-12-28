@@ -229,6 +229,7 @@
   /* ---------------- documents ---------------- */
   var pending = null;
   window.PB_takePendingDoc = function () { var d = pending; pending = null; renderDoc(); return d; };
+  window.PB_peekPendingDoc = function () { return pending; };   /* v246 : lu par Brio Core sans consommer le document */
   function renderDoc() { try { setTimeout(function () { setMode(mode); }, 0); } catch (e) {}
     ['cpImgPrev', 'cfImgPrev'].forEach(function (id) { var prev = document.getElementById(id); if (!prev) return; var old = prev.parentNode.querySelector('.pbd-card'); if (old) old.remove(); if (!pending) return;
       var c = document.createElement('div'); c.className = 'pbd-card'; c.innerHTML = '<span class="pbd-ic">📄</span><span style="min-width:0"><b></b><small></small></span><button class="pbd-x" type="button" aria-label="Retirer le document">×</button>';

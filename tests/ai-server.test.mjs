@@ -18,7 +18,7 @@ global.fetch = async (url, o = {}) => { url = String(url); await tick();
       if (w.update) { const p = w.update.name.split('/documents/')[1], cd = w.currentDocument || {};
         if (cd.exists === false && DB[p]) return J({ error: { status: 'ALREADY_EXISTS' } }, 409);
         if (cd.updateTime && DBT[p] !== cd.updateTime) return J({ error: { status: 'FAILED_PRECONDITION' } }, 400);
-        DB[p] = Object.assign(DB[p] || {}, w.update.fields); DBT[p] = 't' + (++utime); fsWrites.push({ p, f: w.update.fields }); return J({ writeResults: [{}] }); }
+        DB[p] = w.updateMask ? Object.assign(DB[p] || {}, w.update.fields) : Object.assign({}, w.update.fields); DBT[p] = 't' + (++utime); fsWrites.push({ p, f: w.update.fields }); return J({ writeResults: [{}] }); }   /* sans updateMask, Firestore REMPLACE le document */
       if (w.transform) { const p = w.transform.document.split('/documents/')[1]; DB[p] = DB[p] || {};
         w.transform.fieldTransforms.forEach(t => { const cur = DB[p][t.fieldPath] ? +DB[p][t.fieldPath].integerValue : 0; DB[p][t.fieldPath] = { integerValue: String(cur + (+t.increment.integerValue)) }; });
         DBT[p] = 't' + (++utime); fsWrites.push({ p, transform: w.transform.fieldTransforms }); return J({ writeResults: [{}] }); } }
@@ -53,7 +53,7 @@ let pOk = true; for (let i = 0; i < 70; i++) if ((await call({ messages: msg(), 
 ok(pOk, 'compte Premium (plan relu dans Firestore) : 70 appels acceptés');
 ok((await call({ messages: msg(), idToken: 'tok-free-0123456789abcdef' }, ENV({ AI_FREE_DAILY: '200' }))).status === 200, 'limite réglable par AI_FREE_DAILY');
 const u = DB['ai_usage/uFree'] || {}; const keys = Object.keys(u).sort().join(',');
-ok(['cin','cout','day','fail','img','ms','n','prem','stream','upd'].every(k => keys.split(',').includes(k)) && keys.split(',').length === 10, 'mesures anonymes uniquement (champs : ' + keys + ')');
+ok(['cin','cout','day','fail','img','ms','n','prem','stream','upd'].every(k => keys.split(',').includes(k)) && keys.split(',').every(k => ['cin','cout','day','fail','img','ms','n','prem','stream','upd'].includes(k) || /^(fc|fi|fo|ff)_[a-z0-9]{2,16}$|^lb_\d$|^loc$/.test(k)), 'mesures anonymes uniquement : compteurs, activité et tranche de latence (champs : ' + keys + ')');
 ok(!JSON.stringify(fsWrites).includes('Bonjour'), 'aucun contenu de message écrit dans Firestore');
 const noSA = await call({ messages: msg(), idToken: 'tok-free-0123456789abcdef' }, ENV({ FIREBASE_SERVICE_ACCOUNT: '' }));
 ok(noSA.status === 503, 'quota NON contournable : sans compte de service, la requête est refusée (503)');

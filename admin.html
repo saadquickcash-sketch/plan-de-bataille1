@@ -34,7 +34,7 @@ th{color:var(--muted);font-weight:700;font-size:.76rem;text-transform:uppercase;
 .warn{background:#fff8e6;border:1px solid #f0d68a;border-radius:10px;padding:12px 14px;font-size:.86rem;color:#7a5b00;margin-top:10px}
 a{color:var(--accent)}
 </style>
-<script src="orient.js?v=245"></script></head>
+<script src="orient.js?v=246"></script></head>
 <body>
 <div class="wrap">
   <h1>🎫 Générateur de codes Premium</h1>
@@ -84,6 +84,12 @@ a{color:var(--accent)}
   </div>
 
   <!-- Liste -->
+  <div class="card hide" id="aiCard">
+    <h2>4. Usage de l’IA (Brio Core)</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end"><div><label>Jour</label><input type="date" id="aiDay"></div><button class="btn ghost" id="aiBtn">📊 Charger les indicateurs</button></div>
+    <div class="msg" id="aiMsg"></div>
+    <div id="aiHolder" style="font-size:.9rem;line-height:1.5"></div>
+  </div>
   <div class="card hide" id="listCard">
     <h2>3. Mes codes existants</h2>
     <button class="btn ghost" id="refreshBtn">🔄 Rafraîchir la liste</button>
@@ -95,7 +101,7 @@ a{color:var(--accent)}
 <script src="vendor/firebase/firebase-app-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-auth-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-firestore-compat.js?v=10125"></script>
-<script src="firebase-config.js?v=245"></script>
+<script src="firebase-config.js?v=246"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -137,14 +143,27 @@ a{color:var(--accent)}
       el('who').textContent=(u.email||u.displayName||'compte');
       var st=el('adminStatus'); st.className='msg'; st.textContent='Vérification du rôle…'; show('genCard',false); show('listCard',false);
       serverAdmin(u).then(function(r){
-        if(r && r.admin){ st.className='msg ok'; st.textContent='✓ Tu es bien l’administrateur — tu peux générer des codes.'; el('uid').style.display='none'; show('genCard',true); show('listCard',true); loadList(); }
+        if(r && r.admin){ st.className='msg ok'; st.textContent='✓ Tu es bien l’administrateur — tu peux générer des codes.'; el('uid').style.display='none'; show('genCard',true); show('listCard',true); show('aiCard',true); loadList(); }
         else if(r && r.needVerify){ st.className='msg bad'; st.innerHTML='⚠ Vérifie d’abord ton adresse e-mail (lien envoyé), puis reconnecte-toi.'; try{ u.sendEmailVerification(); }catch(e){} }
         else { st.className='msg bad'; st.textContent='⚠ Ce compte n’a pas le rôle administrateur. Connecte-toi avec le bon compte.'; el('uid').style.display='block'; el('uid').textContent='UID de ce compte : '+u.uid; }
       });
     } else {
-      show('loggedOut',true); show('loggedIn',false); show('genCard',false); show('listCard',false);
+      show('loggedOut',true); show('loggedIn',false); show('genCard',false); show('listCard',false); show('aiCard',false);
     }
   });
+
+  // ---- v246 : indicateurs IA (compteurs anonymes agrégés par le serveur) ----
+  function aiRow(k,v){ return '<tr><td style="padding:3px 10px 3px 0;color:#8a86a0">'+k+'</td><td><b>'+v+'</b></td></tr>'; }
+  function aiN(x){ return x==null?'—':String(x).replace(/\B(?=(\d{3})+(?!\d))/g,' '); }
+  el('aiBtn').addEventListener('click',function(){ var u=auth.currentUser; if(!u) return; var m=el('aiMsg'); m.className='msg'; m.textContent='Chargement…'; var d=el('aiDay').value;
+    u.getIdToken().then(function(t){ return fetch('/api/ai-stats'+(d?'?day='+d:''),{headers:{Authorization:'Bearer '+t}}); }).then(function(r){ return r.json(); }).then(function(j){
+      if(j.error){ m.className='msg bad'; m.textContent='⚠ '+j.error; return; } m.textContent='';
+      var A=j.activites||{}, rows=Object.keys(A).sort(function(a,b){ return A[b].appels-A[a].appels; }).map(function(k){ return aiRow(k, aiN(A[k].appels)+' appels · '+aiN(Math.round(A[k].car_in/4))+' / '+aiN(Math.round(A[k].car_out/4))+' jetons est.'+(A[k].echecs?' · '+A[k].echecs+' échecs':'')); }).join('');
+      el('aiHolder').innerHTML='<table>'+aiRow('Jour',j.jour)+aiRow('Comptes actifs',aiN(j.comptes)+' (dont '+aiN(j.premium)+' Premium)')+aiRow('Requêtes IA',aiN(j.requetes))+aiRow('Réponses locales (sans IA)',aiN(j.local)+' · '+Math.round(j.taux_local*1000)/10+' %')+aiRow('Taux d’échec',Math.round(j.taux_echec*1000)/10+' %')
+        +aiRow('Jetons estimés',aiN(j.jetons_estimes.entree)+' entrée · '+aiN(j.jetons_estimes.sortie)+' sortie')+aiRow('Latence',(j.latence.mediane||'—')+' (médiane) · '+(j.latence.p95||'—')+' (p95)')
+        +aiRow('Coût estimé',j.cout_estime.montant!=null?j.cout_estime.montant+' '+j.cout_estime.devise:j.cout_estime.note)+'</table><h3 style="margin:12px 0 4px;font-size:.95rem">Par activité</h3><table>'+(rows||aiRow('—','aucune mesure'))+'</table>'
+        +'<p style="color:#8a86a0;font-size:.8rem">Les réponses locales sont signalées au serveur avec la requête IA suivante du même compte (aucun appel en plus) : le taux peut être légèrement sous-estimé.</p>';
+    }).catch(function(){ m.className='msg bad'; m.textContent='⚠ Indicateurs indisponibles.'; }); });
 
   // ---- Génération de codes ----
   var ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sans 0 O 1 I L

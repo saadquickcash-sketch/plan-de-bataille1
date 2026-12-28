@@ -22,10 +22,10 @@ await pg.evaluate(() => window.PB_ASK('Calcule l’énergie cinétique d’une v
 await pg.waitForFunction(() => /200\s?000 J/.test(document.body.innerText) && !/20 000 J \[S1\]/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
 await pg.waitForFunction(() => /Sources Brio : \[S1\]/.test(document.body.innerText) && !/▍/.test(document.body.innerText), null, { timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(400);
 const r1 = reqs[0] || { messages: [] }, sys1 = r1.messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
-ok(/STRATÉGIE BRIO 2\.0 — problème complexe/.test(sys1), 'Brio 2.0 : profondeur de raisonnement choisie selon la question (« complexe »)');
+ok(/STRATÉGIE BRIO 2\.0 — question standard/.test(sys1) && /CALCULS EXACTS DÉJÀ FAITS PAR BRIO/.test(sys1) && /200\u202f000 J/.test(sys1), 'Brio 2.0 + Brio Core (v246) : un calcul d’une seule formule avec justification → HYBRID (stratégie « standard ») et calcul exact fourni au modèle');
 ok(/PROFIL PÉDAGOGIQUE CALCULÉ PAR BRIO/.test(sys1) && /Travail et énergie cinétique/.test(sys1), 'Brio 2.0 : profil calculé (lacune sur le chapitre de la question) envoyé au modèle');
 ok(/SOURCES DU COURS BRIO/.test(sys1) && /\[S1\]/.test(sys1), 'Brio 2.0 : ressources du cours fournies, numérotées');
-ok(r1.opts && r1.opts.maxTokens === 3000 && Math.abs(r1.opts.temperature - .25) < 1e-9, 'Brio 2.0 : réglages du modèle adaptés (3000 jetons, température 0,25)');
+ok(r1.opts && r1.opts.maxTokens === 1600 && Math.abs(r1.opts.temperature - .35) < 1e-9, 'Brio 2.0 : réglages fixés par le routeur (HYBRID : 1600 jetons, température 0,35 ; v245 : 3000 / 0,25)');
 ok(reqs.filter(r => r.messages.some(m => m.role === 'system')).length === 2 && /VÉRIFICATION AUTOMATIQUE DE BRIO/.test(JSON.stringify(reqs[1].messages.slice(-1))), 'calcul faux détecté → une seule passe de correction demandée au modèle');
 const txt = await pg.evaluate(() => { const ms = document.querySelectorAll('.cp-msg.ai, .msg.ai, .cf-msg.ai'); return ms.length ? ms[ms.length - 1].innerText : document.body.innerText.slice(-1500); });
 ok(/200\s?000 J/.test(txt) && !/\b20 000 J/.test(txt) && /revérifié/.test(txt), 'réponse affichée corrigée, avec la mention de la vérification');
