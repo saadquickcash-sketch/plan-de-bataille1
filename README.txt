@@ -74,6 +74,23 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v243 — Vidéo 4 « Master Edition » (≈ 28 s ; Vidéos 1, 2 et 3 inchangées ; ancien cache « promo4_v4 » conservé)
+  1. Nouvelle narration (≈ 50 mots, Nicolas puis Élodie, SANS le narrateur Studio) et 6 scènes propres à la Vidéo 4
+     (sc.v4, dessinées par drawV4) : « Ta copie vaut combien sur 20 ? » (?/20 tracé à l'encre rouge) → la même feuille
+     devient le viseur → un flash → lecture → la vraie page « Vérifie ce que Brio a lu » → correction sur la copie,
+     caméra synchronisée sur « valide / signale / repère » → 14,5 / 20 (note indicative) puis barème de la question 3
+     (0,50/0,50 · 0/0,50 · 0,25/0,75 · 0/0,25 = 0,75/2) → copie modèle (Puisque · D'après · Or · Donc, −200 000 J)
+     → vrai logo (icons/brio.svg), « Brio. Chaque point compte. », « Découvre Brio gratuitement », Lien en bio.
+  2. Exactitude : plus de « Barème officiel » ni de « corrigé officiel » pour le DS (sujet Brio non officiel) ;
+     examens.html : copie modèle « rédigée à partir du corrigé du sujet » et « Voir le corrigé du sujet » quand le
+     sujet n'est pas officiel (inchangé pour les sujets officiels). Mention « Démonstration » à l'écran.
+  3. Rythme : coupes sur les temps de la musique (112 BPM, durées arrondies à 2 temps) ; respiration musicale sur la
+     copie modèle ; effets sonores propres (plume, déclencheur, trois notes douces, carillon) ; pas de whoosh répétitif.
+  4. Son : mastering de la Vidéo 4 à −15 LUFS intégrés (BS.1770) + limiteur à anticipation (crête ≤ −2 dBFS).
+  5. Sous-titres (Vidéo 4) : jamais de bulle vide au changement de page, pages de 2 lignes max, pas de mot isolé.
+  6. Robustesse : polices et images vérifiées avant le rendu (sinon arrêt propre, aucun MP4 incomplet) ;
+     débit 8 Mb/s en 1080 × 1920. Cache audio « promo4_v5 » : environ 310 caractères à générer une seule fois.
+
 v242 — Vidéo 4 : corrections avant publication (Vidéos 1, 2 et 3 inchangées ; voix et cache « promo4_v4 » inchangés)
   1. Plus d'écran « squelette » : la phase « Barème étape par étape » et la scène « Copie modèle » sont des cartes
      dessinées en grand (lisibles, sans dépendre d'une image) : barème réel de la question 3 (0,5/0,5 ✓ · 0/0,5 ✗ ·
