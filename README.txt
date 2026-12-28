@@ -74,6 +74,14 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v242 — Vidéo 4 : corrections avant publication (Vidéos 1, 2 et 3 inchangées ; voix et cache « promo4_v4 » inchangés)
+  1. Plus d'écran « squelette » : la phase « Barème étape par étape » et la scène « Copie modèle » sont des cartes
+     dessinées en grand (lisibles, sans dépendre d'une image) : barème réel de la question 3 (0,5/0,5 ✓ · 0/0,5 ✗ ·
+     0,25/0,75 ◐ · 0/0,25 ✗ = 0,75/2), puis la copie modèle réelle (Puisque, D'après, Or, Donc, résultat −200 000 J
+     en gras). Chargement des captures de toutes les vidéos plus robuste : 2 nouvelles tentatives, 30 s au lieu de 12 s.
+  2. Viseur photo : bord gauche de la feuille à 10 px du bord de l'écran (le « E » d'« Exercice 2 » n'est plus rogné).
+  3. Musique de la Vidéo 4 : gain ×1,15 sur le bus musique (ducking et effets inchangés).
+
 v241 — Vidéo promo n°4 « Correction photo de copie /20 » (Reel 9:16, ≈ 33 s, français) + corrections du site
   1. Sélecteur : Vidéos 1, 2, 3 inchangées + « Vidéo 4 — Correction photo de copie /20 ». Chat : « fais la vidéo 4 »,
      « pub sur la correction photo de copie »… ; « fais un reel sur Brio » est maintenant reconnu.

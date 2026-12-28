@@ -2103,7 +2103,7 @@
     /* bus master (promo) : compresseur doux + marge → volume homogène, sans écrêtage */
     var outN = oac.destination; if (o.master) { try { var comp = oac.createDynamicsCompressor(); comp.threshold.value = -6; comp.knee.value = 6; comp.ratio.value = 3; comp.attack.value = 0.005; comp.release.value = 0.2; var mk = oac.createGain(); mk.gain.value = 0.94; comp.connect(mk); mk.connect(oac.destination); outN = comp; } catch (e) { outN = oac.destination; } }
     scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { var src = oac.createBufferSource(); src.buffer = sg.buf; src.connect(outN); src.start(sc.start + sg.start); }); });
-    if (o.music === 'elegant') { try { musicElegant(oac, outN, scenes, total, TL.voice); } catch (e) { try { console.warn('[Brio] musique :', e && e.message); music(oac, [outN], 0, total, 'reel', TL.voice); } catch (e2) {} } }
+    if (o.music === 'elegant') { try { musicElegant(oac, outN, scenes, total, TL.voice, o.musicGain); } catch (e) { try { console.warn('[Brio] musique :', e && e.message); music(oac, [outN], 0, total, 'reel', TL.voice); } catch (e2) {} } }
     else if (o.music) { try { music(oac, [outN], 0, total, o.music, TL.voice); } catch (e) {} }
     if (o.sfx) { try { sfxTrack(oac, outN, scenes); } catch (e) {} }
     var mix = await oac.startRendering();
@@ -3829,12 +3829,12 @@
       say: 'Comme un prof, Brio valide ce qui est juste, signale l’oubli, et entoure l’erreur de signe en rouge.' },
     { id: 'note', type: 'tour', v: 'elodie', g: 'female', eyebrow: 'TA NOTE', title: 'Chaque point est justifié', tag: 'Barème officiel, étape par étape',
       shots: [{ img: PV + 'v4-note.jpg', p1: .45, kf: [[0, 0, 1]], hl: [[.08, .48, 40, 186, 522, 228]], chime: .08 },
-        { img: PV + 'v4-q3.jpg', p1: 1, bx: [36, 592], kf: [[.45, 1110, 1]], hl: [[.5, .66, 40, 1140, 430, 52], [.64, 1.2, 40, 1636, 556, 320]] }],
+        { card: 'bareme', img: PV + 'v4-q3.jpg', bx: [36, 592], kf: [[.45, 1110, 1]] }],
       chips: [[.08, '14,5/20 · Bien'], [.52, 'Barème étape par étape']],
       say: 'Résultat : 14,5 sur 20, avec le barème de chaque étape.', vsay: ['Résultat : quatorze virgule cinq sur vingt, avec le barème de chaque étape.'] },
     { id: 'modele', type: 'tour', v: 'elodie', g: 'female', eyebrow: 'COPIE MODÈLE', title: 'Ce qu’il fallait écrire', tag: 'Puisque, or, donc : la rédaction qui rapporte tous les points',
       shots: [{ img: PV + 'v4-q3.jpg', p1: .2, bx: [36, 592], kf: [[0, 930, 1]], tap: [[.1, 115, 2025]], hl: [[.04, .2, 44, 2002, 140, 46]] },
-        { img: PV + 'v4-modele.jpg', p1: 1, bx: [20, 590], kf: [[.2, 60, 1]], hl: [[.36, .56, 112, 518, 112, 36], [.52, .72, 112, 688, 106, 36], [.7, 1.2, 112, 986, 470, 72]] }],
+        { card: 'modele', img: PV + 'v4-modele.jpg', bx: [20, 590], kf: [[.2, 60, 1]] }],
       chips: [[.22, 'Copie modèle'], [.6, 'Puisque · Or · Donc']],
       say: 'Puis la copie modèle te montre ce qu’il fallait écrire pour avoir tous les points.' },
     { id: 'cta', type: 'cta', v: 'studio', g: 'male', title: 'Corrige tes copies avant le prof', reel: 1, outro: 1, ctaLine: ['Envoie ce Reel à un ami en 1re Bac', 'Lien en bio'], ctaSmall: ['Gratuit pour commencer', 'Premium : 49 DH / mois', 'Cash Plus, sans carte bancaire'],
@@ -3943,14 +3943,16 @@
   function drawTour(ctx, W, H, sc, st, A, vis, rtl) { var t = st.t, ve = Math.max(1, st.voiceEnd || st.dur || 5), p = clamp(t / ve, 0, 1), vert = H > W, shots = sc.shots || [];
     var hP = Math.min(vis.h, vis.w * 2.04), cx = vis.x + vis.w / 2, cy = vis.y + vis.h / 2, i = 0, p0 = 0;
     for (var q = 0; q < shots.length; q++) { var st0 = q ? (shots[q - 1].p1 || 1) : 0; if (p >= st0) { i = q; p0 = st0; } }
-    var cur = shots[i], prt = cur && cur.print ? cur : null, base = prt ? shots[i - 1] : cur, bp = prt ? p0 : p, pu = prt ? ease((t - p0 * ve - .3) / .85) : 0;
+    var cur = shots[i], prt = cur && (cur.print || cur.card) ? cur : null, base = prt ? shots[i - 1] : cur, bp = prt ? p0 : p, pu = prt ? ease((t - p0 * ve - (cur.card ? .05 : .3)) / (cur.card ? .5 : .85)) : 0;
     ctx.save(); if (prt) { var ds = 1 - .08 * pu; ctx.translate(cx, cy); ctx.scale(ds, ds); ctx.translate(-cx, -cy); ctx.globalAlpha = 1 - .55 * pu; }
     var s = phoneFrame(ctx, cx, cy, hP);
     if (base) { var ft = i > 0 && !prt ? (t - p0 * ve) / .35 : 1; if (ft < 1) { p3ShotAt(ctx, s, shots[i - 1], A, t, p0, ve); ctx.save(); ctx.globalAlpha *= ease(ft); p3ShotAt(ctx, s, base, A, t, bp, ve); ctx.restore(); } else p3ShotAt(ctx, s, base, A, t, bp, ve); }
     notch(ctx, s); ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip(); var gl = ctx.createLinearGradient(s.x, s.y, s.x + s.w, s.y + s.h * .6); gl.addColorStop(0, 'rgba(255,255,255,.08)'); gl.addColorStop(.35, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(s.x, s.y, s.w, s.h); ctx.restore();
-    if (prt) { var ca = ease((t - p0 * ve + .25) / .3) * (1 - pu); p3Chip(ctx, s.x + s.w / 2, s.y + s.h - 64, '⎙ Imprimer A4', ca, true, false); p3Tap(ctx, s.x + s.w / 2 + 24, s.y + s.h - 60, (t - p0 * ve) / 1.1); }
+    if (prt && prt.print) { var ca = ease((t - p0 * ve + .25) / .3) * (1 - pu); p3Chip(ctx, s.x + s.w / 2, s.y + s.h - 64, '⎙ Imprimer A4', ca, true, false); p3Tap(ctx, s.x + s.w / 2 + 24, s.y + s.h - 60, (t - p0 * ve) / 1.1); }
     ctx.restore();
-    if (prt && pu > 0) { var im = A[prt.print], pw = vert ? 420 : vis.h * .66, ph = pw * 1.414, fx = vert ? W / 2 : cx, fy = vert ? vis.y - 12 + ph / 2 : cy, hold = clamp((t - p0 * ve - 1.15) / 3, 0, 1), sc2 = (.72 + .28 * pu) * (1 + .035 * easeIO(hold));
+    if (prt && prt.card && pu > 0) { var cw4 = vert ? 540 : vis.w + 120, cx4 = vert ? 50 : vis.x - 60, ch4 = vert ? 560 : vis.h, cy4 = vert ? vis.y - 6 : vis.y;   /* bord droit ≤ 600 : zone sûre Instagram */
+      ctx.save(); ctx.translate(0, (1 - pu) * 60); p3Card(ctx, prt.card, cx4, cy4, cw4, ch4, t - p0 * ve, pu); ctx.restore(); }
+    if (prt && prt.print && pu > 0) { var im = A[prt.print], pw = vert ? 420 : vis.h * .66, ph = pw * 1.414, fx = vert ? W / 2 : cx, fy = vert ? vis.y - 12 + ph / 2 : cy, hold = clamp((t - p0 * ve - 1.15) / 3, 0, 1), sc2 = (.72 + .28 * pu) * (1 + .035 * easeIO(hold));
       ctx.save(); ctx.translate(fx, fy + (1 - pu) * 420); ctx.rotate((1 - pu) * .16 - .022); ctx.scale(sc2, sc2); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 16; ctx.fillStyle = '#fff'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
       if (im && im.naturalWidth > 0) { try { ctx.drawImage(im, -pw / 2, -ph / 2, pw, ph); } catch (e) {} } else { ctx.fillStyle = '#d9d4c7'; for (var l = 0; l < 22; l++) ctx.fillRect(-pw / 2 + 30, -ph / 2 + 40 + l * 24, (pw - 60) * (.6 + .4 * ((l * 37) % 10) / 10), 7); }
       ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.lineWidth = 1; ctx.strokeRect(-pw / 2, -ph / 2, pw, ph); ctx.restore(); }
@@ -3977,6 +3979,32 @@
       ctx.globalAlpha = ba; ctx.translate(sh, (1 - ba) * 26); ctx.fillStyle = '#fff'; rr(ctx, bx, by, bw, 104, 26); ctx.fill(); ctx.beginPath(); ctx.moveTo(bx + 30, by + 104); ctx.lineTo(bx + 20, by + 124); ctx.lineTo(bx + 56, by + 104); ctx.fill();
       ctx.fillStyle = '#1d1640'; ctx.textAlign = 'left'; ctx.font = '700 25px ' + SANS; ctx.fillText('Je bloque sur l’exercice 2…', bx + 26, by + 44); ctx.fillStyle = '#6b6488'; ctx.font = '600 21px ' + SANS; ctx.fillText('le théorème de l’énergie cinétique', bx + 26, by + 78); }
     ctx.restore(); }
+  /* Vidéo 4 : cartes lisibles en grand (barème réel de la question, copie modèle réelle) — dessinées, jamais d'écran vide */
+  var V4_BAREME = [['Théorème de l’énergie cinétique', '0,5 / 0,5', 'juste', ''], ['Forces qui ne travaillent pas', '0 / 0,5', 'faux', 'Justifier W(P) = W(R) = 0'], ['Calcul et signe', '0,25 / 0,75', 'note', 'Ec(f) = 0 donc W(f) = −Ec(i)'], ['Résultat et unité', '0 / 0,25', 'faux', 'W(f) = −200 000 J']];
+  var V4_MODELE = [['Puisque', ' le déplacement est horizontal, P et R sont perpendiculaires au déplacement : W(P) = W(R) = 0.'], ['D’après', ' le théorème de l’énergie cinétique entre le début du freinage et l’arrêt : Ec(f) − Ec(i) = W(P) + W(R) + W(f).'], ['Or', ' la voiture s’arrête : Ec(f) = 0, et Ec(i) = ½ m v₀² = ½ × 1000 × 20² = 200 000 J.'], ['Donc', ' W(f) = 0 − 200 000 = −200 000 J : le travail de la force de freinage est résistant.']];
+  function wrapRich(ctx, head, rest, maxW, fB, fR) {   /* mot de liaison en gras + suite, coupés en lignes */
+    var words = rest.trim().split(/\s+/), lines = [], cur = [{ t: head, b: 1 }], cw = (ctx.font = fB, ctx.measureText(head + ' ').width);
+    words.forEach(function (w) { ctx.font = fR; var ww = ctx.measureText(w + ' ').width; if (cw + ww > maxW && cur.length) { lines.push(cur); cur = []; cw = 0; } cur.push({ t: w, b: 0 }); cw += ww; });
+    if (cur.length) lines.push(cur); return lines; }
+  function p3Card(ctx, kind, x, y, w, h, t, a) {
+    ctx.save(); ctx.globalAlpha *= a; ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 14; ctx.fillStyle = '#fbfaf6'; rr(ctx, x, y, w, h, 22); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.textAlign = 'left'; try { ctx.direction = 'ltr'; } catch (e) {} var px = x + 26, iw = w - 52, yy = y + 52, COLS = { juste: '#1e9e6a', note: '#c98a00', faux: '#d64545' };
+    if (kind === 'bareme') {
+      ctx.fillStyle = '#7a5a00'; ctx.font = '800 17px ' + SANS; ctx.fillText('BARÈME DE LA QUESTION 3', px, yy); ctx.fillStyle = '#1d1640'; ctx.font = '800 30px ' + SANS; ctx.textAlign = 'right'; ctx.fillText('0,75 / 2', x + w - 26, yy + 6); ctx.textAlign = 'left';
+      ctx.fillStyle = '#c98a00'; ctx.font = '700 19px ' + SANS; ctx.fillText('◐ Partiellement juste', px, yy + 32); yy += 62;
+      V4_BAREME.forEach(function (e, i) { var ea = ease((t - .25 - i * .35) / .3); if (ea <= .01) return; var c = COLS[e[2]], bh = e[3] ? 92 : 64;
+        ctx.save(); ctx.globalAlpha *= ea; ctx.translate((1 - ea) * 24, 0); ctx.fillStyle = c + '1a'; rr(ctx, px, yy, iw, bh, 12); ctx.fill(); ctx.fillStyle = c; ctx.fillRect(px, yy, 5, bh);
+        var lab = (e[2] === 'juste' ? '✓ ' : e[2] === 'note' ? '◐ ' : '✗ ') + e[0], fz = 22; ctx.font = '800 22px ' + SANS; var pwid = ctx.measureText(e[1]).width; do { ctx.font = '700 ' + fz + 'px ' + SANS; fz--; } while (ctx.measureText(lab).width + pwid + 46 > iw && fz > 15);   /* l'intitulé ne touche jamais les points */
+        ctx.fillStyle = '#1d1640'; ctx.fillText(lab, px + 16, yy + 39); ctx.fillStyle = c; ctx.font = '800 22px ' + SANS; ctx.textAlign = 'right'; ctx.fillText(e[1], px + iw - 16, yy + 39); ctx.textAlign = 'left';
+        if (e[3]) { ctx.fillStyle = '#5c5670'; ctx.font = '600 19px ' + SANS; ctx.fillText(e[3], px + 42, yy + 72); } ctx.restore(); yy += bh + 12; });
+    } else {
+      ctx.fillStyle = '#5b4bd6'; ctx.font = '800 21px ' + SANS; ctx.fillText('📝 Copie modèle', px, yy); ctx.fillStyle = '#6b6488'; ctx.font = '600 16px ' + SANS; ctx.fillText('rédigée par Brio à partir du corrigé officiel', px, yy + 26); yy += 62;
+      var fB = '800 25px ' + SERIF, fR = '500 25px ' + SERIF;
+      V4_MODELE.forEach(function (m, i) { var ea = ease((t - .2 - i * .45) / .35); if (ea <= .01) return; var L = wrapRich(ctx, m[0], m[1], iw - 8, fB, fR);
+        var hi = false; ctx.save(); ctx.globalAlpha *= ea; L.forEach(function (ln) { var xx = px; ln.forEach(function (wd) { if (i === 3 && wd.t === '−200') hi = true;   /* le résultat final, en gras comme dans Brio */
+          ctx.font = wd.b || hi ? fB : fR; ctx.fillStyle = wd.b || hi ? '#5b4bd6' : '#1d1640'; ctx.fillText(wd.t, xx, yy); xx += ctx.measureText(wd.t + ' ').width; if (hi && wd.t === 'J') hi = false; }); yy += 34; }); ctx.restore(); yy += 12; });
+    }
+    ctx.restore(); }
   /* Vidéo 4 : accroche (la copie sur le bureau, « 10/20 ? 16/20 ? »), appareil photo + scan, copie annotée en grand */
   function drawHook4(ctx, W, H, sc, st, A) { var t = st.t, vert = H > W, im = A[PV + 'v4-bureau.jpg'], z = 1.08 - .08 * ease(t / 3.5), cy = vert ? 640 : H / 2;
     ctx.save(); if (im && im.naturalWidth > 0) { var w = vert ? W * .9 : W * .6, h = w * im.naturalHeight / im.naturalWidth; ctx.translate(W / 2, cy); ctx.scale(z, z); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fillStyle = '#3a2618'; rr(ctx, -w / 2, -h / 2, w, h, 28); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; rr(ctx, -w / 2, -h / 2, w, h, 28); ctx.clip(); try { ctx.drawImage(im, -w / 2, -h / 2, w, h); } catch (e) {} }   /* photo du bureau en carte arrondie */
@@ -3989,7 +4017,8 @@
     ctx.save(); ctx.translate(vert ? 480 : W * .62, vert ? 172 : 90); ctx.scale(1.45 * wob(2), 1.45 * wob(2)); p3Chip(ctx, 0, 0, '16/20 ?', b2, true, false); ctx.restore(); }
   function p3Cam(ctx, s, sh, A, t, p, ve) {   /* écran : appareil photo cadrant la copie, déclencheur, puis la photo prise et le faisceau de scan */
     var shot = p >= sh.shutter, im = A[shot ? sh.img : sh.cam]; ctx.save(); rr(ctx, s.x, s.y, s.w, s.h, 30); ctx.clip(); ctx.fillStyle = '#05050a'; ctx.fillRect(s.x, s.y, s.w, s.h);
-    if (im && im.naturalWidth > 0) { var k = shot ? s.w / im.naturalWidth : Math.max(s.w / im.naturalWidth, s.h / im.naturalHeight) * 1.05, dw = im.naturalWidth * k, dh = im.naturalHeight * k; try { ctx.drawImage(im, s.x + (s.w - dw) / 2, s.y + (s.h - dh) / 2 + (shot ? 0 : -20), dw, dh); } catch (e) {} }
+    if (im && im.naturalWidth > 0) { var k = shot ? s.w / im.naturalWidth : Math.max(s.w / im.naturalWidth, s.h / im.naturalHeight) * 1.05, dw = im.naturalWidth * k, dh = im.naturalHeight * k, dx = shot ? s.x + (s.w - dw) / 2 : Math.min(s.x, s.x + 10 - 26 * k);   /* viseur : bord gauche de la feuille à 10 px du bord de l'écran (le « E » d'« Exercice 2 » n'est jamais rogné) */
+      try { ctx.drawImage(im, dx, s.y + (s.h - dh) / 2 + (shot ? 0 : -20), dw, dh); } catch (e) {} }
     if (!shot) { var m = 18, bw = s.w - 2 * m, bh = s.h * .62, bx = s.x + m, by = s.y + s.h * .17; ctx.strokeStyle = '#ffd36b'; ctx.lineWidth = 4; [[bx, by, 1, 1], [bx + bw, by, -1, 1], [bx, by + bh, 1, -1], [bx + bw, by + bh, -1, -1]].forEach(function (c) { ctx.beginPath(); ctx.moveTo(c[0], c[1] + 26 * c[3]); ctx.lineTo(c[0], c[1]); ctx.lineTo(c[0] + 26 * c[2], c[1]); ctx.stroke(); });
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(s.x, s.y, s.w, 54); ctx.fillStyle = '#fff'; ctx.font = '700 15px ' + SANS; ctx.textAlign = 'center'; ctx.fillText('Photo de ta copie', s.x + s.w / 2, s.y + 42);
       ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(s.x, s.y + s.h - 92, s.w, 92); ctx.beginPath(); ctx.arc(s.x + s.w / 2, s.y + s.h - 46, 27, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.beginPath(); ctx.arc(s.x + s.w / 2, s.y + s.h - 46, 33, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3; ctx.stroke();
@@ -4113,7 +4142,7 @@
      −4 dB sur les pauses, transitions et les 2 dernières secondes ; creux −2,5 dB à 2 kHz (Q 1,2). ===== */
   var SINT = null; function sinT() { if (SINT) return SINT; SINT = new Float32Array(4097); for (var i = 0; i <= 4096; i++) SINT[i] = Math.sin(i / 4096 * Math.PI * 2); return SINT; }
   function voiceRmsDb(scenes) { var s = 0, n = 0; scenes.forEach(function (sc) { (sc.segs || []).forEach(function (sg) { var b = sg.buf; if (!b || !b.length) return; var d = b.getChannelData(0); for (var i = 0; i < d.length; i += 4) { var x = d[i]; if (x > .003 || x < -.003) { s += x * x; n++; } } }); }); return n ? 10 * Math.log10(s / n) : -19; }
-  function musicElegant(ac, dest, scenes, total, voice) {
+  function musicElegant(ac, dest, scenes, total, voice, gainMul) {
     var sr = 24000, N = Math.ceil(total * sr), Lb = new Float32Array(N), Rb = new Float32Array(N), S = new Float32Array(N), T = sinT();
     var BPM = 112, beat = 60 / BPM, bar = beat * 4, end = total;
     var hookEnd = scenes[1] ? scenes[1].start : Math.min(4, total * .1), outro = scenes.filter(function (s) { return s.type === 'premium' || s.outro; })[0], outroAt = outro ? outro.start : total - 8;
@@ -4176,7 +4205,7 @@
     var buf = ac.createBuffer(2, N, sr); buf.getChannelData(0).set(Lb); buf.getChannelData(1).set(Rb);
     var src = ac.createBufferSource(); src.buffer = buf;
     var eq = ac.createBiquadFilter(); eq.type = 'peaking'; eq.frequency.value = 2000; eq.Q.value = 1.2; eq.gain.value = -2.5;
-    var duck = ac.createGain(); src.connect(eq); eq.connect(duck); duck.connect(dest);
+    var duck = ac.createGain(), mg = ac.createGain(); mg.gain.value = gainMul > 0 ? gainMul : 1; src.connect(eq); eq.connect(duck); duck.connect(mg); mg.connect(dest);   /* gainMul : présence de la musique propre à une vidéo (Vidéo 4 : ×1,15) */
     /* ducking : −10 dB sous la voix (au besoin davantage pour rester ≥ 7 dB sous la voix), −4 dB sur les pauses et transitions */
     var vDb = voiceRmsDb(scenes), dVdb = Math.max(-16, Math.min(-10, vDb - 7 - (-11))), dV = Math.pow(10, dVdb / 20), dP = Math.pow(10, -4 / 20), dH = Math.pow(10, (dVdb + 2) / 20);
     var iv = (voice || []).slice().sort(function (a, b) { return a[0] - b[0]; }), pts = [[.3, dP]];
@@ -4240,14 +4269,17 @@
       wireOpts(el, state, idle); el.querySelector('.bm-btn').addEventListener('click', function () { go(false); });
     }
     function show(v, list) { resultUI(el, head, v, v.name, v.vert, idle, list, function (w) { show(w, list); }); }
-    function load(urls) { return Promise.all(urls.map(function (u) { return new Promise(function (res) { var im = new Image(); im.decoding = 'async'; im.onload = function () { (im.decode ? im.decode().catch(function () {}) : Promise.resolve()).then(function () { res([u, im.naturalWidth > 0 ? im : null]); }); }; im.onerror = function () { res([u, null]); }; im.src = u; setTimeout(function () { res([u, null]); }, 12000); }); })); }
+    function load(urls) { return Promise.all(urls.map(function (u) { return new Promise(function (res) { var done = false, fin = function (v) { if (!done) { done = true; res([u, v]); } };
+      function one(src, k) { var im = new Image(); im.decoding = 'async'; im.onload = function () { (im.decode ? im.decode().catch(function () {}) : Promise.resolve()).then(function () { if (im.naturalWidth > 0) fin(im); else if (k < 2) one(u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now(), k + 1); else fin(null); }); };
+        im.onerror = function () { if (k < 2) setTimeout(function () { one(u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + Date.now(), k + 1); }, 700); else fin(null); }; im.src = src; }
+      one(u, 0); setTimeout(function () { fin(null); }, 30000); }); })); }   /* 2 nouvelles tentatives, 30 s max : sur réseau lent, plus d'écran « squelette » */
     function go(freeVoices) {
       var E = eff(), v2 = state.vid !== '1', vert = E.fmt !== 'h', prog = progressUI(el, head), sc = promo3Scenes(E.fmt, E.lang, state.vid); if (P) prog = P.start(prog); prog(0.01, 'img');
       if (freeVoices) sc.forEach(function (s) { s.segs.forEach(function (g) { g.gender = s.g; g.voice = null; }); });
       var studio = !freeVoices && studioReady(), urls = {}; sc.forEach(function (s) { [s.img].concat(s.imgs || [], s.flash || [], (s.cuts || []).filter(function (c) { return /^img:/.test(c); }).map(function (c) { return c.slice(4); }), s.type === 'ia' ? [PV + 'ia.jpg', PV + 'ia-video.jpg', PV + 'lecon-formule.jpg', PV + 'lecon-courbe.jpg'] : [], (s.shots || []).map(function (h) { return h.img || h.print; }), (s.shots || []).map(function (h) { return h.cam; }), s.type === 'hook4' ? [PV + 'v4-bureau.jpg'] : [], s.type === 'annot4' ? [PV + 'v4-copie.jpg'] : []).forEach(function (u) { if (u) urls[u] = 1; }); });
       var live = null;
       load(Object.keys(urls)).then(function (pairs) { var assets = {}; pairs.forEach(function (p) { if (p[1]) assets[p[0]] = p[1]; });   /* image absente → repli vectoriel (jamais un écran blanc) */
-        return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: hdOk() ? 1.5 : 1, fps: 24, scenes: sc, lang: E.lang, gender: 'male', draw: drawPromo3, assets: assets, music: state.mus ? 'elegant' : null, sfx: state.mus, master: true, trans: 'zoom', subtitles: state.subs, subPos: p3SubPos, subColor: '#ffd36b',
+        return record({ W: vert ? 720 : 1280, H: vert ? 1280 : 720, ss: hdOk() ? 1.5 : 1, fps: 24, scenes: sc, lang: E.lang, gender: 'male', draw: drawPromo3, assets: assets, music: state.mus ? 'elegant' : null, musicGain: state.vid === '4' ? 1.15 : 1, sfx: state.mus, master: true, trans: 'zoom', subtitles: state.subs, subPos: p3SubPos, subColor: '#ffd36b',
           strictVoice: studio, silentOnFail: !studio, bitrate: hdOk() ? 6000000 : 4000000, lead: vert ? .2 : .28, segGap: vert ? .07 : .1, sceneGap: vert ? .16 : .22,
           onReady: function (R) { try { if (el.querySelector('.bv-steps') && !el.querySelector('.bv-live')) live = livePlayer(el, R, E.lang); } catch (e) { live = null; } }, liveBusy: function () { return !!(live && live.playing()); },
           onProg: function (p, ph) { prog(p, ph); if (live) live.prog(p, ph); } }); })
