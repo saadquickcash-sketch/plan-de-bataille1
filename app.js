@@ -223,7 +223,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   // diapositives, arbre) — jamais en octets : ils sont re-synthétisés à l'identique sur
   // chaque appareil (la limite d'1 Mo d'un document Firestore interdit de stocker l'audio/vidéo).
   function stripMedia(md){ md=md||{}; var o={kind:md.kind||'mp3',title:(md.title||'').toString().slice(0,90),lang:md.lang||'fr'}; if(md.id) o.id=String(md.id).slice(0,24);
-    if(md.kind==='promo'){ if(/^[23]$/.test(String(md.vid))) o.vid=+md.vid; if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.cut) o.cut=md.cut==='short'?'short':'full'; if(md.lang==='ar') o.lang='ar'; }
+    if(md.kind==='promo'){ if(/^[234]$/.test(String(md.vid))) o.vid=+md.vid; if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.cut) o.cut=md.cut==='short'?'short':'full'; if(md.lang==='ar') o.lang='ar'; }
     else if(md.kind==='video'){ if(md.fmt) o.fmt=md.fmt==='v'?'v':'h'; if(md.express) o.express=1;
       if(Array.isArray(md.quiz)) o.quiz=md.quiz.slice(0,4).map(function(q){ return {q:String(q.q||'').slice(0,300),choix:(q.choix||[]).slice(0,5).map(function(c){ return String(c).slice(0,160); }),correct:+q.correct||0,exp:String(q.exp||'').slice(0,300)}; });
       if(Array.isArray(md.qa)) o.qa=md.qa.slice(-12).map(function(x){ return {t:+x.t||0,q:String(x.q||'').slice(0,400),a:String(x.a||'').slice(0,3000),ctx:String(x.ctx||'').slice(0,120)}; });
@@ -696,6 +696,10 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         var _pc=cur(); _pc.msgs.push({role:'user',content:text}); if(!_pc.title||_pc.title==='Nouvelle conversation') _pc.title='Vidéo de présentation';
         var _lt=text.toLowerCase(), _ar=/[\u0600-\u06FF]/.test(text)&&((text.match(/[\u0600-\u06FF]/g)||[]).length>(text.match(/[a-zà-ÿ]/gi)||[]).length*0.4) || /en\s+arabe|بالعربية|بالعربي/.test(_lt);
         var _fmt=/16\s*[:/x]\s*9|vitrine|youtube|\b(pc|ordinateur|ordi)\b|page d['’]accueil|horizontal|paysage/.test(_lt)&&!/reels?|insta|tiktok|9\s*[:/x]\s*16|vertical|stor(y|ies)|statut/.test(_lt)?'h':'v';
+        var _v4=!_ar && /vid[ée]o\s*(n[°o]\s*)?4\b|quatri[èe]me\s+(vid[ée]o|reel|pub)|correction\s+(photo|de\s+(la\s+)?copie)|copie\s+(manuscrite|corrig[ée]e)|photo\s+de\s+(la\s+|ma\s+|ta\s+)?copie/.test(_lt);
+        if(_v4){ _pc.msgs.push({role:'assistant',content:'Avec plaisir ! Voici la Vidéo 4 de Brio : un Reel 9:16 d’environ 32 s sur la correction photo de copie — la photo, la lecture, les annotations à l’encre rouge, la note 14,5/20 et la copie modèle. Tu peux choisir une autre vidéo juste en dessous.'}); _pc.t=Date.now(); save(); renderMsgs(); renderList();
+          try{ brioMediaPush({kind:'promo',vid:4,title:'Brio — Reel « Correction de copie »',lang:'fr',fmt:'v'}, 'Reel Brio : la correction photo de copie'); }catch(_){}
+          var _api4=activeInput(); if(_api4) _api4.focus(); return; }
         var _v3=!_ar && /vid[ée]o\s*(n[°o]\s*)?3\b|troisi[èe]me\s+(vid[ée]o|reel|pub)|veille\s+(d['’]un\s+|du\s+)?contr[ôo]le|contr[ôo]le\s+demain|sp[ée]cial\s+(ia|intelligence)|(pub|vid[ée]o|reel)\s+(sur\s+)?l['’]\s?ia\b/.test(_lt);
         if(_v3){ _pc.msgs.push({role:'assistant',content:'Avec plaisir ! Voici la Vidéo 3 de Brio : un Reel 9:16 d’environ 35 s, « la veille du contrôle » — le mode Contrôle demain, le contrôle blanc corrigé et l’IA Brio qui explique l’erreur. Tu peux choisir une autre vidéo juste en dessous.'}); _pc.t=Date.now(); save(); renderMsgs(); renderList();
           try{ brioMediaPush({kind:'promo',vid:3,title:'Brio — Reel « Veille de contrôle »',lang:'fr',fmt:'v'}, 'Reel Brio : la veille du contrôle avec l’IA Brio'); }catch(_){}
@@ -2543,14 +2547,14 @@ function agWantsPage(t){ var s=(t||'').toLowerCase(); if(/\bplanning\b|emploi du
 /* L'élève demande une VIDÉO DE PRÉSENTATION / PUBLICITAIRE du site (montrant les onglets).
    Il faut : une intention « vidéo/présentation/pub » + une référence au site/à Brio/aux onglets. */
 function agWantsPromo(t){ var s=(t||'').toString().toLowerCase();
-  var kind=/\bvid[ée]os?\b|\bpub(licit[ée]s?|licitaire)?\b|\bpromo(tionnelle?)?\b|b[ae]nde[\s-]?annonce|\bteaser\b|\btrailer\b|\bspot\b|pr[ée]sentation|\bd[ée]mo\b|vitrine|clip\s+de\s+pr[ée]sentation/.test(s);
+  var kind=/\bvid[ée]os?\b|\breels?\b|\bpub(licit[ée]s?|licitaire)?\b|\bpromo(tionnelle?)?\b|b[ae]nde[\s-]?annonce|\bteaser\b|\btrailer\b|\bspot\b|pr[ée]sentation|\bd[ée]mo\b|vitrine|clip\s+de\s+pr[ée]sentation/.test(s);
   var about=/\bsite\b|\bbrio\b|بريو|\bappli(cation)?\b|la\s+plateforme|(toutes?|tous?)\s+(les?\s+)?(onglets?|pages?)|\bonglets?\b|contenu\s+du\s+site/.test(s);
   if(about && /reels?\s+(instagram|insta)|vid[ée]o\s+(de\s+)?lancement|vid[ée]o\s+vitrine|montre[rz]?\s+(moi\s+)?(le\s+)?contenu\s+du\s+site|إشهار|اشهار|فيديو\s+(ترويجي|إعلاني|اعلاني)/.test(s)) return true;
   var promoish=/pub(licit[ée]s?|licitaire)?|promo|promotionnelle?|b[ae]nde[\s-]?annonce|teaser|trailer|\bspot\b|pr[ée]sent|vitrine|\bd[ée]mo\b|montre[rz]?\s+(le\s+site|brio|tout|tous?\s+les?\s+onglets?|toutes?\s+les?\s+pages?)/.test(s);
   /* « la vidéo de publicité », « une pub pour téléphone / pc » : dans Brio, c'est la pub de Brio */
   if(/vid[ée]os?\s+(de\s+)?(pub\b|publicit|promo)|vid[ée]os?\s+publicitaires?|spot\s+publicitaire|\bpub(licit[ée])?\s+(pour|sur|en)\s+(le\s+|un\s+|l['’])?(pc|ordinateur|ordi|t[ée]l[ée]phone|mobile|portable|youtube|tiktok|instagram|reels?|statut|whatsapp)\b|^\s*(fais|faites|donne|cr[ée]e|g[ée]n[ée]re|montre)[\s-]*(moi|nous)?\s+(la|une|ta)\s+(pub|publicit[ée])\b/.test(s) && !/\b(mon|ma|mes|notre)\s+(projet|entreprise|produit|boutique|exposé|expose)\b/.test(s)) return true;
   if(!about) return false;
-  if(kind && (promoish || /\bvid[ée]o/.test(s))) return true;
+  if(kind && (promoish || /\bvid[ée]o|\breels?\b/.test(s))) return true;   /* « fais un reel sur Brio » */
   return false; }
 function agWantsMedia(t){ var s=(t||'').toString().toLowerCase();
   if(/carte\s+(mentale|heuristique|conceptuelle|des\s+id[ée]es)|mind[\s-]?map|sch[ée]ma\s+(mental|d['’]?id[ée]es|conceptuel)/.test(s)) return 'mindmap';

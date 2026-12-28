@@ -74,6 +74,21 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v241 — Vidéo promo n°4 « Correction photo de copie /20 » (Reel 9:16, ≈ 33 s, français) + corrections du site
+  1. Sélecteur : Vidéos 1, 2, 3 inchangées + « Vidéo 4 — Correction photo de copie /20 ». Chat : « fais la vidéo 4 »,
+     « pub sur la correction photo de copie »… ; « fais un reel sur Brio » est maintenant reconnu.
+  2. Scènes : la copie sur le bureau (« 10/20 ? 16/20 ? ») → appareil photo, déclencheur, faisceau de scan → vraie page
+     « Vérifie ce que Brio a lu » → la copie en grand avec les annotations Brio (vert ✓ théorème bien posé, jaune !
+     W(P) = W(R) = 0 à justifier, rouge ✗ erreur de signe) → vraie note 14,5 / 20 « Bien » et barème par étapes
+     (0,5 + 0 + 0,25 + 0 = 0,75 / 2) → vraie copie modèle (Puisque, D'après, Or, Donc… W(f) = −200 000 J) → fin.
+  3. Exemple vérifié : DS n°1 de PC, ex. 2 Q3 (m = 1000 kg, v₀ = 20 m/s, Ec(i) = 200 000 J, W(f) = −200 000 J).
+     Copie manuscrite (police Kalam, feuille Seyès) et retour du correcteur = démonstration produite par
+     tools/promo-shots.mjs (faux PB_rawAI) ; notes des 13 questions : 5,5 + 4,75 + 4,25 = 14,5 / 20.
+  4. Voix : « quatorze virgule cinq sur vingt » envoyé en toutes lettres ; cache IndexedDB « promo4_v4 ».
+  5. Corrections du vrai site (examens.html) : les annotations sur la photo de la copie étaient décalées (la photo était
+     réduite à 132 px par la règle .corr-shots img alors que les zones annotées gardaient toute la largeur) ; la mention
+     (« Bien ») était collée au message ; notes affichées à la française (14,5 / 20, 0,75/2).
+
 v240 — Vidéo 3 « La veille du contrôle » : corrections avant publication (Vidéos 1 et 2 inchangées)
   1. Voix : l'accroche est une seule phrase, envoyée telle quelle (« Vingt-deux heures quarante-sept, contrôle de physique
      demain, et tu bloques encore ? ») ; « jour J » remplacé par « jusqu'à demain matin » ; fin : « Tu peux commencer
