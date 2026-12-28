@@ -50,6 +50,11 @@ service cloud.firestore {
 
     // Codes premium : uniquement l'administrateur (création, liste) ;
     // l'échange d'un code se fait sur le serveur (/api/premium) avec le compte de service.
+    // v244 : compteurs de l'IA (quota quotidien, mesures anonymes) — lus et écrits par le SEUL serveur (/api/chat)
+    match /ai_usage/{uid} {
+      allow read, write: if false;
+    }
+
     match /premium_codes/{code} {
       allow read, create, update, delete: if estAdmin();
     }

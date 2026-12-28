@@ -56,12 +56,12 @@ export async function saToken(env, scope) {
 export async function adminToken(env) { return saToken(env, 'https://www.googleapis.com/auth/datastore'); }
 
 /* ---------- Firestore REST ---------- */
-const DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
+export const DOCS = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 function val(f) { if (!f) return null; if ('stringValue' in f) return f.stringValue; if ('integerValue' in f) return +f.integerValue; if ('doubleValue' in f) return f.doubleValue; if ('booleanValue' in f) return f.booleanValue; if ('nullValue' in f) return null;
   if (f.mapValue) { const o = {}; Object.keys(f.mapValue.fields || {}).forEach(k => { o[k] = val(f.mapValue.fields[k]); }); return o; } return null; }
-function enc(v) { if (v === null || v === undefined) return { nullValue: null }; if (typeof v === 'boolean') return { booleanValue: v }; if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+export function enc(v) { if (v === null || v === undefined) return { nullValue: null }; if (typeof v === 'boolean') return { booleanValue: v }; if (typeof v === 'number') return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
   if (typeof v === 'string') return { stringValue: v }; const f = {}; Object.keys(v).forEach(k => { f[k] = enc(v[k]); }); return { mapValue: { fields: f } }; }
-async function getDoc(path, at) { const r = await fetch(DOCS + '/' + path, { headers: { Authorization: 'Bearer ' + at } }); if (r.status === 404) return null; if (!r.ok) throw new Error('lecture ' + r.status);
+export async function getDoc(path, at) { const r = await fetch(DOCS + '/' + path, { headers: { Authorization: 'Bearer ' + at } }); if (r.status === 404) return null; if (!r.ok) throw new Error('lecture ' + r.status);
   const d = await r.json(), o = {}; Object.keys(d.fields || {}).forEach(k => { o[k] = val(d.fields[k]); }); return { data: o, updateTime: d.updateTime }; }
 
 /* même calcul que premium.js (côté navigateur, pour l'affichage) */

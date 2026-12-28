@@ -74,6 +74,26 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v244 — Brio Intelligence 2.0, LOT 1 : sécurité, fiabilité et mémoire (aucune fonction retirée)
+  1. /api/chat (serveur) : plan Premium RELU dans Firestore et quota quotidien PAR COMPTE compté sur le serveur
+     (AI_FREE_DAILY = 60 requêtes/jour par défaut pour un compte gratuit, AI_PREM_DAILY = 800 anti-abus) ; requêtes
+     bornées (60 messages, 200 000 caractères, 8 photos, 4,5 Mo par photo, schémas d'image contrôlés) ; consignes du
+     SERVEUR toujours placées en premier (public mineur, documents = données jamais instructions, aucune invention) ;
+     mesures anonymes dans ai_usage/{uid} (compteurs, durée, volume — aucun contenu). Nouveau : functions/api/ai-guard.js.
+     Sans compte de service : quota désactivé (en-tête X-AI-Quota: off), l'IA continue de fonctionner.
+  2. Personnalisation codée en dur supprimée : le tuteur ne suppose plus l'établissement « Fès City » ni l'objectif 17,5/20
+     pour tous les élèves ; seul le profil de l'élève (ou ce qu'il dit) personnalise.
+  3. brio-verify.js : vérification déterministe des calculs (notation française, 200 000, ×, ², √, 10^-3, LaTeX simple,
+     chiffres arabes). Corpus : 18/18 erreurs détectées, 0 fausse alerte sur 44 égalités justes et sur les 2 744 égalités
+     des corrigés du site (l'ancien vérificateur : 4/18 et 49 textes du site signalés à tort).
+  4. Isolation des comptes sur un appareil partagé (auth.js, sync.js) : un autre compte ne voit ni n'importe les
+     conversations, la mémoire, les erreurs ou les copies du précédent ; déconnexion = appareil vierge ; les données
+     locales sont rendues au bon compte quand il revient.
+  5. « Ma mémoire Brio » (bouton dans le compte) : voir, modifier, supprimer, tout effacer, désactiver la mémoire.
+  6. Tests reproductibles : tests/ai-server.test.mjs, tests/verify.test.mjs, tests/verify-corpus-site.test.mjs,
+     tests/owner-isolation.test.mjs, tests/memory-ui.test.mjs. Règles Firestore : bloc ai_usage explicite (déjà
+     interdit par défaut : redéploiement facultatif).
+
 v243 — Vidéo 4 « Master Edition » (≈ 28 s ; Vidéos 1, 2 et 3 inchangées ; ancien cache « promo4_v4 » conservé)
   1. Nouvelle narration (≈ 50 mots, Nicolas puis Élodie, SANS le narrateur Studio) et 6 scènes propres à la Vidéo 4
      (sc.v4, dessinées par drawV4) : « Ta copie vaut combien sur 20 ? » (?/20 tracé à l'encre rouge) → la même feuille

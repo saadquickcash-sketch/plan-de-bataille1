@@ -38,6 +38,7 @@ const REQUEST_TIMEOUT_MS = 40000;                       // au-delà, on bascule 
 // les jetons de connexion, jamais à écrire. Surchargeable par la variable AUTH_API_KEY.
 const FIREBASE_API_KEY = 'AIzaSyB_Y5zr_G-BdPP81Hj4IhY2i22hhIPQVLg';
 import { adminToken } from './premium.js';
+import { validate, GUARD, gate, record } from './ai-guard.js';
 import { gradeContext, serverSys, parsePoints, signGrade } from './grade.js';
 
 const ADMIN_EMAIL = 'saad.quickcash@gmail.com';
@@ -74,8 +75,9 @@ export async function onRequestPost(context) {
     return bad(503, "L'IA Premium n'est pas encore configurée (AI_API_KEY manquante).");
   }
 
-  let body;
-  try { body = await request.json(); } catch (e) { return bad(400, 'Requête invalide.'); }
+  let body, rawLen = 0;
+  try { const raw = await request.text(); rawLen = raw.length; body = JSON.parse(raw); } catch (e) { return bad(400, 'Requête invalide.'); }
+  const t0 = Date.now();
 
   // ---- SÉCURITÉ : seuls les élèves CONNECTÉS (jeton Firebase valide) peuvent appeler l'IA ----
   // Empêche n'importe qui de vider tes quotas d'IA sans compte.
@@ -86,6 +88,13 @@ export async function onRequestPost(context) {
 
   const messages = Array.isArray(body && body.messages) ? body.messages : null;
   if (!messages || !messages.length) return bad(400, 'Aucun message.');
+  /* v244 — Brio Intelligence, lot 1 : requête bornée, plan relu sur le serveur, quota quotidien par compte */
+  const vd = validate(messages, rawLen); if (!vd.ok) return bad(vd.status, vd.why);
+  const isAdmin = authUser.email === ADMIN_EMAIL && authUser.emailVerified;
+  const g = await gate(env, authUser, isAdmin);
+  if (!g.ok) return new Response(JSON.stringify({ error: g.why, quota: { used: g.n, limit: g.lim, premium: g.prem } }), { status: 429, headers: Object.assign({}, cors, { 'X-AI-Quota': g.n + '/' + g.lim }) });
+  const qh = g.off ? 'off' : (g.n + 1) + '/' + (g.lim === Infinity ? '∞' : g.lim);
+  const rec = (ok, cout, stream) => { try { const p = record(g, { ok, ms: Date.now() - t0, cin: vd.chars, cout: cout || 0, img: vd.imgs, stream }); if (context.waitUntil) context.waitUntil(p); } catch (e) {} };
 
   // borne la taille pour maîtriser le coût ; garde le contenu "vision" (tableau texte+image) tel quel
   // les consignes (system) sont toujours gardées, même dans une longue conversation ; on garde les 16 derniers échanges
@@ -129,6 +138,7 @@ export async function onRequestPost(context) {
     } catch (e) { gradeCtx = { why: 'vérification impossible' }; }
   }
 
+  trimmed = [{ role: 'system', content: GUARD }].concat(trimmed);   /* v244 : consignes du serveur, toujours en premier */
   const errors = [];
   /* ---- v218 : réponse EN DIRECT (le texte s'affiche au fur et à mesure) ----
      Le navigateur demande opts.stream = true. On essaie les clés dans l'ordre : tant qu'aucun mot n'est parti,
@@ -141,8 +151,8 @@ export async function onRequestPost(context) {
       try {
         const up = b.isGemini ? await openGeminiStream(b, trimmed, model, maxTokens, tune) : await openOpenAIStream(b, trimmed, model, maxTokens, tune);
         if (!up) { errors.push('clé#' + b.idx + ' : flux vide'); continue; }
-        const stream = relayStream(up.body, b.isGemini ? 'gemini' : 'openai', up.ctrl);
-        return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-AI-Stream': '1', 'X-AI-Backend': String(b.idx), 'X-Accel-Buffering': 'no' } });
+        const stream = relayStream(up.body, b.isGemini ? 'gemini' : 'openai', up.ctrl, n => rec(n > 0, n, true));
+        return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-AI-Stream': '1', 'X-AI-Backend': String(b.idx), 'X-AI-Quota': qh, 'X-Accel-Buffering': 'no' } });
       } catch (e) { errors.push('clé#' + b.idx + ' : ' + ((e && e.message) ? e.message : 'erreur')); }
     }
     /* aucune clé ne diffuse : on retombe sur la réponse classique ci-dessous */
@@ -163,9 +173,10 @@ export async function onRequestPost(context) {
           if (pts != null) { try { const tok = await signGrade(env, { u: authUser.uid, c: gradeCtx.code, a: gradeCtx.aid, q: gradeCtx.q, p: pts, m: gradeCtx.max, t: Date.now() }); if (tok) outBody.grade = tok; } catch (e) {} }
           else outBody.gradeWhy = 'réponse illisible';
         } else if (gradeCtx && gradeCtx.why) outBody.gradeWhy = gradeCtx.why;
+        rec(true, reply.length, false);
         return new Response(JSON.stringify(outBody), {
           status: 200,
-          headers: Object.assign({}, cors, { 'X-AI-Backend': String(b.idx), 'X-AI-Tried': String(i + 1) })
+          headers: Object.assign({}, cors, { 'X-AI-Backend': String(b.idx), 'X-AI-Tried': String(i + 1), 'X-AI-Quota': qh })
         });
       }
       errors.push('clé#' + b.idx + ' : réponse vide');   // on tente la suivante
@@ -176,6 +187,7 @@ export async function onRequestPost(context) {
   }
 
   // Toutes les clés ont échoué
+  rec(false, 0, false);
   return bad(502, "Toutes les IA configurées sont momentanément indisponibles. " + redactKeys(errors.join(' | ')).slice(0, 400));
 }
 
@@ -209,7 +221,7 @@ async function openGeminiStream(backend, trimmed, model, maxTokens, tune) {
   throw last || new Error('Gemini : aucun modèle disponible.');
 }
 /* lit le flux SSE, extrait le texte, retire un éventuel <think>…</think>, et le renvoie au fur et à mesure */
-function relayStream(body, kind, ctrl) {
+function relayStream(body, kind, ctrl, onDone) {
   const enc = new TextEncoder(), dec = new TextDecoder();
   let buf = '', full = '', sent = 0, idle = null;
   return new ReadableStream({
@@ -237,7 +249,7 @@ function relayStream(body, kind, ctrl) {
           flush(false);
         }
       } catch (e) { /* coupure : on garde ce qui est déjà parti */ }
-      clearTimeout(idle); flush(true); controller.close();
+      clearTimeout(idle); flush(true); controller.close(); try { onDone && onDone(sent); } catch (e) {}
     },
     cancel() { try { ctrl && ctrl.abort(); } catch (e) {} }   /* l'élève a cliqué « Arrêter » */
   });

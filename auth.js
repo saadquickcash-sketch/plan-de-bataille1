@@ -15,6 +15,37 @@
   if(modal) modal.addEventListener('click', function(e){ if(e.target===modal) closeModal(); });
   document.addEventListener('keydown', function(e){ if(e.key==='Escape'&&modal&&!modal.hidden) closeModal(); });
 
+
+  /* ▶ v244 — Brio Intelligence, lot 1 : ISOLATION DES DONNÉES ENTRE COMPTES SUR UN MÊME APPAREIL (téléphone ou PC partagé).
+     Les données personnelles locales (conversations, mémoire de l'élève, progression, erreurs, copies photographiées…) appartiennent
+     au compte « propriétaire » de l'appareil (pb_owner). Si un AUTRE compte se connecte, elles ne sont ni affichées ni envoyées
+     dans son compte : les données du cloud sont effacées de l'appareil (elles restent dans le compte d'origine), les données
+     purement locales sont mises de côté pour le compte d'origine puis rendues quand il se reconnecte. Déconnexion = même chose.
+     Les données créées SANS compte sont adoptées par le premier compte qui se connecte (comportement historique). */
+  window.PB_owner = (function(){
+    var OWN='pb_owner', STASH='pb_stash_';
+    var CLOUD=['pb_convos','pb_curc','chat_hist','pb_profile','pb_pages','pb_custom','pb_custom_hist','brio_srs_v1','brio_coach_v1','brio_streak_v1','brio_echecs_academy_v1','brio_echecs_rated_v1','brio_chess_mistakes_v1','gam','brio_daily_pz','brio_league','brio_prenom','brio_atelier_v1','brio_ctrl_v1'];
+    var LOCAL=['progress','qcm_log','exam_log','errors','streak','daily_res','fc_sched','pomos','brio_quiz_ans','brio_modele_v1','brio_ctrl_gen_v1','brio_var_recent','brio_rappels','brio_coran_v1','brio_salle_q','brio_classes','pb_code_files'];
+    var LOCAL_PRE=['pb_exam_ans_','pb_exam_self_','brio_ctrl_fiche_','brio_cls_'];
+    function L(){ try{ return window.localStorage; }catch(e){ return null; } }
+    function keysAll(){ var st=L(), out=[]; if(!st) return out; for(var i=0;i<st.length;i++) out.push(st.key(i)); return out; }
+    function isLocal(k){ if(LOCAL.indexOf(k)>=0) return true; for(var i=0;i<LOCAL_PRE.length;i++) if(k.indexOf(LOCAL_PRE[i])===0) return true; return false; }
+    function cloud(){ var c=CLOUD.slice(); try{ (window.BrioSync&&window.BrioSync.keys||[]).forEach(function(k){ if(c.indexOf(k)<0) c.push(k); }); }catch(e){} return c; }
+    function stash(uid){ var st=L(); if(!st||!uid) return; var o={}; keysAll().forEach(function(k){ if(isLocal(k)){ var v=st.getItem(k); if(v!=null) o[k]=v; } }); if(!Object.keys(o).length) return; try{ st.setItem(STASH+uid, JSON.stringify(o)); }catch(e){} }
+    function wipe(){ var st=L(); if(!st) return; var c=cloud(); keysAll().forEach(function(k){ if(c.indexOf(k)>=0 || isLocal(k)) { try{ st.removeItem(k); }catch(e){} } });
+      try{ if(window.indexedDB) indexedDB.deleteDatabase('pb_exam_photos'); }catch(e){} }
+    function restore(uid){ var st=L(); if(!st||!uid) return; var raw=st.getItem(STASH+uid); if(!raw) return; try{ var o=JSON.parse(raw); Object.keys(o).forEach(function(k){ if(isLocal(k) && st.getItem(k)==null) st.setItem(k,o[k]); }); }catch(e){} try{ st.removeItem(STASH+uid); }catch(e){} }
+    function reload(){ try{ if(typeof window.PB_reload==='function') return window.PB_reload(); }catch(e){} try{ location.reload(); }catch(e){} }
+    /* à la connexion : true = l'appareil change de propriétaire, la page se recharge (ne rien synchroniser maintenant) */
+    function guard(uid){ if(window.__pbOwnerSwitch) return true; var st=L(); if(!st||!uid) return false; var ow=st.getItem(OWN);
+      if(ow===uid) return false;
+      if(ow && ow!==uid){ window.__pbOwnerSwitch=true; stash(ow); wipe(); try{ st.setItem(OWN,uid); }catch(e){} restore(uid); reload(); return true; }
+      try{ st.setItem(OWN,uid); }catch(e){} restore(uid); return false; }
+    /* déconnexion volontaire : l'appareil redevient vierge pour la personne suivante */
+    function leave(){ var st=L(); if(!st) return; var ow=st.getItem(OWN); if(ow) stash(ow); wipe(); try{ st.removeItem(OWN); }catch(e){} }
+    return { guard:guard, leave:leave, _stash:stash, _wipe:wipe, _restore:restore, cloudKeys:cloud, localKeys:LOCAL, localPrefixes:LOCAL_PRE };
+  })();
+
   // ▶ Note de confidentialité (visible par tous) — mesure d'audience anonyme
   try{
     var authIn = modal && modal.querySelector('.auth-in');
@@ -231,7 +262,9 @@ function analyse(raw) {
     auth.sendPasswordResetEmail(email).then(function(){ showMsg("C’est envoyé ! Si un compte existe pour "+email+", tu vas recevoir un lien pour choisir un nouveau mot de passe (regarde aussi les spams).",true); })
       .catch(function(e){ showMsg(humanErr(e)); }).then(function(){ resetBtn.disabled=false; });
   });
-  var lo=$('authLogout'); if(lo) lo.addEventListener('click', function(){ auth.signOut(); });
+  var lo=$('authLogout'); if(lo) lo.addEventListener('click', function(){ lo.disabled=true;   /* v244 : déconnexion = l'appareil ne garde rien du compte */
+    try{ if(window.BrioSync && window.BrioSync.now) window.BrioSync.now(); }catch(e){}
+    setTimeout(function(){ auth.signOut().then(function(){ try{ window.PB_owner.leave(); }catch(e){} location.reload(); }, function(){ lo.disabled=false; }); }, 1400); });   /* 1,4 s : les dernières écritures (conversation, progression) partent avant la déconnexion */
 
   /* ================= CONFIRMATION DE L'ADRESSE E-MAIL =================
      Un compte e-mail + mot de passe reste INACTIF tant que le lien reçu par e-mail n'a pas été ouvert :
@@ -357,6 +390,7 @@ function analyse(raw) {
     }
     if(verifyBox) verifyBox.hidden=true; if(acctBtn) acctBtn.classList.remove('pending');
     if(user){
+      if(window.PB_owner && window.PB_owner.guard(user.uid)) return;   /* v244 : autre compte que le propriétaire de l'appareil → rechargement propre */
       try{ var lp0=window.PB_plan&&window.PB_plan.getAll(); if(lp0 && lp0.plan==='premium' && lp0.uid && lp0.uid!==user.uid) window.PB_plan.setAll({plan:'free',until:0}); }catch(e){}
       if(forms) forms.hidden=true; if(profile) profile.hidden=false; if(setup) setup.hidden=true;
       setHead('Ton compte Brio',''); freshClaim(user);
@@ -377,7 +411,8 @@ function analyse(raw) {
       try{ var lo2=document.getElementById('authLogout');
         if(lo2 && !document.getElementById('pbMailPref')){ var mp=document.createElement('div'); mp.id='pbMailPref'; mp.style.cssText='display:grid;gap:8px;margin:10px 0;padding:12px;border:1px solid var(--border);border-radius:14px;font-size:.86rem';
           mp.innerHTML='<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="pbMailOk" checked> ✉️ Recevoir les e-mails de Brio <small style="color:var(--muted)">(flamme en danger, bilan de la semaine, fin de Premium — 1 par jour maximum)</small></label><a href="mailto:contact.brio.bac@gmail.com?subject=Brio" style="color:var(--royal);font-weight:700;text-decoration:none">💬 Nous écrire : contact.brio.bac@gmail.com</a>';
-          lo2.parentNode.insertBefore(mp, lo2); }
+          lo2.parentNode.insertBefore(mp, lo2);
+          var mb=document.createElement('button'); mb.type='button'; mb.id='pbMemBtn'; mb.className='btn'; mb.style.cssText='width:100%;margin:0 0 10px'; mb.textContent='🧠 Ma mémoire Brio (voir, modifier, effacer)'; mb.addEventListener('click',function(){ if(window.PB_memPanel) window.PB_memPanel(); }); lo2.parentNode.insertBefore(mb, lo2); }
         var cb=document.getElementById('pbMailOk'); if(cb && !cb._b){ cb._b=1;
           docRef(user.uid).get().then(function(x){ var m=x.exists&&x.data().mail; cb.checked=!(m&&m.optout); }).catch(function(){});
           cb.addEventListener('change',function(){ docRef(user.uid).set({mail:{optout:!cb.checked}},{merge:true}).catch(function(){}); }); } }catch(e){}

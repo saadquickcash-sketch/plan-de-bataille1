@@ -188,6 +188,7 @@
         if (unsub) { try { unsub(); } catch (e) {} unsub = null; }
         var nu = (u && !pbPend(u)) ? u : null;  /* adresse e-mail non confirmée : pas de synchro */
         if (!nu || !user || nu.uid !== user.uid) { mode = null; lastRemote = {}; lastSum = ''; }
+        if (nu && window.PB_owner && window.PB_owner.guard(nu.uid)) { user = null; return; }   /* v244 : changement de compte sur l'appareil → rien n'est fusionné */
         user = nu; if (user) sync('login'); else readyRes(); });
     } else if (n < 12) setTimeout(function () { waitFirebase(n + 1); }, 250);
     else readyRes();

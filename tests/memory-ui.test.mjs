@@ -1,0 +1,28 @@
+/* Brio Intelligence — « Ma mémoire Brio » + vérification des calculs dans la page (Playwright) */
+import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+const site = await start(8952); const b = await chromium.launch(); const pg = await page(b, 8952, { w: 390, h: 844, dpr: 2 });
+let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
+const errs = []; pg.on('pageerror', e => errs.push(e.message));
+await pg.goto('http://localhost:8952/index.html'); await pg.waitForTimeout(1000);
+await pg.evaluate(() => { localStorage.setItem('pb_profile', JSON.stringify({ faibles: ['Limites en +∞', 'Signe du travail'], forts: ['Dérivées'], objectif: '16/20 en PC', chapitres: [{ t: 'Travail et énergie cinétique', s: 'pc', d: Date.now(), n: 3, m: 2 }], scores: [{ t: 'QCM PC', s: 7, n: 10, d: Date.now() }] })); window.PB_memPanel(); });
+await pg.waitForTimeout(300);
+ok(await pg.locator('#pbMemPanel').isVisible(), 'panneau « Ma mémoire Brio » ouvert');
+const txt = await pg.locator('#pbMemPanel').innerText();
+ok(/Limites en \+∞/.test(txt) && /Dérivées/.test(txt) && /maîtrise 2\/5/.test(txt) && /QCM PC : 7\/10/.test(txt), 'affiche points faibles, forts, chapitres (maîtrise) et résultats');
+await pg.screenshot({ path: '/home/claude/work/v244/memoire.png' });
+await pg.locator('#pbMemPanel [data-del="faibles:0"]').click();
+ok((await pg.evaluate(() => JSON.parse(localStorage.getItem('pb_profile')).faibles)).join() === 'Signe du travail', 'suppression d’un élément');
+await pg.locator('#pbMemPanel [data-obj]').fill('17/20 en maths'); await pg.locator('#pbMemPanel [data-saveobj]').click();
+ok((await pg.evaluate(() => JSON.parse(localStorage.getItem('pb_profile')).objectif)) === '17/20 en maths', 'modification de l’objectif');
+await pg.locator('#pbMemPanel [data-pause]').uncheck();
+const paused = await pg.evaluate(() => { const p = JSON.parse(localStorage.getItem('pb_profile')); const before = JSON.stringify(p.faibles); const r = window.PB_mem.remember({ faible: 'nouvelle difficulté' }); return { pause: p.pause, blocked: r === false && JSON.stringify(JSON.parse(localStorage.getItem('pb_profile')).faibles) === before, mem: window.PB_mem.text() }; });
+ok(paused.pause === true && paused.blocked, 'mémoire désactivée : Brio n’enregistre plus rien');
+ok(/MÉMOIRE DÉSACTIVÉE/.test(paused.mem) && !/Signe du travail/.test(paused.mem), 'mémoire désactivée : rien n’est envoyé à l’IA');
+await pg.locator('#pbMemPanel [data-pause]').check();
+await pg.locator('#pbMemPanel [data-all]').click(); ok(!!(await pg.evaluate(() => JSON.parse(localStorage.getItem('pb_profile')).faibles)), 'effacement total : demande une confirmation (1er clic sans effet)');
+await pg.locator('#pbMemPanel [data-all]').click(); ok(JSON.stringify(await pg.evaluate(() => JSON.parse(localStorage.getItem('pb_profile')))) === '{}', 'effacement total confirmé');
+const v = await pg.evaluate(() => ({ bad: window.PB_mem.verify('Donc Ec = 0,5 × 1000 × 20² = 20 000 J.'), good: window.PB_mem.verify('Ec = ½ × 1000 × 20² = 200 000 J'), lib: !!window.BrioVerify }));
+ok(v.lib && /Vérification automatique/.test(v.bad) && /200\u202f000/.test(v.bad), 'chat : calcul faux signalé (' + v.bad.split('\n').pop() + ')');
+ok(v.good === 'Ec = ½ × 1000 × 20² = 200 000 J', 'chat : calcul juste laissé intact (plus de fausse alerte sur « 200 000 »)');
+ok(errs.length === 0, 'aucune erreur JavaScript ' + errs.slice(0, 2).join(' | '));
+console.log(pass + ' PASS / ' + fail + ' FAIL'); await b.close(); site.close(); process.exit(fail ? 1 : 0);
