@@ -74,6 +74,21 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v247 — Brio Core, LOT B (1re partie) : moteur documentaire, graphe pédagogique, outils et fournisseurs sécurisés (aucune fonction retirée)
+  1. brio-knowledge.js : recherche locale BM25 dans les vraies ressources du site (cours découpés en définitions,
+     propriétés, exemples, pièges, méthodes, exercices + corrigés ; fiches ; QCM ; examens avec barème) — 8 matières,
+     français et arabe, synonymes bilingues, fautes de frappe, notations. Index : knowledge/ (tools/kb-build.mjs).
+     Validation : bon chapitre en 1re position 64 % → 97 % (requêtes manuelles), 30 % → 61 % (banque de QCM).
+  2. Brio 2.0 : une définition ou un énoncé demandé tel quel est servi depuis le cours (« 📖 Cours Brio », sans IA,
+     sans quota) ; sinon le modèle reçoit les passages pertinents numérotés et la note « Sources Brio » est cliquable.
+     Indication discrète de l'origine : 🧮 Calcul Brio · 📖 Cours Brio · ✨ IA.
+  3. Graphe pédagogique (maths, PC) : 30 relations relues à la main et justifiées par un passage du cours ;
+     prérequis fragiles (maîtrise mesurée) fournis au modèle pour une remédiation.
+  4. Sécurité : outils non répertoriés refusés ; actions sensibles refusées quand un document ou des passages du cours
+     sont fournis (sauf demande de l'élève) ; services gratuits (Puter, Pollinations) : ni prénom, ni mémoire, ni profil.
+  5. Serveur : au plus AI_MAX_ATTEMPTS (3) appels réels aux fournisseurs par requête (avant : jusqu'à 2 × le nombre de clés),
+     comptés dans les indicateurs administrateur.
+
 v246 — Brio Core, LOT A : compréhension des demandes, routeur, calcul local, contrats d'outils, mesures (aucune fonction retirée)
   1. brio-core.js : classe chaque demande (14 intentions, français et arabe, matière, complexité, confiance) et choisit la
      stratégie AVANT tout appel IA : LOCAL (calcul complet fait par Brio, aucun appel, quota non consommé), RETRIEVAL

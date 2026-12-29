@@ -105,6 +105,7 @@ export async function record(g, st) {
   inc['fc_' + f] = 1; inc['fi_' + f] = st.cin || 0; inc['fo_' + f] = st.cout || 0; if (!st.ok) inc['ff_' + f] = 1;
   inc['lb_' + LAT_B.findIndex(b => (st.ms || 0) <= b)] = 1;
   if (st.loc > 0) inc.loc = Math.min(50, Math.round(st.loc));
+  if (st.att > 0) inc.att = Math.min(6, Math.round(st.att));   /* appels réels aux fournisseurs (tentatives et bascules comprises) */
   const fieldTransforms = Object.keys(inc).filter(k => inc[k]).map(k => ({ fieldPath: k, increment: { integerValue: String(Math.round(inc[k])) } }));
   if (!fieldTransforms.length) return;
   try { await fetch(COMMIT, { method: 'POST', headers: { Authorization: 'Bearer ' + g.at, 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ transform: { document: g.name, fieldTransforms } }] }) }); } catch (e) {}

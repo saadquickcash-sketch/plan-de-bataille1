@@ -98,7 +98,9 @@ export async function onRequestPost(context) {
   const FEATS = ['local', 'retrieval', 'hybrid', 'deep', 'classic', 'brio2', 'raison', 'vision', 'autofix', 'video', 'outil', 'grade'];
   const feat = (() => { const f = String(((body && body.opts) || {}).feature || ''); return FEATS.indexOf(f) >= 0 ? f : (body && body.opts && body.opts.grade ? 'grade' : 'autre'); })();
   const loc = Math.max(0, Math.min(50, parseInt(((body && body.opts) || {}).loc, 10) || 0));   /* réponses données localement par Brio Core depuis la dernière requête */
-  const rec = (ok, cout, stream) => { try { const p = record(g, { ok, ms: Date.now() - t0, cin: vd.chars, cout: cout || 0, img: vd.imgs, stream, feat, loc }); if (context.waitUntil) context.waitUntil(p); } catch (e) {} };
+  /* v247 : nombre d'appels RÉELS aux fournisseurs pour cette requête (tentatives + bascules), plafonné et mesuré */
+  const MAXA = Math.max(1, Math.min(6, parseInt(env.AI_MAX_ATTEMPTS, 10) || 3)); let att = 0;
+  const rec = (ok, cout, stream) => { try { const p = record(g, { ok, ms: Date.now() - t0, cin: vd.chars, cout: cout || 0, img: vd.imgs, stream, feat, loc, att }); if (context.waitUntil) context.waitUntil(p); } catch (e) {} };
 
   // borne la taille pour maîtriser le coût ; garde le contenu "vision" (tableau texte+image) tel quel
   // les consignes (system) sont toujours gardées, même dans une longue conversation ; on garde les 16 derniers échanges
@@ -149,6 +151,7 @@ export async function onRequestPost(context) {
      on peut encore basculer vers la clé suivante. Jamais pour une correction notée (gradeCtx). */
   if (o.stream === true && !gradeCtx) {
     for (let i = 0; i < chain.length; i++) {
+      if (att >= MAXA) break; att++;
       const b = chain[i];
       const model = hasImage ? b.visionModel : b.model;
       const maxTokens = Math.max(hasImage ? b.visionMax : b.textMax, wantTok);
@@ -162,6 +165,7 @@ export async function onRequestPost(context) {
     /* aucune clé ne diffuse : on retombe sur la réponse classique ci-dessous */
   }
   for (let i = 0; i < chain.length; i++) {
+    if (att >= MAXA) break; att++;
     const b = chain[i];
     const model = hasImage ? b.visionModel : b.model;
     const maxTokens = Math.max(hasImage ? b.visionMax : b.textMax, wantTok);

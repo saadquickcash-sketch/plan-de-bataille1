@@ -1,0 +1,145 @@
+{
+ "v": 1,
+ "built": "2026-12-29",
+ "shards": {
+  "maths": {
+   "units": 824,
+   "bytes": 477365,
+   "v": "fa2a556e57",
+   "kinds": {
+    "examen": 204,
+    "intro": 18,
+    "intuition": 18,
+    "definition": 57,
+    "cours": 15,
+    "propriete": 70,
+    "exemple": 30,
+    "piege": 18,
+    "exercice": 137,
+    "fiche": 18,
+    "serie": 11,
+    "flashcard": 61,
+    "qcm": 167
+   }
+  },
+  "pc": {
+   "units": 497,
+   "bytes": 300628,
+   "v": "70bc2cffa5",
+   "kinds": {
+    "intro": 10,
+    "intuition": 10,
+    "definition": 22,
+    "cours": 28,
+    "exemple": 10,
+    "piege": 10,
+    "exercice": 80,
+    "fiche": 10,
+    "serie": 10,
+    "flashcard": 30,
+    "qcm": 120,
+    "examen": 134,
+    "propriete": 23
+   }
+  },
+  "svt": {
+   "units": 214,
+   "bytes": 108713,
+   "v": "4ea5812bd5",
+   "kinds": {
+    "examen": 22,
+    "intro": 8,
+    "cours": 36,
+    "definition": 11,
+    "propriete": 8,
+    "exemple": 8,
+    "piege": 8,
+    "fiche": 8,
+    "flashcard": 15,
+    "qcm": 90
+   }
+  },
+  "francais": {
+   "units": 318,
+   "bytes": 181133,
+   "v": "9ea0d93db9",
+   "kinds": {
+    "examen": 79,
+    "intro": 11,
+    "cours": 35,
+    "definition": 14,
+    "propriete": 11,
+    "exemple": 14,
+    "piege": 11,
+    "fiche": 11,
+    "flashcard": 18,
+    "qcm": 114
+   }
+  },
+  "philo": {
+   "units": 146,
+   "bytes": 96899,
+   "v": "4e50d1905c",
+   "kinds": {
+    "intro": 8,
+    "cours": 20,
+    "definition": 8,
+    "propriete": 20,
+    "exemple": 8,
+    "piege": 8,
+    "fiche": 8,
+    "flashcard": 15,
+    "qcm": 51
+   }
+  },
+  "arabe": {
+   "units": 217,
+   "bytes": 159049,
+   "v": "531cd37f73",
+   "kinds": {
+    "examen": 30,
+    "intro": 8,
+    "definition": 17,
+    "propriete": 11,
+    "cours": 35,
+    "exemple": 14,
+    "piege": 9,
+    "fiche": 8,
+    "flashcard": 12,
+    "qcm": 73
+   }
+  },
+  "islam": {
+   "units": 449,
+   "bytes": 339414,
+   "v": "fbbfb5faaa",
+   "kinds": {
+    "examen": 27,
+    "intro": 21,
+    "definition": 20,
+    "cours": 201,
+    "propriete": 60,
+    "fiche": 5,
+    "flashcard": 15,
+    "qcm": 100
+   }
+  },
+  "hg": {
+   "units": 276,
+   "bytes": 231330,
+   "v": "e95dbfd6d1",
+   "kinds": {
+    "examen": 28,
+    "intro": 18,
+    "definition": 12,
+    "cours": 51,
+    "propriete": 17,
+    "piege": 24,
+    "fiche": 18,
+    "flashcard": 12,
+    "qcm": 95,
+    "exemple": 1
+   }
+  }
+ }
+}

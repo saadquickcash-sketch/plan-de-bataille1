@@ -12,8 +12,8 @@ import { dayKey, LAT_B } from './ai-guard.js';
 
 function val(v) { if (!v) return 0; if (v.integerValue != null) return +v.integerValue; if (v.doubleValue != null) return +v.doubleValue; return 0; }
 export function aggregate(docs, env) {
-  const T = { comptes: docs.length, premium: 0, local: 0, requetes: 0, echecs: 0, ms: 0, cin: 0, cout: 0, images: 0, flux: 0, activites: {}, latence: { tranches: {} } };
-  docs.forEach(f => { T.requetes += val(f.n); T.echecs += val(f.fail); T.ms += val(f.ms); T.cin += val(f.cin); T.cout += val(f.cout); T.images += val(f.img); T.flux += val(f.stream); T.local += val(f.loc); if (f.prem && f.prem.booleanValue) T.premium++;
+  const T = { comptes: docs.length, premium: 0, local: 0, appels_fournisseurs: 0, requetes: 0, echecs: 0, ms: 0, cin: 0, cout: 0, images: 0, flux: 0, activites: {}, latence: { tranches: {} } };
+  docs.forEach(f => { T.requetes += val(f.n); T.echecs += val(f.fail); T.ms += val(f.ms); T.cin += val(f.cin); T.cout += val(f.cout); T.images += val(f.img); T.flux += val(f.stream); T.local += val(f.loc); T.appels_fournisseurs += val(f.att); if (f.prem && f.prem.booleanValue) T.premium++;
     Object.keys(f).forEach(k => { let m = k.match(/^(fc|fi|fo|ff)_([a-z0-9]{2,16})$/); if (m) { const A = T.activites[m[2]] = T.activites[m[2]] || { appels: 0, car_in: 0, car_out: 0, echecs: 0 }; A[{ fc: 'appels', fi: 'car_in', fo: 'car_out', ff: 'echecs' }[m[1]]] += val(f[k]); }
       m = k.match(/^lb_(\d)$/); if (m) T.latence.tranches[m[1]] = (T.latence.tranches[m[1]] || 0) + val(f[k]); }); });
   const tot = Object.values(T.latence.tranches).reduce((a, b) => a + b, 0), q = p => { let acc = 0; for (let i = 0; i < LAT_B.length; i++) { acc += T.latence.tranches[i] || 0; if (acc >= p * tot) return LAT_B[i] === Infinity ? '> 60 s' : '≤ ' + LAT_B[i] / 1000 + ' s'; } return null; };

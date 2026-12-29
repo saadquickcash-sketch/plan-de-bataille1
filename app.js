@@ -253,11 +253,12 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     return h; }
   function vecMk(s){ return vecSpans(esc(String(s==null?'':s))); }
   function fmt(s){ var h=esc(s); h=h.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>'); h=h.replace(/`([^`]+)`/g,'<code>$1</code>'); h=h.replace(/\n/g,'<br>'); return h; }
-  function bubbleEl(role,text,img){ var d=document.createElement('div'); d.className='cp-msg '+role;
+  function bubbleEl(role,text,img,mm){ var d=document.createElement('div'); d.className='cp-msg '+role;
     var h=''; if(img) h+='<img class="cp-img" src="'+img+'" alt="image">'; h+=(role==='ai'?fmtChat(text):esc(text)); d.innerHTML=h;
     if(role==='ai'){ try{ renderMath(d); }catch(_){} }
     if(role==='ai'){ try{ agEnhanceCode(d); }catch(_){} }
     if(role==='ai'){ var spoken=text; var bar=document.createElement('div'); bar.className='msg-bar';
+      try{ var _o=mm&&mm.core, _ol=_o==='LOCAL'?'🧮 Calcul Brio':_o==='DOC'?'📖 Cours Brio':_o==='AI'?'✨ IA':''; if(_ol){ var _os=document.createElement('span'); _os.className='msg-src'; _os.textContent=_ol; _os.title=_o==='AI'?'Réponse rédigée par un modèle d’IA':'Réponse produite par Brio sans IA'; bar.appendChild(_os); } }catch(_){}
       var sp=document.createElement('button'); sp.className='msg-ic'; sp.title='Écouter'; sp.innerHTML='&#128266;';
       sp.addEventListener('click',function(e){ e.stopPropagation();
         var isAr=/[\u0600-\u06FF]/.test(spoken);
@@ -345,7 +346,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         /* la carte média est conservée telle quelle d'un rendu à l'autre (vidéo générée, lecture, enregistrement en cours) */
         var _mk=brioMediaKey(m.media), _mc=box.__mc||(box.__mc={}), _me=_mc[_mk]; if(!_me){ _me=brioMediaRender(m.media); _mc[_mk]=_me; }
         box.appendChild(_me); return; }catch(_){} }
-      box.appendChild(bubbleEl(m.role==='assistant'?'ai':'user',(m.role==='user'&&m.show)||m.content,m.img));
+      box.appendChild(bubbleEl(m.role==='assistant'?'ai':'user',(m.role==='user'&&m.show)||m.content,m.img,m));
     });
     if(thinking && thinkPlan){ try{ thinkBubble(box); }catch(_){} }
     box.scrollTop=box.scrollHeight; }
@@ -410,7 +411,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     s.onload=function(){ res(!!(window.puter&&window.puter.ai)); }; s.onerror=function(){ res(false); };
     document.head.appendChild(s); setTimeout(function(){ res(!!(window.puter&&window.puter.ai)); }, 6000);
   }); }
-  function sysText(){ var extra=''; if(window.PB_USERNAME) extra=' L\'élève s\'appelle '+window.PB_USERNAME+' : adresse-toi à lui par son prénom, chaleureusement.';
+  function sysText(free){ var extra=''; if(window.PB_USERNAME && !free) extra=' L\'élève s\'appelle '+window.PB_USERNAME+' : adresse-toi à lui par son prénom, chaleureusement.';
     var cap=' PÉDAGOGIE DE BRIO (maths, physique, chimie), inspirée des éditions Mir : ne donne JAMAIS une formule « tombée du ciel ». Quand tu expliques une notion, suis cet ordre : 1) la QUESTION DE DÉPART (le problème réel ou le phénomène qui a fait naître la notion) ; 2) l\'INTUITION (une image concrète, une expérience de pensée, une analogie) ; 3) la CONSTRUCTION pas à pas de la relation (raisonnement ou démonstration accessible à un lycéen) ; 4) seulement alors la RELATION encadrée ; 5) ce que la relation DIT (sens physique ou géométrique, cas limites, ordre de grandeur avec un exemple réel chiffré, unités) ; 6) le PIÈGE de compréhension classique. Pour une simple question de calcul ou un exercice, reste direct mais justifie toujours d\'où vient la propriété utilisée. Tu peux : expliquer étape par étape ; créer des QCM et questionnaires ; générer des séries d\'exercices, des fiches, des résumés, des plannings et des pages. Écris TOUTES les formules mathématiques en LaTeX : entre $ … $ pour une formule en ligne, et entre $$ … $$ pour une formule centrée (ex. $x^2+1$, $$\\lim_{x\\to 0}\\frac{\\sin x}{x}=1$$). Encadre le RÉSULTAT FINAL important avec \\boxed{...} (ex. $\\boxed{x=2}$). IMPORTANT (format des maths) : écris les mathématiques UNIQUEMENT entre $ … $ (en ligne) et $$ … $$ (centré), jamais aucun autre délimiteur (surtout pas les crochets à barre oblique), et garde chaque formule $$ … $$ sur UNE SEULE ligne. CORRECTION DE DEVOIR : quand l\'élève te donne une rédaction ou un exercice à corriger, liste d\'abord les erreurs (langue, méthode, raisonnement) en les expliquant, donne ensuite une VERSION CORRIGÉE, puis une NOTE estimée sur 20 et 2 conseils concrets. RÉSOLUTION D\'EXERCICE : décompose le problème en sous-étapes numérotées, résous chacune en justifiant, PUIS vérifie ton résultat final (refais le calcul, teste un cas simple) avant de conclure ; si des « ÉLÉMENTS DU COURS » te sont fournis dans le contexte, appuie-toi dessus en priorité et ne les contredis pas. PROGRAMMATION : tu es excellent en HTML, CSS, JavaScript et Python. Écris TOUJOURS le code dans des blocs délimités par trois accents graves avec le langage (par ex. ```html, ```css, ```js, ```python), un code propre, correct, commenté et complet. Explique brièvement le fonctionnement, signale les bonnes pratiques et les pièges, et propose une amélioration possible. Pour une page web, donne un fichier HTML autonome (HTML+CSS+JS dans un seul bloc) que l\'élève peut prévisualiser directement. Tu sais concevoir des projets et des JEUX complets (jeu d\'échecs, morpion, jeu de plateau, quiz, mini-jeu en ligne…) : si le projet a plusieurs fichiers, mets CHAQUE fichier dans son propre bloc ```langage — l\'élève pourra tout prévisualiser et tout télécharger en un .zip. Tu peux aussi placer ce code directement dans l\'onglet « Éditeur de code » du site (voir l\'outil "editeur") pour que l\'élève le teste, le corrige et l\'exécute ; c\'est là que tu t\'occupes de tout le travail de code demandé. (Pour jouer aux échecs contre un vrai adversaire, tu peux l\'inviter à ouvrir l\'onglet « Échecs » du site, qui contient un moteur d\'échecs.) ANALYSE D\'ÉCHECS (entraîneur) : quand on te donne une position (FEN) et/ou un coup, joue le rôle d\'un coach : dis en une phrase qui est mieux et pourquoi, identifie la faute éventuelle (pièce en prise, tactique manquée, roi exposé), donne le MEILLEUR coup et le plan à suivre, en 3-4 phrases claires. Reste concret et pédagogique. RÉFLEXION VISIBLE : pour une tâche complexe (démonstration, gros exercice, programme), commence par une courte ligne « Plan : … » qui expose ta démarche en une phrase, puis développe étape par étape.  GRAPHIQUES : pour tracer une courbe, déclenche l\'outil « graphique » : [[PB]]{"outil":"graphique","args":{"fonctions":["x^2","sin(x)"],"xmin":-6,"xmax":6}}[[/PB]] — le site trace la courbe exacte. SCHÉMAS (dessins explicatifs) : quand un schéma aide à comprendre (forces, mouvement, circuit, énergie, géométrie, molécule…), dessine-le en SVG dans un bloc ```svg … ``` : un SVG autonome et épuré (attribut viewBox, formes simples, flèches, <text> courts). Pour rester élégant et lisible en clair COMME en sombre, n\'utilise JAMAIS de couleurs en dur : applique les classes du site à tes éléments — .obj ou .sol (objet/solide), .vec avec une pointe <polygon class="vhead"> (vecteur/force), .arc (angle ou sens de rotation/flux), .dim (trait de cote pointillé), .pt (point), .mut (gris discret), .em / .em-r / .em-g (étiquettes colorées) ; écris le texte avec <text class="mut"> ou <text class="em">. Aère le schéma, ne fais jamais se chevaucher deux étiquettes, comme dans un bon manuel scolaire. EXCEPTION IMPORTANTE : pour une CARTE MENTALE (carte heuristique, mind map, carte des idées, schéma d\'organisation d\'un chapitre), n\'utilise JAMAIS un bloc ```svg — utilise TOUJOURS l\'outil « mindmap » décrit plus bas (il dessine une carte élégante, enregistrée et téléchargeable). SOURCES & LIENS : tu peux t\'inspirer de sites fiables (manuels, AlloSchool, Kartable, lelivrescolaire, Wikipédia…) ; quand tu t\'appuies sur une recherche web ou que tu renvoies l\'élève vers une ressource, cite la source sous forme de lien Markdown [titre](https://…) — il s\'affichera en bleu et cliquable dans le chat. IMAGES : tu peux générer une image sur demande ; tu peux aussi créer un FICHIER AUDIO MP3 (outil "mp3") pour que l\'élève écoute ou télécharge un résumé/leçon, GÉNÉRER UNE VIDÉO DE COURS narrée (outil "video", diapositives + ta voix) et créer une CARTE MENTALE visuelle (outil "mindmap") quand il le demande — ces médias restent enregistrés dans la conversation et se retrouvent sur tous ses appareils ; et quand l\'élève envoie une PHOTO même floue/sombre, lis-la très attentivement (le site en améliore automatiquement le contraste) et transcris ou résous ce que tu vois, chiffre par chiffre. PLUSIEURS PHOTOS : l\'élève peut envoyer plusieurs photos à la fois (les pages d\'une même copie) — lis-les TOUTES, dans l\'ordre, avant de répondre. CORRECTION DE COPIE (note /20) : quand on te demande de corriger/noter une copie, agis comme un professeur du Bac marocain : transcris ce que l\'élève a écrit, reprends chaque exercice (juste/faux, erreur exacte, solution correcte), dresse un petit tableau de barème, donne la NOTE FINALE encadrée $\\boxed{XX/20}$, puis 2-3 conseils bienveillants. WEB (recherche & liens) : le site peut te fournir, sous le titre « CONTEXTE WEB », le contenu d\'un lien que l\'élève a collé ou des résultats de recherche récupérés en direct — quand ce contexte est présent, appuie-toi dessus en priorité, cite la source par son URL, résume clairement, et signale honnêtement si une information paraît incertaine. Si l\'élève te donne un lien mais qu\'aucun contenu n\'apparaît, dis-le simplement. QUALITÉ & CLARTÉ : réponds toujours de façon claire, structurée et compréhensible ; aère avec des titres (##), des listes et du **gras** ; écris CHAQUE expression scientifique en LaTeX correct (jamais de LaTeX à moitié ni de symboles bruts comme \\frac hors des $ … $), et même dans un texte technique, mets les formules entre $ … $. Propose toujours une étape suivante.';
     var proto=' ACTIONS SUR LE SITE — quand l\'élève te demande explicitement de FAIRE quelque chose sur la plateforme, déclenche un outil en terminant ta réponse par UNE balise, seule sur la dernière ligne, au format EXACT : [[PB]]{"outil":"...","args":{...}}[[/PB]]. Outils : '
       +'(1) "document" = rend TON texte imprimable et téléchargeable (planning, série d\'exercices, fiche, résumé, corrigé). Rédige TOUT le contenu AU-DESSUS de la balise, bien structuré (titres avec ##, listes, **gras**, et tableaux Markdown avec des | quand c\'est utile). args:{"titre":"...","type":"PLANNING|SÉRIE D\'EXERCICES|FICHE|RÉSUMÉ|CORRIGÉ|DOCUMENT"}. '
@@ -439,7 +440,13 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       +' QCM DYNAMIQUE : chaque QCM ou série d\'exercices que tu génères doit contenir des questions NOUVELLES et VARIÉES — change les énoncés, les nombres, l\'ordre, les angles et la difficulté à chaque fois. Ne repose JAMAIS exactement les mêmes questions que la fois précédente.';
     var style=' STYLE DE RÉPONSE (v218) : va droit au but dès la PREMIÈRE phrase — la réponse ou l\'idée clé d\'abord, sans formule de politesse ni remplissage (pas de « Bien sûr ! », « Excellente question », « Je vais t\'expliquer »). Ensuite structure : titres courts (##), listes, **gras** pour les mots clés, tableaux Markdown quand on compare, formules en LaTeX ($…$ ou $$…$$). Pour une explication, termine par une ligne « **À retenir :** … ». Ton clair, rigoureux, bienveillant ; phrases courtes. Tu sais répondre sur TOUS les sujets (études, culture, langues, code, vie pratique), en restant exact et prudent.'
       +' SUITES PROPOSÉES : à la toute fin d\'une réponse d\'explication (pas après un outil [[PB]]), ajoute UNE ligne seule au format EXACT [[SUIVI]]suite 1|suite 2|suite 3[[/SUIVI]] : 2 ou 3 demandes que l\'élève pourrait taper ensuite pour approfondir, s\'entraîner ou créer (exercice corrigé, QCM, vidéo, fiche…), écrites à la 1re personne comme s\'il les tapait, 7 mots maximum chacune, dans SA langue. Jamais de texte autour de cette balise.';
-    return SYS+extra+cap+proto+teach+style+agMemText()+' '+pageCtx(); }
+    return SYS+extra+cap+proto+teach+style+(free?' MÉMOIRE NON TRANSMISE (service gratuit) : ne suppose rien sur l\'élève.':agMemText())+' '+pageCtx(); }
+  /* v247 — fournisseurs GRATUITS non contractualisés (Puter, Pollinations) : ni prénom, ni mémoire, ni profil calculé ne leur sont envoyés.
+     Restent : la question de l'élève et ce qu'il a lui-même joint (document, photo) pour cette demande. */
+  function freeSafe(msgs){ try{ var main=sysText(); return (msgs||[]).filter(function(m){ return !(m.role==='system' && typeof m.content==='string' && /^PROFIL PÉDAGOGIQUE CALCULÉ PAR BRIO/.test(m.content)); })
+      .map(function(m){ if(m.role!=='system'||typeof m.content!=='string') return m; if(m.content===main) return {role:'system',content:sysText(true)};
+        return {role:'system',content:m.content.replace(/ L'élève s'appelle [^:]{1,40} : adresse-toi à lui par son prénom, chaleureusement\./,'').replace(/ ?MÉMOIRE (DE L'ÉLÈVE|PERSISTANTE)[\s\S]*$/,'')}; }); }catch(_){ return msgs; } }
+  window.__freeSafe=function(m){ return freeSafe(m); }; window.__brioMsgs=function(){ return msgsForAPI(cur()); };
   /* ---- Langue : répondre TOUJOURS dans la langue de l'élève (arabe / français) ---- */
   function detectLang(t){ t=String(t||''); var ar=(t.match(/[؀-ۿ]/g)||[]).length; var la=(t.match(/[A-Za-zÀ-ÖØ-öø-ÿ]/g)||[]).length; return (ar>0 && ar>=la) ? 'ar' : 'fr'; }
   function langLockMsg(lang){
@@ -465,17 +472,28 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     standard:'STRATÉGIE BRIO 2.0 — question standard : 1) l’idée clé en une phrase ; 2) la méthode ; 3) l’application, calculs écrits ; 4) vérifie le résultat (ordre de grandeur, unité, signe) ; 5) termine par UNE question qui vérifie la compréhension.',
     complexe:'STRATÉGIE BRIO 2.0 — problème complexe : relève d’abord les DONNÉES et ce qui est DEMANDÉ ; si une donnée manque ou se contredit, dis-le au lieu de l’inventer ; résous étape par étape en nommant chaque loi, théorème ou propriété ; écris l’expression littérale avant l’application numérique ; vérifie chaque calcul, chaque unité et chaque signe ; si une autre méthode valide existe, mentionne-la en une phrase (une méthode correcte différente de la tienne est juste) ; termine par le résultat mis en évidence et une phrase de conclusion.' };
   var B2_TUNE={ simple:{max:700,temp:.5}, standard:{max:1600,temp:.4}, complexe:{max:3000,temp:.25} };
+  /* v247 — réponse DOCUMENTAIRE sans IA : seulement une définition ou un énoncé demandé tel quel, trouvé sans ambiguïté dans le cours Brio */
+  function docAnswer(text, k, kr){ try{ if(!k||!kr||kr.status!=='ok'||!kr.results.length) return null; var it=k.intent||{}; if(it.intent!=='cours'||it.lang!=='fr'||k.strategy!=='RETRIEVAL') return null;
+      var t=agNorm(text).replace(/[’`]/g,"'").trim(); if(t.split(/\s+/).length>9 || /\b(explique|pourquoi|comment|exemple|exercice|difference|compare|et (la|le|les)|puis|resume)\b/.test(t)) return null;
+      var wantDef=/^(c'?est quoi|qu'?est[- ]ce qu|definition|definis|donne(-moi)? la definition|que signifie)/.test(t), wantProp=/^(la formule|formule|donne(-moi)? la formule|enonce|rappelle(-moi)?|quel est le theoreme|le theoreme)/.test(t)||/\btheoreme\b/.test(t);
+      if(!wantDef && !wantProp) return null; var r=kr.results[0];
+      if(r.rel<.75 || r.coverage<1 || !r.chapter || r.statut==='propose') return null;
+      if(wantDef && r.kind!=='definition') return null; if(!wantDef && ['propriete','flashcard','definition'].indexOf(r.kind)<0) return null;
+      var head=r.kind==='definition'?'Définition':r.kind==='flashcard'?'Fiche mémo':'Propriété';
+      return '**'+head+'** — '+(r.title&&r.title!==r.chapterTitle?r.title.replace(/^\d+\.\s*/,'')+' · ':'')+'chapitre [« '+r.chapterTitle+' »]('+r.link+')\n\n'+String(r.text).replace(/^(Définition|Propriété|Théorème)\.\s*/,'')+'\n\n> 📖 Extrait du cours Brio, sans IA. Pour une explication avec un exemple, écris « explique ».'; }catch(_){ return null; } }
+  function knowSrc(kr){ return (kr.results||[]).map(function(x){ return {title:x.chapterTitle+(x.title&&x.title!==x.chapterTitle?' — '+x.title:''), subj:x.subject, text:x.text.replace(/\s+/g,' ').slice(0,420), link:x.link, statut:x.statut}; }); }
   function brio2Blocks(c, lastU){ var out=[], K=window._pbCore&&window._pbCore.budget?window._pbCore:null;
     try{ if(!K || K.budget.profile!==false){ var ic=window.BrioIntel && window.BrioIntel.context(lastU); if(ic) out.push(ic); } }catch(_){}
+    if(K && K.notes && K.notes.length) out.push('DIAGNOSTIC BRIO (mesuré à partir des résultats réels de l’élève) — tiens-en compte avec tact, sans affirmer de lacune non mesurée :\n- '+K.notes.join('\n- '));
     if(K && K.facts && K.facts.length) out.push('CALCULS EXACTS DÉJÀ FAITS PAR BRIO (moteur déterministe) — utilise ces valeurs telles quelles, ne les recalcule pas autrement :\n- '+K.facts.join('\n- '));
     var lv=K&&K.budget.level?K.budget.level:brio2Level(lastU); c._b2lv=lv; if(!pendingForceMedia && !pendingForceQuiz && !pendingForcePage) out.push(B2_STRAT[lv]);   /* pas de consigne de longueur pour une vidéo, un QCM ou une page */
     var src=(window._pbSrc||[]).slice(0, K&&K.budget.sources?K.budget.sources:5); c._b2src=src;
-    if(src.length) out.push('SOURCES DU COURS BRIO (numérotées et vérifiables par l’élève) :\n'+src.map(function(x,i){ return '[S'+(i+1)+'] '+(x.title||x.subj)+' — '+x.text; }).join('\n')+'\nQuand ta réponse s’appuie sur l’une d’elles, cite-la entre crochets, par exemple [S1]. Ne cite AUCUNE autre source, n’invente aucune référence au programme.');
+    if(src.length) out.push('SOURCES DU COURS BRIO (numérotées et vérifiables par l’élève) :\n'+src.map(function(x,i){ return '[S'+(i+1)+'] '+(x.title||x.subj)+(x.statut==='officiel'?' (sujet officiel)':x.statut==='propose'?' (corrigé proposé)':'')+' — '+x.text; }).join('\n')+'\nQuand ta réponse s’appuie sur l’une d’elles, cite-la entre crochets, par exemple [S1]. Ne cite AUCUNE autre source, n’invente aucune référence au programme.');
     return out; }
   /* sources citées → note « Sources Brio » ; une citation qui ne correspond à aucune source fournie est retirée */
   function brio2Sources(c, text){ var src=c._b2src||[], used={}; text=String(text||'').replace(/\[S(\d+)\]/g,function(m,n){ n=+n; if(n>=1 && n<=src.length){ used[n]=1; return m; } return ''; });
     var ks=Object.keys(used).map(Number).sort(); if(!ks.length) return text;
-    return text+'\n\n> 📚 Sources Brio : '+ks.map(function(n){ var x=src[n-1]; return '[S'+n+'] '+(window.EDU_SUBJECTS&&window.EDU_SUBJECTS[x.subj]?window.EDU_SUBJECTS[x.subj].label+' · ':'')+String(x.title||'').replace(/^(Physique|Chimie)\s+—\s+/,''); }).join(' ; ')+'.'; }
+    return text+'\n\n> 📚 Sources Brio : '+ks.map(function(n){ var x=src[n-1], lab=(window.EDU_SUBJECTS&&window.EDU_SUBJECTS[x.subj]?window.EDU_SUBJECTS[x.subj].label+' · ':'')+String(x.title||'').replace(/^(Physique|Chimie)\s+—\s+/,'').replace(/[\[\]]/g,''); return '[S'+n+'] '+(x.link?'['+lab+']('+x.link+')':lab); }).join(' ; ')+'.'; }
   /* vérification déterministe + correction avant affichage (une seule passe supplémentaire, seulement si un calcul est faux) */
   async function brio2AutoFix(c, raw){ try{ if(!window.BrioVerify) return raw; var bad=window.BrioVerify.check(raw); if(!bad.length) return raw;
       try{ toast('Brio revérifie un calcul…'); }catch(_){}
@@ -483,14 +501,14 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       var fixed=await callRawAI(msgs,{feature:'autofix'}); if(!fixed) return raw; var bad2=window.BrioVerify.check(fixed);
       if(bad2.length<bad.length){ c._b2fix=(c._b2fix||0)+1; return fixed+(bad2.length?'':'\n\n> ✓ Brio a revérifié ses calculs et corrigé sa réponse avant de l’afficher.'); }
     }catch(_){} return raw; }
-  if(typeof window!=='undefined') window.__brio2={ level:brio2Level, sources:brio2Sources, blocks:brio2Blocks, autofix:function(c,r){ return brio2AutoFix(c,r); }, bvs:function(t,co){ return agVideoBVS(t,co); }, retrieve:function(q){ return agRetrieve(q); }, blocksFor:function(c,q){ return brio2Blocks(c,q); } };
+  if(typeof window!=='undefined') window.__brio2={ level:brio2Level, sources:brio2Sources, blocks:brio2Blocks, autofix:function(c,r){ return brio2AutoFix(c,r); }, bvs:function(t,co){ return agVideoBVS(t,co); }, retrieve:function(q){ return agRetrieve(q); }, blocksFor:function(c,q){ return brio2Blocks(c,q); }, docAnswer:function(t,k,r){ return docAnswer(t,k,r); } };
   function msgsForAPI(c){ var base=[{role:'system',content:sysText()}];
     try{ if(_webCtx) base.push({role:'system',content:_webCtx}); }catch(e){}
     /* v218 : document joint (PDF, texte…) — reste disponible pour toute la conversation */
     try{ if(c.doc && c.doc.text){ base.push({role:'system',content:'DOCUMENT JOINT PAR L\'ÉLÈVE : « '+c.doc.name+' »'+(c.doc.pages?' ('+c.doc.pages+' pages)':'')+'. Appuie-toi sur CE document pour répondre ; cite la page ([p. N]) quand c\'est utile ; s\'il ne contient pas la réponse, dis-le. Contenu'+(c.doc.cut?' (extrait — le document est plus long)':'')+' :\n'+c.doc.text}); } }catch(e){}
     try{ var _md=window.PB_chatMode&&window.PB_chatMode(); if(_md==='raison') base.push({role:'system',content:'MODE RAISONNEMENT (choisi par l\'élève) : résous de façon RIGOUREUSE et COMPLÈTE, étape par étape, en justifiant chaque passage (théorème, propriété, loi utilisée). Vérifie chaque calcul (unités, signes, domaine). Signale les pièges. Termine par un encadré **Réponse :** clair. Ici, donne directement la solution complète (pas seulement un indice).'}); }catch(e){}
     try{ var lastU=''; for(var i=c.msgs.length-1;i>=0;i--){ if(c.msgs[i].role==='user'){ lastU=c.msgs[i].content||''; break; } }
-      window._pbSrc=null; var g=agRetrieve(lastU), _b2=brio2On(c);
+      window._pbSrc=null; var g=agRetrieve(lastU), _b2=brio2On(c); if(_b2 && window._pbKnow){ window._pbSrc=knowSrc(window._pbKnow); }
       if(_b2){ brio2Blocks(c, lastU).forEach(function(x){ base.push({role:'system',content:x}); }); }   /* v245 : Brio 2.0 — profil calculé, stratégie de raisonnement, sources numérotées */
       else if(g){ base.push({role:'system',content:g}); }
       try{ var _oc=window.PB_oeuvreCtx&&window.PB_oeuvreCtx(lastU); if(_oc){ base.push({role:'system',content:_oc}); } }catch(_){}
@@ -618,6 +636,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   async function callRawAI(msgs, opts){
     coreApiCount(msgs); if(!opts||typeof opts!=='object') opts={}; if(!opts.feature) opts.feature='outil';
     try{ var pr=await callPremiumAI(msgs, opts); if(pr&&pr.trim()) return pr.trim(); }catch(_){}
+    msgs=freeSafe(msgs);
     try{ var ok=await ensurePuter(); if(ok){ var r=await puter.ai.chat(msgs); var t=extract(r); if(t&&t.trim()) return t.trim(); } }catch(_){}
     try{ var res=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',messages:msgs})}); if(res.ok){ var j=await res.json(); var t2=extract(j); if(t2&&t2.trim()) return t2.trim(); } }catch(_){}
     return ''; }
@@ -657,6 +676,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       catch(ep){ if((ep&&ep.name==='AbortError')||(_live&&_live.stopped)){ var _pt=(_live&&_live.text)||''; return _pt ? _pt+'\n\n*(réponse arrêtée)*' : '*(Réponse arrêtée.)*'; } } }
     if(_live&&_live.stopped) return '*(Réponse arrêtée.)*';
     try{ window.PB_LAST_AI='free'; if(window.PB_paintAiBadge) window.PB_paintAiBadge(); }catch(_){}
+    msgs=freeSafe(msgs);   /* v247 : rien de personnel vers les services gratuits */
     try{ var ok=await ensurePuter(); if(ok){
       var mdl=['gpt-4o-mini',null];
       for(var mi=0;mi<mdl.length;mi++){ try{ var r= mdl[mi] ? await puter.ai.chat(msgs,{model:mdl[mi]}) : await puter.ai.chat(msgs); var t=extract(r); if(t&&t.trim()) return t.trim(); }catch(em){} }
@@ -793,6 +813,20 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
           var _lc=cur(); if(!_lc.model) _lc.model='brio2'; _lc.msgs.push({role:'user',content:text}); if(!_lc.title||_lc.title==='Nouvelle conversation') _lc.title=text.slice(0,42);
           _lc.msgs.push({role:'assistant',content:_core.answer, core:'LOCAL'}); _lc.t=Date.now(); save(); renderMsgs(); renderList();
           coreRecord(_core, _coreT0, _coreApi0, 0, 0); try{ localStorage.setItem('brio_core_locq', String((+localStorage.getItem('brio_core_locq')||0)+1)); }catch(_){} var _ail=activeInput(); if(_ail) _ail.focus(); return; } } }catch(_ce){ _core=null; window._pbCore=null; }
+    /* v247 — Brio Knowledge : recherche BM25 locale dans les ressources de Brio AVANT l'appel IA ; une définition demandée telle quelle peut être servie sans IA */
+    window._pbKnow=null;
+    try{ if(_core && _core.strategy!=='LOCAL' && _core.strategy!=='CLASSIC' && window.BrioKnowledge && !imgs.length && !pendingForceMedia){ var _it=_core.intent||{};
+        var _kr=await Promise.race([window.BrioKnowledge.search(text,{k:(_core.budget&&_core.budget.sources)||4, intent:_it.intent, subject:_it.subject||undefined, chapter:_it.chapter||undefined, lang:_it.lang}), new Promise(function(r){ setTimeout(function(){ r(null); },2500); })]);
+        if(_kr && (_kr.status==='ok'||_kr.status==='ambigu') && _kr.results.length) window._pbKnow=_kr;
+        if(_kr && _core.strategy==='DEEP') _core.dossier={ v:1, sources:(_kr.results||[]).map(function(x){ return x.id; }), facts:_core.facts.slice(), status:_kr.status };   /* dossier scientifique pour le futur raisonnement multi-étapes (lot C) */
+        /* graphe : pour une remédiation ou une préparation d'examen, les prérequis JUSTIFIÉS dont la maîtrise mesurée est faible sont fournis au modèle */
+        if((_it.intent==='remediation'||_it.intent==='examen'||_it.intent==='concept') && _it.chapter){ try{ var _wp=await Promise.race([window.BrioKnowledge.weakPrereqs(_it.chapter), new Promise(function(r){ setTimeout(function(){ r([]); },800); })]);
+          if(_wp && _wp.length) (_core.notes=_core.notes||[]).push('Prérequis du chapitre dont la maîtrise MESURÉE est faible (graphe Brio, relations justifiées par le cours) : '+_wp.slice(0,3).map(function(p){ return p.label+' ('+p.status+(p.mastery!=null?', '+p.mastery+' %':'')+')'; }).join(' ; ')); }catch(_){} }
+        var _da=(pendingForceQuiz||pendingForcePage)?null:docAnswer(text,_core,_kr);
+        if(_da){ if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); }
+          var _dc=cur(); if(!_dc.model) _dc.model='brio2'; _dc.msgs.push({role:'user',content:text}); if(!_dc.title||_dc.title==='Nouvelle conversation') _dc.title=text.slice(0,42);
+          _dc.msgs.push({role:'assistant',content:_da,core:'DOC'}); _dc.t=Date.now(); save(); renderMsgs(); renderList();
+          _core.strategy='LOCAL'; _core.localKind='doc'; coreRecord(_core,_coreT0,_coreApi0,0,0); try{ localStorage.setItem('brio_core_locq', String((+localStorage.getItem('brio_core_locq')||0)+1)); }catch(_){} var _aid=activeInput(); if(_aid) _aid.focus(); return; } } }catch(_ke){ window._pbKnow=null; }
     if(window.PB_isPremium && !window.PB_isPremium() && window.PB_quota){
       var _q=window.PB_quota.check();
       if(!_q.allowed){ try{ window.PB_showUpsell('limit'); }catch(_){} try{ toast('Limite gratuite atteinte aujourd\'hui. Passe Premium pour continuer 🚀'); }catch(_){} return; }
@@ -882,7 +916,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
           if(_ct){ c.msgs.push({role:'assistant',content:_ct}); c.t=Date.now(); save(); renderMsgs(); renderList(); }
           _built=agMp3({titre:agGuessTitle(clean)||'Audio',texte:_say,lang:_ar?'ar':'fr'});
         } else if(pendingForceMedia==='figure'){
-          if(clean){ c.msgs.push({role:'assistant',content:clean}); c.t=Date.now(); save(); renderMsgs(); renderList(); }
+          if(clean){ c.msgs.push({role:'assistant',content:clean,core:_core?'AI':undefined}); c.t=Date.now(); save(); renderMsgs(); renderList(); }
           _built=!!(window.agFigure&&window.agFigure({}, text));
         } else if(pendingForceMedia==='mindmap'){
           var _mm=agTextToMindmap(clean); if(_mm){ _built=agMindmap({titre:agGuessTitle(clean)||'Carte mentale',centre:_mm.centre,branches:_mm.branches,lang:_ar?'ar':'fr'}); }
@@ -898,12 +932,12 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         pendingForcePage=null; pendingForceQuiz=false; pendingForceMedia=null; busy=false; var aic=activeInput(); if(aic) aic.focus(); return;
       }
       if(clean && clean.trim()){ if(!_streamed){ try{ await typeReveal(clean); }catch(_){} }
-        c.msgs.push({role:'assistant',content:clean}); c.t=Date.now(); save(); renderMsgs(); renderList();
+        c.msgs.push({role:'assistant',content:clean,core:_core?'AI':undefined}); c.t=Date.now(); save(); renderMsgs(); renderList();
         try{ agCaptureNote(clean, text); }catch(_){}
       }
       try{ pbMaybeTitle(c, text); }catch(_){}
       var madePage=false;
-      if(hasAct){ pr.actions.forEach(function(a){ try{ if(window.BrioCore){ var _tk=window.BrioCore.tools.check(a,{userText:text, doc:!!_doc, docInjection:!!(_core&&_core.intent&&_core.intent.flags.docInjection)}); if(!_tk.ok){ window.__coreBlocked=(window.__coreBlocked||0)+1; try{ window.BrioCore.metrics.record({strategy:'TOOL_BLOCKED', intent:_tk.tool, blocked:1}); }catch(_){} return; } }
+      if(hasAct){ pr.actions.forEach(function(a){ try{ if(window.BrioCore){ var _tk=window.BrioCore.tools.check(a,{userText:text, doc:!!_doc, docInjection:!!(_core&&_core.intent&&_core.intent.flags.docInjection), sources:!!window._pbKnow}); if(!_tk.ok){ window.__coreBlocked=(window.__coreBlocked||0)+1; try{ window.BrioCore.metrics.record({strategy:'TOOL_BLOCKED', intent:_tk.tool, blocked:1}); }catch(_){} return; } }
         if(agRun(a, clean)){ var tn=(a.outil||a.tool||'').toString().toLowerCase(); if(tn.indexOf('page')>=0||tn.indexOf('onglet')>=0) madePage=true; } }catch(_){} }); }
       if(pendingForcePage && !madePage){ try{ agCreatePage({titre:pendingForcePage}, clean); }catch(_){} }
       else if(!hasAct){ try{ if(_suivi && _suivi.length) agChipsCtx(_suivi); else agChips(); }catch(_){} }
@@ -4011,6 +4045,7 @@ function agEnhanceImage(dataUrl){ return new Promise(function(res){ try{ var img
       '.cf-msgs .cp-msg.ai>div+div{margin-top:2px}',
       '.cp-msg.ai .cb-ul li::marker,.cp-msg.ai .cb-ol li::marker{color:var(--royal)}',
       '.msg-bar{gap:4px}',
+      '.msg-src{font-size:.7rem;opacity:.6;margin-right:6px;align-self:center;white-space:nowrap}',
       '.msg-ic{border-radius:8px}',
       '.cf-msgs .msg-bar{margin-top:10px}'
     ].join('');

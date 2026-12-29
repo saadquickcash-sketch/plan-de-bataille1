@@ -1,0 +1,509 @@
+{
+ "v": 1,
+ "built": "2026-12-29",
+ "nodes": [
+  {
+   "id": "limite",
+   "label": "Limite d'une fonction",
+   "ch": "maths:7",
+   "type": "concept"
+  },
+  {
+   "id": "taux",
+   "label": "Taux d'accroissement",
+   "ch": "maths:9",
+   "type": "concept"
+  },
+  {
+   "id": "nb_derive",
+   "label": "Nombre dérivé",
+   "ch": "maths:9",
+   "type": "concept"
+  },
+  {
+   "id": "tangente",
+   "label": "Équation de la tangente",
+   "ch": "maths:9",
+   "type": "formule"
+  },
+  {
+   "id": "f_derivee",
+   "label": "Fonction dérivée",
+   "ch": "maths:9",
+   "type": "concept"
+  },
+  {
+   "id": "op_derivees",
+   "label": "Dérivée d'un produit, d'un quotient",
+   "ch": "maths:9",
+   "type": "theoreme"
+  },
+  {
+   "id": "signe_var",
+   "label": "Signe de la dérivée et variations",
+   "ch": "maths:9",
+   "type": "theoreme"
+  },
+  {
+   "id": "extremum",
+   "label": "Extremums",
+   "ch": "maths:10",
+   "type": "concept"
+  },
+  {
+   "id": "etude_fonction",
+   "label": "Étude et représentation d'une fonction",
+   "ch": "maths:10",
+   "type": "methode"
+  },
+  {
+   "id": "asymptote",
+   "label": "Asymptotes et branches infinies",
+   "ch": "maths:10",
+   "type": "concept"
+  },
+  {
+   "id": "recurrence",
+   "label": "Raisonnement par récurrence",
+   "ch": "maths:0",
+   "type": "methode"
+  },
+  {
+   "id": "suite_arith",
+   "label": "Suite arithmétique",
+   "ch": "maths:6",
+   "type": "concept"
+  },
+  {
+   "id": "suite_geom",
+   "label": "Suite géométrique",
+   "ch": "maths:6",
+   "type": "concept"
+  },
+  {
+   "id": "barycentre",
+   "label": "Barycentre",
+   "ch": "maths:3",
+   "type": "concept"
+  },
+  {
+   "id": "ps_plan",
+   "label": "Produit scalaire dans le plan",
+   "ch": "maths:4",
+   "type": "concept"
+  },
+  {
+   "id": "al_kashi",
+   "label": "Théorème d'Al-Kashi",
+   "ch": "maths:4",
+   "type": "theoreme"
+  },
+  {
+   "id": "cercle",
+   "label": "Équation d'un cercle",
+   "ch": "maths:11",
+   "type": "formule"
+  },
+  {
+   "id": "trigo",
+   "label": "Formules trigonométriques",
+   "ch": "maths:5",
+   "type": "formule"
+  },
+  {
+   "id": "vect_espace",
+   "label": "Vecteurs de l'espace",
+   "ch": "maths:14",
+   "type": "concept"
+  },
+  {
+   "id": "ps_espace",
+   "label": "Produit scalaire dans l'espace",
+   "ch": "maths:16",
+   "type": "concept"
+  },
+  {
+   "id": "distance_plan",
+   "label": "Distance d'un point à un plan",
+   "ch": "maths:16",
+   "type": "formule"
+  },
+  {
+   "id": "pv",
+   "label": "Produit vectoriel",
+   "ch": "maths:17",
+   "type": "concept"
+  },
+  {
+   "id": "travail",
+   "label": "Travail d'une force constante",
+   "ch": "pc:1",
+   "type": "formule"
+  },
+  {
+   "id": "puissance",
+   "label": "Puissance d'une force",
+   "ch": "pc:1",
+   "type": "formule"
+  },
+  {
+   "id": "ec",
+   "label": "Énergie cinétique",
+   "ch": "pc:2",
+   "type": "formule"
+  },
+  {
+   "id": "tec",
+   "label": "Théorème de l'énergie cinétique",
+   "ch": "pc:2",
+   "type": "theoreme"
+  },
+  {
+   "id": "inertie",
+   "label": "Moment d'inertie",
+   "ch": "pc:2",
+   "type": "concept"
+  },
+  {
+   "id": "vit_ang",
+   "label": "Vitesse angulaire",
+   "ch": "pc:0",
+   "type": "concept"
+  },
+  {
+   "id": "epp",
+   "label": "Énergie potentielle de pesanteur",
+   "ch": "pc:3",
+   "type": "formule"
+  },
+  {
+   "id": "em",
+   "label": "Énergie mécanique",
+   "ch": "pc:3",
+   "type": "concept"
+  },
+  {
+   "id": "n_mol",
+   "label": "Quantité de matière",
+   "ch": "pc:7",
+   "type": "concept"
+  },
+  {
+   "id": "concentration",
+   "label": "Concentration molaire",
+   "ch": "pc:7",
+   "type": "formule"
+  },
+  {
+   "id": "conductivite",
+   "label": "Conductance et conductivité",
+   "ch": "pc:8",
+   "type": "concept"
+  },
+  {
+   "id": "avancement",
+   "label": "Avancement d'une réaction",
+   "ch": "pc:9",
+   "type": "concept"
+  },
+  {
+   "id": "err_signe_W",
+   "label": "Erreur : signe du travail",
+   "ch": "pc:1",
+   "type": "erreur"
+  },
+  {
+   "id": "err_uv",
+   "label": "Erreur : (uv)′ = u′v′",
+   "ch": "maths:9",
+   "type": "erreur"
+  },
+  {
+   "id": "ec_rot",
+   "label": "Énergie cinétique de rotation",
+   "ch": "pc:2",
+   "type": "formule"
+  }
+ ],
+ "edges": [
+  {
+   "from": "nb_derive",
+   "rel": "necessite",
+   "to": "limite",
+   "status": "justifie",
+   "justif": "maths:9:intuition:8f579a91",
+   "extrait": "Comprendre avant de calculer ❓ La question de départ. Une voiture roule : son compteur indique une vitesse à chaque instant. Mais une vitesse, c'est une distanc",
+   "supports": 1
+  },
+  {
+   "from": "nb_derive",
+   "rel": "necessite",
+   "to": "taux",
+   "status": "justifie",
+   "justif": "maths:9:serie:07bbc1b9",
+   "extrait": "Série d'exercicesMathématiques — Dérivation DérivationÀ faire seul, sans regarder la correction. Vérifie ensuite avec la partie « Correction ». Exercice 1 — Nom",
+   "supports": 1
+  },
+  {
+   "from": "f_derivee",
+   "rel": "generalise",
+   "to": "nb_derive",
+   "status": "justifie",
+   "justif": "maths:9:intro:1b449ae7",
+   "extrait": "La dérivation mesure la vitesse de variation d'une fonction et donne la pente de sa courbe en chaque point. C'est l'outil central de l'analyse : il permet de tr",
+   "supports": 1
+  },
+  {
+   "from": "tangente",
+   "rel": "applique",
+   "to": "nb_derive",
+   "status": "justifie",
+   "justif": "maths:9:propriete:e0bf38f9",
+   "extrait": "Propriété. Le nombre dérivé f′(x₀) est le coefficient directeur (la pente) de la tangente à la courbe Cf au point A(x₀ ; f(x₀)). L'équation de cette tangente es",
+   "supports": 7
+  },
+  {
+   "from": "op_derivees",
+   "rel": "permet_de_demontrer",
+   "to": "f_derivee",
+   "status": "non_justifie",
+   "justif": null,
+   "extrait": null,
+   "supports": 0
+  },
+  {
+   "from": "signe_var",
+   "rel": "necessite",
+   "to": "f_derivee",
+   "status": "justifie",
+   "justif": "maths:9:intro:1b449ae7",
+   "extrait": "La dérivation mesure la vitesse de variation d'une fonction et donne la pente de sa courbe en chaque point. C'est l'outil central de l'analyse : il permet de tr",
+   "supports": 1
+  },
+  {
+   "from": "extremum",
+   "rel": "applique",
+   "to": "signe_var",
+   "status": "justifie",
+   "justif": "maths:9:propriete:96d879d5",
+   "extrait": "Propriété. Soit f dérivable sur un intervalle I. • Si f′(x) > 0 sur I (sauf éventuellement en des points isolés), alors f est strictement croissante sur I. • Si",
+   "supports": 7
+  },
+  {
+   "from": "etude_fonction",
+   "rel": "necessite",
+   "to": "signe_var",
+   "status": "justifie",
+   "justif": "maths:9:fiche:f4ec914b",
+   "extrait": "Mathématiques · 1ᵉ Bac Sciences Mathématiques DérivationL'essentiel • Nombre dérivé : f '(a) = lim [f(a+h)−f(a)]/h quand h→0 ; c'est le coefficient directeur de",
+   "supports": 4
+  },
+  {
+   "from": "etude_fonction",
+   "rel": "necessite",
+   "to": "limite",
+   "status": "justifie",
+   "justif": "maths:10:cours:dea2359d",
+   "extrait": "• 1) Déterminer le domaine de définition Df. • 2) Étudier une éventuelle parité ou périodicité pour réduire l'intervalle d'étude. • 3) Calculer les limites aux ",
+   "supports": 9
+  },
+  {
+   "from": "asymptote",
+   "rel": "necessite",
+   "to": "limite",
+   "status": "justifie",
+   "justif": "maths:7:definition:197b70e1",
+   "extrait": "Définition. Soit x₀ un réel. On note lim(x→x₀) f(x) = l lorsque f(x) se rapproche de l quand x se rapproche de x₀. Si f(x) tend vers ±∞ quand x → x₀, la droite ",
+   "supports": 15
+  },
+  {
+   "from": "al_kashi",
+   "rel": "applique",
+   "to": "ps_plan",
+   "status": "justifie",
+   "justif": "maths:4:intuition:cdfbdfb4",
+   "extrait": "Comprendre avant de calculer ❓ La question de départ. Comment mesurer « à quel point deux directions vont dans le même sens » ? Et comment calculer un côté d'un",
+   "supports": 5
+  },
+  {
+   "from": "cercle",
+   "rel": "applique",
+   "to": "ps_plan",
+   "status": "justifie",
+   "justif": "maths:4:piege:063a735e",
+   "extrait": "Erreur fréquente. Le produit scalaire est un nombre (scalaire), jamais un vecteur : on n'écrit pas « u⃗·v⃗ = w⃗ ». La formule xx′ + yy′ n'est valable que dans u",
+   "supports": 6
+  },
+  {
+   "from": "ps_espace",
+   "rel": "generalise",
+   "to": "ps_plan",
+   "status": "justifie",
+   "justif": "maths:4:definition:a79e4382",
+   "extrait": "Définition. Pour deux vecteurs non nuls u⃗ et v⃗ formant un angle de mesure θ, le produit scalaire est le réel u⃗·v⃗ = ‖u⃗‖ × ‖v⃗‖ × cos θ. Si l'un des vecteurs",
+   "supports": 27
+  },
+  {
+   "from": "distance_plan",
+   "rel": "applique",
+   "to": "ps_espace",
+   "status": "justifie",
+   "justif": "maths:16:flashcard:31aae118",
+   "extrait": "Distance d'un point M(x0, y0, z0) au plan ax + by + cz + d = 0 ? → d(M, P) = |a·x0 + b·y0 + c·z0 + d| / √(a² + b² + c²).",
+   "supports": 3
+  },
+  {
+   "from": "pv",
+   "rel": "necessite",
+   "to": "vect_espace",
+   "status": "justifie",
+   "justif": "maths:17:definition:6d41b571",
+   "extrait": "Définition. Le produit vectoriel de u⃗ et v⃗, noté u⃗ ∧ v⃗, est le vecteur : nul si u⃗ et v⃗ sont colinéaires ; sinon, l'unique vecteur w⃗ tel que w⃗ ⊥ u⃗, w⃗ ⊥",
+   "supports": 8
+  },
+  {
+   "from": "ps_plan",
+   "rel": "necessite",
+   "to": "trigo",
+   "status": "justifie",
+   "justif": "maths:4:definition:a79e4382",
+   "extrait": "Définition. Pour deux vecteurs non nuls u⃗ et v⃗ formant un angle de mesure θ, le produit scalaire est le réel u⃗·v⃗ = ‖u⃗‖ × ‖v⃗‖ × cos θ. Si l'un des vecteurs",
+   "supports": 9
+  },
+  {
+   "from": "travail",
+   "rel": "necessite",
+   "to": "ps_plan",
+   "status": "justifie",
+   "justif": "pc:1:definition:0d642b50",
+   "extrait": "Définition. Le travail d'une force constante F⃗, dont le point d'application se déplace de A vers B, est le produit scalaire de la force par le vecteur déplacem",
+   "supports": 2
+  },
+  {
+   "from": "puissance",
+   "rel": "necessite",
+   "to": "travail",
+   "status": "justifie",
+   "justif": "pc:1:cours:93562df4",
+   "extrait": "Puissance d'une force$$ P_{moy} = \\dfrac{W}{\\Delta t} \\qquad P = F\\,v\\,\\cos\\alpha $$ Unités (S.I.) : • $P$ : puissance, en watt $(\\mathrm{W})$ • $W$ : travail e",
+   "supports": 16
+  },
+  {
+   "from": "tec",
+   "rel": "necessite",
+   "to": "travail",
+   "status": "justifie",
+   "justif": "pc:2:cours:093dc6d2",
+   "extrait": "Théorème de l'énergie cinétique$$ \\Delta E_c = E_{cB}-E_{cA} = \\sum W_{AB}(\\vec{F}_{ext}) $$ Unités (S.I.) : • $\\Delta E_c$ : variation d'énergie cinétique, en ",
+   "supports": 9
+  },
+  {
+   "from": "tec",
+   "rel": "necessite",
+   "to": "ec",
+   "status": "justifie",
+   "justif": "pc:2:propriete:bdea21e9",
+   "extrait": "Propriété. Dans un référentiel galiléen, la variation d'énergie cinétique d'un solide entre deux instants est égale à la somme des travaux de toutes les forces ",
+   "supports": 11
+  },
+  {
+   "from": "em",
+   "rel": "necessite",
+   "to": "ec",
+   "status": "justifie",
+   "justif": "pc:3:definition:fd2a326d",
+   "extrait": "Définition. L'énergie mécanique Em d'un corps est la somme de son énergie cinétique et de son énergie potentielle de pesanteur.",
+   "supports": 6
+  },
+  {
+   "from": "em",
+   "rel": "necessite",
+   "to": "epp",
+   "status": "justifie",
+   "justif": "pc:3:definition:fd2a326d",
+   "extrait": "Définition. L'énergie mécanique Em d'un corps est la somme de son énergie cinétique et de son énergie potentielle de pesanteur.",
+   "supports": 14
+  },
+  {
+   "from": "concentration",
+   "rel": "necessite",
+   "to": "n_mol",
+   "status": "justifie",
+   "justif": "pc:7:intuition:02e46ada",
+   "extrait": "Comprendre avant de calculer ❓ La question de départ. Un grain de sel contient des milliards de milliards d'ions. Comment les chimistes comptent-ils des objets ",
+   "supports": 13
+  },
+  {
+   "from": "avancement",
+   "rel": "necessite",
+   "to": "n_mol",
+   "status": "justifie",
+   "justif": "pc:9:propriete:1b464792",
+   "extrait": "Propriété. Le tableau d'avancement présente, pour chaque espèce, la quantité de matière à l'état initial (x = 0), à un état intermédiaire (x) et à l'état final ",
+   "supports": 2
+  },
+  {
+   "from": "conductivite",
+   "rel": "necessite",
+   "to": "concentration",
+   "status": "justifie",
+   "justif": "pc:8:propriete:05f2491c",
+   "extrait": "Propriété. La conductivité d'une solution est la somme des contributions de tous les ions : σ = Σ λ_i · [X_i], où λ_i est la conductivité molaire ionique (en S·",
+   "supports": 11
+  },
+  {
+   "from": "err_signe_W",
+   "rel": "illustre",
+   "to": "travail",
+   "status": "justifie",
+   "justif": "pc:1:propriete:1187b6df",
+   "extrait": "Propriété. Une force de frottement f⃗ constante, opposée au mouvement, effectue un travail toujours résistant : W(f⃗) = − f · d (négatif), où d est la longueur ",
+   "supports": 9
+  },
+  {
+   "from": "err_uv",
+   "rel": "illustre",
+   "to": "op_derivees",
+   "status": "justifie",
+   "justif": "maths:9:piege:c1784a4b",
+   "extrait": "Erreur fréquente. Écrire (uv)′ = u′v′ : c'est faux. La bonne formule est (uv)′ = u′v + uv′. De même, ne pas oublier le facteur intérieur lors d'une composée : (",
+   "supports": 1
+  },
+  {
+   "from": "ec_rot",
+   "rel": "necessite",
+   "to": "inertie",
+   "status": "justifie",
+   "justif": "pc:2:propriete:e2c36686",
+   "extrait": "Propriété. Énergie cinétique de translation : Ec = ½ · m · v² (Ec en J, m en kg, v en m·s⁻¹). Pour un solide en rotation autour d'un axe fixe : Ec = ½ · J_Δ · ω",
+   "supports": 2
+  },
+  {
+   "from": "ec_rot",
+   "rel": "necessite",
+   "to": "vit_ang",
+   "status": "justifie",
+   "justif": "pc:0:definition:341a8efe",
+   "extrait": "Définition. Un solide est en rotation uniforme lorsque sa vitesse angulaire ω reste constante au cours du temps.",
+   "supports": 16
+  },
+  {
+   "from": "recurrence",
+   "rel": "permet_de_demontrer",
+   "to": "suite_arith",
+   "status": "justifie",
+   "justif": "maths:6:intuition:8ab7b599",
+   "extrait": "Comprendre avant de calculer ❓ La question de départ. Une épargne qui gagne 5 % par an, une population qui augmente chaque année du même nombre, une balle qui r",
+   "supports": 3
+  },
+  {
+   "from": "recurrence",
+   "rel": "permet_de_demontrer",
+   "to": "suite_geom",
+   "status": "justifie",
+   "justif": "maths:6:intuition:8ab7b599",
+   "extrait": "Comprendre avant de calculer ❓ La question de départ. Une épargne qui gagne 5 % par an, une population qui augmente chaque année du même nombre, une balle qui r",
+   "supports": 3
+  }
+ ]
+}

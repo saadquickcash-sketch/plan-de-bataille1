@@ -213,13 +213,13 @@
       + FOOT + ' Si l’énoncé donne d’autres conditions, ou pour une explication détaillée, écris « explique ». '; }
 
   /* ======================= TOOL ORCHESTRATOR : contrats ======================= */
-  var PAGES = /^(index|revision|qcm|examens|flashcards|progres|outils|echecs|code|stats|classe|premium|apropos|appli)$/;
+  var PAGES = /^(accueil|index|revision|qcm|examens|flashcards|progres|outils|echecs|code|stats|classe|premium|apropos|appli)$/;
   var TOOLS = [
     { id: 'qcm', match: /qcm|quiz|interactif/, cat: 'contenu', cost: 'IA éventuelle', params: { matiere: 'texte ≤ 40', n: 'entier 1–20' }, check: function (a) { if (a.n != null && !(+a.n >= 1 && +a.n <= 20)) return 'nombre de questions hors limites'; } },
     { id: 'video', match: /vid|film|clip/, cat: 'contenu', cost: 'voix (crédits) si exportée', params: { slides: 'tableau ≤ 30' }, check: function (a) { var s = a.slides || a.diapos || a.scenes; if (s && (!Array.isArray(s) || s.length > 30)) return 'scénario trop long'; } },
     { id: 'mindmap', match: /mindmap|mentale|mind\b|^map$/, cat: 'contenu', cost: 'aucun', params: {} },
     { id: 'mp3', match: /mp3|audio|podcast/, cat: 'contenu', cost: 'voix (crédits)', params: {} },
-    { id: 'figure', match: /figure|geogebra|graph|courbe|plot|trace/, cat: 'contenu', cost: 'aucun', params: {} },
+    { id: 'figure', match: /figure|geogebra|graph|courbe|plot|trace|interacti|fonction/, cat: 'contenu', cost: 'aucun', params: {} },
     { id: 'fiche', match: /doc|imprim|planning|fiche|serie|série|exerc/, cat: 'contenu', cost: 'aucun', params: {} },
     { id: 'page', match: /page|onglet/, cat: 'contenu', cost: 'aucun', params: {} },
     { id: 'image', match: /img|image|dessin/, cat: 'contenu', cost: 'génération d’image', params: { description: 'texte' } },
@@ -233,9 +233,9 @@
   /* turn = { userText, doc (document joint à CE message), docInjection } */
   function checkTool(a, turn) { turn = turn || {}; var name = String((a && (a.outil || a.tool || a.action || a.name)) || '').toLowerCase(), args = (a && (a.args || a.arguments || a.parametres)) || a || {}, u = deacc(turn.userText || '');
     var T = null; for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].match.test(name)) { T = TOOLS[i]; break; }
-    if (!T) return { ok: true, tool: null, why: 'outil non répertorié (comportement historique)' };
+    if (!T) return { ok: false, tool: null, why: 'outil non répertorié « ' + name.slice(0, 30) + ' » : refusé par défaut (v247)' };
     var bad = T.check && T.check(args || {}); if (bad) return { ok: false, tool: T.id, why: bad };
-    if (T.cat !== 'contenu' && (turn.doc || turn.docInjection) && !ASKS[T.cat].test(u)) return { ok: false, tool: T.id, why: 'document joint : une action « ' + T.cat + ' » doit être demandée par l’élève lui-même' };
+    if (T.cat !== 'contenu' && (turn.doc || turn.docInjection || turn.sources) && !ASKS[T.cat].test(u)) return { ok: false, tool: T.id, why: (turn.doc ? 'document joint' : 'passages du cours fournis au modèle') + ' : une action « ' + T.cat + ' » doit être demandée par l’élève lui-même' };
     if (T.cat === 'interface' && !ASKS.interface.test(u)) return { ok: false, tool: T.id, why: 'changement d’apparence non demandé par l’élève' };
     return { ok: true, tool: T.id }; }
 

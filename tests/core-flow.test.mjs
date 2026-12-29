@@ -30,9 +30,9 @@ ok(r.opts && r.opts.maxTokens === 1600 && r.opts.feature === 'hybrid', 'budget H
 ok(r.opts && r.opts.loc === 1, 'la réponse locale précédente est signalée au serveur avec cette requête (opts.loc = 1, aucun appel en plus)');
 /* 3 — notion de cours : RETRIEVAL, réponse bornée, pas de profil, 3 sources au plus */
 let n0 = reqs.length; script = ['Le barycentre est le point G tel que… [S1]'];
-await pg.evaluate(() => window.PB_ASK('C’est quoi le barycentre ?')); await pg.waitForFunction(() => /Le barycentre est le point G/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
-r = reqs.slice(n0).filter(x => JSON.stringify(x.messages).indexOf('barycentre ?') >= 0 && x.opts && x.opts.feature)[0] || {}; s = syst(r); console.log('   (requêtes depuis l’étape 3 : ' + reqs.slice(n0).map(x => (x.opts && x.opts.feature) || 'sans activité').join(', ') + ')');
-ok(r.opts && r.opts.maxTokens === 1100 && r.opts.feature === 'retrieval' && !/PROFIL PÉDAGOGIQUE CALCULÉ/.test(s) && (s.match(/\[S\d\]/g) || []).filter((v, i, a) => a.indexOf(v) === i).length <= 3, 'notion de cours → RETRIEVAL : 1100 jetons, sans profil, ≤ 3 sources');
+await pg.evaluate(() => window.PB_ASK('Explique simplement à quoi sert le barycentre ?')); await pg.waitForFunction(() => /Le barycentre est le point G/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
+r = reqs.slice(n0).filter(x => JSON.stringify(x.messages).indexOf('à quoi sert le barycentre') >= 0 && x.opts && x.opts.feature)[0] || {}; s = syst(r); console.log('   (requêtes depuis l’étape 3 : ' + reqs.slice(n0).map(x => (x.opts && x.opts.feature) || 'sans activité').join(', ') + ')');
+ok(r.opts && r.opts.maxTokens === 1100 && r.opts.feature === 'retrieval' && !/PROFIL PÉDAGOGIQUE CALCULÉ/.test(s) && (s.match(/\[S\d\]/g) || []).filter((v, i, a) => a.indexOf(v) === i).length <= 3, 'notion à expliquer → RETRIEVAL : 1100 jetons, sans profil, ≤ 3 sources (une simple définition est désormais servie par le cours, v247)');
 /* 4 — Brio Classic : routeur non utilisé (même un calcul part au modèle, comme en v245) */
 await pg.evaluate(() => { const nb = document.getElementById('chatNew') || document.getElementById('cfNew'); if (nb) nb.click(); }); await pg.waitForTimeout(400);
 await pg.locator('.pbm-gen').first().click(); await pg.waitForTimeout(200); await pg.locator('.pbx-gen [role=menuitemradio]', { hasText: 'Brio Classic' }).click(); await pg.waitForTimeout(200);

@@ -1,105 +1,103 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
-Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot. Dernière mise à jour : **v246, lot A**.
+Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
+Dernière mise à jour : **v247 — lot B, 1re partie (Knowledge Engine, graphe, sécurité des outils et des fournisseurs)**.
+Lot B, 2e partie (prévue v248) : moteur symbolique, résolutions justifiées, unités et analyse dimensionnelle.
 
 ## 1. Architecture retenue
 
-Les dix « moteurs » du cahier des charges sont des **responsabilités**, pas des fichiers. Correspondance réelle :
+Les dix « moteurs » du cahier des charges sont des **responsabilités**, pas des fichiers.
 
-| Responsabilité | Où | État |
+| Responsabilité | Où | État v247 |
 |---|---|---|
-| Intent Engine | `brio-core.js` → `intent()` | opérationnel (règles FR/AR, 14 intentions) |
-| Cognitive Router | `brio-core.js` → `route()`, branché dans `app.js` (`ask`) | opérationnel, **Brio 2.0 seulement** |
-| Math & Symbolic Engine | `brio-core.js` → `solve()` (arithmétique, unités, 9 formules) + `brio-verify.js` | partiel : **aucun calcul symbolique** |
-| Verification Engine | `brio-verify.js` (égalités), `brio2AutoFix` (`app.js`), validateur BVS (`brio-vscript.js`) | arithmétique + scénarios vidéo ; unités : non |
-| Knowledge Engine | `agRetrieve` (`app.js`, mots-clés), `brio2Sources` | ancien index ; BM25 = lot B |
-| Adaptive Learning | `brio-intel.js` | opérationnel depuis v245 |
-| Reasoning Engine | stratégies `B2_STRAT` + budgets du routeur | orchestration simple ; plan multi-étapes = lot C |
-| Tool Orchestrator | `brio-core.js` → `tools.check()`, appelé avant `agRun` | contrats + permissions ; exécution inchangée |
-| Video Intelligence | `brio-vscript.js`, `brio-video.js` (`fig2`) | depuis v245 |
-| Cost Optimizer | budgets du routeur, `functions/api/ai-guard.js` (quota atomique), `functions/api/ai-stats.js` | mesures ; cache/déduplication = lot E |
+| Intent Engine | `brio-core.js` → `intent()` | opérationnel (FR/AR, 14 intentions) |
+| Cognitive Router | `brio-core.js` → `route()` + `app.js` (`ask`) | opérationnel, Brio 2.0 seulement |
+| Knowledge Engine | `brio-knowledge.js` + `knowledge/kb-*.json` (construit par `tools/kb-build.mjs`) | **opérationnel** : BM25F, FR/AR, synonymes, fautes de frappe, reclassement |
+| Graphe pédagogique | `tools/graph-spec.json` → `tools/graph-build.mjs` → `knowledge/graph-v1.json` | initial : 37 notions maths/PC, 30 relations justifiées sur 31 |
+| Math & Symbolic Engine | `brio-core.js` → `solve()` + `brio-verify.js` | arithmétique, unités, 9 formules ; **symbolique : v248** |
+| Verification Engine | `brio-verify.js`, `brio2AutoFix`, validateur BVS | égalités numériques ; unités : v248 |
+| Adaptive Learning | `brio-intel.js` (+ `weakPrereqs` du graphe) | opérationnel |
+| Tool Orchestrator | `brio-core.js` → `tools.check()` avant `agRun` | **refus par défaut** des outils non répertoriés |
+| Video Intelligence | `brio-vscript.js`, `brio-video.js` | depuis v245 ; contrats symboliques : v248 |
+| Cost Optimizer | routeur, `ai-guard.js`, `ai-stats.js`, plafond d'appels | opérationnel ; cache : lot E |
 
-Contraintes : JavaScript vanilla, Cloudflare Pages Functions, Firebase. Aucun `eval`, aucune exécution de code venant de l'IA.
-
-## 2. Parcours d'une demande (v246)
+## 2. Parcours d'une demande (v247, Brio 2.0)
 
 ```
-ask(text) ─ agQuick / promo / planning (inchangés)
-          ─ Brio 2.0 ? → BrioCore.route(text, {mode, img, doc})
-               LOCAL     → réponse composée par Brio, vérifiée par brio-verify, AUCUN appel IA, quota non consommé
-               RETRIEVAL → 1 appel, 1100 jetons max, 3 sources, sans profil
-               HYBRID    → 1 appel (+1 correction si calcul faux), 1600 jetons, 4 sources, profil, calculs Brio fournis
-               DEEP      → idem, 3000 jetons, 5 sources (photo, démonstration, problème, mode Raisonnement)
-          ─ Brio Classic → CLASSIC : comportement v245, routeur non utilisé
-réponse du modèle → actions proposées → BrioCore.tools.check() → agRun() si autorisé
+ask(text) → BrioCore.route()                       (aucun appel IA pour décider)
+  LOCAL  calcul complet            → réponse Brio « 🧮 Calcul Brio », 0 requête, quota intact
+  sinon  BrioKnowledge.search()    (index local, matière du routeur en indice, 2,5 s max)
+         définition / énoncé demandé tel quel, trouvé sans ambiguïté → « 📖 Cours Brio », 0 requête, quota intact
+         sinon → modèle, avec : passages numérotés [S1…] (statut officiel / cours / corrigé proposé),
+                 calculs exacts Brio, prérequis fragiles MESURÉS (remédiation, examen, notion), budget du routeur
+         réponse « ✨ IA » + note « Sources Brio » cliquable ; outils proposés → tools.check() → agRun()
+Brio Classic : inchangé (ancienne recherche agRetrieve).
 ```
 
 ## 3. Contrats
 
-**`BrioCore.intent(text, ctx)`** → `{ intent, subject, chapter, complexity 1–3, lang, constraints{explain, steps, short}, tools[], confidence 0–1, flags{injection, docInjection}, solved }`.
-Intentions : `simple, cours, concept, calcul, symbolique, demonstration, probleme, image, examen, exercices, video, remediation, ambigu`.
-Confiance < 0,5 → jamais de réponse locale ; le modèle reçoit la demande (il peut demander une précision).
+### Knowledge Engine
+`BrioKnowledge.search(query, { k, intent, subject, chapter, lang, only[], kinds[], maxChars })` → `Promise<{ status, results[], interpretations[], ms, query }>`
+- `status` : `ok` | `ambigu` (plusieurs matières presque à égalité → `interpretations[]`) | `faible` (peu pertinent : ne pas citer) | `vide`.
+- résultat : `{ id, score, rel 0–1, coverage, kind, subject, chapter, chapterInferred, chapterTitle, title, text, cor, points, link, statut, statutCorrige, source, version, lang }`.
+- `subject` = indice (bonus) ; `only` = filtre strict. Index de la matière indiquée chargé d'abord, les autres en arrière-plan.
+- `BrioKnowledge.context(res, maxChars)` : lignes numérotées bornées pour un modèle.
+- Unité documentaire : `{ id 'matière:chapitre:type:empreinte', s, c, ci (chapitre déduit), k, t, n (notions), x, cor, pts, h (lien), st, cst, l, o, v, src }`.
+  Types : `intro, intuition, definition, propriete, exemple, piege, fiche, cours, exercice (+cor), serie, flashcard, qcm, examen (+pts, cor)`.
+  Statuts : `officiel` (énoncé d'un sujet régional), `publie` (contenu Brio publié), `propose` (corrigé proposé). Aucun contenu n'est marqué « relu par un enseignant » : cette information n'existe pas encore.
 
-**`BrioCore.route(text, ctx)`** → `{ strategy, budget{calls, maxTokens, temp, sources, profile, level}, facts[], answer, why, intent }`.
-`ctx = { model: 'brio2'|'classic', mode: ''|'raison'|'video', img, doc }`.
+### Graphe
+`BrioKnowledge.prereqs(notionOuChapitre, depth)`, `BrioKnowledge.weakPrereqs(chapitre, intel?)`.
+Relations : `necessite, generalise, applique, illustre, permet_de_demontrer`. Une relation n'est utilisée que si `graph-build` trouve un passage du cours qui cite les deux notions (`justif` = id d'unité). La co-occurrence ne prouve pas une dépendance : chaque relation est **rédigée et relue à la main** (3 relations fausses retirées à la relecture en v247).
 
-**`BrioCore.solve(text)`** → `{ kind: 'arith'|'conv'|'formula', value, unit, expr, law, data[], approx }`, ou `{ missing[] }`, `{ ambiguous }`, `{ error }`, ou `null`.
-Formules : Ec, Epp, poids, travail (angle explicite), puissance moyenne, n = m/M, C = n/V, vitesse moyenne, Q = m c ΔT.
-Règles de sûreté : g jamais supposé ; angle jamais supposé ; deux valeurs d'une même grandeur → ambigu ;
-deux grandeurs demandées, « puis », « compare » → pas de réponse locale ; photo jointe → jamais local ; arrondi signalé par « ≈ ».
+### Router, solveur, outils
+Inchangés depuis v246 (voir code), avec en plus :
+- `route()` → `facts[]` (calculs exacts), `notes[]` (diagnostic mesuré), `dossier` (DEEP : sources, faits — destiné au lot C).
+- `tools.check(action, { userText, doc, docInjection, sources })` : outil non répertorié → **refusé** ; navigation, mémoire, apparence refusées si un document est joint OU si des passages du cours ont été fournis, sauf demande explicite de l'élève.
 
-**`BrioCore.tools.check(action, {userText, doc, docInjection})`** → `{ ok, tool, why }`.
-Catégories : `contenu` (QCM, vidéo, carte, fiche, figure…) autorisé ; `navigation`, `memoire`, `interface` :
-refusés si un document est joint et que l'élève ne l'a pas demandé lui-même ; `interface` refusé s'il n'est pas demandé ;
-page de navigation hors liste refusée ; mémoire : lien ou e-mail refusés ; paramètres hors bornes refusés.
-Outil non répertorié → comportement historique (compté).
+### Serveur
+- `ai_usage/{uid}` : `att` = appels réels aux fournisseurs (tentatives + bascules). Plafond `AI_MAX_ATTEMPTS` (défaut 3) par requête, flux et réponse classique confondus.
+- `/api/ai-stats` : ajoute `appels_fournisseurs`.
 
-**Mesures** : `BrioCore.metrics.stats()` (par compte, clé `brio_core_stats`) ; serveur : champs `fc_/fi_/fo_/ff_<activité>`, `lb_<tranche>`, `loc` dans `ai_usage/{uid}` ;
-`GET /api/ai-stats` (administrateur) : requêtes, échecs, réponses locales, jetons estimés, latence médiane/p95 par tranches, coût estimé (`AI_PRICE_IN`, `AI_PRICE_OUT`, `AI_PRICE_CUR`).
+### Fournisseurs gratuits (Puter, Pollinations)
+`freeSafe(msgs)` : ni prénom, ni mémoire, ni profil calculé. Restent la question et ce que l'élève a joint lui-même (document, photo).
+
+### Contrats prévus pour la vidéo (v248, non livrés)
+Le moteur symbolique produira `steps[] = { from, rule, property, to, conditions[] }` et des fonctions calculées (`{ expr, domain, points[] }`) que `brio-vscript.js` consommera directement (figure `courbe`, transformations d'équations). Les sources viendront de `BrioKnowledge` (ids d'unités) et les erreurs ciblées du graphe (`type: erreur`).
 
 ## 4. Décisions techniques
+- Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
+- Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
+- Pas d'embeddings : BM25F + synonymes relus suffit au niveau mesuré ; à réévaluer sur requêtes réelles.
+- Notations : la flèche de vecteur (`GA⃗`), les points, le chapeau, exposants et indices sont conservés à l'extraction (défaut trouvé en relisant une réponse : `α·GA + β·GB = 0` perdait ses vecteurs).
 
-- Un seul fichier client `brio-core.js` (≈ 260 lignes) plutôt que dix modules : testable sous Node et dans la page.
-- Le routeur ne fait **aucun** appel IA pour décider.
-- Une réponse locale n'est donnée que si le calcul est complet et revérifié ; sinon le calcul exact est fourni au modèle (« CALCULS EXACTS DÉJÀ FAITS PAR BRIO »).
-- RETRIEVAL n'envoie pas le profil de l'élève (inutile pour une définition) : moins de données personnelles envoyées, moins de jetons.
-- Le quota serveur reste réservé une fois par requête, avant les tentatives et les bascules entre fournisseurs (inchangé depuis v245).
-- Nouveau jour : le document `ai_usage` est remplacé (correction : les compteurs par activité de la veille ne s'additionnent plus).
-- Liens internes `[texte](revision.html#…)` rendus cliquables pour les seules pages du site.
-
-## 5. Résultats des tests (v246)
+## 5. Résultats (v247)
 
 | Série | Résultat | Nature |
 |---|---|---|
-| `tests/core.test.mjs` | 37/37 | unitaire, Node |
-| `tests/core-flow.test.mjs` | 11/11 | vraie page, serveur IA simulé |
-| `tests/core-bench.mjs`, corpus 122 cas | intention 119/119, stratégie 122/122, matière 76/76, valeurs locales 36/36 | simulé, **corpus rédigé avant le moteur puis utilisé pour le régler** |
-| idem, jeu de contrôle 40 cas | intention 39/39, stratégie 40/40, matière 23/24, valeurs 11/11 | simulé, rédigé après réglage, jamais utilisé pour régler |
-| Comparaison à génération identique (Brio 2.0), corpus | appels IA 120 → 84 ; contexte ajouté 192 948 → 113 120 caractères ; plafond de réponse 230 300 → 147 800 jetons | simulé |
-| Non-régression : 19 séries (quota, vérificateur, isolation, mémoire, moteur adaptatif, Brio 2.0, scénarios vidéo, 11 séries vidéo et tuteur) | 211/211 + corpus du site sans alerte | réel ou simulé selon la série |
+| `knowledge.test.mjs` | 25/25 | unitaire, vrai index |
+| `knowledge-flow.test.mjs` | 9/9 | vraie page, IA simulée |
+| `kb-bench.mjs` — 70 requêtes manuelles, **validation** (33) | ancienne R@1 63,6 %, MRR 0,679 → nouvelle R@1 97 %, MRR 0,970 ; type de passage correct @3 93,9 % | simulé ; nouvelle = recherche + matière du routeur |
+| idem, dev (33) | R@1 81,8 → 84,8 % ; R@3 81,8 → 100 % | utilisé pour régler |
+| banque de QCM (403 questions, validation) | R@1 29,8 → 60,8 % ; R@5 34,7 → 76,4 % ; MRR 0,318 → 0,666 | QCM retirés des deux index ; l'ancienne recherche n'a donc que les fiches mémo |
+| statuts ambigu / faible | 3/4 ; 2/66 requêtes normales marquées « faible » à tort | simulé |
+| latence | recherche 6 ms (méd.) ; téléphone simulé (CPU ×4) : index maths 225 ms, recherche 16 ms | mesuré |
+| quota | 5 clés en panne : 10 appels réels en v246 → 3 en v247 | Firestore et fournisseurs simulés |
 
-**Ce que ces chiffres ne disent pas** : le corpus contient beaucoup de calculs par construction ; le taux local réel dépend du trafic réel
-(compteur `loc` / `taux_local` de `/api/ai-stats`). Les deux jeux sont écrits par l'auteur du moteur : biais probable.
-Aucune mesure d'exactitude d'un vrai modèle, de latence ou de coût réels n'a été faite.
+Limites des chiffres : requêtes manuelles écrites par l'auteur du moteur ; banque de QCM = vérité au niveau du chapitre seulement ; aucune mesure sur des requêtes réelles d'élèves ni sur la qualité des réponses d'un vrai modèle.
 
-## 6. Limitations connues
+## 6. Limitations
+- Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
+- Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
+- Pas de calcul symbolique, pas de vérification des unités dans les réponses du modèle (v248).
+- `ai_usage` : journée en cours seulement.
 
-- Pas de calcul symbolique (équations, dérivées, limites) : routées vers le modèle (HYBRID).
-- Pas de vérification des unités dans les réponses du modèle ; pas de vérification des conditions d'un théorème.
-- Recherche dans le cours : ancien index par mots-clés (pas de BM25, pas de statut de validation des ressources).
-- Taux local administrateur légèrement sous-estimé (signalé avec la requête IA suivante).
-- `ai_usage` ne garde que la journée en cours de chaque compte : pas d'historique.
-- Le mode gratuit (sans Premium) envoie toujours les messages à Puter / Pollinations depuis le navigateur : à décider (voir § 8).
-
-## 7. Prochain lot (B — intelligence locale)
-
-1. Knowledge Engine : index versionné des ressources (id stable, matière, chapitre, compétences, langue, source, statut officiel / vérifié / à relire), BM25 + synonymes FR/AR + notations, budget de contexte.
-2. Math Engine : arbre syntaxique + dérivées usuelles, équations du 1er et 2e degré, suites arithmétiques/géométriques, avec domaine de définition ; évaluer une bibliothèque légère maintenue plutôt qu'un calcul formel maison.
-3. Vérification des unités et de la cohérence données/résultats dans les réponses du modèle.
-4. Corpus réel : 100 messages d'élèves anonymisés, étiquetés par une autre personne que l'auteur du moteur.
+## 7. Prochaines étapes
+- **v248 (lot B, 2e partie)** : couche symbolique propriétaire (AST, aucune dépendance directe à une bibliothèque), fractions exactes, développement/factorisation, équations du 1er/2e degré avec domaine et solutions parasites, dérivées usuelles, suites ; résolutions pas à pas FR (structure AR) ; moteur d'unités et analyse dimensionnelle branché sur `solve()` ; LOCAL symbolique dans le routeur.
+- **Lot C** : raisonnement multi-étapes à partir de `dossier`.
+- Corpus réel : 100 requêtes d'élèves anonymisées, étiquetées par une autre personne.
 
 ## 8. Décisions en attente (propriétaire)
-
-- Fournisseurs gratuits Puter / Pollinations pour des élèves mineurs : garder, restreindre ou remplacer.
-- Tarifs à renseigner pour le coût estimé (`AI_PRICE_IN`, `AI_PRICE_OUT`).
-- Historique des indicateurs : document `ai_daily/{jour}` à incréments atomiques (lot E).
+- Photos et documents joints envoyés à Puter / Pollinations en mode gratuit (l'élève les a joints lui-même) : garder ou réserver au serveur Brio.
+- Relecture enseignant : ajouter un statut « relu » aux contenus quand une relecture existe.
+- Tarifs `AI_PRICE_IN` / `AI_PRICE_OUT` pour le coût estimé.

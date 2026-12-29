@@ -25,6 +25,7 @@ global.fetch = async (url, o = {}) => { url = String(url); await tick();
     const p = decodeURIComponent(url.split('/documents/')[1].split('?')[0]);
     if ((o.method || 'GET') === 'PATCH') { DB[p] = Object.assign(DB[p] || {}, JSON.parse(o.body).fields); DBT[p] = 't' + (++utime); fsWrites.push({ p, f: JSON.parse(o.body).fields }); return J({ name: p }); }   /* écriture non conditionnelle (ancienne version) */
     return DB[p] ? J({ fields: DB[p], updateTime: DBT[p] || 't0' }) : J({ error: 'NOT_FOUND' }, 404); }
+  if (url.includes('fail.test')) { providerCalls++; return J({ error: 'panne' }, 500); }
   if (url.includes('provider.test')) { providerCalls++; lastProviderBody = JSON.parse(o.body); return J({ choices: [{ message: { content: 'Réponse de test.' } }] }); }
   throw new Error('réseau inattendu ' + url); };
 const mod = await import(pathToFileURL(target).href);
@@ -53,7 +54,7 @@ let pOk = true; for (let i = 0; i < 70; i++) if ((await call({ messages: msg(), 
 ok(pOk, 'compte Premium (plan relu dans Firestore) : 70 appels acceptés');
 ok((await call({ messages: msg(), idToken: 'tok-free-0123456789abcdef' }, ENV({ AI_FREE_DAILY: '200' }))).status === 200, 'limite réglable par AI_FREE_DAILY');
 const u = DB['ai_usage/uFree'] || {}; const keys = Object.keys(u).sort().join(',');
-ok(['cin','cout','day','fail','img','ms','n','prem','stream','upd'].every(k => keys.split(',').includes(k)) && keys.split(',').every(k => ['cin','cout','day','fail','img','ms','n','prem','stream','upd'].includes(k) || /^(fc|fi|fo|ff)_[a-z0-9]{2,16}$|^lb_\d$|^loc$/.test(k)), 'mesures anonymes uniquement : compteurs, activité et tranche de latence (champs : ' + keys + ')');
+ok(['cin','cout','day','fail','img','ms','n','prem','stream','upd'].every(k => keys.split(',').includes(k)) && keys.split(',').every(k => ['cin','cout','day','fail','img','ms','n','prem','stream','upd'].includes(k) || /^(fc|fi|fo|ff)_[a-z0-9]{2,16}$|^lb_\d$|^loc$|^att$/.test(k)), 'mesures anonymes uniquement : compteurs, activité et tranche de latence (champs : ' + keys + ')');
 ok(!JSON.stringify(fsWrites).includes('Bonjour'), 'aucun contenu de message écrit dans Firestore');
 const noSA = await call({ messages: msg(), idToken: 'tok-free-0123456789abcdef' }, ENV({ FIREBASE_SERVICE_ACCOUNT: '' }));
 ok(noSA.status === 503, 'quota NON contournable : sans compte de service, la requête est refusée (503)');
@@ -67,5 +68,10 @@ const pc0 = providerCalls; const burst = await Promise.all(Array.from({ length: 
 const acc = burst.filter(r => r.status === 200).length, nDoc = +((DB['ai_usage/uBurst'] || {}).n || {}).integerValue;
 ok(acc <= 60 && nDoc === acc && providerCalls - pc0 === acc, 'atomicité : 80 requêtes simultanées → ' + acc + ' acceptées (≤ 60), compteur = ' + nDoc + ', appels au modèle = ' + (providerCalls - pc0));
 ok(acc === 60, 'atomicité : la limite est atteinte exactement (60) malgré la concurrence');
+/* v247 : appels RÉELS aux fournisseurs plafonnés (tentatives + bascules) et mesurés */
+{ const E5 = ENV({ AI_FREE_DAILY: '900', AI_BASE: 'https://fail.test/v1', AI_API_KEY2: 'k2', AI_API_KEY3: 'k3', AI_API_KEY4: 'k4', AI_API_KEY5: 'k5' }); providerCalls = 0; const at0 = DB['ai_usage/uPrem'] && DB['ai_usage/uPrem'].att ? +DB['ai_usage/uPrem'].att.integerValue : 0;
+  const rf = await call({ messages: msg(), idToken: 'tok-prem-0123456789abcdef', opts: { stream: true } }, E5);
+  ok(rf.status === 502 && providerCalls === 3, 'cinq clés en panne, requête en direct : 3 appels réels au plus (AI_MAX_ATTEMPTS = 3 par défaut), au lieu de 10 (' + providerCalls + ')');
+  const at = DB['ai_usage/uPrem'] && DB['ai_usage/uPrem'].att; ok(at && +at.integerValue - at0 === 3, 'appels réels comptés dans ai_usage (+' + (at ? +at.integerValue - at0 : 0) + ' pour cette requête)'); }
 console.log(pass + ' PASS / ' + fail + ' FAIL');
 process.exit(fail ? 1 : 0);

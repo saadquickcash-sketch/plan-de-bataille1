@@ -34,7 +34,7 @@ th{color:var(--muted);font-weight:700;font-size:.76rem;text-transform:uppercase;
 .warn{background:#fff8e6;border:1px solid #f0d68a;border-radius:10px;padding:12px 14px;font-size:.86rem;color:#7a5b00;margin-top:10px}
 a{color:var(--accent)}
 </style>
-<script src="orient.js?v=246"></script></head>
+<script src="orient.js?v=247"></script></head>
 <body>
 <div class="wrap">
   <h1>🎫 Générateur de codes Premium</h1>
@@ -101,7 +101,7 @@ a{color:var(--accent)}
 <script src="vendor/firebase/firebase-app-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-auth-compat.js?v=10125"></script>
 <script src="vendor/firebase/firebase-firestore-compat.js?v=10125"></script>
-<script src="firebase-config.js?v=246"></script>
+<script src="firebase-config.js?v=247"></script>
 <script>
 (function(){
   var CFG = window.FIREBASE_CONFIG || {};
@@ -159,7 +159,7 @@ a{color:var(--accent)}
     u.getIdToken().then(function(t){ return fetch('/api/ai-stats'+(d?'?day='+d:''),{headers:{Authorization:'Bearer '+t}}); }).then(function(r){ return r.json(); }).then(function(j){
       if(j.error){ m.className='msg bad'; m.textContent='⚠ '+j.error; return; } m.textContent='';
       var A=j.activites||{}, rows=Object.keys(A).sort(function(a,b){ return A[b].appels-A[a].appels; }).map(function(k){ return aiRow(k, aiN(A[k].appels)+' appels · '+aiN(Math.round(A[k].car_in/4))+' / '+aiN(Math.round(A[k].car_out/4))+' jetons est.'+(A[k].echecs?' · '+A[k].echecs+' échecs':'')); }).join('');
-      el('aiHolder').innerHTML='<table>'+aiRow('Jour',j.jour)+aiRow('Comptes actifs',aiN(j.comptes)+' (dont '+aiN(j.premium)+' Premium)')+aiRow('Requêtes IA',aiN(j.requetes))+aiRow('Réponses locales (sans IA)',aiN(j.local)+' · '+Math.round(j.taux_local*1000)/10+' %')+aiRow('Taux d’échec',Math.round(j.taux_echec*1000)/10+' %')
+      el('aiHolder').innerHTML='<table>'+aiRow('Jour',j.jour)+aiRow('Comptes actifs',aiN(j.comptes)+' (dont '+aiN(j.premium)+' Premium)')+aiRow('Requêtes IA',aiN(j.requetes)+' · '+aiN(j.appels_fournisseurs)+' appels réels aux fournisseurs')+aiRow('Réponses locales (sans IA)',aiN(j.local)+' · '+Math.round(j.taux_local*1000)/10+' %')+aiRow('Taux d’échec',Math.round(j.taux_echec*1000)/10+' %')
         +aiRow('Jetons estimés',aiN(j.jetons_estimes.entree)+' entrée · '+aiN(j.jetons_estimes.sortie)+' sortie')+aiRow('Latence',(j.latence.mediane||'—')+' (médiane) · '+(j.latence.p95||'—')+' (p95)')
         +aiRow('Coût estimé',j.cout_estime.montant!=null?j.cout_estime.montant+' '+j.cout_estime.devise:j.cout_estime.note)+'</table><h3 style="margin:12px 0 4px;font-size:.95rem">Par activité</h3><table>'+(rows||aiRow('—','aucune mesure'))+'</table>'
         +'<p style="color:#8a86a0;font-size:.8rem">Les réponses locales sont signalées au serveur avec la requête IA suivante du même compte (aucun appel en plus) : le taux peut être légèrement sous-estimé.</p>';

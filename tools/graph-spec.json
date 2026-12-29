@@ -1,0 +1,518 @@
+{
+ "v": 1,
+ "note": "Graphe pédagogique RÉDIGÉ À LA MAIN (maths, physique-chimie). Une relation n'est utilisée par Brio que si tools/graph-build.mjs trouve dans le cours un passage qui cite les deux notions (justification). kw = expressions cherchées (sans accents, minuscules). Relu le 29/12/2026 : 3 relations fausses retirées (Ec ≠ moment d'inertie, barycentre ≠ vecteurs de l'espace, sens de la récurrence inversé) — la co-occurrence dans le cours ne prouve pas une dépendance : la relecture humaine reste nécessaire.",
+ "nodes": [
+  {
+   "id": "limite",
+   "label": "Limite d'une fonction",
+   "ch": "maths:7",
+   "type": "concept",
+   "kw": [
+    "limite"
+   ]
+  },
+  {
+   "id": "taux",
+   "label": "Taux d'accroissement",
+   "ch": "maths:9",
+   "type": "concept",
+   "kw": [
+    "taux d'accroissement",
+    "taux de variation"
+   ]
+  },
+  {
+   "id": "nb_derive",
+   "label": "Nombre dérivé",
+   "ch": "maths:9",
+   "type": "concept",
+   "kw": [
+    "nombre derive"
+   ]
+  },
+  {
+   "id": "tangente",
+   "label": "Équation de la tangente",
+   "ch": "maths:9",
+   "type": "formule",
+   "kw": [
+    "tangente"
+   ]
+  },
+  {
+   "id": "f_derivee",
+   "label": "Fonction dérivée",
+   "ch": "maths:9",
+   "type": "concept",
+   "kw": [
+    "fonction derivee"
+   ]
+  },
+  {
+   "id": "op_derivees",
+   "label": "Dérivée d'un produit, d'un quotient",
+   "ch": "maths:9",
+   "type": "theoreme",
+   "kw": [
+    "(uv)",
+    "(u/v)",
+    "produit",
+    "quotient"
+   ]
+  },
+  {
+   "id": "signe_var",
+   "label": "Signe de la dérivée et variations",
+   "ch": "maths:9",
+   "type": "theoreme",
+   "kw": [
+    "sens de variation",
+    "croissante",
+    "decroissante"
+   ]
+  },
+  {
+   "id": "extremum",
+   "label": "Extremums",
+   "ch": "maths:10",
+   "type": "concept",
+   "kw": [
+    "extremum",
+    "extremums",
+    "maximum",
+    "minimum"
+   ]
+  },
+  {
+   "id": "etude_fonction",
+   "label": "Étude et représentation d'une fonction",
+   "ch": "maths:10",
+   "type": "methode",
+   "kw": [
+    "tableau de variations",
+    "etude"
+   ]
+  },
+  {
+   "id": "asymptote",
+   "label": "Asymptotes et branches infinies",
+   "ch": "maths:10",
+   "type": "concept",
+   "kw": [
+    "asymptote"
+   ]
+  },
+  {
+   "id": "recurrence",
+   "label": "Raisonnement par récurrence",
+   "ch": "maths:0",
+   "type": "methode",
+   "kw": [
+    "recurrence"
+   ]
+  },
+  {
+   "id": "suite_arith",
+   "label": "Suite arithmétique",
+   "ch": "maths:6",
+   "type": "concept",
+   "kw": [
+    "suite arithmetique",
+    "arithmetique"
+   ]
+  },
+  {
+   "id": "suite_geom",
+   "label": "Suite géométrique",
+   "ch": "maths:6",
+   "type": "concept",
+   "kw": [
+    "suite geometrique",
+    "geometrique"
+   ]
+  },
+  {
+   "id": "barycentre",
+   "label": "Barycentre",
+   "ch": "maths:3",
+   "type": "concept",
+   "kw": [
+    "barycentre"
+   ]
+  },
+  {
+   "id": "ps_plan",
+   "label": "Produit scalaire dans le plan",
+   "ch": "maths:4",
+   "type": "concept",
+   "kw": [
+    "produit scalaire"
+   ]
+  },
+  {
+   "id": "al_kashi",
+   "label": "Théorème d'Al-Kashi",
+   "ch": "maths:4",
+   "type": "theoreme",
+   "kw": [
+    "al-kashi",
+    "al kashi"
+   ]
+  },
+  {
+   "id": "cercle",
+   "label": "Équation d'un cercle",
+   "ch": "maths:11",
+   "type": "formule",
+   "kw": [
+    "cercle"
+   ]
+  },
+  {
+   "id": "trigo",
+   "label": "Formules trigonométriques",
+   "ch": "maths:5",
+   "type": "formule",
+   "kw": [
+    "cos",
+    "sin"
+   ]
+  },
+  {
+   "id": "vect_espace",
+   "label": "Vecteurs de l'espace",
+   "ch": "maths:14",
+   "type": "concept",
+   "kw": [
+    "vecteur",
+    "vecteurs"
+   ]
+  },
+  {
+   "id": "ps_espace",
+   "label": "Produit scalaire dans l'espace",
+   "ch": "maths:16",
+   "type": "concept",
+   "kw": [
+    "produit scalaire"
+   ]
+  },
+  {
+   "id": "distance_plan",
+   "label": "Distance d'un point à un plan",
+   "ch": "maths:16",
+   "type": "formule",
+   "kw": [
+    "distance"
+   ]
+  },
+  {
+   "id": "pv",
+   "label": "Produit vectoriel",
+   "ch": "maths:17",
+   "type": "concept",
+   "kw": [
+    "produit vectoriel"
+   ]
+  },
+  {
+   "id": "travail",
+   "label": "Travail d'une force constante",
+   "ch": "pc:1",
+   "type": "formule",
+   "kw": [
+    "travail"
+   ]
+  },
+  {
+   "id": "puissance",
+   "label": "Puissance d'une force",
+   "ch": "pc:1",
+   "type": "formule",
+   "kw": [
+    "puissance"
+   ]
+  },
+  {
+   "id": "ec",
+   "label": "Énergie cinétique",
+   "ch": "pc:2",
+   "type": "formule",
+   "kw": [
+    "energie cinetique"
+   ]
+  },
+  {
+   "id": "tec",
+   "label": "Théorème de l'énergie cinétique",
+   "ch": "pc:2",
+   "type": "theoreme",
+   "kw": [
+    "theoreme de l'energie cinetique"
+   ]
+  },
+  {
+   "id": "inertie",
+   "label": "Moment d'inertie",
+   "ch": "pc:2",
+   "type": "concept",
+   "kw": [
+    "moment d'inertie"
+   ]
+  },
+  {
+   "id": "vit_ang",
+   "label": "Vitesse angulaire",
+   "ch": "pc:0",
+   "type": "concept",
+   "kw": [
+    "vitesse angulaire"
+   ]
+  },
+  {
+   "id": "epp",
+   "label": "Énergie potentielle de pesanteur",
+   "ch": "pc:3",
+   "type": "formule",
+   "kw": [
+    "energie potentielle"
+   ]
+  },
+  {
+   "id": "em",
+   "label": "Énergie mécanique",
+   "ch": "pc:3",
+   "type": "concept",
+   "kw": [
+    "energie mecanique"
+   ]
+  },
+  {
+   "id": "n_mol",
+   "label": "Quantité de matière",
+   "ch": "pc:7",
+   "type": "concept",
+   "kw": [
+    "quantite de matiere"
+   ]
+  },
+  {
+   "id": "concentration",
+   "label": "Concentration molaire",
+   "ch": "pc:7",
+   "type": "formule",
+   "kw": [
+    "concentration"
+   ]
+  },
+  {
+   "id": "conductivite",
+   "label": "Conductance et conductivité",
+   "ch": "pc:8",
+   "type": "concept",
+   "kw": [
+    "conductivite",
+    "conductance"
+   ]
+  },
+  {
+   "id": "avancement",
+   "label": "Avancement d'une réaction",
+   "ch": "pc:9",
+   "type": "concept",
+   "kw": [
+    "avancement"
+   ]
+  },
+  {
+   "id": "err_signe_W",
+   "label": "Erreur : signe du travail",
+   "ch": "pc:1",
+   "type": "erreur",
+   "kw": [
+    "resistant",
+    "negatif"
+   ]
+  },
+  {
+   "id": "err_uv",
+   "label": "Erreur : (uv)′ = u′v′",
+   "ch": "maths:9",
+   "type": "erreur",
+   "kw": [
+    "u′v′",
+    "u'v'"
+   ]
+  },
+  {
+   "id": "ec_rot",
+   "label": "Énergie cinétique de rotation",
+   "ch": "pc:2",
+   "type": "formule",
+   "kw": [
+    "rotation",
+    "½ j",
+    "1/2 j",
+    "j·ω",
+    "jω"
+   ]
+  }
+ ],
+ "edges": [
+  [
+   "nb_derive",
+   "necessite",
+   "limite"
+  ],
+  [
+   "nb_derive",
+   "necessite",
+   "taux"
+  ],
+  [
+   "f_derivee",
+   "generalise",
+   "nb_derive"
+  ],
+  [
+   "tangente",
+   "applique",
+   "nb_derive"
+  ],
+  [
+   "op_derivees",
+   "permet_de_demontrer",
+   "f_derivee"
+  ],
+  [
+   "signe_var",
+   "necessite",
+   "f_derivee"
+  ],
+  [
+   "extremum",
+   "applique",
+   "signe_var"
+  ],
+  [
+   "etude_fonction",
+   "necessite",
+   "signe_var"
+  ],
+  [
+   "etude_fonction",
+   "necessite",
+   "limite"
+  ],
+  [
+   "asymptote",
+   "necessite",
+   "limite"
+  ],
+  [
+   "al_kashi",
+   "applique",
+   "ps_plan"
+  ],
+  [
+   "cercle",
+   "applique",
+   "ps_plan"
+  ],
+  [
+   "ps_espace",
+   "generalise",
+   "ps_plan"
+  ],
+  [
+   "distance_plan",
+   "applique",
+   "ps_espace"
+  ],
+  [
+   "pv",
+   "necessite",
+   "vect_espace"
+  ],
+  [
+   "ps_plan",
+   "necessite",
+   "trigo"
+  ],
+  [
+   "travail",
+   "necessite",
+   "ps_plan"
+  ],
+  [
+   "puissance",
+   "necessite",
+   "travail"
+  ],
+  [
+   "tec",
+   "necessite",
+   "travail"
+  ],
+  [
+   "tec",
+   "necessite",
+   "ec"
+  ],
+  [
+   "em",
+   "necessite",
+   "ec"
+  ],
+  [
+   "em",
+   "necessite",
+   "epp"
+  ],
+  [
+   "concentration",
+   "necessite",
+   "n_mol"
+  ],
+  [
+   "avancement",
+   "necessite",
+   "n_mol"
+  ],
+  [
+   "conductivite",
+   "necessite",
+   "concentration"
+  ],
+  [
+   "err_signe_W",
+   "illustre",
+   "travail"
+  ],
+  [
+   "err_uv",
+   "illustre",
+   "op_derivees"
+  ],
+  [
+   "ec_rot",
+   "necessite",
+   "inertie"
+  ],
+  [
+   "ec_rot",
+   "necessite",
+   "vit_ang"
+  ],
+  [
+   "recurrence",
+   "permet_de_demontrer",
+   "suite_arith"
+  ],
+  [
+   "recurrence",
+   "permet_de_demontrer",
+   "suite_geom"
+  ]
+ ]
+}
