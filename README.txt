@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v254 — COGNITIVE CONSISTENCY & INTELLIGENCE RELIABILITY (aucune fonction retirée ; publicités, anciennes vidéos et caches audio inchangés)
+  • brio-cognition.js : registre des objets de CHAQUE conversation, références résolues (« la première fonction », « compare-les », « cette fonction »)
+    et figées ; référence introuvable → question. Faits scientifiques à identifiant transmis au modèle ; le TEXTE est contrôlé (limites, numérateur,
+    monotonie, extremums, dérivée, valeurs, asymptotes, fonction étrangère) : affirmation fausse barrée + correction.
+  • Plus jamais la parabole d'exemple : courbe exacte + tangente mobile (brio-visgen.js), trigonométrie cercle + sin + cos + tan, physique native
+    (4 forces, zone non atteinte, temps d'arrêt). Toute figure passe un Visual Truth Gate.
+  • Figures placées dans LEUR section ; g′ jamais renommée f′ ; tableau comparatif construit depuis les faits.
+  • Réponses tronquées signalées (raison de fin du fournisseur) avec « Continuer la réponse » ; repli vers l'IA gratuite annoncé avec sa raison.
+  • Rendu : ~~barré~~, formule non fermée qui n'absorbe plus la suite, liens profonds #lz-…&sec=… ; réflexion avec statut et durée réels.
+  • Vidéo : entité résolue transmise au dossier, objectifs non couverts affichés, plus de décor (sablier, globe), « À RETENIR » au lieu de « FORMULES » en histoire.
+  • Tests : v254-repro (15), v254-flow (12), v254-cognition (18), v254-server (6) ; régression 565/565 + v254-server 6/6. IA SIMULÉE : non validé en production.
+
 v253 — PRODUCTION INTEGRATION & INTELLIGENCE RELIABILITY (aucune fonction retirée ; publicités, anciennes vidéos et caches audio inchangés)
   • Routeur unifié (brio-router.js) : une seule décision par demande, priorités explicites, traces sans contenu (localStorage brio_routes).
     Une demande de vidéo n'est plus captée par le traceur de courbe ; une demande envoyée pendant la fin d'une réponse n'est plus perdue.

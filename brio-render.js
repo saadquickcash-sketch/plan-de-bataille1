@@ -10,7 +10,7 @@
 ========================================================================= */
 (function (root) {
   'use strict';
-  var V = 1, INTERNAL = /^(?:index|revision|qcm|examens|flashcards|progres|outils|stats|echecs|code)\.html(?:#[\w-]+)?$/;
+  var V = 1, INTERNAL = /^(?:(?:index|revision|qcm|examens|flashcards|progres|outils|stats|echecs|code|classe)\.html(?:#[\w\-=&%.]+)?|#brio-[\w-]+)$/;   /* v254 : liens profonds avec paramètres (#lz-…&sec=…, #s=…&l=…) et actions Brio (#brio-continuer) */
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
   /* ---------- analyse par blocs (ligne à ligne, tolérante aux fragments) ---------- */
   var RE = { fence: /^\s{0,3}(```+|~~~+)\s*([\w+#.-]*)\s*(.*)$/, head: /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/, hr: /^\s{0,3}([-*_])(\s*\1){2,}\s*$/, quote: /^\s{0,3}>\s?(.*)$/,
@@ -27,7 +27,8 @@
         if (lang === 'brio-visual' || lang === 'visual' || lang === 'brio-figure') push('visual', { json: code }, raw, !closed); else push('code', { lang: lang, code: code }, raw, !closed);
         i = closed ? j + 1 : j; continue; }
       if (RE.mathOpen.test(l)) { var one = l.trim().match(/^\$\$([\s\S]+?)\$\$\s*$/); if (one) { push('math', { tex: one[1].trim() }, l, false); i++; continue; }
-        var mb = [l.replace(/^\s*\$\$/, '')], k = i + 1, mc = false; for (; k < L.length; k++) { if (/\$\$\s*$/.test(L[k])) { mb.push(L[k].replace(/\$\$\s*$/, '')); mc = true; break; } mb.push(L[k]); }
+        var mb = [l.replace(/^\s*\$\$/, '')], k = i + 1, mc = false, cut = false; for (; k < L.length; k++) { if (/\$\$\s*$/.test(L[k])) { mb.push(L[k].replace(/\$\$\s*$/, '')); mc = true; break; } if (RE.blank.test(L[k]) || RE.head.test(L[k]) || RE.fence.test(L[k])) { cut = true; break; } mb.push(L[k]); }   /* v254 : une formule non fermée s'arrête à la ligne vide / au titre suivant (elle n'absorbe plus la suite) */
+        if (cut) { push('math', { tex: mb.join('\n').trim() }, L.slice(i, k).join('\n'), false); i = k; continue; }
         push('math', { tex: mb.join('\n').trim() }, L.slice(i, mc ? k + 1 : k).join('\n'), !mc); i = mc ? k + 1 : k; continue; }
       if ((m = l.match(RE.head))) { push('heading', { level: m[1].length, text: m[2] }, l, false); i++; continue; }
       if (RE.hr.test(l) && !RE.li.test(l)) { push('hr', {}, l, false); i++; continue; }
@@ -58,6 +59,7 @@
       if (c === '\\' && /[\\`*_[\]$|#]/.test(s[i + 1] || '') && s[i + 1] !== '$') { buf += s[i + 1]; i += 2; continue; }
       if (c === '`' && (m = rest.match(/^(`+)([\s\S]*?[^`])\1(?!`)/))) { flush(); parent.appendChild(el('code', null, m[2].replace(/^ | $/g, ''))); i += m[0].length; continue; }
       if (c === '$' && (m = rest.match(/^\$\$([\s\S]+?)\$\$/) || rest.match(/^\$(?!\s)([^$\n]*?[^\s$])\$(?!\d)/))) { flush(); var sp = el('span', 'br-math', m[0]); parent.appendChild(sp); i += m[0].length; continue; }   /* texte « $…$ » : KaTeX le remplace (renderMath) */
+      if (depth < 4 && c === '~' && (m = rest.match(/^~~(?!\s)([\s\S]*?\S)~~/))) { flush(); var dl = el('del', 'br-del'); inline(m[1], dl, depth + 1); parent.appendChild(dl); i += m[0].length; continue; }   /* v254 : ~~barré~~ (affirmation corrigée par Brio) */
       if (depth < 4 && (m = rest.match(/^\*\*(?!\s)([\s\S]*?\S)\*\*/) || rest.match(/^__(?!\s)([\s\S]*?\S)__(?![A-Za-z0-9])/))) { flush(); var b = el('strong'); inline(m[1], b, depth + 1); parent.appendChild(b); i += m[0].length; continue; }
       if (depth < 4 && (m = rest.match(/^\*(?![\s*])([^*\n]*?[^\s*])\*(?!\*)/) || (/[^A-Za-z0-9À-ÿ]/.test(s[i - 1] || ' ') && rest.match(/^_(?![\s_])([^_\n]*?[^\s_])_(?![A-Za-z0-9À-ÿ])/)))) { flush(); var it = el('em'); inline(m[1], it, depth + 1); parent.appendChild(it); i += m[0].length; continue; }
       if (c === '[' && (m = rest.match(/^\[([^\]\n]{1,200})\]\(([^)\s]{1,500})\)/))) { var u = safeUrl(m[2]); flush(); if (u) { var a = el('a', 'cb-a'); a.href = u.href; if (u.ext) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } inline(m[1], a, depth + 1); parent.appendChild(a); } else inline(m[1], parent, depth + 1); i += m[0].length; continue; }

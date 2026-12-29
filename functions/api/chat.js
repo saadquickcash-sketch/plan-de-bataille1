@@ -158,7 +158,7 @@ export async function onRequestPost(context) {
       try {
         const up = b.isGemini ? await openGeminiStream(b, trimmed, model, maxTokens, tune) : await openOpenAIStream(b, trimmed, model, maxTokens, tune);
         if (!up) { errors.push('clé#' + b.idx + ' : flux vide'); continue; }
-        const stream = relayStream(up.body, b.isGemini ? 'gemini' : 'openai', up.ctrl, n => rec(n > 0, n, true));
+        const stream = relayStream(up.body, b.isGemini ? 'gemini' : 'openai', up.ctrl, n => rec(n > 0, n, true), o.fin === 1);
         return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-AI-Stream': '1', 'X-AI-Backend': String(b.idx), 'X-AI-Quota': qh, 'X-Accel-Buffering': 'no' } });
       } catch (e) { errors.push('clé#' + b.idx + ' : ' + ((e && e.message) ? e.message : 'erreur')); }
     }
@@ -175,7 +175,7 @@ export async function onRequestPost(context) {
         : await callOpenAICompat(b, trimmed, model, maxTokens, tune);
       reply = stripThink(reply);
       if (reply) {
-        const outBody = { reply };
+        const outBody = { reply, fin: normFin(tune.__fin) };   /* v254 : raison de fin du fournisseur (stop / length / filtre) transmise au navigateur */
         if (gradeCtx && gradeCtx.max) {
           const pts = parsePoints(reply, gradeCtx.max);
           if (pts != null) { try { const tok = await signGrade(env, { u: authUser.uid, c: gradeCtx.code, a: gradeCtx.aid, q: gradeCtx.q, p: pts, m: gradeCtx.max, t: Date.now() }); if (tok) outBody.grade = tok; } catch (e) {} }
@@ -229,9 +229,11 @@ async function openGeminiStream(backend, trimmed, model, maxTokens, tune) {
   throw last || new Error('Gemini : aucun modèle disponible.');
 }
 /* lit le flux SSE, extrait le texte, retire un éventuel <think>…</think>, et le renvoie au fur et à mesure */
-function relayStream(body, kind, ctrl, onDone) {
+/* v254 : raison de fin normalisée : stop (terminée), length (limite de tokens), filtre (filtre du fournisseur), coupure (flux interrompu), delai (inactivité) */
+function normFin(r) { const x = String(r || '').toLowerCase(); if (!x) return 'inconnue'; if (x === 'stop' || x === 'end_turn' || x === 'eos') return 'stop'; if (/length|max_tokens|max-tokens/.test(x)) return 'length'; if (/safety|content_filter|recitation|blocklist|prohibited/.test(x)) return 'filtre'; return x; }
+function relayStream(body, kind, ctrl, onDone, wantFin) {
   const enc = new TextEncoder(), dec = new TextDecoder();
-  let buf = '', full = '', sent = 0, idle = null;
+  let buf = '', full = '', sent = 0, idle = null, fin = '', cut = '';
   return new ReadableStream({
     async start(controller) {
       const reader = body.getReader();
@@ -250,14 +252,14 @@ function relayStream(body, kind, ctrl, onDone) {
             const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
             if (!line.startsWith('data:')) continue; const data = line.slice(5).trim(); if (!data || data === '[DONE]') continue;
             try { const j = JSON.parse(data);
-              if (kind === 'gemini') { const ps = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts; if (Array.isArray(ps)) full += ps.map(p => (p && p.text && !p.thought) ? p.text : '').join(''); }
-              else { const d = j.choices && j.choices[0] && (j.choices[0].delta || j.choices[0].message); if (d && typeof d.content === 'string') full += d.content; }
+              if (kind === 'gemini') { const c0 = j.candidates && j.candidates[0]; const ps = c0 && c0.content && c0.content.parts; if (Array.isArray(ps)) full += ps.map(p => (p && p.text && !p.thought) ? p.text : '').join(''); if (c0 && c0.finishReason) fin = c0.finishReason; }
+              else { const c0 = j.choices && j.choices[0]; const d = c0 && (c0.delta || c0.message); if (d && typeof d.content === 'string') full += d.content; if (c0 && c0.finish_reason) fin = c0.finish_reason; }
             } catch (e) {}
           }
           flush(false);
         }
-      } catch (e) { /* coupure : on garde ce qui est déjà parti */ }
-      clearTimeout(idle); flush(true); controller.close(); try { onDone && onDone(sent); } catch (e) {}
+      } catch (e) { /* coupure : on garde ce qui est déjà parti — et on le SIGNALE (v254) */ cut = (e && e.name === 'AbortError') ? 'delai' : 'coupure'; }
+      clearTimeout(idle); flush(true); if (wantFin) { try { controller.enqueue(enc.encode('\u0003BRIO_FIN:' + (cut || (fin ? normFin(fin) : 'inconnue')))); } catch (e) {} } controller.close(); try { onDone && onDone(sent); } catch (e) {}
     },
     cancel() { try { ctrl && ctrl.abort(); } catch (e) {} }   /* l'élève a cliqué « Arrêter » */
   });
@@ -353,7 +355,7 @@ async function callOpenAICompat(backend, trimmed, modelOverride, maxTokens, tune
   if (!res.ok && tune.json && res.status === 400) {   /* fournisseur sans response_format : même demande, sans l'option */
     res = await fetchWithTimeout(backend.base, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + backend.key }, body: mk(false) }, tune.timeout); }
   if (!res.ok) { let d = ''; try { d = (await res.text()).slice(0, 200); } catch (e) {} throw new Error("HTTP " + res.status + " " + redactKeys(d)); }
-  const data = await res.json();
+  const data = await res.json(); try { tune.__fin = data && data.choices && data.choices[0] && data.choices[0].finish_reason; } catch (e) {}
   return (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) ||
          (data && data.content && Array.isArray(data.content) && data.content[0] && data.content[0].text) || '';
 }
@@ -409,7 +411,7 @@ async function callGemini(backend, trimmed, modelOverride, maxTokens, tune) {
     if (res.ok) {
       const data = await res.json();
       const cand = data && data.candidates && data.candidates[0];
-      const parts = cand && cand.content && cand.content.parts;
+      const parts = cand && cand.content && cand.content.parts; try { tune.__fin = cand && cand.finishReason; } catch (e) {}
       if (Array.isArray(parts)) return parts.map(p => p && p.text ? p.text : '').join('');
       return '';
     }

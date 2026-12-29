@@ -1,7 +1,7 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v253 — Production Integration & Intelligence Reliability** (routeur unifié tracé, 7 échecs v251 rejoués et corrigés, QCM à identifiants stables, corpus indépendant et tests de propriétés, simulation physique v2, morphings forme canonique et dérivée, caméra ; rapport : `RAPPORT_V253.md`). v251 et v253 ne sont pas validées tant qu'elles n'ont pas été écoutées avec la voix définitive et testées avec de vrais appels IA.
+Dernière mise à jour : **v254 — Cognitive Consistency & Intelligence Reliability** (registre d'entités et Context Resolver, ScientificModel à identifiants, contrôle transversal du texte, Visual Truth Gate, simulations natives, fin de réponse explicite ; rapport : `RAPPORT_V254.md`). Aucune version depuis v251 n'est validée avec de vrais appels IA ni avec la voix définitive.
 Feuille de route : v253 Deep Reasoning ; lot D Adaptive Teaching ; lot E coûts et autonomie ; long terme : modèles neuronaux spécialisés.
 
 ## 1. Architecture retenue
@@ -201,6 +201,22 @@ Signaux calculés une fois dans `ask()` : img, raw, promo, media, mode, planning
 ### Chat
 Courbe du traceur = bloc `brio-visual` persistant ; `brioPlace(md, bloc, re)` insère une figure après le paragraphe le plus pertinent ; `legendOf(scene)` = étiquettes réellement dessinées ; liens `revision.html#lz-<matière>-<n°>[&sec=…]` ; file d'attente de 3 demandes pendant une réponse.
 
+## 3 octies. Contrats v254
+### Pipeline (chat)
+Demande → Context Resolver (`BrioCognition.resolve` sur le registre de la conversation) → routeur (`BrioRouter`) → TaskContext figé (`window._pbCog.task`) → faits (`BrioCognition.facts`) injectés au modèle avec leurs identifiants + titres de section imposés → réponse du modèle → Visual Truth Gate sur ses figures → figures calculées (étude, `BrioVisGen.plan`) → Scientific Truth Gate sur le texte (`claimsCheck`, hors blocs de code) → placement par section (`placeBySection`) → couverture (`objectives`) → raison de fin.
+### Entity
+`{ id: 'g1', conversationId, sourceMessageId: 'm<i>', symbol, type: 'fonction'|'probleme_tec', expression, domain, version, order, label }` — reconstruit à chaque demande depuis les messages élève de LA conversation (aucun mélange entre conversations).
+### Fait
+`{ id: 'g1.limg:0', entity: 'g1', kind, text, value?, a?, side?, prov: 'brio-vplan.study', status: 'verifie' }` — kinds : domaine, pole, numerateur, limg, limd, av, trou, decomposition, derivee, variation (par intervalle, + reunion), extremum, ao, ah, liminf.
+### Truth Gate (texte)
+8 familles contrôlées : limites unilatérales, numérateur au pôle, monotonie (réunion d'intervalles, intervalle explicite), extremums, expression de la dérivée (égalité numérique), valeurs f(a) = b, asymptotes, fonction étrangère (référence à la conversation). Correction : `~~proposition fausse~~ **✓ Correction Brio** : <fait>`, puis récapitulatif « Contrôle Brio » listant les factId.
+### Visual Truth Gate
+`canRender = schéma lisible ∧ entité correspondante (courbe numériquement égale à l'entité, pas de famille paramétrée hors demande) ∧ modèle (physique) ∧ capacités demandées (cercle, sinus, cosinus, tangente_trigo…)`.
+### Visual Planner natif (`brio-visgen.js`)
+`functionScene(entity)` : curseur u ∈ [0, K[ branche par branche (x₀ jamais à moins de ε d'une valeur interdite), dérivée = N/Q² de l'étude ; `trigScene({curves})` : angle en degrés, panneau tangente à échelle propre, valeurs exactes (`fmtExact`) ; physique : `BrioVPlan.physScene`.
+### Fin de réponse
+Serveur : `opts.fin = 1` → `\u0003BRIO_FIN:<stop|length|filtre|coupure|delai|inconnue>` en fin de flux, `fin` dans la réponse JSON. Navigateur : `window._pbLastFin` ; interruption → avertissement + lien `#brio-continuer` ; repli gratuit → raison affichée (quota 429, session 401, serveur 5xx, réseau).
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -284,6 +300,16 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 | régression complète | 546/546 (promotions et anciennes vidéos inchangées) | Node + vraie page |
 | appels IA réels, voix définitive | **non effectués** | — |
 
+### Résultats v254
+| Série | Résultat | Nature |
+|---|---|---|
+| `v254-repro.test.mjs` | v253 **1/15** → v254 **15/15** (parabole générique, texte de g, g′, comparaison étrangère, première fonction, référence absente, trigonométrie 3 courbes, tan(90°), physique native, réponse tronquée) | vraie page, IA simulée fautive |
+| `v254-flow.test.mjs` | 12/12 | vraie page, IA simulée |
+| `v254-cognition.test.mjs` | 18/18 (dont 40 fractions aléatoires contre oracles numériques) | Node |
+| `v254-server.test.mjs` | 6/6 | Node, fournisseur simulé |
+| régression complète | 565/565 | Node + vraie page |
+| production, voix définitive | **non validés** | — |
+
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
 - Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
@@ -297,7 +323,10 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 
 - v253 : pas de transitions animées entre équation / graphique / simulation ; reformulation neuronale non branchée ; morphings canonique et dérivée absents de la vidéo ; streaming réel non vérifié.
 
+- v254 : Truth Gate limité aux fonctions rationnelles/polynomiales et à la vitesse finale en physique ; positions des curseurs non conservées ; pas de révision neuronale bornée (choix) ; vidéos encore très « diapositives ».
+
 ## 7. Prochaines étapes
+- **Avant le Deep Reasoning Engine** : 5 parcours réels sur le site déployé (g, f + tangente, physique avec arrêt, trigonométrie, vidéo de la première fonction).
 - **Avant le Deep Reasoning Engine** : 5 requêtes réelles sur le site déployé (étude de f, TEC avec arrêt, vidéo d'histoire, « Fais-en une vidéo » après deux études, lien de cours) et un export avec la voix définitive, écouté par une personne.
 - **Vidéo** : utiliser la caméra dans le planificateur, morphing pour d'autres transformations (forme canonique, dérivée), passage de la droite des réels au repère ; planificateur pour d'autres familles (exp, ln, trigonométrie, suites) ; narration du plan local reformulée par UN appel IA sous contrôle (nombres conservés).
 - **Lot C — Deep Reasoning** (reporté après la validation vidéo) : exploiter `dossier` v2 (résolution sous-problème par sous-problème, vérification symbolique et d'unités de chaque résultat intermédiaire, incertitudes affichées).
