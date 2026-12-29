@@ -1,8 +1,8 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v250 — correction critique du moteur vidéo** (Video Intent Engine, planificateur scientifique, contrôle scientifique avant la voix ; rapport complet : `RAPPORT_V250_VIDEO.md`).
-Feuille de route : 1) correction vidéo (v250, fait) ; 2) validation de Video Intelligence et du rendu conversationnel ; 3) reprise du lot C (Deep Reasoning) ; 4) vidéos adaptatives ; 5) lot E (coûts, autonomie).
+Dernière mise à jour : **v251 — Scientific Video Engine** (modèle scientifique unique, planificateur conditionnel, tableau de variations universel, moteur physique, contrôle des affirmations et de la couverture ; rapport : `RAPPORT_V251.md`).
+Feuille de route : v252 Motion Intelligence (transformations d'équations, caméra) ; lot C Deep Reasoning ; lot D vidéos adaptatives ; lot E coûts et autonomie ; long terme : modèles neuronaux spécialisés.
 
 ## 1. Architecture retenue
 
@@ -139,6 +139,34 @@ Règles :
 - **Retraits** : exercice sur une autre fonction ; diapositive hors sujet (aucun lien mathématique ni lexical avec le dossier) ; ligne de calcul fausse (`brio-verify`) ; photo décorative en maths ou en physique.
 - **Figures** : point remarquable recalé sur la courbe ; courbe tracée à travers une valeur interdite → bloquant (scénario local) ou remplacée par la courbe calculée.
 
+## 3 quinquies. Contrats v251
+
+### ScientificModel (`BrioVPlan.model(dossier)`, `fnModel(expr)`, `physSolve(p)`)
+`{ v: 1, subject: maths|pc, topic, givens[], assumptions[], domain, laws[], facts[{ id, enonce, tex, valeur, unite, conditions[], provenance, statut: verifie|ressource|hypothese|neuronal }], derivations[], results[], conditions[], uncertainties[], sources[], props }`.
+- `props` (fonctions) : `rationnelle, poles[], trous[], oblique, horizontale, extremums, nMax, nMin, monotone (+|−|null), racineDouble`.
+- `props` (physique) : `Ec0, W[], sumW, Ecf, vf, stop, slope, a, tf`.
+- Les scènes citent `faits[]` ; les questions portent `verif` (`ecart`, `nb_extremums`, `phys_vf`), recalculé par le contrôle.
+
+### VariationSpec (`vspecOf(study)`, `vspecCheck(V)`)
+`{ v: 1, fn, breakpoints[{ x, tex, num, kind: borne|critique|interdite|trou, double }], signs[{ intervalle:[i, i+1], signe }], zeros[], values[{ at, val } | { at, gauche, droite, trou? }], arrows[±1 par intervalle], extrema[{ at, kind, val }], discontinuities[{ at, type: pole|amovible }] }`.
+Dessiné par `tabFromSpec` (vidéo) et `cVarSpec` (chat) ; plus jamais relu depuis un texte.
+
+### Physique (`dossier.type = 'physique_tec'`)
+- **Lecture** : `physParse(texte)` → `{ m, d, v0, g?, incline?, forces[{ type: motrice|frottement, F, theta }] }`. Sans m, d, v0 ou force, il n'y a pas de plan.
+- **Plan incliné sans g** : `{ ask }`.
+- **Scènes** : problématique → données et système → bilan des forces → travail (animation de l'angle) → théorème → simulation (paramètre = distance) → graphique Ec(x), v(x) → résultat (ou arrêt) → interprétation → variante vérifiée → bilan.
+
+### Contrôle (ajouts v251)
+- `claimsCheck(texte, props)` : extremum inexistant, pente négative ou nulle si f′ > 0, croissance si f′ < 0, asymptote inventée. La négation est comprise.
+- Physique : chaque « … J » ou « … m/s » dit par la voix doit exister dans le modèle ; « ralentit » est refusé si ΣW > 0.
+- Scénario local : erreur bloquante. Scénario IA : phrase retirée avant la voix.
+- `coverage(demande, diapos)` → `{ objectifs[], manquants[] }`, montré sur la carte.
+
+### Chat
+- `brioStudyOf(question)` : les faits exacts sont envoyés au modèle, qui reçoit la consigne de ne pas écrire de tableau. La réponse reçoit les blocs `brio-visual` (tableau `vspec` et courbe) ; un tableau Markdown de variations est remplacé.
+- `sepMath` (brio-render) : formules collées séparées.
+- `brioMdFigures` : export `.md` avec des figures SVG statiques intégrées.
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -195,6 +223,13 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 | vidéo de référence (9:16 et 16:9) | 4 min 13 s, 12 scènes, 11 faits exacts, 0 appel IA, 0 photo ; rendu 3 min environ | rendu réel, **voix simulée** |
 | 5 vidéos de non-régression + « avant » v249 | inspectées image par image (planches-contact) | IA simulée |
 | défauts trouvés en regardant les rendus (corrigés) | carte titre générique au lieu de la courbe ; équations recouvertes par la figure en 9:16 ; √ illisible dans le tableau ; titre coupé ; frise et carte des causes perdues ; demande de vidéo finissant en simple texte | |
+
+### Résultats v251
+| Série | Résultat | Nature |
+|---|---|---|
+| `v251-science.test.mjs` | 31/31 : f (2 extremums), g (aucun, croissante), h (trou), x³ (dérivée nulle sans extremum), minimum −5, physique de référence (9 / 40 / −8 / 0 / 0 / 32 / 41 J, √41 m/s), variante impossible (arrêt à 1,125 m), plan incliné sans g, référence + format hérités, notion d'histoire, narrations piégées, couverture | Node, sans IA |
+| `v251-flow.test.mjs` | 8/8 : réponse écrite (tableau et courbe calculés, tableau Markdown remplacé), formules séparées, figures après rechargement, export Markdown avec SVG, vidéo de physique (pas la vitrine), format hérité | vraie page, IA simulée |
+| rendus réels 9:16 et 16:9 | voir RAPPORT_V251.md ; 0 appel IA | **voix simulée** |
 
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.

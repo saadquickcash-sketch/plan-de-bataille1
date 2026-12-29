@@ -25,7 +25,7 @@ ok(st.pos && !st.pos[0].au_dessus && st.pos[1].au_dessus, 'position : courbe SOU
 const pl = VP.plan(dV), v = VP.validatePlan(pl, dV);
 ok(v.ok && !v.errors.length, 'scénario BVS local validé (structure, synchronisation, calculs revérifiés, contrôle scientifique) : ' + pl.bvs.scenes.length + ' scènes, ' + pl.facts.length + ' faits');
 ok(v.stats.duree >= 180 && v.stats.duree <= 300, 'durée estimée ' + v.stats.duree + ' s (cible 3 min 30 – 4 min 30 avant mesure réelle)');
-const tvS = v.slides.find(s => s.tv); ok(tvS && /x: −∞ \| 1 − √2 \| 1\|\| \| 1 \+ √2 \| \+∞/.test(tvS.tv) && /−∞\|\|\+∞/.test(tvS.tv) && /\+ \| 0 \| − \| \|\| \| − \| 0 \| \+/.test(tvS.tv), 'tableau : 4 intervalles, double barre en 1, −∞ || +∞ de part et d’autre');
+const tvS = v.slides.find(s => s.vspec); const BP = tvS && tvS.vspec.breakpoints.map(b => b.x + (b.kind === 'interdite' ? '||' : '')).join(' | '); ok(tvS && BP === '−∞ | 1 − √2 | 1|| | 1 + √2 | +∞' && tvS.vspec.values[2].gauche === '−∞' && tvS.vspec.values[2].droite === '+∞' && tvS.vspec.signs.map(x => x.signe).join('') === '+−−+', 'tableau (v251 : données structurées) : 4 intervalles, double barre en 1, −∞ || +∞ de part et d’autre');
 const roles = pl.bvs.scenes.map(s => s.role); ok(roles[0] === 'accroche' && pl.bvs.scenes[0].figure && roles.includes('question') && roles[roles.length - 1] === 'bilan', 'progression : accroche visuelle (courbe dès la 1re image) → … → question → bilan');
 ok(pl.bvs.scenes.every(s => Array.isArray(s.faits) && s.faits.every(id => pl.facts.some(f => f.id === id))), 'chaque scène cite des faits existants (une seule source de vérité)');
 const q = v.slides.find(s => s.q); ok(q && /ne traverse-t-elle jamais la droite y = x \+ 1/.test(q.q.q) && q.q.ans === 0, 'question liée à CETTE fonction (pourquoi la courbe ne traverse jamais y = x + 1)');
@@ -33,7 +33,7 @@ const curves = v.slides.flatMap(s => (s.fig && s.fig.el || []).filter(e => e.t =
 ok(!JSON.stringify(v.slides).match(/"photo"/), 'aucune photo décorative');
 /* généricité : autres fonctions */
 const dP = VP.intent('Fais une vidéo sur l’étude de f(x) = x³ − 3x', []).dossier, vP = VP.validatePlan(VP.plan(dP), dP);
-ok(dP.titre === 'Étude d’une fonction polynôme' && vP.ok && vP.slides.some(s => /x: −∞ \| −1 \| 1 \| \+∞/.test(s.tv || '')), 'polynôme x³ − 3x : plan local validé, tableau aux bornes −1 et 1');
+ok(dP.titre === 'Étude d’une fonction polynôme' && vP.ok && vP.slides.some(s => s.vspec && s.vspec.breakpoints.map(b => b.x).join('|') === '−∞|−1|1|+∞'), 'polynôme x³ − 3x : plan local validé, tableau aux bornes −1 et 1');
 const d2 = VP.intent('Vidéo : étude de g(x) = (2x² − 3x + 1)/(x + 2)', []).dossier, p2 = VP.plan(d2), v2 = p2 && VP.validatePlan(p2, d2);
 ok(v2 && v2.ok && Math.abs(p2.study.f(-5) - (2 * 25 + 15 + 1) / -3) < 1e-9 && p2.study.ext.length === 2 && VP._ptxt(p2.study.S, 'txt') === '2x − 7', 'autre fraction (2x² − 3x + 1)/(x + 2) : asymptote y = 2x − 7, plan validé');
 ok(VP.plan(VP.intent('Vidéo : étude de f(x) = sin(x)/x', []).dossier) === null, 'fonction hors champ (sin(x)/x) → pas de plan local (repli IA + contrôle), rien d’inventé');

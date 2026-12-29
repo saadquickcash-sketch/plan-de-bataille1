@@ -21,7 +21,7 @@ let S = await session(); await ask(S, 'Étudie la fonction f(x) = (x² + 1)/(x �
 const vidReq = S.reqs.slice(n0).filter(r => !/Donne UNIQUEMENT un titre court/.test(r.u));
 ok(L.card && L.head === 'Étude d’une fonction rationnelle' && L.media && L.media.local === 1 && L.media.dossier.sujet === 'Étude de f(x) = (x² + 1)/(x − 1)', 'REPRODUCTION de la demande : « vidéo approfondie sur le chat » → vidéo sur f(x) = (x² + 1)/(x − 1), titre « Étude d’une fonction rationnelle » (avant : « Chat »)');
 ok(vidReq.length === 0 && S.photos.length === 0, 'vidéo planifiée et vérifiée localement : 0 appel IA, 0 recherche de photo');
-ok(L.media.slides.length >= 10 && L.media.slides[0].fig && L.media.slides.some(s => s.tv) && L.media.gate.faits >= 10, 'scénario : ' + L.media.slides.length + ' scènes, courbe dès la 1re scène, tableau de variations, ' + L.media.gate.faits + ' faits calculés');
+ok(L.media.slides.length >= 10 && L.media.slides[0].fig && L.media.slides.some(s => s.vspec) && L.media.gate.faits >= 10, 'scénario : ' + L.media.slides.length + ' scènes, courbe dès la 1re scène, tableau de variations, ' + L.media.gate.faits + ' faits calculés');
 const note = await S.pg.evaluate(() => { const c = [...document.querySelectorAll('.bmedia')].filter(x => x.offsetParent).pop(); return c.textContent; });
 ok(/calculées par Brio \(aucun appel IA\)/.test(note) && /Étude calculée et vérifiée par Brio/.test(note) && !/Culture générale/.test(note), 'carte : origine des contenus dite honnêtement (calculé par Brio, pas « expliqué par l’IA », pas « culture générale »)');
 await ask(S, 'Fais une vidéo approfondie sur la fonction précédente', 3500); L = await last(S);

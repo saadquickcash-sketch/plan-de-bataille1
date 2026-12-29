@@ -172,7 +172,23 @@
       bs.forEach(function (b, i) { path(sc, [[x, yc], [x + 150, b._y]], { cls: 'edge2' }); text(sc, x + 75, (yc + b._y) / 2 - 6, String(b.p), { anchor: 'middle', size: 11, cls: 'note' }); text(sc, x + 156, b._y + 4, clip(b.label, 14), { size: 13, cls: 'label', fixed: true }); }); return yc; }
     place(B, 20, 1); leaves.forEach(function (l, i) { text(sc, W - 8, 26 + i * 44 + 4, 'p = ' + fmt(l.p), { anchor: 'end', size: 12, col: COL.a, fixed: true }); }); sc.leaves = leaves; return sc; }
   /* ---------- 7. tableau de variations calculé (f′ par le moteur symbolique, signes et valeurs) ---------- */
-  function cVariations(spec, vals) { var Sy = S(), F = mkFn(spec.expr || (spec.objects && spec.objects[0] && spec.objects[0].expr), vals), d = derivFn(F.src); if (!d) throw new Error('dérivée non calculable par le moteur');
+  /* v251 — tableau de variations depuis la VariationSpec de Brio (même source que la vidéo) : chaque valeur à son abscisse, limites unilatérales, doubles barres */
+  function cVarSpec(V) { var bp = V.breakpoints, n = bp.length, arr = V.arrows, W = Math.max(440, 120 + n * 104), H = 210, sc = Scene(W, H), cw = (W - 120) / (n - 1), X = function (k) { return 104 + k * cw; }, TOP = 106, BOT = 190;
+    box(sc, 4, 4, W - 8, H - 8, { cls: 'tbl' }); path(sc, [[4, 44], [W - 4, 44]], { cls: 'tbl' }); path(sc, [[4, 84], [W - 4, 84]], { cls: 'tbl' }); path(sc, [[80, 4], [80, H - 4]], { cls: 'tbl' });
+    text(sc, 42, 30, 'x', { anchor: 'middle', size: 14, cls: 'label', fixed: true }); text(sc, 42, 70, (V.fn || 'f') + '′(x)', { anchor: 'middle', size: 14, cls: 'label', fixed: true }); text(sc, 42, 150, V.fn || 'f', { anchor: 'middle', size: 14, cls: 'label', fixed: true });
+    var lev = function (i) { var a = i > 0 ? arr[i - 1] : null, b = i < n - 1 ? arr[i] : null; return (a === 1 && b === -1) || (a === 1 && b == null) || (a == null && b === -1) ? 0 : 1; }, Y = function (l) { return l === 0 ? TOP : BOT; };
+    var posL = [], posR = [];
+    bp.forEach(function (b, k) { text(sc, X(k), 30, b.x, { anchor: 'middle', size: 12, fixed: true }); var dbl = b.kind === 'interdite' || b.kind === 'trou';
+      if (dbl) { path(sc, [[X(k) - 2.5, 44], [X(k) - 2.5, H - 4]], { cls: 'tbl' }); path(sc, [[X(k) + 2.5, 44], [X(k) + 2.5, H - 4]], { cls: 'tbl' }); }
+      if (b.kind === 'critique') text(sc, X(k), 70, '0', { anchor: 'middle', size: 13, fixed: true });
+      var v = V.values.filter(function (z) { return z.at === k; })[0] || {}, a = k > 0 ? arr[k - 1] : null, c = k < n - 1 ? arr[k] : null;
+      if (v.gauche != null) { var lL = a === 1 ? 0 : 1, lR = c === 1 ? 1 : 0; text(sc, X(k) - 8, Y(lL) - (lL ? 0 : 0), v.gauche, { anchor: 'end', size: 12, col: COL.a, fixed: true }); text(sc, X(k) + 8, Y(lR), v.droite, { anchor: 'start', size: 12, col: COL.a, fixed: true }); posL[k] = [X(k) - 10, Y(lL)]; posR[k] = [X(k) + 10, Y(lR)]; if (v.trou) text(sc, X(k), H - 10, 'trou', { anchor: 'middle', size: 10, cls: 'note', fixed: true }); }
+      else { var l = lev(k); text(sc, X(k), Y(l), v.val == null ? '' : String(v.val), { anchor: 'middle', size: 12, col: COL.a, fixed: true }); posL[k] = posR[k] = [X(k), Y(l)]; } });
+    for (var j = 0; j < n - 1; j++) { var sg = (V.signs[j] || {}).signe || ''; text(sc, (X(j) + X(j + 1)) / 2, 70, sg, { anchor: 'middle', size: 15, col: sg === '+' ? COL.c : COL.d, fixed: true });
+      var p0 = posR[j], p1 = posL[j + 1], up = arr[j] === 1, y0 = p0[1] + (up ? -14 : 6), y1 = p1[1] + (up ? 6 : -14); arrow(sc, p0[0] + (p0[0] === X(j) ? 26 : 30), y0, p1[0] - (p1[0] === X(j + 1) ? 26 : 30), y1, { cls: 'varr', col: up ? COL.c : COL.d }); }
+    sc.notes.push('tableau calculé par Brio (valeurs exactes)'); sc.exact = true; return sc; }
+  function cVariations(spec, vals) { var VP = root && root.BrioVPlan, V0 = spec.vspec || (VP && (spec.expr || '') ? (function () { try { var st = VP.study(String(spec.expr)); return st ? VP.vspecOf(st) : null; } catch (e) { return null; } })() : null); if (V0 && VP && !VP.vspecCheck(V0).length) return cVarSpec(V0);
+    var Sy = S(), F = mkFn(spec.expr || (spec.objects && spec.objects[0] && spec.objects[0].expr), vals), d = derivFn(F.src); if (!d) throw new Error('dérivée non calculable par le moteur');
     var a = num(spec.xmin) ? spec.xmin : -50, b = num(spec.xmax) ? spec.xmax : 50, crit = [];
     var N = 4000, prev = null; for (var i = 0; i <= N; i++) { var x = a + (b - a) * i / N, v = d.f(x); if (prev && isFinite(v) && isFinite(prev[1]) && prev[1] * v < 0) { var lo = prev[0], hi = x; for (var k = 0; k < 50; k++) { var m = (lo + hi) / 2; if (d.f(lo) * d.f(m) <= 0) hi = m; else lo = m; } crit.push({ x: lo, t: 'z' }); } else if (isFinite(v) && v === 0) crit.push({ x: x, t: 'z' }); prev = [x, v]; }
     F.forb.forEach(function (r) { crit.push({ x: r, t: 'f' }); }); crit.sort(function (p, q) { return p.x - q.x; }); crit = crit.filter(function (c, k) { return !k || Math.abs(c.x - crit[k - 1].x) > 1e-7; });

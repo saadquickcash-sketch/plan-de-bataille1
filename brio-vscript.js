@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
   var ROLES = ['accroche', 'intuition', 'construction', 'formalisation', 'demonstration', 'exemple', 'contre-exemple', 'application', 'question', 'bilan'];
-  var ELS = { courbe: ['f'], point: ['x'], tangente: ['f', 'x0'], secante: ['f', 'x0', 'h'], aire: ['f', 'a', 'b'], droite: ['a', 'b'], plan: [], bloc: ['sur'], force: ['sur', 'type'], angleW: [], barres: ['items'], arbre: ['branches'], etiquette: ['texte'], asymptote: [], axe: ['min', 'max'], ecart: ['f', 'g', 'x'] };   /* v250 : asymptotes, droite des réels, écart courbe/asymptote */
+  var ELS = { courbe: ['f'], point: ['x'], tangente: ['f', 'x0'], secante: ['f', 'x0', 'h'], aire: ['f', 'a', 'b'], droite: ['a', 'b'], plan: [], bloc: ['sur'], force: ['sur', 'type'], angleW: [], barres: ['items'], arbre: ['branches'], etiquette: ['texte'], asymptote: [], axe: ['min', 'max'], ecart: ['f', 'g', 'x'], valeur: ['f'] };   /* v251 : valeur calculée en direct (simulation) */   /* v250 : asymptotes, droite des réels, écart courbe/asymptote */
   var FAITS = ['apparait', 'trace', 'anime', 'surligne', 'efface'];
   var LEN = { capsule: [40, 150], approfondie: [120, 330], cours: [300, 720] };
   function deacc(s) { try { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, "'"); } catch (e) { return String(s || '').toLowerCase(); } }
@@ -58,7 +58,7 @@
     (sc.scenes || []).forEach(function (s, i) {
       if (s.role === 'question') { out.push({ t: s.titre || 'À toi de jouer', kind: 'question', q: { q: s.question.q, choices: s.question.choix.slice(0, 4), ans: +s.question.ans, exp: s.question.exp || '' }, say: s.narration || '', faits: s.faits || undefined, objectif: s.objectif || undefined }); if (s.verif) out[out.length - 1].q.verif = JSON.parse(JSON.stringify(s.verif)); return; }
       var sl = { t: s.titre || '', kind: KIND[s.role] || 'cours', say: s.narration || '', steps: (s.equations || []).slice(0, 4) };
-      ['tv', 'ts', 'objectif', 'faits', 'composition', 'duree_min'].forEach(function (k) { if (s[k] != null) sl[k] = JSON.parse(JSON.stringify(s[k])); });   /* v250 : contrat étendu, rétrocompatible */
+      ['tv', 'ts', 'vspec', 'objectif', 'faits', 'composition', 'duree_min'].forEach(function (k) { if (s[k] != null) sl[k] = JSON.parse(JSON.stringify(s[k])); });   /* v250 : contrat étendu, rétrocompatible */
       if (s.figure) { sl.fig = JSON.parse(JSON.stringify(s.figure)); if (!sl.fig.titre) sl.fig.titre = s.titre || ''; }
       if (i === 0 && s.role === 'accroche') sl.kind = s.figure ? 'cours' : 'intro';   /* v250 : une accroche AVEC figure montre la fonction et sa courbe dès la 1re image (pas de carte titre générique) */
       if (s.genre) sl.kind = s.genre;

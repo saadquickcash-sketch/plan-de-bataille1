@@ -74,6 +74,19 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v251 — SCIENTIFIC VIDEO ENGINE (aucune fonction retirée ; publicités, anciennes vidéos et caches audio inchangés)
+  • Une seule source de vérité (modèle scientifique) pour calculs, scènes, figures, narration et QCM.
+  • Tableau de variations universel (données structurées) : valeurs sous la bonne abscisse, −∞ ‖ +∞, toutes les flèches ; même composant
+    dans le chat et dans les vidéos.
+  • Planificateur conditionnel : aucune scène ni phrase sur un extremum ou une asymptote qui n'existe pas ; trou (cercle ouvert) ;
+    x³ : dérivée nulle sans extremum ; point de tangence toujours dans le repère.
+  • Moteur de physique : théorème de l'énergie cinétique calculé (travaux, ΔEc, vitesse finale, arrêt si impossible), simulation locale,
+    exercice vérifié ; g jamais supposé.
+  • Contrôle avant la voix : affirmations de la narration, valeurs physiques, couverture des objectifs demandés.
+  • Chat : tableau et courbe calculés ajoutés aux études de fonction, formules séparées, export Markdown avec figures.
+  • Corrigés : format vertical d'un message précédent perdu ; « application numérique » ouvrait la vidéo vitrine.
+  • Tests : tests/v251-science.test.mjs (31), tests/v251-flow.test.mjs (8). Rapport : RAPPORT_V251.md.
+
 v250 — CORRECTION CRITIQUE DU MOTEUR VIDÉO (aucune fonction retirée ; publicités et caches audio inchangés)
   • Cause de « Chat-approfondie-vertical.mp4 » démontrée : titre tiré de « …sur le chat » ; l'approfondissement ne recevait
     ni la fonction ni le contenu ; QCM jamais vérifiés ; domaine « culture générale » ; contexte perdu. Détails : RAPPORT_V250_VIDEO.md.

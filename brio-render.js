@@ -16,7 +16,9 @@
   var RE = { fence: /^\s{0,3}(```+|~~~+)\s*([\w+#.-]*)\s*(.*)$/, head: /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/, hr: /^\s{0,3}([-*_])(\s*\1){2,}\s*$/, quote: /^\s{0,3}>\s?(.*)$/,
     li: /^(\s*)([-*+•]|\d{1,3}[.)])\s+(.*)$/, row: /^\s*\|?.*\|.*$/, sep: /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/, mathOpen: /^\s*\$\$/, blank: /^\s*$/ };
   function cells(l) { l = l.trim().replace(/^\|/, '').replace(/\|\s*$/, ''); var out = [], cur = '', inM = false; for (var i = 0; i < l.length; i++) { var c = l[i]; if (c === '$') inM = !inM; if (c === '\\' && l[i + 1] === '|') { cur += '|'; i++; continue; } if (c === '|' && !inM) { out.push(cur.trim()); cur = ''; } else cur += c; } out.push(cur.trim()); return out; }
-  function parse(md) { var L = String(md == null ? '' : md).replace(/\r/g, '').split('\n'), B = [], i = 0;
+  /* v251 : formules collées (« $a$$b$ », « $$x$$ » au milieu d'une phrase) → séparées ; « $$ » n'ouvre un bloc qu'en début de ligne. Hors blocs de code. */
+  function sepMath(L) { var inCode = false; return L.map(function (l) { if (/^\s*```/.test(l)) { inCode = !inCode; return l; } if (inCode || /^\s*\$\$/.test(l) || l.indexOf('$$') < 0) return l; return l.replace(/\$\$([^$\n]+?)\$\$/g, '$$$1$$').replace(/\$\$/g, '$ $'); }); }
+  function parse(md) { var L = sepMath(String(md == null ? '' : md).replace(/\r/g, '').split('\n')), B = [], i = 0;
     function push(type, data, raw, open) { B.push({ id: 'b' + B.length + '-' + hash(type + raw), type: type, version: V, data: data, raw: raw, open: !!open }); }
     while (i < L.length) { var l = L[i], m;
       if (RE.blank.test(l)) { i++; continue; }
