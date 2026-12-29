@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
   var ROLES = ['accroche', 'intuition', 'construction', 'formalisation', 'demonstration', 'exemple', 'contre-exemple', 'application', 'question', 'bilan'];
-  var ELS = { courbe: ['f'], point: ['x'], tangente: ['f', 'x0'], secante: ['f', 'x0', 'h'], aire: ['f', 'a', 'b'], droite: ['a', 'b'], plan: [], bloc: ['sur'], force: ['sur', 'type'], angleW: [], barres: ['items'], arbre: ['branches'], etiquette: ['texte'] };
+  var ELS = { courbe: ['f'], point: ['x'], tangente: ['f', 'x0'], secante: ['f', 'x0', 'h'], aire: ['f', 'a', 'b'], droite: ['a', 'b'], plan: [], bloc: ['sur'], force: ['sur', 'type'], angleW: [], barres: ['items'], arbre: ['branches'], etiquette: ['texte'], asymptote: [], axe: ['min', 'max'], ecart: ['f', 'g', 'x'] };   /* v250 : asymptotes, droite des réels, écart courbe/asymptote */
   var FAITS = ['apparait', 'trace', 'anime', 'surligne', 'efface'];
   var LEN = { capsule: [40, 150], approfondie: [120, 330], cours: [300, 720] };
   function deacc(s) { try { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, "'"); } catch (e) { return String(s || '').toLowerCase(); } }
@@ -41,7 +41,8 @@
         if (f.repere && !(Array.isArray(f.repere.x) && Array.isArray(f.repere.y) && +f.repere.x[0] < +f.repere.x[1] && +f.repere.y[0] < +f.repere.y[1])) err.push(tag + ' : repère invalide');
         (f.el || []).forEach(function (e) { if (!e || !e.id || ids[e.id]) { err.push(tag + ' : élément sans identifiant unique'); return; } ids[e.id] = e; var need = ELS[e.t]; if (!need) { err.push(tag + ' : élément inconnu « ' + e.t + ' »'); return; }
           need.forEach(function (k) { if (e[k] == null) err.push(tag + ' : « ' + e.id + ' » sans ' + k); });
-          if ((e.t === 'courbe' || e.t === 'point' || e.t === 'tangente' || e.t === 'secante' || e.t === 'aire') && !f.repere) err.push(tag + ' : « ' + e.id + ' » demande un repère');
+          if (e.t === 'asymptote' && e.x == null && (e.a == null || e.b == null)) err.push(tag + ' : asymptote sans équation (x = … ou y = a x + b)');
+          if ((e.t === 'courbe' || e.t === 'point' || e.t === 'tangente' || e.t === 'secante' || e.t === 'aire' || e.t === 'asymptote' || e.t === 'ecart') && !f.repere) err.push(tag + ' : « ' + e.id + ' » demande un repère');
           if (e.f && opt.compile) { try { var fn = opt.compile(String(e.f)), y = fn(f.repere ? (+f.repere.x[0] + +f.repere.x[1]) / 2 + .123 : .5); if (!isFinite(y)) warn.push(tag + ' : « ' + e.id + ' » non défini au milieu du repère'); } catch (x) { err.push(tag + ' : fonction illisible « ' + e.f + ' »'); } } });
         (f.act || []).forEach(function (a) { stat.actions++; if (!a || !ids[a.cible]) { err.push(tag + ' : action sur un élément inexistant « ' + (a && a.cible) + ' »'); return; } if (FAITS.indexOf(a.fait) < 0) err.push(tag + ' : action inconnue « ' + a.fait + ' »');
           if (a.fait === 'anime' && (!a.prop || !isFinite(+a.a))) err.push(tag + ' : animation de « ' + a.cible + ' » sans propriété ni valeur finale');
@@ -55,10 +56,12 @@
   var KIND = { accroche: 'intro', intuition: 'cours', construction: 'cours', formalisation: 'cours', demonstration: 'cours', exemple: 'exemple', 'contre-exemple': 'exemple', application: 'exercice', bilan: 'cours' };
   function compile(sc) { var out = [];
     (sc.scenes || []).forEach(function (s, i) {
-      if (s.role === 'question') { out.push({ t: s.titre || 'À toi de jouer', kind: 'question', q: { q: s.question.q, choices: s.question.choix.slice(0, 4), ans: +s.question.ans, exp: s.question.exp || '' }, say: s.narration || '' }); return; }
+      if (s.role === 'question') { out.push({ t: s.titre || 'À toi de jouer', kind: 'question', q: { q: s.question.q, choices: s.question.choix.slice(0, 4), ans: +s.question.ans, exp: s.question.exp || '' }, say: s.narration || '', faits: s.faits || undefined, objectif: s.objectif || undefined }); if (s.verif) out[out.length - 1].q.verif = JSON.parse(JSON.stringify(s.verif)); return; }
       var sl = { t: s.titre || '', kind: KIND[s.role] || 'cours', say: s.narration || '', steps: (s.equations || []).slice(0, 4) };
+      ['tv', 'ts', 'objectif', 'faits', 'composition', 'duree_min'].forEach(function (k) { if (s[k] != null) sl[k] = JSON.parse(JSON.stringify(s[k])); });   /* v250 : contrat étendu, rétrocompatible */
       if (s.figure) { sl.fig = JSON.parse(JSON.stringify(s.figure)); if (!sl.fig.titre) sl.fig.titre = s.titre || ''; }
-      if (i === 0 && s.role === 'accroche') sl.kind = 'intro';
+      if (i === 0 && s.role === 'accroche') sl.kind = s.figure ? 'cours' : 'intro';   /* v250 : une accroche AVEC figure montre la fonction et sa courbe dès la 1re image (pas de carte titre générique) */
+      if (s.genre) sl.kind = s.genre;
       out.push(sl); });
     if (!out.length || out[out.length - 1].kind !== 'outro') out.push({ t: 'À toi de jouer', kind: 'outro', say: sc.fin || 'Refais le raisonnement seul, puis teste-toi avec un QCM sur ce chapitre.' });
     return out; }

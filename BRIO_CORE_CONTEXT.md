@@ -1,8 +1,8 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v249 — Visual Intelligence & Conversational Renderer** (moteur de rendu par blocs, Brio Visual, simulations locales, présentation du chat, dossier v2, fuite de confidentialité des photos corrigée).
-Prévu v250 : raisonnement multi-étapes (lot C) à partir de `dossier` v2. Puis lot D (vidéos), lot E (cache et coûts).
+Dernière mise à jour : **v250 — correction critique du moteur vidéo** (Video Intent Engine, planificateur scientifique, contrôle scientifique avant la voix ; rapport complet : `RAPPORT_V250_VIDEO.md`).
+Feuille de route : 1) correction vidéo (v250, fait) ; 2) validation de Video Intelligence et du rendu conversationnel ; 3) reprise du lot C (Deep Reasoning) ; 4) vidéos adaptatives ; 5) lot E (coûts, autonomie).
 
 ## 1. Architecture retenue
 
@@ -110,6 +110,35 @@ Sélection : réponse LOCALE symbolique → `suggest(résultat)` (dérivée → 
 ### Présentation du chat
 Réponses sans bulle dans le panneau (largeur de lecture), actions discrètes : Copier, Écouter, Régénérer (dernier message : la question est renvoyée une seule fois), Signaler (enregistré sur l'appareil, `brio_reports`, 50 max — **pas encore envoyé au serveur**), le reste sous « ⋯ ». Pendant la diffusion : pas de retour forcé en bas si l'élève remonte, bouton « ↓ Revenir à la réponse ».
 
+## 3 quater. Contrats v250 — vidéo
+
+### Chaîne
+Demande → `BrioVPlan.intent` (dossier) → `BrioVPlan.plan` (étude calculée, si prise en charge) ou scénario IA (`agVideoBVS` / `agVideoStrict`, qui reçoivent `agVideoTopic(dossier)`) → `BrioVPlan.gate` → carte vidéo → [approfondissement : `deepen(…, dossier)` + gate] → **gate final avant la voix** → rendu Canvas/WebCodecs.
+
+### Dossier (`intent(texte, historique, {fmt})` → `{ dossier }` ou `{ ask }`)
+`{ v: 1, type: etude_fonction|fonction_hors_champ|notion, sujet, titre, demande, refs[{index, role, extrait}], expressions[{nom, expr}], matiere, chapitre, niveau, langue, format{ratio}, profondeur, objectifs[] }`, gelé (`Object.freeze`).
+Règles :
+- le titre de conversation et les mots génériques (« chat », « conversation », « ça »…) ne sont jamais un sujet ;
+- une référence (« précédente », « fais-en », « sur le chat ») est résolue en remontant l'historique ; l'expression écrite par l'élève prime sur celle de la réponse ;
+- si rien n'est trouvé, Brio demande une précision, sans appel IA.
+
+### Planificateur (`plan(dossier)` → `{ bvs, study, facts }` ou null)
+- **Prise en charge** : polynômes de degré ≤ 4 et fractions P/Q (Q de degré ≤ 2, valeurs interdites rationnelles, sans facteur commun), numérateur de f′ de degré ≤ 2.
+- **Calculé** (fractions exactes, ℚ(√r)) : domaine, division euclidienne, asymptotes (verticale, oblique, horizontale), limites, f′ (brute, développée, canonique), signe de f′, extremums exacts, position par rapport à l'asymptote, tangente à abscisse simple, fenêtre du repère.
+- **Scénario** : 12 scènes BVS (accroche avec la courbe → domaine → décomposition → limites → dérivée → signes et variations → construction → tangente mobile → question → écart → bilan). Chaque scène porte `faits[]`, `objectif` et `composition`, ce qui fait une seule source de vérité.
+
+### Contrat BVS étendu (rétrocompatible)
+- **Éléments de figure** : `asymptote{x}|{a,b}`, `axe{min,max,trous[]}`, `ecart{f,g,x}` ;
+- **Courbe** : `courbe{de,a,sens}` ;
+- **Tangente** : `tangente.affiche` avec `{eq} {x0} {y0} {pente}` ;
+- **Champs de scène** : `objectif, faits, composition, duree_min, genre, tv, ts, question.verif` ;
+- **Accroche avec figure** : plus de carte titre générique.
+
+### Contrôle (`gate(diapos, dossier, {local})` → `{ ok, slides, corrections[], retraits[], bloquant[], verifies, nonVerifies }`)
+- **QCM recalculés** : minimum, maximum (forme canonique), valeur f(a), nombre dérivé, écart à une asymptote. Si une seule proposition est juste, la réponse et l'explication sont corrigées ; sinon le QCM est retiré. Ce que Brio ne sait pas calculer est marqué `verifie: non_verifie`.
+- **Retraits** : exercice sur une autre fonction ; diapositive hors sujet (aucun lien mathématique ni lexical avec le dossier) ; ligne de calcul fausse (`brio-verify`) ; photo décorative en maths ou en physique.
+- **Figures** : point remarquable recalé sur la courbe ; courbe tracée à travers une valeur interdite → bloquant (scénario local) ou remplacée par la courbe calculée.
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -158,6 +187,15 @@ Limites des chiffres : requêtes manuelles écrites par l'auteur du moteur ; ban
 
 Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucune mesure de compréhension réelle des élèves ; la qualité des figures proposées par un VRAI modèle n'est pas mesurée (IA simulée).
 
+### Résultats v250 (vidéo)
+| Série | Résultat | Nature |
+|---|---|---|
+| `v250-vplan.test.mjs` | 33/33 (dont le test obligatoire h(x) = 3x² − 12x + 7 → minimum −5 en x = 2) | Node, sans IA |
+| `v250-flow.test.mjs` | 15/15 : la demande « vidéo approfondie sur le chat » rejouée dans la page → vidéo sur f, 0 appel IA ; approfondissement : sujet transmis, 3 retraits (section « chat », exercice et QCM sur h) | vraie page, IA simulée |
+| vidéo de référence (9:16 et 16:9) | 4 min 13 s, 12 scènes, 11 faits exacts, 0 appel IA, 0 photo ; rendu 3 min environ | rendu réel, **voix simulée** |
+| 5 vidéos de non-régression + « avant » v249 | inspectées image par image (planches-contact) | IA simulée |
+| défauts trouvés en regardant les rendus (corrigés) | carte titre générique au lieu de la courbe ; équations recouvertes par la figure en 9:16 ; √ illisible dans le tableau ; titre coupé ; frise et carte des causes perdues ; demande de vidéo finissant en simple texte | |
+
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
 - Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
@@ -168,7 +206,8 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 - `ai_usage` : journée en cours seulement.
 
 ## 7. Prochaines étapes
-- **v250 — Deep Reasoning (lot C)** : exploiter `dossier` v2 (résolution sous-problème par sous-problème, vérification symbolique et d'unités de chaque résultat intermédiaire, incertitudes affichées).
+- **Vidéo** : caméra virtuelle et zoom, morphing d'équations, passage de la droite des réels au repère, tangente manipulable dans le lecteur interactif ; planificateur pour d'autres familles (exp, ln, trigonométrie, suites) ; narration du plan local reformulée par UN appel IA sous contrôle (nombres conservés).
+- **Lot C — Deep Reasoning** (reporté après la validation vidéo) : exploiter `dossier` v2 (résolution sous-problème par sous-problème, vérification symbolique et d'unités de chaque résultat intermédiaire, incertitudes affichées).
 - **Lot D — vidéos** : brancher `BrioVisual.compute` + `drawCanvas` et les `steps` symboliques dans brio-vscript / brio-video (une seule logique scientifique pour chat et vidéo).
 - **Lot E — cache et coûts** : mesurer sur trafic réel (les économies annoncées jusqu'ici sont simulées).
 - Corpus réel : 100 requêtes d'élèves anonymisées, étiquetées par une autre personne.

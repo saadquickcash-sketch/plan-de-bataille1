@@ -74,6 +74,17 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v250 — CORRECTION CRITIQUE DU MOTEUR VIDÉO (aucune fonction retirée ; publicités et caches audio inchangés)
+  • Cause de « Chat-approfondie-vertical.mp4 » démontrée : titre tiré de « …sur le chat » ; l'approfondissement ne recevait
+    ni la fonction ni le contenu ; QCM jamais vérifiés ; domaine « culture générale » ; contexte perdu. Détails : RAPPORT_V250_VIDEO.md.
+  • brio-vplan.js : dossier pédagogique (sujet exact, références à la conversation, sinon question de précision), étude de fonction
+    CALCULÉE par Brio (0 appel IA), contrôle scientifique avant toute voix (QCM recalculés, exercices hors sujet retirés, photos
+    décoratives retirées en maths/physique).
+  • Moteur vidéo : asymptotes, droite des réels, écart courbe/asymptote, branches colorées selon les variations, tangente mobile
+    avec son équation, courbes jamais reliées à travers une asymptote, figures qui ne recouvrent plus les équations en 9:16.
+  • Corrigé : figures perdues à l'enregistrement, frise/carte perdues, « vidéo sur la fonction précédente » pris pour « annule ».
+  • Tests : tests/v250-vplan.test.mjs (33), tests/v250-flow.test.mjs (15). Vidéos rendues avec voix SIMULÉE (pas des exports définitifs).
+
 v249 — Visual Intelligence & Conversational Renderer (aucune fonction retirée)
   • brio-render.js : réponses rendues PAR BLOCS (titres, listes imbriquées, tableaux alignés, citations, code, formules, figures) ;
     pendant la diffusion, les blocs terminés ne bougent plus ; tout HTML écrit par le modèle reste du texte.
