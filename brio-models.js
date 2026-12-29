@@ -21,9 +21,9 @@
     video_scenario: 'Vidéos de maths et de physique scénarisées : figures calculées et animées, calculs vérifiés avant le rendu'
   };
   var LIST = [
-    { id: 'classic', label: 'Brio Classic', version: '1', short: 'Classic', desc: 'L’assistant historique : réponses directes, mêmes outils.',
+    { id: 'classic', label: 'Brio Classic', tagline: 'Rapide et polyvalent', icon: 'spark', version: '1', short: 'Classic', desc: 'L’assistant historique : réponses directes, mêmes outils.',
       caps: ['outils', 'vision', 'memoire'], strategy: 'single-pass', provider: 'serveur Brio (Premium) ou IA gratuite', available: function () { return true; }, perms: 'tous' },
-    { id: 'brio2', label: 'Brio 2.0', version: '2.0', short: '2.0', badge: 'Nouveau', desc: 'S’adapte à tes acquis : profil calculé, raisonnement selon la difficulté, sources du cours, calculs revérifiés.',
+    { id: 'brio2', label: 'Brio 2.0', version: '2.0', short: '2.0', tagline: 'Adaptatif et scientifique', icon: 'steps', badge: 'Nouveau', desc: 'S’adapte à tes acquis : profil calculé, raisonnement selon la difficulté, sources du cours, calculs revérifiés.',
       caps: ['outils', 'vision', 'memoire', 'profil', 'raisonnement_adaptatif', 'sources', 'autocorrection', 'remediation', 'video_scenario'], strategy: 'adaptive: diagnostic → contexte → raisonnement → vérification → correction', provider: 'serveur Brio (Premium) ou IA gratuite',
       available: function () { return true; }, perms: 'tous (la correction automatique compte comme une requête ; une vidéo scénarisée en demande 1 ou 2 de plus)' }
   ];

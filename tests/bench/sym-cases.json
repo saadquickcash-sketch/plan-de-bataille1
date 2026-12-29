@@ -1,0 +1,707 @@
+{
+ "version": 1,
+ "note": "Corpus symbolique : réponses calculées à la main AVANT de lancer le moteur. set=dev peut servir au réglage ; set=val jamais. expect.local = le routeur doit répondre sans IA ; solutions triées ; cond = conditions attendues ; reject = solutions parasites à rejeter. set=val2 : 20 cas écrits APRÈS les corrections v248, exécutés une seule fois (résultat publié tel quel).",
+ "cases": [
+  {
+   "id": "Y01",
+   "set": "dev",
+   "q": "Simplifie x/x",
+   "op": "simplify",
+   "res": "1",
+   "cond": [
+    "x ≠ 0"
+   ],
+   "local": true,
+   "piege": "x ≠ 0"
+  },
+  {
+   "id": "Y02",
+   "set": "val",
+   "q": "Simplifie (3x)/(6x)",
+   "op": "simplify",
+   "res": "1/2",
+   "cond": [
+    "x ≠ 0"
+   ],
+   "local": true,
+   "piege": "x ≠ 0"
+  },
+  {
+   "id": "Y03",
+   "set": "dev",
+   "q": "Simplifie √(x²)",
+   "op": "simplify",
+   "res": "|x|",
+   "local": true,
+   "piege": "valeur absolue"
+  },
+  {
+   "id": "Y04",
+   "set": "val",
+   "q": "Simplifie √((x-1)²)",
+   "op": "simplify",
+   "res": "|x − 1|",
+   "local": true,
+   "piege": "valeur absolue"
+  },
+  {
+   "id": "Y05",
+   "set": "dev",
+   "q": "Simplifie (x²−1)/(x−1)",
+   "op": "simplify",
+   "res": "x + 1",
+   "cond": [
+    "x ≠ 1"
+   ],
+   "local": true
+  },
+  {
+   "id": "Y06",
+   "set": "val",
+   "q": "Simplifie (x²−4)/(x+2)",
+   "op": "simplify",
+   "res": "x − 2",
+   "cond": [
+    "x ≠ −2"
+   ],
+   "local": true
+  },
+  {
+   "id": "Y07",
+   "set": "val",
+   "q": "Simplifie (x²+2x+1)/(x²−1)",
+   "op": "simplify",
+   "res": "(x + 1)/(x − 1)",
+   "cond": [
+    "x ≠ −1",
+    "x ≠ 1"
+   ],
+   "local": true,
+   "piege": "la valeur −1 reste interdite après simplification"
+  },
+  {
+   "id": "Y08",
+   "set": "dev",
+   "q": "Développe (a + b)³",
+   "op": "expand",
+   "res": "a³ + 3a²b + 3ab² + b³",
+   "local": true
+  },
+  {
+   "id": "Y09",
+   "set": "val",
+   "q": "Développe (2x − 3)²",
+   "op": "expand",
+   "res": "4x² − 12x + 9",
+   "local": true
+  },
+  {
+   "id": "Y10",
+   "set": "val",
+   "q": "Développe (x + 2)(x − 2)",
+   "op": "expand",
+   "res": "x² − 4",
+   "local": true
+  },
+  {
+   "id": "Y11",
+   "set": "dev",
+   "q": "Factorise x² − 9",
+   "op": "factor",
+   "res": "(x + 3)(x − 3)",
+   "local": true
+  },
+  {
+   "id": "Y12",
+   "set": "val",
+   "q": "Factorise 2x² − 8x + 6",
+   "op": "factor",
+   "res": "2(x − 1)(x − 3)",
+   "local": true
+  },
+  {
+   "id": "Y13",
+   "set": "val",
+   "q": "Factorise x² − 6x + 9",
+   "op": "factor",
+   "res": "(x − 3)²",
+   "local": true
+  },
+  {
+   "id": "Y14",
+   "set": "dev",
+   "q": "Factorise x² + x + 1",
+   "op": "factor",
+   "res": "x² + x + 1",
+   "local": true,
+   "piege": "Δ < 0 : irréductible"
+  },
+  {
+   "id": "Y15",
+   "set": "dev",
+   "q": "Résous l'équation 2x + 3 = 11",
+   "op": "solve",
+   "sol": [
+    4
+   ],
+   "local": true
+  },
+  {
+   "id": "Y16",
+   "set": "val",
+   "q": "Résous 5x − 2 = 3x + 8",
+   "op": "solve",
+   "sol": [
+    5
+   ],
+   "local": true
+  },
+  {
+   "id": "Y17",
+   "set": "dev",
+   "q": "Résous x² − 5x + 6 = 0",
+   "op": "solve",
+   "sol": [
+    2,
+    3
+   ],
+   "local": true
+  },
+  {
+   "id": "Y18",
+   "set": "val",
+   "q": "Résous 2x² + 3x − 2 = 0",
+   "op": "solve",
+   "sol": [
+    -2,
+    0.5
+   ],
+   "local": true
+  },
+  {
+   "id": "Y19",
+   "set": "val",
+   "q": "Résous x² − 2 = 0",
+   "op": "solve",
+   "sol": [
+    -1.41421356,
+    1.41421356
+   ],
+   "exact": "√2",
+   "local": true,
+   "piege": "valeur exacte √2, pas 1,414"
+  },
+  {
+   "id": "Y20",
+   "set": "val",
+   "q": "Résous x² + 4 = 0",
+   "op": "solve",
+   "sol": [],
+   "local": true
+  },
+  {
+   "id": "Y21",
+   "set": "val",
+   "q": "Résous x² − 6x + 9 = 0",
+   "op": "solve",
+   "sol": [
+    3
+   ],
+   "local": true
+  },
+  {
+   "id": "Y22",
+   "set": "dev",
+   "q": "Résous √(x+3) = x + 1",
+   "op": "solve",
+   "sol": [
+    1
+   ],
+   "reject": [
+    -2
+   ],
+   "local": true,
+   "piege": "solution parasite après élévation au carré"
+  },
+  {
+   "id": "Y23",
+   "set": "val",
+   "q": "Résous √(2x+1) = x − 1",
+   "op": "solve",
+   "sol": [
+    4
+   ],
+   "reject": [
+    0
+   ],
+   "local": true,
+   "piege": "solution parasite 2 − √2",
+   "note": "corpus corrigé : mon calcul à la main était faux (2 ± √2) ; le moteur avait raison (0 et 4, 0 rejeté)"
+  },
+  {
+   "id": "Y24",
+   "set": "val",
+   "q": "Résous √(x) = −2",
+   "op": "solve",
+   "sol": [],
+   "reject": [
+    4
+   ],
+   "local": true,
+   "piege": "une racine n'est jamais négative"
+  },
+  {
+   "id": "Y25",
+   "set": "dev",
+   "q": "Résous 1/(x−1) = 2/(x²−1)",
+   "op": "solve",
+   "sol": [],
+   "reject": [
+    1
+   ],
+   "local": true,
+   "piege": "valeur interdite"
+  },
+  {
+   "id": "Y26",
+   "set": "val",
+   "q": "Résous (x+1)/(x−2) = 2",
+   "op": "solve",
+   "sol": [
+    5
+   ],
+   "local": true
+  },
+  {
+   "id": "Y27",
+   "set": "val",
+   "q": "Résous x/(x−3) = 3/(x−3)",
+   "op": "solve",
+   "sol": [],
+   "reject": [
+    3
+   ],
+   "local": true,
+   "piege": "valeur interdite"
+  },
+  {
+   "id": "Y28",
+   "set": "val",
+   "q": "Résous |x − 2| = 5",
+   "op": "solve",
+   "sol": [
+    -3,
+    7
+   ],
+   "local": true
+  },
+  {
+   "id": "Y29",
+   "set": "val",
+   "q": "Résous |3x| = −1",
+   "op": "solve",
+   "sol": [],
+   "local": true
+  },
+  {
+   "id": "Y30",
+   "set": "dev",
+   "q": "Résous le système x + y = 5 et x − y = 1",
+   "op": "system",
+   "sys": {
+    "x": 3,
+    "y": 2
+   },
+   "local": true
+  },
+  {
+   "id": "Y31",
+   "set": "val",
+   "q": "Résous le système 2x + 3y = 7 ; x − y = 1",
+   "op": "system",
+   "sys": {
+    "x": 2,
+    "y": 1
+   },
+   "local": true
+  },
+  {
+   "id": "Y32",
+   "set": "val",
+   "q": "Résous le système x + y + z = 6 ; x − y = 0 ; 2x + z = 5",
+   "op": "system",
+   "local": true,
+   "sysEmpty": true,
+   "note": "corpus corrigé : ce système est incompatible (2x + z = 6 et 2x + z = 5) ; le moteur avait raison"
+  },
+  {
+   "id": "Y33",
+   "set": "val",
+   "q": "Résous le système x + y = 2 et 2x + 2y = 5",
+   "op": "system",
+   "sysEmpty": true,
+   "local": true,
+   "piege": "système incompatible"
+  },
+  {
+   "id": "Y34",
+   "set": "dev",
+   "q": "Calcule la dérivée de f(x) = x³ − 2x + 1",
+   "op": "derive",
+   "res": "3x² − 2",
+   "local": true
+  },
+  {
+   "id": "Y35",
+   "set": "dev",
+   "q": "Calcule la dérivée de f(x) = (2x + 1)/(x − 1)",
+   "op": "derive",
+   "res": "−3/(x − 1)²",
+   "domain": "1",
+   "local": true
+  },
+  {
+   "id": "Y36",
+   "set": "val",
+   "q": "Dérivée de f(x) = (x² + 1)/(x + 2)",
+   "op": "derive",
+   "res": "(x² + 4x − 1)/(x + 2)²",
+   "local": true
+  },
+  {
+   "id": "Y37",
+   "set": "val",
+   "q": "Calcule la dérivée de f(x) = √x",
+   "op": "derive",
+   "res": "1/(2√(x))",
+   "derivDomain": "]0",
+   "local": true,
+   "piege": "définie en 0, non dérivable en 0"
+  },
+  {
+   "id": "Y38",
+   "set": "val",
+   "q": "Calcule la dérivée de f(x) = (3x − 1)⁵",
+   "op": "derive",
+   "res": "15(3x − 1)⁴",
+   "local": true
+  },
+  {
+   "id": "Y39",
+   "set": "val",
+   "q": "Calcule la dérivée de f(x) = x·sin(x)",
+   "op": "derive",
+   "resNum": {
+    "x": 1,
+    "v": 1.38177329
+   },
+   "local": true
+  },
+  {
+   "id": "Y40",
+   "set": "val",
+   "q": "Calcule la dérivée de f(x) = 1/x",
+   "op": "derive",
+   "res": "−1/x²",
+   "local": true
+  },
+  {
+   "id": "Y41",
+   "set": "dev",
+   "q": "Calcule u5 pour la suite u0 = 1 et un+1 = un + 4",
+   "op": "sequence",
+   "val": 21,
+   "local": true
+  },
+  {
+   "id": "Y42",
+   "set": "val",
+   "q": "Soit la suite géométrique u0 = 3 et un+1 = 2un. Calcule u6",
+   "op": "sequence",
+   "val": 192,
+   "local": true
+  },
+  {
+   "id": "Y43",
+   "set": "val",
+   "q": "Suite arithmétique u1 = 7 de raison −2 : calcule u10",
+   "op": "sequence",
+   "val": -11,
+   "local": true
+  },
+  {
+   "id": "Y44",
+   "set": "dev",
+   "q": "Que vaut cos(60°) ?",
+   "op": "trig",
+   "resTex": "\\frac{1}{2}",
+   "local": true
+  },
+  {
+   "id": "Y45",
+   "set": "val",
+   "q": "Valeur exacte de sin(135°)",
+   "op": "trig",
+   "resTex": "\\frac{\\sqrt{2}}{2}",
+   "local": true
+  },
+  {
+   "id": "Y46",
+   "set": "val",
+   "q": "Valeur exacte de cos(2π/3)",
+   "op": "trig",
+   "resTex": "-\\frac{1}{2}",
+   "local": true
+  },
+  {
+   "id": "Y47",
+   "set": "dev",
+   "q": "Calcule le produit scalaire des vecteurs u(1;2) et v(3;−1)",
+   "op": "vectors",
+   "val": 1,
+   "local": true
+  },
+  {
+   "id": "Y48",
+   "set": "val",
+   "q": "Calcule le produit vectoriel de u(1;2;0) et v(0;1;3)",
+   "op": "vectors",
+   "res": "(6 ; −3 ; 1)",
+   "local": true
+  },
+  {
+   "id": "Y49",
+   "set": "val",
+   "q": "Calcule la norme du vecteur u(2;−1;2)",
+   "op": "vectors",
+   "res": "3",
+   "local": true
+  },
+  {
+   "id": "Y50",
+   "set": "val",
+   "q": "Les vecteurs u(2;4) et v(1;2) sont-ils colinéaires ?",
+   "op": "vectors",
+   "res": "colinéaires",
+   "local": true
+  },
+  {
+   "id": "Y51",
+   "set": "val",
+   "q": "Résous sin(x) = 1/2",
+   "local": false,
+   "piege": "non pris en charge : jamais de réponse locale"
+  },
+  {
+   "id": "Y52",
+   "set": "val",
+   "q": "Résous x³ − x − 1 = 0",
+   "local": false,
+   "piege": "pas de racine rationnelle"
+  },
+  {
+   "id": "Y53",
+   "set": "val",
+   "q": "Calcule la dérivée de f(x) = x³ puis étudie ses variations",
+   "local": false,
+   "piege": "demande partielle : faits fournis au modèle"
+  },
+  {
+   "id": "Y54",
+   "set": "val",
+   "q": "Résous x³ − 6x² + 11x − 6 = 0",
+   "op": "solve",
+   "sol": [
+    1,
+    2,
+    3
+   ],
+   "local": true
+  },
+  {
+   "id": "Z01",
+   "set": "val2",
+   "q": "Simplifie (x² − 9)/(x − 3)",
+   "op": "simplify",
+   "res": "x + 3",
+   "cond": [
+    "x ≠ 3"
+   ],
+   "local": true
+  },
+  {
+   "id": "Z02",
+   "set": "val2",
+   "q": "Simplifie (2x)/(4x²)",
+   "op": "simplify",
+   "res": "1/(2x)",
+   "cond": [
+    "x ≠ 0"
+   ],
+   "local": true
+  },
+  {
+   "id": "Z03",
+   "set": "val2",
+   "q": "Développe (x − 1)(x + 4)",
+   "op": "expand",
+   "res": "x² + 3x − 4",
+   "local": true
+  },
+  {
+   "id": "Z04",
+   "set": "val2",
+   "q": "Développe (3a + 2)²",
+   "op": "expand",
+   "res": "9a² + 12a + 4",
+   "local": true
+  },
+  {
+   "id": "Z05",
+   "set": "val2",
+   "q": "Factorise x² + 5x + 6",
+   "op": "factor",
+   "res": "(x + 2)(x + 3)",
+   "local": true
+  },
+  {
+   "id": "Z06",
+   "set": "val2",
+   "q": "Factorise 4x² − 1",
+   "op": "factor",
+   "res": "4(x + 1/2)(x − 1/2)",
+   "local": true
+  },
+  {
+   "id": "Z07",
+   "set": "val2",
+   "q": "Résous 7x + 4 = 2x − 6",
+   "op": "solve",
+   "sol": [
+    -2
+   ],
+   "local": true
+  },
+  {
+   "id": "Z08",
+   "set": "val2",
+   "q": "Résous x² − 3x − 10 = 0",
+   "op": "solve",
+   "sol": [
+    -2,
+    5
+   ],
+   "local": true
+  },
+  {
+   "id": "Z09",
+   "set": "val2",
+   "q": "Résous 3x² + 2x + 1 = 0",
+   "op": "solve",
+   "sol": [],
+   "local": true
+  },
+  {
+   "id": "Z10",
+   "set": "val2",
+   "q": "Résous √(x + 7) = x + 1",
+   "op": "solve",
+   "sol": [
+    2
+   ],
+   "reject": [
+    -3
+   ],
+   "local": true
+  },
+  {
+   "id": "Z11",
+   "set": "val2",
+   "q": "Résous 2/(x + 1) = 1",
+   "op": "solve",
+   "sol": [
+    1
+   ],
+   "local": true
+  },
+  {
+   "id": "Z12",
+   "set": "val2",
+   "q": "Résous |x + 1| = 4",
+   "op": "solve",
+   "sol": [
+    -5,
+    3
+   ],
+   "local": true
+  },
+  {
+   "id": "Z13",
+   "set": "val2",
+   "q": "Résous le système 3x − y = 4 et x + 2y = 6",
+   "op": "system",
+   "sys": {
+    "x": 2,
+    "y": 2
+   },
+   "local": true
+  },
+  {
+   "id": "Z14",
+   "set": "val2",
+   "q": "Calcule la dérivée de f(x) = 4x³ − x² + 7",
+   "op": "derive",
+   "res": "12x² − 2x",
+   "local": true
+  },
+  {
+   "id": "Z15",
+   "set": "val2",
+   "q": "Calcule la dérivée de f(x) = (x − 1)/(x + 1)",
+   "op": "derive",
+   "res": "2/(x + 1)²",
+   "local": true
+  },
+  {
+   "id": "Z16",
+   "set": "val2",
+   "q": "Calcule la dérivée de f(x) = √(2x + 1)",
+   "op": "derive",
+   "resNum": {
+    "x": 4,
+    "v": 0.33333333
+   },
+   "local": true
+  },
+  {
+   "id": "Z17",
+   "set": "val2",
+   "q": "Suite géométrique u0 = 5 de raison 3 : calcule u4",
+   "op": "sequence",
+   "val": 405,
+   "local": true
+  },
+  {
+   "id": "Z18",
+   "set": "val2",
+   "q": "Valeur exacte de tan(45°)",
+   "op": "trig",
+   "resTex": "1",
+   "local": true
+  },
+  {
+   "id": "Z19",
+   "set": "val2",
+   "q": "Calcule le produit scalaire de u(2;−3) et v(4;1)",
+   "op": "vectors",
+   "val": 5,
+   "local": true
+  },
+  {
+   "id": "Z20",
+   "set": "val2",
+   "q": "Résous x⁴ − 1 = 0 puis trace la courbe",
+   "local": false
+  }
+ ]
+}

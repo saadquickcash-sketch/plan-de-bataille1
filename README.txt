@@ -74,6 +74,23 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v248 — Brio Core, LOT B terminé (moteur symbolique) + expérience de chat, 1re étape (aucune fonction retirée)
+  1. brio-symbolic.js : moteur de calcul symbolique propre à Brio (AST, fractions exactes, aucun eval) — simplification
+     avec conditions (x/x = 1 pour x ≠ 0, √(x²) = |x|), développement, factorisation, équations du 1er et 2e degré,
+     rationnelles (valeurs interdites), avec racine (élévation au carré + vérification des solutions parasites), valeur
+     absolue, systèmes 2×2 et 3×3, dérivées usuelles avec domaines de définition et de dérivabilité, suites
+     arithmétiques et géométriques, valeurs trigonométriques exactes, vecteurs, analyse dimensionnelle.
+     Résolution complète → réponse pas à pas sans IA (« 🧮 Calcul Brio ») ; résolution partielle → faits fournis à l'IA.
+  2. Réflexion de Brio : affiche UNIQUEMENT les opérations réellement effectuées (intention, calcul, recherche,
+     vérification, sources, outils), avec un vrai chronomètre ; étapes repliables sous la réponse ; plus de phrases qui
+     défilent toutes seules.
+  3. Sélecteur de génération compact dans la barre du tuteur (« Rapide et polyvalent » / « Adaptatif et scientifique »),
+     « À propos des modèles » séparé, feuille du bas sur téléphone, clavier ; « Mon diagnostic » reste dans « Ma mémoire Brio ».
+  4. Confidentialité : photos et documents joints analysés UNIQUEMENT par le serveur Brio (compte connecté) ; plus jamais
+     par Puter ou Pollinations.
+  5. Corrections : les blocs de code des réponses perdaient leurs délimiteurs ``` ; bouton « retour à la ligne » ;
+     ligatures désactivées dans le code (=> ne devient plus ⇒) ; formules et tableaux défilent sans élargir la page.
+
 v247 — Brio Core, LOT B (1re partie) : moteur documentaire, graphe pédagogique, outils et fournisseurs sécurisés (aucune fonction retirée)
   1. brio-knowledge.js : recherche locale BM25 dans les vraies ressources du site (cours découpés en définitions,
      propriétés, exemples, pièges, méthodes, exercices + corrigés ; fiches ; QCM ; examens avec barème) — 8 matières,

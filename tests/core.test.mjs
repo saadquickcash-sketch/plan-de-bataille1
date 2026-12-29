@@ -1,6 +1,6 @@
 /* Brio Core, lot A — tests unitaires (Node, sans réseau ni IA) : moteur de calcul local, intentions, routeur, contrats d'outils, mesures */
 import { createRequire } from 'module'; import fs from 'fs'; const require = createRequire(import.meta.url);
-globalThis.BrioVerify = require('../brio-verify.js'); const C = require('../brio-core.js');
+globalThis.BrioVerify = require('../brio-verify.js'); globalThis.BrioSymbolic = require('../brio-symbolic.js'); const C = require('../brio-core.js');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const near = (a, b) => a != null && Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(b));
 const src = fs.readFileSync(new URL('../brio-core.js', import.meta.url), 'utf8');
@@ -36,7 +36,8 @@ d = R('aide-moi'); ok(d.strategy === 'HYBRID' && d.intent.confidence < .5, 'dema
 d = R('احسب 12 × 15'); ok(d.strategy === 'LOCAL' && /180/.test(d.answer) && /بريو/.test(d.answer), 'arabe : calcul local rédigé en arabe');
 d = R('احسب الطاقة الحركية لجسم كتلته 2 kg وسرعته 3 m/s'); ok(d.strategy === 'HYBRID' && d.facts.length === 1 && /9 J/.test(d.facts[0]), 'arabe + formule : calcul fourni au modèle, rédaction par le modèle');
 /* pièges : une réponse locale FAUSSE est l'erreur critique à éviter (trouvés en relisant le moteur, pas dans le corpus) */
-const NL = ["Calcule le travail du poids d'un corps de 2 kg qui descend de 5 m avec g = 10 N/kg", "Calcule l'énergie cinétique : m = 2 kg, v = 3 m/s, puis Epp avec h = 5 m", "Calcule l'énergie cinétique d'une voiture de 1000 kg à 20 m/s puis à 30 m/s", "Calcule l'énergie cinétique d'un satellite de 500 kg à 7,8 km/s", "Quelle est la vitesse d'une voiture qui a une énergie cinétique de 200 kJ et une masse de 1000 kg ?", "Calcule la puissance d'une force de 50 N qui déplace un objet à 2 m/s", "Calcule la masse d'un corps de poids 20 N", "Calcule 2x + 3 pour x = 4", "Que vaut sin(30°) ?"];
+const NL = ["Calcule le travail du poids d'un corps de 2 kg qui descend de 5 m avec g = 10 N/kg", "Calcule l'énergie cinétique : m = 2 kg, v = 3 m/s, puis Epp avec h = 5 m", "Calcule l'énergie cinétique d'une voiture de 1000 kg à 20 m/s puis à 30 m/s", "Calcule l'énergie cinétique d'un satellite de 500 kg à 7,8 km/s", "Quelle est la vitesse d'une voiture qui a une énergie cinétique de 200 kJ et une masse de 1000 kg ?", "Calcule la puissance d'une force de 50 N qui déplace un objet à 2 m/s", "Calcule la masse d'un corps de poids 20 N", "Calcule 2x + 3 pour x = 4"];
+ok(R("Que vaut sin(30°) ?").strategy === "LOCAL" && /frac\{1\}\{2\}/.test(R("Que vaut sin(30°) ?").answer), "v248 : sin(30°) = 1/2, valeur exacte servie par le moteur symbolique");
 const wrong = NL.filter(t => R(t).strategy === 'LOCAL'); ok(!wrong.length, 'pièges : ' + NL.length + ' demandes que le moteur ne sait pas traiter entièrement → aucune réponse locale ' + wrong.join(' | '));
 ok(/Soit 200\u202f000 J = 200 kJ/.test(R("Calcule l'énergie cinétique d'une voiture de 1000 kg à 20 m/s, en kJ").answer || ''), 'unité de sortie demandée (« en kJ ») respectée');
 ok(/≈ \*\*0,333333\*\* \(valeur arrondie\)/.test(R('calcule 1/3').answer || ''), 'résultat arrondi signalé (≈), jamais présenté comme exact');

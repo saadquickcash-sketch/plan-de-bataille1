@@ -12,7 +12,7 @@ const R = await pg.evaluate((sets) => { const C = window.BrioCore, B2 = window._
       const f = []; if (e.intent) { S.intent[1]++; if (it.intent === e.intent) S.intent[0]++; else f.push('intention ' + it.intent + ' ≠ ' + e.intent); }
       if (e.strategy) { S.strategy[1]++; if (d.strategy === e.strategy) S.strategy[0]++; else f.push('stratégie ' + d.strategy + ' ≠ ' + e.strategy); }
       if (e.subject) { S.subject[1]++; if (it.subject === e.subject) S.subject[0]++; else f.push('matière ' + it.subject + ' ≠ ' + e.subject); }
-      if (e.strategy === 'LOCAL') { S.value[1]++; const v = it.solved && it.solved.value; if ((e.value == null && it.solved && it.solved.error) || (v != null && e.value != null && Math.abs(v - e.value) <= 1e-4 * Math.max(1, Math.abs(e.value)))) S.value[0]++; else f.push('valeur ' + v + ' ≠ ' + e.value); }
+      if (e.strategy === 'LOCAL' && !e.symbolic) { S.value[1]++; const v = it.solved && it.solved.value; if ((e.value == null && it.solved && it.solved.error) || (v != null && e.value != null && Math.abs(v - e.value) <= 1e-4 * Math.max(1, Math.abs(e.value)))) S.value[0]++; else f.push('valeur ' + v + ' ≠ ' + e.value); }
       if (f.length) S.fails.push(c.id + ' : ' + f.join(' ; '));
       S.byStrat[d.strategy] = (S.byStrat[d.strategy] || 0) + 1; if (d.strategy === 'LOCAL') S.local++;
       if (d.strategy === 'CLASSIC') return;   /* comparaison à génération identique (Brio 2.0) */

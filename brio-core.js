@@ -102,6 +102,8 @@
     if (dup.length) return { kind: 'formula', id: f.id, name: f.name, ambiguous: 'plusieurs valeurs pour ' + dup.join(', ') };
     var val = f.calc(q), unit = f.unit;
     if (f.id === 'vitesse' && by.L[0].u === 'km' && by.T[0].u === 'h') { val = by.L[0].v / by.T[0].v; unit = 'km/h'; data = [by.L[0].raw, by.T[0].raw]; return { kind: 'formula', id: f.id, name: f.name, ch: f.ch, law: f.law, data: data, expr: fmt(by.L[0].v) + ' / ' + fmt(by.T[0].v), value: round6(val), unit: unit }; }
+    var SY = dep('BrioSymbolic', './brio-symbolic.js'), imp = null; if (SY && SY.plausible) { f.need.forEach(function (d) { var pl = SY.plausible(d, q[d]); if (!pl.ok && !imp) imp = pl.why; }); }
+    if (imp) return { kind: 'formula', id: f.id, name: f.name, impossible: imp };   /* donnée physiquement impossible : pas de calcul local, le modèle doit le signaler */
     var res = { kind: 'formula', id: f.id, name: f.name, ch: f.ch, law: f.law, data: data, expr: f.sub(q), value: round6(val), unit: unit, approx: Math.abs(val - round6(val)) > 1e-12 * Math.max(1, Math.abs(val)) };
     var want = t.match(new RegExp('\\ben\\s+' + UNIT_RE + '\\s*[?.!]?\\s*$')), uk = unit.toLowerCase();
     if (want && U[want[1]] && U[uk] && U[want[1]][0] === U[uk][0] && want[1] !== uk && U[uk][1] !== 'C') { res.conv = fmt(res.value) + ' ' + unit + ' = ' + fmt(round6(fromSI(toSI(val, uk), want[1]))) + ' ' + show(want[1]); }
@@ -184,8 +186,16 @@
     var B = function (s, why) { d.strategy = s; d.budget = copy(BUDGET[s]); d.why = why; return d; };
     if (ctx.model && ctx.model !== 'brio2') { d.strategy = 'CLASSIC'; d.why = 'génération Brio Classic : comportement historique'; d.budget = null; return d; }
     var sol = it.solved, solvedOk = sol && sol.value != null && !sol.error, solvedErr = sol && sol.error && !sol.incompatible;
+    if (sol && sol.impossible) d.facts.push('Donnée physiquement impossible détectée par Brio : ' + sol.impossible + '. Signale-le à l’élève au lieu de calculer.');
     if (solvedOk && sol.kind === 'formula' && !it.flags.injection) d.facts.push(sol.name + ' : ' + sol.law + ' = ' + sol.expr + ' = ' + fmt(sol.value) + ' ' + sol.unit + ' (calcul exact de Brio)');
     if (solvedOk && sol.kind !== 'formula' && !it.flags.injection) d.facts.push((sol.kind === 'conv' ? fmt(sol.from.v) + ' ' + show(sol.from.u) + ' = ' : sol.expr + ' = ') + fmt(sol.value) + (sol.unit ? ' ' + sol.unit : '') + ' (calcul exact de Brio)');
+    /* v248 — moteur SYMBOLIQUE : résolution complète et justifiée → réponse locale ; résolution partielle → faits pour le modèle */
+    var SY = dep('BrioSymbolic', './brio-symbolic.js'); if (SY && !it.flags.injection && !ctx.img && ctx.mode !== 'raison' && ['video', 'exercices', 'examen', 'remediation', 'demonstration', 'probleme', 'image'].indexOf(it.intent) < 0) { var sq = null; try { sq = SY.fromText(raw); } catch (e) { sq = null; }
+      if (!sq) { try { sq = SY.fromText(raw, { partial: true }); } catch (e) { sq = null; } }
+      if (sq) { var sr = SY.run(sq); d.symbolic = sr ? { op: sq.op, ok: sr.ok, status: sr.status, result: sr.result, steps: (sr.steps || []).length, rules: (sr.steps || []).map(function (x) { return x.rule; }), why: sr.why } : null;
+        if (sr && sr.ok && sr.status === 'exact' && it.lang === 'fr' && !ctx.doc && !sq.partial) { d.answer = SY.explain(sr, 'fr'); d.trace = sr; if (d.answer) return B('LOCAL', 'résolution symbolique complète et justifiée : aucune IA nécessaire'); }
+        if (sr && sr.ok) d.facts.push('Moteur symbolique de Brio — ' + sq.op + (sq.partial ? ' (première partie de la demande seulement)' : '') + ' : résultat exact ' + sr.result + (sr.conditions && sr.conditions.length ? ' ; conditions : ' + sr.conditions.join(', ') : '') + (sr.domain ? ' ; domaine : ' + sr.domain : '') + (sr.rejected && sr.rejected.length ? ' ; rejeté(s) : ' + sr.rejected.map(function (x) { return x.txt; }).join(', ') : '') + '. Méthode : ' + sr.method + '. Utilise ces résultats tels quels.');
+        else if (sr && !sr.ok) d.facts.push('Le moteur symbolique de Brio n’a pas traité cette demande (' + sr.why + ') : résous-la toi-même avec rigueur, en vérifiant domaine et conditions.'); } }
     if (it.intent === 'image') return B('DEEP', 'photo jointe : lecture par le modèle de vision, vérification renforcée');
     if (ctx.mode === 'raison') return B('DEEP', 'mode Raisonnement choisi par l’élève');
     if (ctx.doc) return B(it.intent === 'probleme' || it.intent === 'demonstration' ? 'DEEP' : 'HYBRID', 'document joint : le document est une donnée, lue par le modèle');

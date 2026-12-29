@@ -1,8 +1,8 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v247 — lot B, 1re partie (Knowledge Engine, graphe, sécurité des outils et des fournisseurs)**.
-Lot B, 2e partie (prévue v248) : moteur symbolique, résolutions justifiées, unités et analyse dimensionnelle.
+Dernière mise à jour : **v248 — lot B terminé (moteur symbolique, analyse dimensionnelle) + 1re étape de l'expérience de chat (réflexion réelle, sélecteur compact, confidentialité des photos)**.
+Prévu v249 : moteur de rendu (parseur Markdown/LaTeX stable en flux, blocks[]), Brio Visual (courbes calculées, forces, simulations), refonte de la mise en page du chat. Puis lot C (raisonnement multi-étapes).
 
 ## 1. Architecture retenue
 
@@ -14,11 +14,12 @@ Les dix « moteurs » du cahier des charges sont des **responsabilités**, pas d
 | Cognitive Router | `brio-core.js` → `route()` + `app.js` (`ask`) | opérationnel, Brio 2.0 seulement |
 | Knowledge Engine | `brio-knowledge.js` + `knowledge/kb-*.json` (construit par `tools/kb-build.mjs`) | **opérationnel** : BM25F, FR/AR, synonymes, fautes de frappe, reclassement |
 | Graphe pédagogique | `tools/graph-spec.json` → `tools/graph-build.mjs` → `knowledge/graph-v1.json` | initial : 37 notions maths/PC, 30 relations justifiées sur 31 |
-| Math & Symbolic Engine | `brio-core.js` → `solve()` + `brio-verify.js` | arithmétique, unités, 9 formules ; **symbolique : v248** |
-| Verification Engine | `brio-verify.js`, `brio2AutoFix`, validateur BVS | égalités numériques ; unités : v248 |
+| Math & Symbolic Engine | `brio-symbolic.js` (AST propriétaire) + `brio-core.js` → `solve()` + `brio-verify.js` | **opérationnel** : fractions exactes, simplification avec conditions, développement, factorisation, équations (1er/2e degré, rationnelles, racines avec vérification, valeur absolue), systèmes 2×2/3×3, dérivées usuelles avec domaines, suites, trigonométrie (valeurs exactes), vecteurs, analyse dimensionnelle |
+| Verification Engine | `brio-verify.js`, `brio2AutoFix`, validateur BVS, `BrioSymbolic.homogeneous/plausible` | égalités numériques, homogénéité des 9 formules, données physiquement impossibles |
 | Adaptive Learning | `brio-intel.js` (+ `weakPrereqs` du graphe) | opérationnel |
 | Tool Orchestrator | `brio-core.js` → `tools.check()` avant `agRun` | **refus par défaut** des outils non répertoriés |
-| Video Intelligence | `brio-vscript.js`, `brio-video.js` | depuis v245 ; contrats symboliques : v248 |
+| Video Intelligence | `brio-vscript.js`, `brio-video.js` | depuis v245 ; étapes symboliques `steps[]` et `BrioSymbolic.fn()` prêtes à être consommées (branchement : v249) |
+| Thinking UX | `window.BrioEvents` (app.js) | **opérationnel** : événements réels `{ requestId, stage, status, detail, elapsedMs }`, aucun jeton |
 | Cost Optimizer | routeur, `ai-guard.js`, `ai-stats.js`, plafond d'appels | opérationnel ; cache : lot E |
 
 ## 2. Parcours d'une demande (v247, Brio 2.0)
@@ -65,13 +66,32 @@ Inchangés depuis v246 (voir code), avec en plus :
 ### Contrats prévus pour la vidéo (v248, non livrés)
 Le moteur symbolique produira `steps[] = { from, rule, property, to, conditions[] }` et des fonctions calculées (`{ expr, domain, points[] }`) que `brio-vscript.js` consommera directement (figure `courbe`, transformations d'équations). Les sources viendront de `BrioKnowledge` (ids d'unités) et les erreurs ciblées du graphe (`type: erreur`).
 
+## 3 bis. Contrats v248
+
+### Moteur symbolique (`window.BrioSymbolic`)
+Abstraction propriétaire : le reste de Brio n'appelle que ces fonctions (une bibliothèque pourrait être branchée derrière).
+`simplify(expr) · expand · factor · derive(expr) · solve(équation) · system([équations]) · sequence({kind, u0, i0, r|q, n|sum}) · trig(fn, degrés) · vectors(op, u, v) · homogeneous(loi, unités) · plausible(dimension, valeurSI) · fromText(question, {partial}) · run(op) · explain(résultat) · fn(expr) (fonction numérique sûre pour les figures)`.
+Résultat : `{ ok, op, input, result, resultTex, steps[{ from, rule, property, to, conditions[] }], domain, derivDomain, conditions[], solutions[], rejected[], approx[], method, status: exact|approche|partiel|non_supporte, limits[], why }`.
+`property` = texte + mathématiques entre `$…$` ; `rule` = identifiant stable (libellés FR/AR dans `BrioSymbolic.rules`) — réutilisable par une vidéo ou une figure.
+Pourquoi pas une bibliothèque : math.js 15.3 (Apache-2.0, 177 Ko gzip) testé — `simplify('x/x')` rend 1 sans x ≠ 0, ne simplifie pas (x²−1)/(x−1), ne résout pas d'équations, ne donne pas d'étapes. Brio Symbolic : 23 Ko gzip, aucun eval.
+Hors champ (statut explicite, routage HYBRID) : équations trigonométriques, logarithmiques, degré ≥ 3 sans racine rationnelle, limites, inéquations, études complètes de fonctions.
+
+### Routeur
+`route()` → `symbolic { op, ok, status, result, rules[] }` ; résolution complète, en français, sans document → **LOCAL** (explication autonome en KaTeX) ; demande en plusieurs parties (« puis… ») → la 1re partie est calculée et fournie au modèle (`facts`), jamais de réponse locale partielle ; donnée physiquement impossible → fait transmis au modèle.
+
+### Événements de réflexion
+`BrioEvents.start() / emit(stage, detail, status) / end(status)` ; étapes : intent, symbolique, calcul, unites, recherche, diagnostic, ia, verification, correction, sources, outils, securite. Libellés produits localement à partir des résultats réels. L'historique est stocké dans le message (`trace`) et affiché replié si la demande a pris ≥ 1,2 s ou a été interrompue.
+
+### Confidentialité
+Photos et documents joints : **serveur Brio uniquement** (tout compte connecté, quota du compte) ; sinon refus explicite. Plus aucun envoi de photo ou de document vers Puter / Pollinations.
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
 - Pas d'embeddings : BM25F + synonymes relus suffit au niveau mesuré ; à réévaluer sur requêtes réelles.
 - Notations : la flèche de vecteur (`GA⃗`), les points, le chapeau, exposants et indices sont conservés à l'extraction (défaut trouvé en relisant une réponse : `α·GA + β·GB = 0` perdait ses vecteurs).
 
-## 5. Résultats (v247)
+## 5. Résultats (v247 ; v248 ci-dessous)
 
 | Série | Résultat | Nature |
 |---|---|---|
@@ -86,14 +106,25 @@ Le moteur symbolique produira `steps[] = { from, rule, property, to, conditions[
 
 Limites des chiffres : requêtes manuelles écrites par l'auteur du moteur ; banque de QCM = vérité au niveau du chapitre seulement ; aucune mesure sur des requêtes réelles d'élèves ni sur la qualité des réponses d'un vrai modèle.
 
+### Résultats v248
+| Série | Résultat | Nature |
+|---|---|---|
+| `symbolic.test.mjs` | 16/16 (pièges obligatoires, homogénéité des 9 formules, corpus) | unitaire |
+| corpus symbolique — dev 16 / validation 38 | 1re exécution : dev 15/16, validation 28/38 ; défauts corrigés (exposants ⁵, signe −, « xcos », présentation) ; **2 erreurs étaient dans MON corpus** (le moteur avait raison) | |
+| corpus val2 (20 cas écrits après correction, exécuté une fois) | 17/20 à la 1re exécution (1 vrai défaut d'affichage « 2/4x », 2 différences de présentation), 20/20 après | |
+| `v248-flow.test.mjs` | 17/17 : résolution locale, réflexion réelle, interruption, sélecteur, photos, 8 largeurs sans débordement | vraie page, IA simulée |
+| défaut trouvé : les blocs de code des réponses du tuteur perdaient leurs ``` (tous les fences étaient effacés) | corrigé | |
+
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
 - Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
-- Pas de calcul symbolique, pas de vérification des unités dans les réponses du modèle (v248).
+- Moteur symbolique partiel (voir « hors champ ») ; pas encore de vérification des unités DANS les réponses rédigées par le modèle.
+- Rendu : le texte en cours de diffusion n'affiche pas encore tableaux et formules (rendu complet à la fin) ; l'italique Markdown n'est pas rendu — parseur prévu en v249.
 - `ai_usage` : journée en cours seulement.
 
 ## 7. Prochaines étapes
-- **v248 (lot B, 2e partie)** : couche symbolique propriétaire (AST, aucune dépendance directe à une bibliothèque), fractions exactes, développement/factorisation, équations du 1er/2e degré avec domaine et solutions parasites, dérivées usuelles, suites ; résolutions pas à pas FR (structure AR) ; moteur d'unités et analyse dimensionnelle branché sur `solve()` ; LOCAL symbolique dans le routeur.
+- **v249** : renderer (parseur par blocs, stable pendant le flux, italique, tableaux et KaTeX incrémentaux, assainissement), `brio-visual.js` (contrat versionné, courbes via `BrioSymbolic.fn` avec discontinuités, tangente, schéma de forces, simulation d'énergie cinétique), mise en page du chat (largeur de lecture, réponses sans bulle, barre supérieure, bouton « revenir à la réponse »).
+- **v250** : lot C (raisonnement multi-étapes à partir de `dossier`), branchement vidéo des étapes symboliques.
 - **Lot C** : raisonnement multi-étapes à partir de `dossier`.
 - Corpus réel : 100 requêtes d'élèves anonymisées, étiquetées par une autre personne.
 
