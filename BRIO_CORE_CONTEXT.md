@@ -217,6 +217,16 @@ Demande → Context Resolver (`BrioCognition.resolve` sur le registre de la conv
 ### Fin de réponse
 Serveur : `opts.fin = 1` → `\u0003BRIO_FIN:<stop|length|filtre|coupure|delai|inconnue>` en fin de flux, `fin` dans la réponse JSON. Navigateur : `window._pbLastFin` ; interruption → avertissement + lien `#brio-continuer` ; repli gratuit → raison affichée (quota 429, session 401, serveur 5xx, réseau).
 
+## 3 nonies. Contrats v254.1 — fiabilité du service IA
+- **Quatre états séparés**, jamais confondus : droits d'abonnement (`PB_isPremium()`, lu de `pb_plan`) · fournisseur utilisé (`window.PB_LAST_PROVIDER` : `serveur` | `secours` | `local` | null) · disponibilité (catégorie d'erreur) · quota (en-tête `X-AI-Quota`). Le badge affiche l'abonnement ; le fournisseur est un suffixe (« IA Premium · IA de secours », « · calcul local »). Une erreur d'API ne modifie jamais `pb_plan`.
+- **Catégories** (`brioErrCat`) : `auth` 401, `droits` 403, `quota` 429 du compte, `debit` 429 de débit, `requete` 400/413, `controle` 503 contrôle d'usage, `config` 503 non configurée, `fournisseur_sature`, `fournisseur_cle`, `serveur`, `delai`, `reseau`, `vide`, `flux`. Les catégories définitives n'ont aucun repli extérieur. Les transitoires ont 1 seul nouvel essai (Retry-After ≤ 8 s, jamais après réception de texte), puis le secours annoncé.
+- **Local Intelligence First** : en cas d'échec, `brioLocalAnswer(text)` produit l'étude de fonction (faits `BrioCognition.facts`) ou la physique TEC, avec l'avertissement « Serveur IA indisponible (cause) » et `#brio-reessayer`.
+- **Message d'échec** (`brioFailMsg`) : catégorie, `HTTP`, quota, `X-Brio-Version` serveur, version de la page. Aucun secret.
+- **Historique envoyé** (`apiHist`) : `{role, content}` seulement ; figures remplacées par `[Figure calculée par Brio : titre]` ; total ≤ 120 000 caractères (serveur : 200 000).
+- **Diagnostic** : `PB_aiDiag()` (20 derniers appels, localStorage `brio_ai_diag`, sans contenu) ; en-tête serveur `X-Brio-Version: 254.1` sur toutes les réponses.
+- `agMathNormalize` ne retouche jamais l'intérieur des blocs \`\`\`…\`\`\`. `BrioCognition.resolve` : « la fonction carré / exponentielle / sinus… » → `kind: 'usuelle'`, aucune référence.
+- **Cause de la panne en production : non confirmée** (aucun accès au site déployé ni aux journaux). Hypothèses et procédure de diagnostic : `RAPPORT_V2541.md`.
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -307,8 +317,17 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 | `v254-flow.test.mjs` | 12/12 | vraie page, IA simulée |
 | `v254-cognition.test.mjs` | 18/18 (dont 40 fractions aléatoires contre oracles numériques) | Node |
 | `v254-server.test.mjs` | 6/6 | Node, fournisseur simulé |
-| régression complète | 565/565 | Node + vraie page |
+| régression complète | ~~565/565~~ **faux** : `v249.test.mjs` échouait (2 FAIL + arrêt) ; corrigé en v254.1 | Node + vraie page |
 | production, voix définitive | **non validés** | — |
+
+### Résultats v254.1 (correctif de production)
+| Série | Résultat | Nature |
+|---|---|---|
+| `v2541-integration.test.mjs` | 11/11 : Premium simple, étude scientifique, quota épuisé (aucun appel extérieur), session invalide, fournisseur en panne, toutes clés en panne, résolution locale, plan jamais modifié | vrai navigateur + vrai `onRequestPost`, fournisseur / Google / Firestore simulés |
+| `v2541-regress.test.mjs` | 11/11 : fonction usuelle nommée ≠ fonction de la conversation, blocs de code intacts dans `agMathNormalize`, « Régénérer » sur les réponses longues | Node |
+| `v249.test.mjs` | 26/26 (échouait depuis v254) | vraie page, IA simulée |
+| régression complète | **619 PASS / 0 FAIL sur 42 suites**, chacune comptée par sa ligne de bilan ; corpus du site : 0 alerte sur 954 textes | Node + vraie page |
+| chat déployé, compte Premium réel | **non effectué** (pas d'accès) — procédure dans `RAPPORT_V2541.md` §5 | — |
 
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.

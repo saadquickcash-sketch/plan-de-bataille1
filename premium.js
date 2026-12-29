@@ -240,11 +240,12 @@ if(typeof module!=='undefined' && require.main===module){
 /* ===== Indicateur d'IA : badge permanent dans l'en-tête du chat ===== */
 (function(){
   if(typeof window==='undefined' || typeof document==='undefined') return;
+  /* v254.1 : le badge montre l'ABONNEMENT (droits réels) ; le fournisseur utilisé pour la dernière réponse est indiqué À PART (secours, calcul local).
+     Une erreur d'API ne transforme plus jamais « IA Premium » en « IA gratuite ». */
   function label(){
-    if(window.PB_LAST_AI==='premium') return {t:'IA Premium', ok:true};
-    if(window.PB_LAST_AI==='free') return {t:'IA gratuite', ok:false};
     var prem=false; try{ prem=!!(window.PB_isPremium && window.PB_isPremium()); }catch(e){}
-    return prem ? {t:'IA Premium', ok:true} : {t:'IA gratuite', ok:false};
+    var pv=window.PB_LAST_PROVIDER, suf=prem && pv==='secours' ? ' · IA de secours' : prem && pv==='local' ? ' · calcul local' : '';
+    return prem ? {t:'IA Premium'+suf, ok:true} : {t:'IA gratuite', ok:false};
   }
   function paint(){
     try{

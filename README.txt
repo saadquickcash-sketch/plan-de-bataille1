@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v254.1 — CORRECTIF CRITIQUE DE PRODUCTION (aucune refonte ; tout v254 conservé)
+  • Badge : affiche l'abonnement réel ; une erreur d'IA ne le fait plus passer en « IA gratuite » (suffixe « IA de secours » / « calcul local »).
+  • Erreurs classées (auth, droits, quota, débit, requête, serveur, délai, réseau, réponse vide…) ; 1 seul nouvel essai pour les erreurs passagères ; aucun contournement de quota.
+  • En panne : étude de fonction / physique calculées localement, avec l'avertissement et « Réessayer avec l'IA ».
+  • Message d'échec avec HTTP, quota, version serveur/page ; PB_aiDiag() dans la console ; en-tête X-Brio-Version côté serveur.
+  • Historique envoyé allégé (figures résumées, ≤ 120 000 caractères).
+  • Corrigés aussi : « fonction carré » rattachée à tort à la fonction de la conversation ; figures du modèle cassées par la normalisation des maths ; bouton « Régénérer » absent des réponses longues.
+  • REDÉPLOYER functions/api/chat.js (backend). Tests : 619 PASS / 0 FAIL (42 suites). Le résultat « 565/565 » de v254 était faux (v249 échouait).
+  • Cause exacte en production : NON CONFIRMÉE sans accès — voir RAPPORT_V2541.md.
+
 v254 — COGNITIVE CONSISTENCY & INTELLIGENCE RELIABILITY (aucune fonction retirée ; publicités, anciennes vidéos et caches audio inchangés)
   • brio-cognition.js : registre des objets de CHAQUE conversation, références résolues (« la première fonction », « compare-les », « cette fonction »)
     et figées ; référence introuvable → question. Faits scientifiques à identifiant transmis au modèle ; le TEXTE est contrôlé (limites, numérateur,

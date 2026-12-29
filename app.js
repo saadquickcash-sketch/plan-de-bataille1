@@ -310,7 +310,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         ed.addEventListener('click',function(e){ e.stopPropagation(); try{ var _fs=agBlocksFrom(spoken).map(function(b){ return {name:b.name,content:b.code}; }); if(_fs.length) agToEditor(_fs); }catch(_){} });
         bar.appendChild(ed); }
       if(img){ var op=document.createElement('a'); op.className='msg-ic'; op.title='Ouvrir l\'image'; op.innerHTML='&#128190;'; op.href=img; op.target='_blank'; op.rel='noopener'; bar.appendChild(op); }
-      if(String(spoken).length>160){ var mm=document.createElement('button'); mm.className='msg-ic'; mm.title='Fiche mémo visuelle (image)'; mm.innerHTML='&#128450;&#65039;'; mm.addEventListener('click',function(e){ e.stopPropagation(); if(window.PB_memo) window.PB_memo({ text:spoken, title:(typeof agGuessTitle==='function'&&agGuessTitle(spoken))||'' }); }); bar.appendChild(mm); }
+      if(String(spoken).length>160){ var memoB=document.createElement('button'); memoB.className='msg-ic'; memoB.title='Fiche mémo visuelle (image)'; memoB.innerHTML='&#128450;&#65039;'; memoB.addEventListener('click',function(e){ e.stopPropagation(); if(window.PB_memo) window.PB_memo({ text:spoken, title:(typeof agGuessTitle==='function'&&agGuessTitle(spoken))||'' }); }); bar.appendChild(memoB); }   /* v254.1 : ne plus écraser « mm » (le message) — sinon « Régénérer » disparaissait des réponses longues */
       try{ compactBar(bar, mm, text); }catch(_){}
       d.appendChild(bar);
       /* la question précédente contenait une photo d'exercice → « vidéo animée de cette correction » */
@@ -423,6 +423,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   try{ ensureChatCss(); }catch(e){}
   try{ agApplyHash(); }catch(e){} window.addEventListener('hashchange',function(){ try{ agApplyHash(); }catch(e){} });
   /* v254 : « Continuer la réponse » (réponse interrompue par le fournisseur) — reprend sans répéter */
+  document.addEventListener('click',function(e){ var r=e.target&&e.target.closest&&e.target.closest('a[href="#brio-reessayer"]'); if(!r) return; e.preventDefault(); try{ var cc=cur(), lu=''; for(var i=cc.msgs.length-1;i>=0;i--){ if(cc.msgs[i].role==='user'){ lu=String(cc.msgs[i].content||''); break; } } if(lu) window.PB_ASK(lu); }catch(_){} });
   document.addEventListener('click',function(e){ var a=e.target&&e.target.closest&&e.target.closest('a[href="#brio-continuer"]'); if(!a) return; e.preventDefault(); try{ window.PB_ASK('Continue ta réponse précédente exactement là où elle s’est arrêtée, sans répéter ce qui a déjà été écrit.', 'Continuer la réponse'); }catch(_){} });
   function pageCtx(){ var p=window.PB_PAGE||{}; var s='CONTEXTE : l\'élève est actuellement sur la page « '+(p.label||'?')+' » du site Brio.';
     var st=document.querySelector('.subject-tab[aria-selected="true"]'); if(st) s+=' Matière affichée : '+st.textContent.trim().replace(/\s+/g,' ')+'.';
@@ -590,8 +591,12 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     try{ base.push({role:'system',content:langLockMsg(detectLang(lastUserText(c)))}); }catch(_){}
     // Pour un MÉDIA forcé (vidéo/MP3/carte), on n'a pas besoin de tout l'historique : on limite le payload
     // au dernier message — sinon une longue conversation fait échouer l'IA premium (repli sur l'IA gratuite).
-    if(pendingForceMedia){ var lastU=null; for(var li=c.msgs.length-1; li>=0; li--){ if(c.msgs[li].role==='user'){ lastU=c.msgs[li]; break; } } return base.concat(lastU?[{role:'user',content:lastU.content}]:c.msgs.slice(-1)); }
-    return base.concat(c.msgs.slice(-16)); }
+    if(pendingForceMedia){ var lastU=null; for(var li=c.msgs.length-1; li>=0; li--){ if(c.msgs[li].role==='user'){ lastU=c.msgs[li]; break; } } return base.concat(lastU?[{role:'user',content:lastU.content}]:apiHist(c.msgs.slice(-1))); }
+    return base.concat(apiHist(c.msgs.slice(-16))); }
+  /* v254.1 : l'historique envoyé au serveur ne contient QUE role + texte ; les figures Brio (JSON de 3 à 9 ko chacune) sont résumées par leur titre,
+     et le total reste sous la limite du serveur (200 000 caractères) — avant : une conversation riche en figures pouvait être refusée (413) */
+  function apiHist(list){ var out=(list||[]).map(function(m){ var t=m.content; if(typeof t==='string'){ t=t.replace(/```(?:brio-visual|visual)\s*\n([\s\S]*?)```/g,function(m0,js){ var ti=''; try{ ti=JSON.parse(js).title||''; }catch(_){ ti=''; } return '[Figure calculée par Brio'+(ti?' : '+String(ti).slice(0,80):'')+']'; }).replace(/\u0003BRIO_FIN:\w*/g,''); } return {role:m.role, content:t}; });
+    var tot=function(){ return out.reduce(function(a,m){ return a+(typeof m.content==='string'?m.content.length:0); },0); }; while(out.length>2 && tot()>120000) out.shift(); return out; }
   async function pbIdToken(){
     try{ if(typeof firebase!=='undefined' && firebase.auth && firebase.auth().currentUser){ return await firebase.auth().currentUser.getIdToken(); } }catch(e){}
     return '';
@@ -655,6 +660,12 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       });
     }catch(e){}
   }
+  /* v254.1 — PROVIDER RELIABILITY : une seule classification des erreurs pour tout le chat */
+  var ERR_TXT={ auth:'session expirée ou compte non connecté (401) — reconnecte-toi', droits:'accès refusé par le serveur (403)', quota:'quota du jour atteint sur le serveur Brio (429)', debit:'trop de demandes en peu de temps (429) — réessaie dans un instant', requete:'requête refusée par le serveur (trop longue ou invalide)', controle:'contrôle d’usage du serveur momentanément indisponible (503)', fournisseur_sature:'le fournisseur d’IA du serveur Brio est saturé ou à court de quota', fournisseur_cle:'clé du fournisseur d’IA refusée — configuration du serveur à vérifier', serveur:'erreur du serveur Brio', delai:'délai dépassé', reseau:'connexion au serveur impossible (réseau)', vide:'réponse vide du fournisseur', flux:'flux de réponse interrompu', config:'IA Premium non configurée sur le serveur' };
+  function brioErrCat(e){ var st=+e.status||0, d=String(e.detail||''); if(st===401) return 'auth'; if(st===403) return 'droits'; if(st===429) return /quota|limite|jour/i.test(d)||e.quota?'quota':'debit'; if(st===413||st===400) return 'requete';
+    if(st===503 && /contr[ôo]le d.usage/i.test(d)) return 'controle'; if(st===503 && /pas encore configur/i.test(d)) return 'config'; if(st>=500){ if(/HTTP 429|quota|RESOURCE_EXHAUSTED/i.test(d)) return 'fournisseur_sature'; if(/HTTP 40[13]|API key|Invalid/i.test(d)) return 'fournisseur_cle'; if(/d[ée]lai/i.test(d)) return 'delai'; return 'serveur'; } return 'serveur'; }
+  function brioAiDiag(o){ try{ o.t=Date.now(); o.front=(document.querySelector('script[src*="app.js"]')||{}).src||''; o.front=(o.front.match(/[?&]v=(\d+)/)||[])[1]||''; o.plan=(window.PB_plan&&window.PB_plan.getAll)?window.PB_plan.getAll():null; o.premium=!!(window.PB_isPremium&&window.PB_isPremium()); window._pbAiDiag=o; var L=JSON.parse(localStorage.getItem('brio_ai_diag')||'[]'); L.push(o); localStorage.setItem('brio_ai_diag', JSON.stringify(L.slice(-20))); if(!o.ok) console.log('[Brio] IA serveur : échec '+o.cat+' (HTTP '+o.status+')'+(o.detail?' — '+String(o.detail).slice(0,160):'')+(o.server?' · serveur '+o.server:'')); }catch(_){} }
+  window.PB_aiDiag=function(){ try{ return JSON.parse(localStorage.getItem('brio_ai_diag')||'[]'); }catch(_){ return []; } };
   async function callPremiumAI(msgs, opts){
     var ep=(window.PB_AI_ENDPOINT||'/api/chat');
     var tok=await pbIdToken();
@@ -663,16 +674,19 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     var _locq=0; try{ _locq=+localStorage.getItem('brio_core_locq')||0; }catch(_){} if(_locq>0){ o2=o2||{}; o2.loc=Math.min(50,_locq); }   /* v246 : réponses locales depuis la dernière requête (mesure seulement) */
     o2=o2||{}; o2.fin=1;   /* v254 : le serveur indique pourquoi la réponse s'est arrêtée */
     var body={messages:msgs, idToken:tok}; if(o2) body.opts=o2;
-    var res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:sig||undefined});
-    if(!res.ok) throw new Error('premium '+res.status);
+    var _t0=Date.now(), res; try{ res=await fetch(ep,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:sig||undefined}); }
+    catch(fe){ if(fe&&fe.name==='AbortError') throw fe; var ne=new Error('premium reseau'); ne.cat='reseau'; ne.detail=String(fe&&fe.message||''); brioAiDiag({ok:false, cat:'reseau', status:0, detail:ne.detail, ms:Date.now()-_t0, tok:!!tok}); throw ne; }
+    if(!res.ok){ var _et='', _ej=null; try{ _et=await res.text(); _ej=JSON.parse(_et); }catch(_){} var er=new Error('premium '+res.status); er.status=res.status; er.detail=String((_ej&&_ej.error)||_et||'').slice(0,300); er.quota=res.headers.get('X-AI-Quota')||(_ej&&_ej.quota?(_ej.quota.used+'/'+_ej.quota.limit):''); er.retryAfter=Math.min(8,+res.headers.get('Retry-After')||0); er.cat=brioErrCat(er);
+      brioAiDiag({ok:false, cat:er.cat, status:res.status, detail:er.detail, quota:er.quota, backend:res.headers.get('X-AI-Backend')||'', server:res.headers.get('X-Brio-Version')||'', ms:Date.now()-_t0, tok:!!tok}); throw er; }   /* v254.1 : la VRAIE cause (code HTTP + message du serveur) est conservée, jamais réduite à « gratuit indisponible » */
+    brioAiDiag({ok:true, status:res.status, stream:res.headers.get('X-AI-Stream')==='1', quota:res.headers.get('X-AI-Quota')||'', backend:res.headers.get('X-AI-Backend')||'', server:res.headers.get('X-Brio-Version')||'', ms:Date.now()-_t0, tok:!!tok});
     /* v218 : réponse diffusée EN DIRECT (texte brut, morceau par morceau) */
     if(res.headers.get('X-AI-Stream')==='1' && res.body && res.body.getReader){
       var rd=res.body.getReader(), dec=new TextDecoder(), acc='';
       var FINM='\u0003BRIO_FIN:', fin=''; while(true){ var ch=await rd.read(); if(ch.done) break; acc+=dec.decode(ch.value,{stream:true}); if(onDelta){ try{ var _vi0=acc.indexOf(FINM); onDelta(_vi0>=0?acc.slice(0,_vi0):acc); }catch(_){} } }
-      acc+=dec.decode(); var _fi=acc.indexOf(FINM); if(_fi>=0){ fin=acc.slice(_fi+FINM.length).trim(); acc=acc.slice(0,_fi); } try{ window._pbLastFin={reason:fin||'inconnue', provider:'premium'}; }catch(_){} try{ if(_locq>0) localStorage.setItem('brio_core_locq', String(Math.max(0,(+localStorage.getItem('brio_core_locq')||0)-_locq))); }catch(_){} if(acc.trim()) return acc.trim(); throw new Error('premium empty'); }
+      acc+=dec.decode(); var _fi=acc.indexOf(FINM); if(_fi>=0){ fin=acc.slice(_fi+FINM.length).trim(); acc=acc.slice(0,_fi); } try{ window._pbLastFin={reason:fin||'inconnue', provider:'premium'}; }catch(_){} try{ if(_locq>0) localStorage.setItem('brio_core_locq', String(Math.max(0,(+localStorage.getItem('brio_core_locq')||0)-_locq))); }catch(_){} if(acc.trim()) return acc.trim(); var ee=new Error('premium empty'); ee.cat=fin&&fin!=='inconnue'&&fin!=='stop'?(fin==='delai'?'delai':'flux'):'vide'; brioAiDiag({ok:false, cat:ee.cat, status:res.status, detail:'flux sans texte ('+(fin||'aucun marqueur')+')'}); throw ee; }
     try{ if(_locq>0) localStorage.setItem('brio_core_locq', String(Math.max(0,(+localStorage.getItem('brio_core_locq')||0)-_locq))); }catch(_){}
     var j=await res.json(); if(onMeta){ try{ onMeta(j); }catch(_){} } try{ window._pbLastFin={reason:(j&&j.fin)||'inconnue', provider:'premium'}; }catch(_){} if(j&&j.reply&&String(j.reply).trim()) return String(j.reply).trim();
-    throw new Error('premium empty'); }
+    var ev=new Error('premium empty'); ev.cat='vide'; brioAiDiag({ok:false, cat:'vide', status:res.status, detail:'réponse JSON sans texte'}); throw ev; }
   // Appel IA « brut » avec des messages sur mesure (premium puis repli gratuit) — utilisé pour étoffer une vidéo.
   async function callRawAI(msgs, opts){
     coreApiCount(msgs); if(!opts||typeof opts!=='object') opts={}; if(!opts.feature) opts.feature='outil';
@@ -714,12 +728,17 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     // pendant l'attente) ; on ne repasse en « gratuite » que si l'IA premium échoue vraiment.
     try{ window.PB_LAST_AI=_isPrem?'premium':'free'; if(window.PB_paintAiBadge) window.PB_paintAiBadge(); }catch(_){}
     var _hasDoc=msgs.some(function(m){ return m.role==='system' && typeof m.content==='string' && m.content.indexOf('DOCUMENT JOINT PAR L')===0; }), _logD=false; if(_hasDoc && !_isPrem){ try{ _logD=!!(await pbIdToken()); }catch(_){} }
+    try{ window.PB_LAST_PROVIDER=null; }catch(_){}
     if(_isPrem || _logD){ try{ var _lo=_live?{onDelta:_live.onDelta, signal:_live.ctrl.signal}:null; if(_lo && _live.maxTok){ _lo.maxTokens=_live.maxTok; _lo.temperature=_live.temp; } if(_lo && _live.feature) _lo.feature=_live.feature;
-        var prem=await callPremiumAI(msgs,_lo||undefined); if(prem){ try{ window.PB_LAST_AI='premium'; }catch(_){} return prem; } }
-      catch(ep){ try{ var _em=String(ep&&ep.message||'erreur'), _why=/429/.test(_em)?'quota du jour atteint (429)':/401|403/.test(_em)?'session expirée : reconnecte-toi (401)':/50\d/.test(_em)?'serveur indisponible ('+_em.replace(/\D+/g,'')+')':/empty/.test(_em)?'réponse vide':'réseau'; window._pbLastFin={reason:'repli', provider:'gratuit', why:_why}; console.log('[Brio] IA premium indisponible → repli gratuit : '+_why); }catch(_){}
+        var prem=null; for(var _try=0; _try<2; _try++){ try{ prem=await callPremiumAI(msgs,_lo||undefined); break; }
+          catch(e1){ var _tr=e1&&/^(serveur|delai|reseau|vide|flux|fournisseur_sature|debit)$/.test(e1.cat||'') && !(_live&&(_live.stopped||_live.text)) && _try===0; if(!_tr) throw e1; var _w=(e1.retryAfter||0)*1000||1200; try{ bev('ia','Nouvel essai après : '+(ERR_TXT[e1.cat]||e1.cat),'en_cours'); }catch(_){} await new Promise(function(r){ setTimeout(r, Math.min(8000,_w)); }); } }   /* v254.1 : UNE seule nouvelle tentative, et seulement pour une erreur transitoire (Retry-After respecté) */
+        if(prem){ try{ window.PB_LAST_AI='premium'; window.PB_LAST_PROVIDER='serveur'; }catch(_){} return prem; } }
+      catch(ep){ try{ var _cat=ep&&ep.cat||(ep&&ep.name==='AbortError'?'':'serveur'), _why=ERR_TXT[_cat]||String(ep&&ep.message||'erreur'); window._pbLastFin={reason:'repli', provider:'gratuit', why:_why, cat:_cat}; console.log('[Brio] IA serveur indisponible : '+_cat+' — '+_why); }catch(_){}
+        /* jamais de contournement : quota, session, droits, requête refusée ou serveur mal configuré → AUCUN repli vers un service extérieur */
+        if(ep && /^(quota|auth|droits|requete|controle|config|fournisseur_cle)$/.test(ep.cat||'')){ var _ne=new Error('ia-'+ep.cat); _ne.brioCat=ep.cat; _ne.why=ERR_TXT[ep.cat]; throw _ne; }
         if((ep&&ep.name==='AbortError')||(_live&&_live.stopped)){ window._pbLastFin={reason:'utilisateur'}; var _pt=(_live&&_live.text)||''; return _pt ? _pt+'\n\n*(réponse arrêtée)*' : '*(Réponse arrêtée.)*'; } } }
     if(_live&&_live.stopped) return '*(Réponse arrêtée.)*';
-    try{ window.PB_LAST_AI='free'; if(window.PB_paintAiBadge) window.PB_paintAiBadge(); }catch(_){}
+    try{ if(_isPrem){ window.PB_LAST_PROVIDER='secours'; } else window.PB_LAST_AI='free'; if(window.PB_paintAiBadge) window.PB_paintAiBadge(); }catch(_){}   /* v254.1 : l'abonnement Premium n'est JAMAIS changé par une erreur d'API ; seul le fournisseur l'est (indiqué à part) */
     if(_hasDoc) throw new Error(_logD ? 'IA indisponible' : 'doc-prive');   /* v248 : un document joint ne part jamais vers un service gratuit extérieur */
     msgs=freeSafe(msgs);   /* v247 : rien de personnel vers les services gratuits */
     try{ var ok=await ensurePuter(); if(ok){
@@ -732,7 +751,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     try{ var flat=msgs.map(function(m){return (m.role==='system'?'[Consignes] ':m.role==='user'?'[Élève] ':'[Tuteur] ')+m.content;}).join('\n\n');
       var g=await fetch('https://text.pollinations.ai/'+encodeURIComponent(flat)); if(g.ok){ var gt=await g.text(); if(gt&&gt.trim()) return gt.trim(); }
     }catch(e){}
-    throw new Error('IA indisponible');
+    var _fe=new Error('IA indisponible'); _fe.brioCat=_isPrem?((window._pbLastFin&&window._pbLastFin.cat)||'serveur'):'gratuit'; _fe.why=_isPrem?(ERR_TXT[_fe.brioCat]||'')+' ; IA de secours indisponible aussi':'service IA gratuit indisponible'; throw _fe;
   }
   /* ===== « Brio réfléchit » — sur quoi il réfléchit selon la question ===== */
   function brioThinkPlan(text, hasImg){
@@ -987,7 +1006,9 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
     markBusy(true);
     try{ var raw;
       if(imgs.length){ bev('ia','Lecture de la photo par l’IA (serveur Brio)','en_cours'); raw=await callVision(text,imgs); bev('ia','Lecture de la photo par l’IA (serveur Brio)'); }
-      else { _webCtx=''; try{ _webCtx=await fetchWebContext(text); }catch(_w){ _webCtx=''; } var _iaL='Rédaction par l’IA'+(window.PB_isPremium&&window.PB_isPremium()?' (serveur Brio)':''); bev('ia', _iaL, 'en_cours'); window._pbLastFin=null; raw=await callAI(c); _fin0=window._pbLastFin; bev('ia', /r[ée]ponse arr[êe]t[ée]e/i.test(raw||'')?_iaL+' — arrêtée':_iaL, /r[ée]ponse arr[êe]t[ée]e/i.test(raw||'')?'interrompu':'fait');
+      else { _webCtx=''; try{ _webCtx=await fetchWebContext(text); }catch(_w){ _webCtx=''; } var _iaL='Rédaction par l’IA'+(window.PB_isPremium&&window.PB_isPremium()?' (serveur Brio)':''); bev('ia', _iaL, 'en_cours'); window._pbLastFin=null; try{ raw=await callAI(c); }catch(eAI){ var _loc=null; try{ _loc=brioLocalAnswer(text); }catch(_){} if(!_loc) throw eAI;   /* v254.1 — LOCAL INTELLIGENCE FIRST en cas de panne : les résultats calculables restent disponibles */
+          raw=_loc+'\n\n> ⚠ **Serveur IA indisponible** ('+(eAI.why||ERR_TXT[eAI.brioCat]||'erreur')+') : Brio a répondu avec ses calculs locaux, sans explication rédigée par l’IA. [Réessayer avec l’IA](#brio-reessayer)'; window._pbLastFin={reason:'local', cat:eAI.brioCat}; try{ window.PB_LAST_PROVIDER='local'; if(window.PB_paintAiBadge) window.PB_paintAiBadge(); }catch(_){} try{ bev('ia','Fournisseur indisponible ('+(eAI.brioCat||'erreur')+') → réponse calculée localement','echec'); }catch(_){} }
+        _fin0=window._pbLastFin; bev('ia', /r[ée]ponse arr[êe]t[ée]e/i.test(raw||'')?_iaL+' — arrêtée':_iaL, /r[ée]ponse arr[êe]t[ée]e/i.test(raw||'')?'interrompu':'fait');
         if(brio2On(c) && !pendingForceMedia && !pendingForceQuiz && !/\*\(R[ée]ponse arr[êe]t[ée]e/.test(raw||'')){ try{ var _vb=window.BrioVerify?window.BrioVerify.check(raw):[], _ne=(String(raw||'').match(/=/g)||[]).length; if(_ne) bev('verification', _vb.length?'Vérification des calculs : '+_vb.length+' erreur'+(_vb.length>1?'s':'')+' détectée'+(_vb.length>1?'s':''):'Vérification des calculs : aucune erreur détectée', _vb.length?'echec':'fait'); if(_vb.length) bev('correction','Correction demandée à l’IA','en_cours'); }catch(_){} var _r0=raw; raw=await brio2AutoFix(c, raw); if(raw!==_r0) bev('correction','Réponse corrigée puis revérifiée'); } }
       if(_live && _live.text && !_hideLive){ liveRender(liveVisible(_live.text), typ); _streamed=true; }
       liveEnd(); rmTyping(typ);
@@ -1115,7 +1136,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       else if(!hasAct){ try{ if(_suivi && _suivi.length) agChipsCtx(_suivi); else agChips(); }catch(_){} }
       pendingForcePage=null; pendingForceQuiz=false; pendingForceMedia=null; busy=false; var ai1=activeInput(); if(ai1) ai1.focus(); return;
     }
-    catch(e){ liveEnd(); rmTyping(typ); traceEnd('echec'); c.msgs.push({role:'assistant',content: (e&&e.message==='photo-privee') ? 'Pour protéger tes données, Brio n’envoie tes photos et tes documents qu’à son propre serveur, jamais à un service gratuit extérieur. **Connecte-toi à ton compte** (gratuit) pour que Brio puisse analyser ta photo.' : (e&&e.message==='doc-prive') ? 'Pour protéger tes données, un document joint n’est analysé que par le serveur Brio. **Connecte-toi à ton compte** (gratuit) pour que Brio puisse le lire.' : img ? 'Je n\'ai pas pu analyser l\'image (service occupé). Réessaie dans un instant, ou décris-moi l\'exercice en texte.' : 'Le service IA gratuit est momentanément indisponible. Réessaie dans un instant, ou reformule ta question.'}); }
+    catch(e){ liveEnd(); rmTyping(typ); traceEnd('echec'); c.msgs.push({role:'assistant',content: (e&&e.message==='photo-privee') ? 'Pour protéger tes données, Brio n’envoie tes photos et tes documents qu’à son propre serveur, jamais à un service gratuit extérieur. **Connecte-toi à ton compte** (gratuit) pour que Brio puisse analyser ta photo.' : (e&&e.message==='doc-prive') ? 'Pour protéger tes données, un document joint n’est analysé que par le serveur Brio. **Connecte-toi à ton compte** (gratuit) pour que Brio puisse le lire.' : img ? 'Je n\'ai pas pu analyser l\'image (service occupé). Réessaie dans un instant, ou décris-moi l\'exercice en texte.' : brioFailMsg(e)}); try{ console.log('[Brio] échec de la demande : '+(e&&(e.brioCat||e.message))+(e&&e.stack&&!e.brioCat?' · '+String(e.stack).split('\n').slice(0,2).join(' | '):'')); }catch(_){} }
     c.t=Date.now(); save(); renderMsgs(); renderList(); busy=false; var ai=activeInput(); if(ai) ai.focus();
   }
   window.PB_ask=function(t){ return ask(t); };
@@ -1887,6 +1908,18 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   function brioVideoCoverage(text, slides){ try{ var C=window.BrioCognition; if(!C) return []; var obj=C.objectives(text), all=(slides||[]).map(function(s){ return [s.t, s.say, (s.p||[]).join(' '), s.kind, s.v||'', s.q?'QUESTION':''].join(' '); }).join(' \n '), years=(all.match(/\b(1[0-9]{3}|20[0-9]{2})\b/g)||[]).filter(function(v,i,a){ return a.indexOf(v)===i; }).length;
       var has={ causes:/cause/i, consequences:/cons[ée]quence/i, chronologie:years>=2||/frise/i.test(all), schema_causal:/\bschema\b|sch[ée]ma/i.test(all)&&/cause|entra[iî]ne|provoque/i.test(all), exercice:/QUESTION|exercice/i, derivee:/d[ée]riv/i, variations:/variation|tableau/i, limites:/limite|asymptote/i, tangente:/tangente/i, sinus:/sin/i, cosinus:/cos/i, cercle:/cercle/i };
       return obj.filter(function(o){ var h=has[o.id]; return h!=null && !(typeof h==='boolean'?h:h.test(all)); }).map(function(o){ return o.label; }); }catch(_){ return []; } }
+  /* v254.1 — message d'échec HONNÊTE : la vraie catégorie (serveur, quota, session…), jamais « service gratuit indisponible » pour un abonné, ni pour un bug de Brio */
+  function brioFailMsg(e){ var cat=e&&e.brioCat, d=window._pbAiDiag||{}; if(!cat){ return 'Brio a rencontré une erreur interne en préparant la réponse (ce n’est pas un problème d’abonnement). Réessaie. [Réessayer](#brio-reessayer)\n\n> Détails techniques : '+String(e&&e.message||e).replace(/[<>`]/g,'').slice(0,200); }
+    if(cat==='gratuit') return 'Le service IA gratuit est momentanément indisponible. Réessaie dans un instant, ou reformule ta question.';
+    return '**Le serveur IA de Brio n’a pas pu répondre** : '+(e.why||ERR_TXT[cat]||cat)+'. Ton abonnement n’est pas modifié.'+(cat==='auth'?' Déconnecte-toi puis reconnecte-toi, puis réessaie.':cat==='quota'?' Le quota se renouvelle chaque jour.':' Réessaie dans un instant.')+' [Réessayer](#brio-reessayer)\n\n> Détails : HTTP '+(d.status||'—')+(d.quota?' · quota '+d.quota:'')+(d.server?' · serveur '+d.server:' · version serveur inconnue')+(d.front?' · page v'+d.front:'')+(d.detail?' · '+String(d.detail).replace(/[<>]/g,'').slice(0,160):''); }
+  /* réponse entièrement locale (étude de fonction, physique) quand le fournisseur est indisponible */
+  function brioLocalAnswer(text){ var C=window.BrioCognition, cg=window._pbCog||{entities:[]}; if(!C) return null; var fn=(cg.entities||[]).filter(function(e){ return e.type==='fonction'; })[0];
+    if(fn && /(etud|étud|variation|extrem|tableau|asymptot|limite|d[ée]riv|tangente|courbe|compar)/i.test(text)){ var pk=C.facts(fn); if(!pk) return null; var F=function(k){ return pk.facts.filter(function(f){ return f.kind===k; }); }, L=['**Étude calculée par Brio** — '+fn.label, '## Domaine', F('domaine').map(function(f){ return f.text; }).join(' ')+(F('numerateur').length?' '+F('numerateur').map(function(f){ return f.text; }).join(' ; ')+'.':'')];
+      L.push('## Limites et asymptotes', F('limg').concat(F('limd')).map(function(f){ return '- '+f.text; }).join('\n')+'\n'+F('liminf').map(function(f){ return '- '+f.text; }).join('\n')+'\n'+F('av').concat(F('ao'),F('ah'),F('trou')).map(function(f){ return '- '+f.text; }).join('\n'));
+      if(F('decomposition').length) L.push('## Décomposition', F('decomposition')[0].text);
+      L.push('## Dérivée', F('derivee')[0].text, '## Variations', F('variation').map(function(f){ return '- '+f.text; }).join('\n')+'\n'+F('extremum').map(function(f){ return '- '+f.text; }).join('\n'), '## Courbe et tangente', 'La courbe, ses asymptotes et une tangente mobile sont calculées ci-dessous.'); return L.join('\n\n'); }
+    if((cg.entities||[]).some(function(e){ return e.type==='probleme_tec'; }) || brioPhysOf(text)) return '**Résolution calculée par Brio** (théorème de l’énergie cinétique).';
+    return null; }
   function brioRegistry(c){ var C=window.BrioCognition; if(!C) return null; var reg=C.newRegistry(c&&c.id); (c&&c.msgs||[]).forEach(function(m,i){ if(!m || m.role!=='user' || m.media) return; if(!m.id) m.id='m'+i; try{ C.register(reg, C.extract(String(m.content||''),{messageId:m.id, source:'user'})); }catch(_){} }); return reg; }
   function brioStudyOf(q, ent){ var VP=window.BrioVPlan; if(!VP||!q) return null; var t=String(q); if(!/(etud|étud|variation|extrem|tableau|sens de variation|signe de la d[ée]riv|asymptot|limite|parabole|second degr|discriminant|racines|d[ée]compos|d[ée]riv|tangente|compar)/i.test(t)) return null; var ex=VP.exprsIn(t); if(!ex.length && ent && ent.type==='fonction') ex=[{nom:ent.symbol, expr:ent.expression}]; if(!ex.length) return null; var st=VP.study(ex[0].expr,ex[0].nom); if(!st) return null;
     var V=VP.vspecOf(st); if(VP.vspecCheck(V).length) return null; var M=VP.fnModel(ex[0].expr), nm=ex[0].nom;
@@ -3263,7 +3296,10 @@ function agVerifyArithmetic(text){
   }catch(e){ return text; }
 }
 /* Normalise les maths pour un rendu fiable : \[ \] -> $$, \( \) -> $, et met chaque bloc $$..$$ sur une seule ligne */
-function agMathNormalize(s){ if(!s) return s; s=String(s);
+/* v254.1 : les blocs de code (```…```, dont ```brio-visual```) ne sont JAMAIS retouchés — avant, une ligne JSON contenant « x^2 » était encadrée par $$ et la figure devenait illisible */
+function agMathNormalize(s){ if(!s) return s; s=String(s); if(s.indexOf('```')<0) return agMathNormalize0(s);
+  var parts=s.split(/(```[\s\S]*?(?:```|$))/); return parts.map(function(p,i){ return i%2 ? p : agMathNormalize0(p); }).join(''); }
+function agMathNormalize0(s){ if(!s) return s; s=String(s);
   // 1) Délimiteurs LaTeX standard -> $ / $$
   s=s.split('\\[').join('$$').split('\\]').join('$$').split('\\(').join('$').split('\\)').join('$');
   // 2) En-têtes markdown avalés dans des maths ($### x$ ou $$### x$$) -> vrai titre sur sa ligne

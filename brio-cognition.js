@@ -48,6 +48,8 @@
     /* sans mot de référence, on ne rattache à la conversation qu'une demande COURTE et sans sujet propre (« Trace la tangente », « Et la dérivée ? ») ;
        « Fais une vidéo sur la Première Guerre mondiale » a son propre sujet : aucune fonction n'y est rattachée */
     var content = d.replace(/[^a-z0-9' ]/g, ' ').split(/\s+/).filter(function (w) { return w && !/^(et|la|le|les|l|de|du|des|d|un|une|en|a|au|aux|sa|son|ses|sur|pour|moi|nous|stp|svp|s'il|te|plait|fais|faire|trace|tracer|montre|donne|explique|calcule|etudie|maintenant|aussi|encore|alors|puis|avec|qu|que|quel|quelle|est|c|ce|cette|cet|ces|ma|mon)$/.test(w); });
+    /* v254.1 : « la fonction carré / exponentielle / sinus… » est un sujet propre — on ne la remplace pas par la fonction de la conversation */
+    if (!ref && /\bfonctions?\s+(carree?s?|cubes?|inverses?|racines?( carree)?|exponentielles?|logarithmes?( neperiens?)?|ln|exp|sinus|cosinus|tangentes?|valeurs? absolues?|parties? entieres?|identites?)\b/.test(d)) { res.kind = 'usuelle'; res.why = 'fonction usuelle nommée dans la demande'; return res; }
     if (!ref && !(needsEntity(t) && content.length <= 3 && !/\b(qu.est|c.est quoi|d[ée]finition|explique (la notion|ce qu))/i.test(t))) return res;
     if (!fns.length && !tec.length) { if (ref) { res.kind = 'absente'; res.ask = 'Je ne trouve aucune fonction dans cette conversation. Quelle fonction veux-tu utiliser ? Écris-la, par exemple : « f(x) = (x² + 1)/(x − 1) ».'; } return res; }
     var pick = function (arr) { res.refs = arr.map(function (x) { return x.id; }); return res; }, latest = fns.slice().sort(function (a, b) { return (b.lastOrder || b.order) - (a.lastOrder || a.order); });

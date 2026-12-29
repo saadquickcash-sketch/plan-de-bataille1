@@ -61,12 +61,14 @@ async function verifyFirebaseToken(env, idToken) {
   } catch (e) { return null; }
 }
 
+const BRIO_SERVER_VERSION = '254.1';   // non exporté : Pages Functions n'exporte que les gestionnaires onRequest*
 export async function onRequestPost(context) {
   const { request, env } = context;
   const cors = {
     'Content-Type': 'application/json; charset=utf-8',
     'Access-Control-Allow-Origin': 'same-origin',
-    'Cache-Control': 'no-store'
+    'Cache-Control': 'no-store',
+    'X-Brio-Version': BRIO_SERVER_VERSION   /* v254.1 : version du serveur visible par le navigateur (compatibilité front/back) */
   };
   const bad = (status, error) => new Response(JSON.stringify({ error }), { status, headers: cors });
 
@@ -159,7 +161,7 @@ export async function onRequestPost(context) {
         const up = b.isGemini ? await openGeminiStream(b, trimmed, model, maxTokens, tune) : await openOpenAIStream(b, trimmed, model, maxTokens, tune);
         if (!up) { errors.push('clé#' + b.idx + ' : flux vide'); continue; }
         const stream = relayStream(up.body, b.isGemini ? 'gemini' : 'openai', up.ctrl, n => rec(n > 0, n, true), o.fin === 1);
-        return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-AI-Stream': '1', 'X-AI-Backend': String(b.idx), 'X-AI-Quota': qh, 'X-Accel-Buffering': 'no' } });
+        return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Brio-Version': BRIO_SERVER_VERSION, 'X-AI-Stream': '1', 'X-AI-Backend': String(b.idx), 'X-AI-Quota': qh, 'X-Accel-Buffering': 'no' } });
       } catch (e) { errors.push('clé#' + b.idx + ' : ' + ((e && e.message) ? e.message : 'erreur')); }
     }
     /* aucune clé ne diffuse : on retombe sur la réponse classique ci-dessous */
