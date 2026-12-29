@@ -1,7 +1,7 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v252 — Generative Visual & Motion Intelligence** (VisualSpec v2, graphe réactif, tracé adaptatif, placement des étiquettes, morphing d'équations, timeline déterministe, caméra ; rapport : `RAPPORT_V252.md`). v251 n'est pas considérée validée tant qu'elle n'a pas été écoutée avec la voix définitive.
+Dernière mise à jour : **v253 — Production Integration & Intelligence Reliability** (routeur unifié tracé, 7 échecs v251 rejoués et corrigés, QCM à identifiants stables, corpus indépendant et tests de propriétés, simulation physique v2, morphings forme canonique et dérivée, caméra ; rapport : `RAPPORT_V253.md`). v251 et v253 ne sont pas validées tant qu'elles n'ont pas été écoutées avec la voix définitive et testées avec de vrais appels IA.
 Feuille de route : v253 Deep Reasoning ; lot D Adaptive Teaching ; lot E coûts et autonomie ; long terme : modèles neuronaux spécialisés.
 
 ## 1. Architecture retenue
@@ -185,6 +185,22 @@ Limites : 300 caractères par expression, 400 nœuds, profondeur 40, 80 objets, 
 ### Chat
 `brioStudyOf` ajoute les représentations du Visual Planner : second degré → parabole à curseurs ; fraction à asymptote oblique → morphing de la décomposition ; le modèle peut proposer une scène v2 (grammaire compacte dans le prompt) qui est vérifiée puis calculée par Brio. Interactions : 0 appel IA, mise à jour ciblée du SVG (groupes `data-o`). Persistance au rechargement.
 
+## 3 septies. Contrats v253
+### Routeur (`brio-router.js`, `BrioRouter`)
+`decide(sig, ctx)` → `{requestId, conversationId, model, mode, intent, sub, engine, fallback, why, signals, t, len}` ; `log(r)`, `update(requestId, {outcome, fallbackUsed})`, `traces()`.
+Signaux calculés une fois dans `ask()` : img, raw, promo, media, mode, planning, plot, style, quick, quiz, page, phys (énoncé TEC complet), study. Priorités : photo > brut > vitrine > média > planning > courbe (refusée si physique ou constante) > style > raccourci > QCM > page > physique > étude > chat. Trace sans texte de l'élève.
+### Physique dans le chat
+`brioPhysOf(q)` (physParse + physSolve) → faits injectés au modèle, puis `brioPhysCheck` (vitesse finale fausse barrée) et « Solution vérifiée par Brio » + `BrioVPlan.physScene(p)` (scène v2 : m, v0, F, f, avancement ; Ec0, net, xend, pos, Ec, v, WF, Wf, xa ; régimes). Un énoncé TEC n'est jamais répondu par une formule locale seule (stratégie HYBRID forcée).
+`physParse` : force attribuée par symbole (`F =`, `f =`, `T =`, `P`/`R` ignorés) sinon mot-clé le plus proche dans la même proposition, puis verbe suivant (« s'oppose », « dans le sens du mouvement »). « lancé à … m/s » = vitesse initiale.
+### QCM
+`question.ids` (stables, `c1…`), `question.ansId` ; `rotateQ` permute ids et choix puis vérifie le texte de la bonne réponse ; `checkQuestion` lit `ansId` ; la diapositive porte `q.ids` / `q.ansId`.
+### Références de conversation (vidéo)
+`intent()` recense toutes les études de l'élève (16 derniers messages) et choisit : ordinal (première, deuxième, troisième), nom de fonction, sinon la plus récente.
+### Morphings
+`morphCanon(expr)`, `morphDeriv(expr)`, `morphDecomp(expr)` ; `from` peut être une liste (fusion de plusieurs termes). Invariant testé : chaque étape est égale à l'expression de départ.
+### Chat
+Courbe du traceur = bloc `brio-visual` persistant ; `brioPlace(md, bloc, re)` insère une figure après le paragraphe le plus pertinent ; `legendOf(scene)` = étiquettes réellement dessinées ; liens `revision.html#lz-<matière>-<n°>[&sec=…]` ; file d'attente de 3 demandes pendant une réponse.
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -258,6 +274,16 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 | rendu de référence f (9:16, 4 min 06 s) | 186 s de rendu, 0 appel IA, morphing synchronisé ; défaut v251 du QCM « écart » trouvé et corrigé | **voix simulée** |
 | régression complète | 488/488 | Node + vraie page |
 
+### Résultats v253
+| Série | Résultat | Nature |
+|---|---|---|
+| `v253-repro.test.mjs` | v252 **7/15** → v253 **15/15** : les 7 échecs signalés, courbe du traceur, demande pendant la réponse, composition inédite sur téléphone | vraie page, IA simulée (réponses fautives volontaires) |
+| `v253-oracle.test.mjs` | 22/22 : corpus à la main (8 fonctions, 5 énoncés physiques), 60 trinômes + 56 fractions vs balayage numérique, 44 énoncés physiques vs intégration d'Euler, QCM après 40 mélanges, 23 morphings identités | Node, oracles indépendants |
+| `v253-flow.test.mjs` | 12/12 : simulation physique v2, correction de la vitesse fausse, forme canonique, pas de courbe en double, légende, placement, réflexion, traces sans contenu | vraie page, IA simulée |
+| `v253-integrity.test.mjs` | 9/9 : cache PWA, ressources, versions, ordre des scripts, fonctions en double | Node |
+| régression complète | 546/546 (promotions et anciennes vidéos inchangées) | Node + vraie page |
+| appels IA réels, voix définitive | **non effectués** | — |
+
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
 - Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
@@ -269,7 +295,10 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 
 - v252 : primitives Group / Node / Edge / Table pas encore dans le moteur de scène (les schémas et tableaux restent dans BrioVisual v1) ; morphing automatique seulement pour la décomposition P(x)/(x − a) de degré 2 ; caméra disponible (pistes `camera`) mais pas encore utilisée par le planificateur vidéo ; reformulation neuronale de la narration non branchée.
 
+- v253 : pas de transitions animées entre équation / graphique / simulation ; reformulation neuronale non branchée ; morphings canonique et dérivée absents de la vidéo ; streaming réel non vérifié.
+
 ## 7. Prochaines étapes
+- **Avant le Deep Reasoning Engine** : 5 requêtes réelles sur le site déployé (étude de f, TEC avec arrêt, vidéo d'histoire, « Fais-en une vidéo » après deux études, lien de cours) et un export avec la voix définitive, écouté par une personne.
 - **Vidéo** : utiliser la caméra dans le planificateur, morphing pour d'autres transformations (forme canonique, dérivée), passage de la droite des réels au repère ; planificateur pour d'autres familles (exp, ln, trigonométrie, suites) ; narration du plan local reformulée par UN appel IA sous contrôle (nombres conservés).
 - **Lot C — Deep Reasoning** (reporté après la validation vidéo) : exploiter `dossier` v2 (résolution sous-problème par sous-problème, vérification symbolique et d'unités de chaque résultat intermédiaire, incertitudes affichées).
 - **Lot D — vidéos** : brancher `BrioVisual.compute` + `drawCanvas` et les `steps` symboliques dans brio-vscript / brio-video (une seule logique scientifique pour chat et vidéo).

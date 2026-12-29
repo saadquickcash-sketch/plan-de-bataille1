@@ -56,7 +56,7 @@
   var KIND = { accroche: 'intro', intuition: 'cours', construction: 'cours', formalisation: 'cours', demonstration: 'cours', exemple: 'exemple', 'contre-exemple': 'exemple', application: 'exercice', bilan: 'cours' };
   function compile(sc) { var out = [];
     (sc.scenes || []).forEach(function (s, i) {
-      if (s.role === 'question') { out.push({ t: s.titre || 'À toi de jouer', kind: 'question', q: { q: s.question.q, choices: s.question.choix.slice(0, 4), ans: +s.question.ans, exp: s.question.exp || '' }, say: s.narration || '', faits: s.faits || undefined, objectif: s.objectif || undefined }); if (s.verif) out[out.length - 1].q.verif = JSON.parse(JSON.stringify(s.verif)); return; }
+      if (s.role === 'question') { out.push({ t: s.titre || 'À toi de jouer', kind: 'question', q: { q: s.question.q, choices: s.question.choix.slice(0, 4), ans: +s.question.ans, exp: s.question.exp || '', ids: s.question.ids ? s.question.ids.slice(0, 4) : undefined, ansId: s.question.ansId || undefined }, say: s.narration || '', faits: s.faits || undefined, objectif: s.objectif || undefined }); if (s.verif) out[out.length - 1].q.verif = JSON.parse(JSON.stringify(s.verif)); return; }
       var sl = { t: s.titre || '', kind: KIND[s.role] || 'cours', say: s.narration || '', steps: (s.equations || []).slice(0, 4) };
       ['tv', 'ts', 'vspec', 'morph', 'scene', 'objectif', 'faits', 'composition', 'duree_min'].forEach(function (k) { if (s[k] != null) sl[k] = JSON.parse(JSON.stringify(s[k])); });   /* v250 : contrat étendu, rétrocompatible */
       if (s.figure) { sl.fig = JSON.parse(JSON.stringify(s.figure)); if (!sl.fig.titre) sl.fig.titre = s.titre || ''; }

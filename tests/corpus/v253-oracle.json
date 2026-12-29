@@ -1,0 +1,20 @@
+{
+ "_note": "Résultats attendus établis À LA MAIN (calcul papier détaillé dans 'calcul'), indépendamment du moteur testé. Ne jamais régénérer ce fichier à partir de Brio.",
+ "fonctions": [
+  { "expr": "(x^2+1)/(x-1)", "calcul": "f = x+1+2/(x-1) ; f' = 1-2/(x-1)^2 = 0 <=> x = 1±√2 ; f(1-√2) = 2-√2-√2", "poles": [1], "trous": [], "oblique": [1, 1], "extremums": [{ "x": -0.41421356, "y": -0.82842712, "kind": "max" }, { "x": 2.41421356, "y": 4.82842712, "kind": "min" }] },
+  { "expr": "(x^2-4)/(x-1)", "calcul": "g = x+1-3/(x-1) ; g' = 1+3/(x-1)^2 > 0 : aucun extremum", "poles": [1], "trous": [], "oblique": [1, 1], "extremums": [] },
+  { "expr": "(x^2-1)/(x-1)", "calcul": "h = x+1 pour x≠1 : trou en (1 ; 2), pas d'asymptote verticale", "poles": [], "trous": [[1, 2]], "extremums": [] },
+  { "expr": "x^3", "calcul": "f' = 3x² ≥ 0, nulle en 0 sans changement de signe", "poles": [], "trous": [], "extremums": [] },
+  { "expr": "x^2-4x+3", "calcul": "(x-2)²-1 : minimum -1 en 2", "poles": [], "trous": [], "extremums": [{ "x": 2, "y": -1, "kind": "min" }] },
+  { "expr": "3x^2-12x+7", "calcul": "3(x-2)²-5 : minimum -5 en 2", "poles": [], "trous": [], "extremums": [{ "x": 2, "y": -5, "kind": "min" }] },
+  { "expr": "x/(x^2+1)", "calcul": "f' = (1-x²)/(x²+1)² : min -1/2 en -1, max 1/2 en 1 ; y = 0 asymptote", "poles": [], "trous": [], "extremums": [{ "x": -1, "y": -0.5, "kind": "min" }, { "x": 1, "y": 0.5, "kind": "max" }] },
+  { "expr": "(2x^2-3x+1)/(x+2)", "calcul": "2x-7+15/(x+2) ; f' = 2-15/(x+2)² = 0 <=> x = -2±√7,5 ; f = 4(x+2)-11 au point critique", "poles": [-2], "trous": [], "oblique": [2, -7], "extremums": [{ "x": -4.73861279, "y": -21.95445115, "kind": "max" }, { "x": 0.73861279, "y": -0.04554885, "kind": "min" }] }
+ ],
+ "physique": [
+  { "texte": "Un solide de masse 2 kg se déplace horizontalement sur 4 m. Une force motrice de 2 N agit dans le sens du déplacement, un frottement de 10 N s’oppose au mouvement. Vitesse initiale 3 m/s.", "calcul": "Ec0 = ½·2·9 = 9 J ; ΣW sur d = (2-10)d = -8d ; arrêt quand 8d = 9", "Ec0": 9, "arret": 1.125 },
+  { "texte": "Un solide de masse 2 kg, vitesse initiale 3 m/s, subit un frottement de 10 N et une force motrice de 2 N sur 4 m.", "calcul": "même situation, ordre des forces inversé dans la phrase", "Ec0": 9, "arret": 1.125 },
+  { "texte": "m = 2 kg, v0 = 3 m/s, F = 10 N, f = 2 N, d = 4 m. Trouve la vitesse finale.", "calcul": "ΣW = (10-2)·4 = 32 J ; Ecf = 41 J ; vf = √41", "Ec0": 9, "vf": 6.40312424 },
+  { "texte": "Une caisse de 5 kg tirée par une force de 20 N faisant un angle de 30° avec l’horizontale parcourt 6 m ; les frottements valent 4 N ; vitesse initiale 2 m/s.", "calcul": "Ec0 = 10 ; W(F) = 120·cos30 = 103,923 ; W(f) = -24 ; Ecf = 89,923 ; vf = √(2·89,923/5)", "Ec0": 10, "vf": 5.99740 },
+  { "texte": "Un palet de masse 1 kg lancé à 4 m/s glisse sur 10 m ; un frottement de 2 N s’oppose au mouvement.", "calcul": "Ec0 = 8 J ; -2d = -8 ⇒ arrêt à 4 m", "Ec0": 8, "arret": 4 }
+ ]
+}

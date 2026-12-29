@@ -512,6 +512,7 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   function brio2Blocks(c, lastU){ var out=[], K=window._pbCore&&window._pbCore.budget?window._pbCore:null;
     try{ if(!K || K.budget.profile!==false){ var ic=window.BrioIntel && window.BrioIntel.context(lastU); if(ic) out.push(ic); } }catch(_){}
     try{ var _it2=K&&K.intent, okV=K && window.BrioVisual && (K.strategy==='HYBRID'||K.strategy==='DEEP'||(K.strategy==='RETRIEVAL'&&_it2&&_it2.intent==='concept')) && _it2 && ['simple','ambigu','video','image'].indexOf(_it2.intent)<0 && !pendingForceMedia && !pendingForceQuiz; if(okV) out.push(window.BrioVisual.catalog); }catch(_){}   /* v249 : catalogue compact des figures (Brio calcule le reste) */
+    try{ var _pf=brioPhysOf(window._pbLastQ||''); if(_pf && _pf.lines) out.push('PHYSIQUE RÉSOLUE PAR BRIO (calcul exact, à respecter, n’invente aucune autre valeur) : '+_pf.facts+'\nExplique la démarche (système, bilan des forces, travaux, théorème de l’énergie cinétique) avec CES valeurs.'); }catch(_){}
     try{ var _sf=brioStudyOf(window._pbLastQ||''); if(_sf) out.push('ÉTUDE CALCULÉE PAR BRIO (faits exacts, à respecter) : '+_sf.facts+'\nBrio affiche LUI-MÊME le tableau de variations et la courbe calculés : n’écris PAS de tableau de variations en Markdown, décris les variations en phrases et sépare chaque formule ($…$) du texte.'); }catch(_){}   /* v251 */
     if(K && K.notes && K.notes.length) out.push('DIAGNOSTIC BRIO (mesuré à partir des résultats réels de l’élève) — tiens-en compte avec tact, sans affirmer de lacune non mesurée :\n- '+K.notes.join('\n- '));
     if(K && K.facts && K.facts.length) out.push('CALCULS EXACTS DÉJÀ FAITS PAR BRIO (moteur déterministe) — utilise ces valeurs telles quelles, ne les recalcule pas autrement :\n- '+K.facts.join('\n- '));
@@ -825,10 +826,16 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   window.PB_stopGen=stopGen;
   function markBusy(on){ document.querySelectorAll('#chatSend,#cfSend').forEach(function(b){ b.classList.toggle('is-stop',!!on); b.setAttribute('aria-label',on?'Arrêter':'Envoyer'); b.title=on?'Arrêter la réponse':'Envoyer'; b.innerHTML=window.PB_icon?window.PB_icon(on?'stop':'send'):(on?'&#9632;':'&#10148;'); }); }
   var pendingShow=null;
-  async function ask(text, raw){ var _show=pendingShow; pendingShow=null; text=(text||'').trim(); var imgs=pendingImgs.slice(); var img=imgs[0]||null; if((!text&&!imgs.length)||busy) return;
+  /* v253 : une demande envoyée pendant la fin d'une réponse (titre, contrôle) n'est plus PERDUE en silence : elle attend son tour (3 au plus) */
+  var _askQ=[], _askT=null; function drainAsk(){ if(_askT) return; _askT=setInterval(function(){ if(busy) return; var n=_askQ.shift(); if(!_askQ.length){ clearInterval(_askT); _askT=null; } if(n){ pendingShow=n[2]; ask(n[0], n[1]); } },200); }
+  async function ask(text, raw){ var _show=pendingShow; pendingShow=null; text=(text||'').trim(); var imgs=pendingImgs.slice(); var img=imgs[0]||null; if(!text&&!imgs.length) return; if(busy){ if(text && !imgs.length && _askQ.length<3){ _askQ.push([text,raw,_show]); drainAsk(); try{ console.log('[Brio] demande mise en attente (réponse précédente en cours de finalisation)'); }catch(_){} } return; }
     pendingForceQuiz=false; pendingForceMedia=null; pendingExpress=false;
+    /* v253 — ROUTEUR UNIFIÉ : tous les détecteurs sont évalués UNE fois, puis une seule décision (priorités explicites, brio-router.js) ; trace sans contenu */
+    var _sig={ask:text,img:!!img,raw:!!raw}, _route=null; try{ if(!img && !raw){ _sig.promo=agWantsPromo(text); _sig.media=agWantsMedia(text); _sig.mode=(window.PB_chatMode&&window.PB_chatMode())||''; _sig.planning=agWantsPlanning(text); _sig.plot=agWantsPlot(text); _sig.style=agWantsStyle(text); _sig.quick=agQuick(text); _sig.quiz=agWantsChatQuiz(text); _sig.page=agWantsPage(text); _sig.phys=!!brioPhysOf(text); _sig.study=!!(window.BrioVPlan&&/(etud|étud|variation|extrem|tableau|asymptot|parabole|discriminant)/i.test(text)&&window.BrioVPlan.exprsIn(text).length); }
+      if(window.BrioRouter){ _route=window.BrioRouter.decide(_sig,{conversationId:(cur()||{}).id, model:brio2Id(cur())}); window.BrioRouter.log(_route); window._pbRoute=_route; } }catch(_re){ _route=null; }
+    var _RI=function(k){ return _route ? _route.intent===k : null; };
     if(!img && !raw){
-      if(agWantsPromo(text)){ // vidéo de présentation du site : scènes fixes, vraies pages + musique + voix off
+      if(_RI('promo')!==null ? _RI('promo') : agWantsPromo(text)){ // vidéo de présentation du site : scènes fixes, vraies pages + musique + voix off
         if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); }
         var _pc=cur(); _pc.msgs.push({role:'user',content:text}); if(!_pc.title||_pc.title==='Nouvelle conversation') _pc.title='Vidéo de présentation';
         var _lt=text.toLowerCase(), _ar=/[\u0600-\u06FF]/.test(text)&&((text.match(/[\u0600-\u06FF]/g)||[]).length>(text.match(/[a-zà-ÿ]/gi)||[]).length*0.4) || /en\s+arabe|بالعربية|بالعربي/.test(_lt);
@@ -850,10 +857,10 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
         try{ brioMediaPush({kind:'promo',title:_fmt==='v'?'Brio — Reel Instagram':'Brio — Vidéo vitrine',lang:_ar?'ar':'fr',fmt:_fmt}, _fmt==='v'?'Reel Instagram de Brio':'Vidéo vitrine de Brio'); }catch(_){}
         var _api=activeInput(); if(_api) _api.focus(); return;
       }
-      if(agWantsPlanning(text)){ startPlanningWizard(text); return; }
-      var _gx=agWantsPlot(text); if(_gx){ if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); } var _gc=cur(); _gc.msgs.push({role:'user',content:text}); if(!_gc.title||_gc.title==='Nouvelle conversation') _gc.title=text.slice(0,42); _gc.msgs.push({role:'assistant',content:'Voici la courbe 📈'}); _gc.t=Date.now(); save(); renderMsgs(); renderList(); setTimeout(function(){ try{ agPlotBubble(_gx,{}); }catch(e){} },80); return; }
-      var _stc=agWantsStyle(text); if(_stc){ if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); } var _sc=cur(); _sc.msgs.push({role:'user',content:text}); if(!_sc.title||_sc.title==='Nouvelle conversation') _sc.title=text.slice(0,42); var _r=agDoStyle(_stc); _sc.msgs.push({role:'assistant',content:_r||'Fait 👍'}); _sc.t=Date.now(); save(); renderMsgs(); renderList(); return; }
-      var qc=agQuick(text); if(qc){
+      if(_RI('planning')!==null ? _RI('planning') : agWantsPlanning(text)){ startPlanningWizard(text); return; }
+      var _gx=_route ? (_RI('plot')?_sig.plot:null) : agWantsPlot(text); if(_gx){ if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); } var _gc=cur(); _gc.msgs.push({role:'user',content:text}); if(!_gc.title||_gc.title==='Nouvelle conversation') _gc.title=text.slice(0,42); var _ps=brioPlotSpec(_gx); _gc.msgs.push({role:'assistant',content:_ps?'Voici la courbe 📈\n\n```brio-visual\n'+JSON.stringify(_ps)+'\n```':'Voici la courbe 📈'}); _gc.t=Date.now(); save(); renderMsgs(); renderList(); if(!_ps) setTimeout(function(){ try{ agPlotBubble(_gx,{}); }catch(e){} },80); try{ if(window.BrioRouter&&_route) window.BrioRouter.update(_route.requestId,{outcome:_ps?'courbe persistante (brio-visual)':'courbe canvas'}); }catch(_){} return; }   /* v253 : la courbe est enregistrée DANS le message (bloc brio-visual) : elle survit aux messages suivants, au rechargement et au changement de conversation (avant : canvas éphémère) */
+      var _stc=_route ? (_RI('style')?_sig.style:null) : agWantsStyle(text); if(_stc){ if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); } var _sc=cur(); _sc.msgs.push({role:'user',content:text}); if(!_sc.title||_sc.title==='Nouvelle conversation') _sc.title=text.slice(0,42); var _r=agDoStyle(_stc); _sc.msgs.push({role:'assistant',content:_r||'Fait 👍'}); _sc.t=Date.now(); save(); renderMsgs(); renderList(); return; }
+      var qc=_route ? (_RI('quick')?_sig.quick:null) : agQuick(text); if(qc){
       if(qc.kind==='image'){ genImage(qc.prompt); return; }
       if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); }
       var cq=cur(); cq.msgs.push({role:'user',content:text}); if(!cq.title||cq.title==='Nouvelle conversation') cq.title=text.slice(0,42);
@@ -890,12 +897,12 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
           pendingForceMedia=null; pendingForceQuiz=false; pendingForcePage=null; var _aiv0=activeInput(); if(_aiv0) _aiv0.focus(); return; } }
     }catch(_e){ try{ console.log('[Brio] dossier vidéo : erreur '+(_e&&_e.message)); }catch(_){} } }
     try{ if(!raw && brio2On(cur())) ensureVisual(); }catch(_){}
-    try{ window.BrioEvents.start(); }catch(_){}   /* v248 : nouvelle demande = nouveaux événements (jamais ceux de la précédente) */ try{ window._pbLastQ=String(text||''); }catch(_){}
+    try{ window.BrioEvents.start(); }catch(_){} try{ if(_route) bev('route','Demande comprise : '+_route.intent+(_route.sub.length?' ('+_route.sub.join(', ')+')':'')+' → '+_route.engine); }catch(_){}   /* v253 : la réflexion affiche la décision RÉELLE du routeur */   /* v248 : nouvelle demande = nouveaux événements (jamais ceux de la précédente) */ try{ window._pbLastQ=String(text||''); }catch(_){}
     /* v246 — BRIO CORE : décision locale AVANT tout appel IA (Brio 2.0 seulement) ; un calcul complet est répondu sans IA */
     var _core=null, _coreT0=Date.now(), _coreApi0=coreApiSnap(); window._pbCore=null;
     try{ var _cc0=cur(); if(window.BrioCore && !raw && brio2On(_cc0)){ var _pd=window.PB_peekPendingDoc?window.PB_peekPendingDoc():null;
         _core=window.BrioCore.route(text||'', { model:'brio2', mode:(window.PB_chatMode&&window.PB_chatMode())||'', img:imgs.length?1:0, doc:(_pd&&_pd.text)||((_cc0.doc&&_cc0.doc.text)||'') });
-        if(pendingForceMedia||pendingForceQuiz||pendingForcePage){ if(_core.strategy==='LOCAL'){ _core.strategy='HYBRID'; _core.budget=window.BrioCore.budgets.HYBRID; } _core.answer=null; }
+        if(pendingForceMedia||pendingForceQuiz||pendingForcePage||(_sig&&_sig.phys)){ if(_core.strategy==='LOCAL'){   /* v253 : un problème de physique complet n'est jamais réduit à UNE formule locale (« Ec = 9 J ») */ _core.strategy='HYBRID'; _core.budget=window.BrioCore.budgets.HYBRID; } _core.answer=null; }
         window._pbCore=_core; try{ coreEvents(_core); }catch(_){}
         if(_core.strategy==='LOCAL' && _core.answer){ if(input) input.value=''; if(cfInput){ cfInput.value=''; autoGrow(cfInput); }
           /* v249 : une figure seulement si elle aide (courbe + tangente d'une dérivée, zéros d'une équation, droites d'un système, simulation d'énergie) — calculée localement */
@@ -969,21 +976,28 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
       try{ clean=agVerifyArithmetic(clean); }catch(_){} try{ clean=agMathNormalize(clean); }catch(_){}
       /* v251 : étude de fonction → tableau de variations et courbe CALCULÉS par Brio (même source que les vidéos) ; un tableau Markdown fragile écrit par le modèle est remplacé */
       try{ if(brio2On(c) && !pendingForceMedia && !/```brio-visual/.test(clean)){ var _sf2=brioStudyOf(text); if(_sf2){ var _hadT=false; clean=clean.replace(/(^|\n)(\|[^\n]*\|\s*\n)(\|[\s:|-]+\|\s*\n)((?:\|[^\n]*\|\s*(?:\n|$))+)/g,function(m0,a,h,sep,body){ if(/↗|↘|\\nearrow|\\searrow|croissant|décroissant|\bx\b/.test(h+body)&&/f.?\(x\)|↗|↘|\\nearrow/.test(h+body)){ _hadT=true; return a+'_(tableau recalculé par Brio ci-dessous)_\n'; } return m0; });
-          clean+='\n\n**Tableau de variations calculé par Brio**\n\n```brio-visual\n'+JSON.stringify(_sf2.vis)+'\n```\n\n```brio-visual\n'+JSON.stringify(_sf2.plot)+'\n```'+(_sf2.extra||[]).map(function(x){ return '\n\n```brio-visual\n'+JSON.stringify(x)+'\n```'; }).join('');   /* v252 : représentations choisies par le Visual Planner (parabole paramétrée, morphing) */ bev('visuel','Tableau de variations et courbe calculés par Brio'+(_hadT?' (tableau du modèle remplacé)':''),'fait'); } } }catch(_){}
+          /* v253 : chaque figure est insérée APRÈS le passage qu'elle illustre (tableau → paragraphe des variations, courbe → paragraphe de la courbe / des asymptotes, morphing → décomposition) ; à défaut, en fin de réponse */
+          var _fb=function(x){ return '```brio-visual\n'+JSON.stringify(x)+'\n```'; }; clean=brioPlace(clean, '**Tableau de variations calculé par Brio**\n\n'+_fb(_sf2.vis), /variation|croissan|d[ée]croissan|tableau|signe de f/i); if(!_sf2.noPlot) clean=brioPlace(clean, _fb(_sf2.plot), /courbe|repr[ée]sentation graphique|asymptote|allure|graphe/i);
+          (_sf2.extra||[]).forEach(function(x){ var tl=String(x.title||''); clean=brioPlace(clean, _fb(x), x.kind!=='morph'?/sommet|discriminant|racine|coefficient/i:/canonique/i.test(tl)?/canonique|sommet|forme/i:/d[ée]riv/i.test(tl)?/d[ée]riv|f\s*['′]|quotient/i:/d[ée]compos|reste|division|asymptote oblique|s.[ée]crit/i); });   /* v252 : représentations choisies par le Visual Planner (parabole paramétrée, morphing) */ bev('visuel','Tableau de variations et courbe calculés par Brio'+(_hadT?' (tableau du modèle remplacé)':''),'fait'); } } }catch(_){}
+      /* v253 : physique — contrôle de la réponse du modèle + solution vérifiée par Brio (tous modèles, y compris repli) */
+      try{ if(!pendingForceMedia){ var _pf2=brioPhysOf(text); if(_pf2 && _pf2.lines){ var _pc2=brioPhysCheck(clean,_pf2); clean=_pc2.text; if(_pc2.fixed) bev('controle','Valeur physique fausse corrigée ('+_pc2.fixed+') : '+_pf2.short);
+          clean+='\n\n**Solution vérifiée par Brio** (théorème de l’énergie cinétique)\n\n'+_pf2.lines.map(function(l){ return '- '+l; }).join('\n')+(_pf2.p.hyp&&_pf2.p.hyp.length?'\n\n> Hypothèses : '+_pf2.p.hyp.join(' ; '):'')+(brioPhysScene(_pf2)?'\n\n```brio-visual\n'+JSON.stringify(brioPhysScene(_pf2))+'\n```':''); bev('calcul','Problème de physique résolu par Brio : '+_pf2.short); } } }catch(_){}
       /* VIDÉO forcée : on récupère les diapos (balise/JSON OU texte structuré), on étoffe pour tenir la durée,
          on affiche UNIQUEMENT la carte vidéo (jamais le texte/JSON). */
       if(pendingForceMedia==='video'){
         var _ar2=/[؀-ۿ]/.test((clean||'')+' '+(text||'')), _vslides=null;
         if(hasAct){ for(var _ia=0;_ia<pr.actions.length;_ia++){ var _aa=pr.actions[_ia], _tn2=(_aa.outil||_aa.tool||'').toString().toLowerCase();
           if(/vid|film|clip/.test(_tn2)){ var _ag=_aa.args||_aa; try{ _vslides=brioNormSlides(_ag.slides||_ag.diapos||_ag.diapositives||_ag.scenes); }catch(_){} break; } } }
-        if(!_vslides||!_vslides.length){ _vslides=agTextToVideo(clean); }
+        if(!_vslides||!_vslides.length){ _vslides=agTextToVideo(clean); } try{ console.log('[Brio] vidéo : '+((_vslides&&_vslides.length)||0)+' diapositive(s) extraites de la réponse'+(hasAct?' (outil)':' (texte)')); }catch(_){}
         var _vtopic=_vdos?agVideoTopic(_vdos,c,text):text;   /* v250 : le scénariste reçoit le SUJET résolu et le contexte, pas « Fais-en une vidéo » */
         if(brio2On(c) && !_ar2 && !pendingExpress && !(imgs&&imgs.length)){ try{ var _bv=await agVideoBVS(_vtopic, pendingCourse, _vdos&&_vdos.matiere);
           if(_bv){ var _bt=String((_vdos&&_vdos.titre)||_bv.sc.titre||'Vidéo de cours').replace(/[*`#>$]/g,'').slice(0,80); var _bg=window.BrioVPlan?window.BrioVPlan.gate(_bv.slides,_vdos):null; if(_bg){ _bv.slides=_bg.slides; try{ console.log('[Brio] contrôle scientifique : '+_bg.verifies+' QCM vérifiés, '+_bg.corrections.length+' corrections, '+_bg.retraits.length+' retraits'); }catch(_){} }
             brioMediaPush({kind:'video',title:_bt,slides:_bv.slides,lang:'fr',bvs:1,fmtD:0,dossier:_vdos?{sujet:_vdos.sujet,expressions:_vdos.expressions,objectifs:_vdos.objectifs}:undefined,gate:_bg?{verifies:_bg.verifies,corrections:_bg.corrections.length,retraits:_bg.retraits.length}:undefined,fmt:(_vdos&&_vdos.format.ratio==='9:16')||agWantsVertical(text)?'v':undefined,course:pendingCourse?pendingCourse.title:'',subj:_bv.sc.matiere||'',voice:agWantsVoice(text)||undefined}, '🎬 '+_bt);
             try{ pbMaybeTitle(c,text); }catch(_){} pendingForcePage=null; pendingForceQuiz=false; pendingForceMedia=null; busy=false; var _aib=activeInput(); if(_aib) _aib.focus(); return; } }catch(_){} }
         /* fuite de script (« Script pour la vidéo », « Narrateur : », conseils de montage…) ou narration absente → scénario JSON STRICT */
-        try{ if(!_vslides||_vslides.length<2||agVideoLeaky(clean,_vslides)){   /* v250 : une demande de vidéo ne se termine plus en simple texte faute de diapositives */ var _js=await agVideoStrict(clean||text, _vtopic, _ar2?'ar':'fr', pendingCourse, pendingMediaSec); if(_js&&_js.length>=2) _vslides=_js; } }catch(_){}
+        try{ if(!_vslides||_vslides.length<2||agVideoLeaky(clean,_vslides)){   /* v250 : une demande de vidéo ne se termine plus en simple texte faute de diapositives */ var _js=await agVideoStrict(clean||text, _vtopic, _ar2?'ar':'fr', pendingCourse, pendingMediaSec); if(_js&&_js.length>=2) _vslides=_js; try{ console.log('[Brio] vidéo : scénario strict '+(_js&&_js.length>=2?'obtenu ('+_js.length+' diapositives)':'indisponible')); }catch(_){} } }catch(_){}
+        /* v253 — dernier repli : un plan textuel du modèle devient une vidéo (une diapositive par partie), jamais une simple réponse texte */
+        try{ if(!_vslides||_vslides.length<2){ var _pl=agPlanToSlides(clean, (_vdos&&_vdos.sujet)||text); if(_pl.length>=2){ _vslides=_pl; console.log('[Brio] vidéo : repli — plan textuel converti en '+_pl.length+' diapositives'); try{ if(window.BrioRouter&&_route) window.BrioRouter.update(_route.requestId,{fallbackUsed:'plan textuel converti'}); }catch(_){} } } }catch(_){}
         try{ if(_vslides && imgs && imgs.length && _vslides.some(function(s){ return s.ann&&s.ann.length; }) && window.BrioVideo && window.BrioVideo.putImg){
           var _cid='c'+Date.now().toString(36), _small=await new Promise(function(res){ var im=new Image(); im.onload=function(){ var k=Math.min(1,1100/Math.max(im.width,im.height)), cv=document.createElement('canvas'); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height); try{ res(cv.toDataURL('image/jpeg',.74)); }catch(_){ res(null); } }; im.onerror=function(){ res(null); }; im.src=imgs[0]; });
           if(_small){ await window.BrioVideo.putImg(_cid,_small); _vslides.forEach(function(s){ if(s.ann&&s.ann.length) s.img='idb:'+_cid; }); } } }catch(_){}
@@ -1792,10 +1806,30 @@ try{ var _u=new URL(location.href), _f=_u.searchParams.get('brio_fcm'); if(_f){ 
   /* v245 — Brio 2.0 · Video Intelligence : scénario pédagogique BVS (objectifs, figures calculées, actions synchronisées)
      validé AVANT le rendu (structure, synchronisation, calculs revérifiés) ; 1 réparation au plus ; sinon repli sur l'ancien format. */
   /* v251 : étude de fonction reconnue dans la question → faits exacts (pour le modèle) + figures structurées (pour l'élève) */
+  /* v253 — PHYSIQUE (théorème de l'énergie cinétique) : énoncé complet (masse, distance, vitesse initiale, forces) → résolu par physSolve AVANT l'appel IA.
+     Les faits exacts sont transmis au modèle ; sa réponse est ensuite CONTRÔLÉE (vitesse finale fausse barrée et corrigée) et la solution Brio est ajoutée. */
+  function brioPhysOf(q){ var VP=window.BrioVPlan; if(!VP||!VP.physParse||!q) return null; var t=String(q); if(!/(kg|masse)/i.test(t)||!/\bN\b|newton/i.test(t)) return null;
+    var p; try{ p=VP.physParse(t); }catch(_){ return null; } if(!(p && p.m && p.d && p.v0!=null && p.forces && p.forces.length)) return null; if(p.incline && !p.g) return { ask:'Pour un plan incliné, il faut la valeur de g (par exemple g = 9,8 N/kg) : Brio ne la suppose pas.' };
+    var S; try{ S=VP.physSolve(p).props; }catch(_){ return null; } if(!S || S.Ec0==null) return null;
+    var nf=function(v,d){ var r=Math.round(v*Math.pow(10,d==null?3:d))/Math.pow(10,d==null?3:d); return String(r).replace('.',','); }, L=[];
+    L.push('Système : le solide (m = '+nf(p.m)+' kg), référentiel terrestre. Ec(départ) = ½ × '+nf(p.m)+' × '+nf(p.v0)+'² = '+nf(S.Ec0)+' J.');
+    S.W.forEach(function(w){ L.push('W('+w.label+') '+(w.noVal?'= 0 J ('+w.nom+' perpendiculaire au déplacement)':'= '+(w.w>=0?'+':'−')+nf(Math.abs(w.w))+' J ('+w.nom+', '+nf(w.F)+' N'+(w.theta&&w.theta!==180&&w.theta!==90?' à '+w.theta+'°':'')+')')); });
+    var res, short; if(S.stop!=null){ var net=S.slope; res='Le travail total sur '+nf(p.d)+' m vaudrait '+nf(S.sumW)+' J : le solide n’a que '+nf(S.Ec0)+' J d’énergie cinétique. Il S’ARRÊTE avant : 0 − '+nf(S.Ec0)+' = ('+nf(net)+') × x ⇒ x = '+nf(S.stop)+' m.'; short='le solide s’arrête au bout de '+nf(S.stop)+' m (vitesse nulle), avant les '+nf(p.d)+' m'; }
+    else { res='Théorème de l’énergie cinétique : Ec(fin) = '+nf(S.Ec0)+' + ('+nf(S.sumW)+') = '+nf(S.Ecf)+' J ⇒ v = √(2 × '+nf(S.Ecf)+' / '+nf(p.m)+')'+(S.sqrtExact?' = √'+S.sqrtExact:'')+' ≈ '+nf(S.vf,2)+' m/s.'; short='vitesse finale ≈ '+nf(S.vf,2)+' m/s'; }
+    L.push(res); return { p:p, S:S, lines:L, short:short, facts:L.join(' ') + (p.hyp&&p.hyp.length?' Hypothèses : '+p.hyp.join(' ; ')+'.':'') }; }
+  function brioPhysCheck(clean, P){ if(!P||!P.S) return { text:clean, fixed:0 }; var S=P.S, fixed=0;
+    var out=String(clean||'').replace(/(vitesse finale[^.\n]{0,40}?|v\s*(?:_?\{?f\}?|_?B|finale)?\s*[=≈]\s*)(\d+(?:[.,]\d+)?)\s*m\s*\/\s*s/gi,function(m0,pre,val){ var v=+String(val).replace(',','.'); if(!isFinite(v)) return m0;
+      var wrong = S.stop!=null ? v>0.01 : Math.abs(v-S.vf)>Math.max(.02,.01*S.vf); if(!wrong) return m0; fixed++; return pre+'~~'+val+' m/s~~ **(corrigé par Brio : '+(S.stop!=null?'le solide s’arrête à '+String(S.stop).replace('.',',')+' m':'≈ '+String(Math.round(S.vf*100)/100).replace('.',',')+' m/s')+')**'; });
+    return { text:out, fixed:fixed }; }
+  function brioPlace(md, block, re){ md=String(md||''); var parts=md.split(/\n{2,}/), inF=false, best=-1, bs=0, g=new RegExp(re.source, re.flags.indexOf('g')<0?re.flags+'g':re.flags);
+    for(var i=0;i<parts.length;i++){ var p=parts[i], f=(p.match(/```/g)||[]).length; if(!inF && f===0 && !/^\s*(#|\||>)/.test(p)){ var m=p.match(g), sc=m?Object.keys(m.reduce(function(o,x){ o[x.toLowerCase()]=1; return o; },{})).length:0; if(sc>bs){ bs=sc; best=i; } } if(f%2) inF=!inF; }   /* v253 : le passage qui parle LE PLUS du sujet de la figure (pas le premier venu) */
+    if(best<0) return md+'\n\n'+block; var at=best; while(at+1<parts.length && /^\s*([-*]|\d+[.)])\s/.test(parts[at+1])) at++; parts.splice(at+1,0,block); return parts.join('\n\n'); }
+  function brioPhysScene(P){ try{ return window.BrioVPlan.physScene(P.p); }catch(_){ return null; } }
+  window.__brioPhysOf=brioPhysOf;
   function brioStudyOf(q){ var VP=window.BrioVPlan; if(!VP||!q) return null; var t=String(q); if(!/(etud|étud|variation|extrem|tableau|sens de variation|signe de la d[ée]riv|asymptot|limite|parabole|second degr|discriminant|racines|d[ée]compos)/i.test(t)) return null; var ex=VP.exprsIn(t); if(!ex.length) return null; var st=VP.study(ex[0].expr,ex[0].nom); if(!st) return null;
     var V=VP.vspecOf(st); if(VP.vspecCheck(V).length) return null; var M=VP.fnModel(ex[0].expr), nm=ex[0].nom;
     var facts=['domaine : '+(M.props.poles.concat(M.props.trous).length?'ℝ privé de '+M.props.poles.concat(M.props.trous).join(' et '):'ℝ'), 'signe de '+nm+'′ par intervalle : '+V.signs.map(function(x){ return x.signe; }).join(' '), 'extremums : '+(V.extrema.length?V.extrema.map(function(e){ return e.kind+' '+e.val+' en x = '+V.breakpoints[e.at].x; }).join(' ; '):'aucun'), M.props.trous.length?'discontinuité amovible (pas d’asymptote) en x = '+M.props.trous.join(', '):''].filter(Boolean).join(' ; ');
-    var calc=st.calc, extra=[]; try{ extra=(VP.visualPlan?VP.visualPlan(ex[0].expr):[]).map(function(x){ return x.spec; }); }catch(_){} return { facts:facts, extra:extra, vis:{version:1,kind:'variations',title:'Tableau de variations de '+nm,expr:calc,vspec:V}, plot:{version:1,kind:'plot',title:'Courbe de '+nm,xmin:st.win.x[0],xmax:st.win.x[1],ymin:st.win.y[0],ymax:st.win.y[1],objects:[{type:'function',id:nm,expr:calc}]} }; }
+    var calc=st.calc, extra=[]; try{ extra=(VP.visualPlan?VP.visualPlan(ex[0].expr):[]).map(function(x){ return x.spec; }); }catch(_){} var hasScene=extra.some(function(x){ return x.kind==='scene'; });   /* v253 : la parabole à curseurs contient déjà la courbe → pas de courbe en double */ return { facts:facts, extra:extra, noPlot:hasScene, vis:{version:1,kind:'variations',title:'Tableau de variations de '+nm,expr:calc,vspec:V}, plot:{version:1,kind:'plot',title:'Courbe de '+nm,xmin:st.win.x[0],xmax:st.win.x[1],ymin:st.win.y[0],ymax:st.win.y[1],objects:[{type:'function',id:nm,expr:calc}]} }; }
   /* v251 : export Markdown — chaque figure Brio devient une image SVG STATIQUE intégrée (l'interaction n'est pas exportable : c'est dit) */
   async function brioMdFigures(md){ md=String(md||''); if(md.indexOf('```brio-visual')<0) return md; try{ await ensureVisual(); }catch(_){} var V=window.BrioVisual; if(!V) return md;
     return md.replace(/```brio-visual\s*\n([\s\S]*?)```/g,function(m0,js){ try{ var host=document.createElement('figure'); host.style.cssText='position:absolute;left:-9999px;width:640px'; document.body.appendChild(host); var r=V.render(js,host), svg=host.querySelector('svg'); var cap=(host.querySelector('figcaption')||{}).textContent||''; var title=(host.querySelector('.bv-title')||{}).textContent||'Figure Brio';
@@ -2391,6 +2425,13 @@ function agDocFromText(md, title, kind){
 }
 function agApplyHash(){
   var h=location.hash||''; if(!h) return;
+  /* v253 — lien profond vers un chapitre précis : revision.html#lz-<matière>-<n°>[&sec=<mots-clés>] → onglet de la matière, chapitre OUVERT, défilement jusqu'à lui (ou jusqu'à la section citée) */
+  var lz=h.match(/^#lz-([a-z]+)-(\d+)(?:&sec=([^&]+))?/); if(lz){ var go=function(n){ var body=document.getElementById('lz-'+lz[1]+'-'+lz[2]); if(!body){ if(n<20) setTimeout(function(){ go(n+1); },150); return; }
+      var tab=document.querySelector('.subject-tab[data-subj="'+lz[1]+'"]'); if(tab && !tab.classList.contains('active')){ try{ tab.click(); }catch(e){} }
+      var head=body.previousElementSibling; if(head && head.classList.contains('lz-head') && head.getAttribute('aria-expanded')!=='true'){ try{ head.click(); }catch(e){} }
+      setTimeout(function(){ var tgt=body; if(lz[3]){ var kw=agNorm(decodeURIComponent(lz[3])).split(/\s+/).filter(function(w){ return w.length>=4; }), best=null, bs=0; body.querySelectorAll('h3,h4,h5,.kori-t,.lz-sec-t').forEach(function(el){ var tx=agNorm(el.textContent||''), sc=0; kw.forEach(function(w){ if(tx.indexOf(w)>=0) sc++; }); if(sc>bs){ bs=sc; best=el; } }); if(best) tgt=best; }
+        var hd=(head&&!lz[3])?head:tgt, sc=function(){ try{ var y=hd.getBoundingClientRect().top+window.pageYOffset-80; window.scrollTo(0,Math.max(0,y)); }catch(e){} }; sc(); setTimeout(sc,450); setTimeout(sc,1100);   /* v253 : re-défilement (la page peut se réorganiser après l’ouverture du chapitre) */ try{ tgt.classList.add('lz-flash'); setTimeout(function(){ tgt.classList.remove('lz-flash'); },1800); }catch(e){} },220); };
+    go(0); return; }
   var sm=h.match(/[#&]s=([a-z]+)/);
   if(sm){ var tab=document.querySelector('.subject-tab[data-subj="'+sm[1]+'"]'); if(tab){ try{ tab.click(); }catch(e){} try{ tab.scrollIntoView({block:'center'}); }catch(e){} }
     var lm=h.match(/[#&]l=([^&]+)/);
@@ -2519,18 +2560,7 @@ var PBCHAT_CSS=''
 + '.cp-in{border-radius:22px}';
 function ensureChatCss(){ var e=document.getElementById('pbChatCss'); if(!e){ e=document.createElement('style'); e.id='pbChatCss'; document.head.appendChild(e); } if((!e.textContent||!e.textContent.length) && typeof PBCHAT_CSS==='string' && PBCHAT_CSS){ e.textContent=PBCHAT_CSS; } }
 function fmtInlineLight(s){ var h=esc(s); h=h.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>'); h=h.replace(/`([^`]+)`/g,'<code>$1</code>'); h=h.replace(/\n/g,'<br>'); return h; }
-function fmtChat(s){
-  var lines=String(s).replace(/\r/g,'').split('\n'); var out=[]; var i=0;
-  function inl(t){ t=esc(t); t=t.replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>'); t=t.replace(/`([^`]+)`/g,'<code>$1</code>'); return t; }
-  while(i<lines.length){ var l=lines[i];
-    var hm=l.match(/^\s*#{1,4}\s+(.*)/); if(hm){ out.push('<div class="cb-h">'+inl(hm[1])+'</div>'); i++; continue; }
-    if(/^\s*[-*•]\s+/.test(l)){ var u=''; while(i<lines.length&&/^\s*[-*•]\s+/.test(lines[i])){ u+='<li>'+inl(lines[i].replace(/^\s*[-*•]\s+/,''))+'</li>'; i++; } out.push('<ul class="cb-ul">'+u+'</ul>'); continue; }
-    if(/^\s*\d+[.)]\s+/.test(l)){ var o=''; while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i])){ o+='<li>'+inl(lines[i].replace(/^\s*\d+[.)]\s+/,''))+'</li>'; i++; } out.push('<ol class="cb-ol">'+o+'</ol>'); continue; }
-    if(/^\s*$/.test(l)){ out.push('<br>'); i++; continue; }
-    out.push('<div>'+inl(l)+'</div>'); i++;
-  }
-  return out.join('');
-}
+/* v253 : ancienne définition de fmtChat retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
 function agActiveBox(){ return (full&&!full.hidden)?cfMsgs:msgsEl; }
 function agStop(box){ agStopHide(); if(!box) return; var b=document.createElement('button'); b.id='agStopBtn'; b.className='cb-stop'; b.textContent='⏹ Arrêter'; b.addEventListener('click',function(){ genCancel=true; }); box.appendChild(b); }
 function agStopHide(){ var b=document.getElementById('agStopBtn'); if(b&&b.parentNode) b.parentNode.removeChild(b); }
@@ -2677,37 +2707,7 @@ var SV_CSS=''
 + '.sv-w .sv-opt:disabled{cursor:default;opacity:.9}'
 + '.sv-w .sv-submit{margin-top:14px;width:100%}';
 function ensureSvCss(){ var e=document.getElementById('pbSvCss'); if(!e){ e=document.createElement('style'); e.id='pbSvCss'; document.head.appendChild(e); } if((!e.textContent||!e.textContent.length) && typeof SV_CSS==='string' && SV_CSS){ e.textContent=SV_CSS; } }
-function agSurveyBuild(box,title,qs){
-  ensureChatCss(); ensureSvCss();
-  var wrap=document.createElement('div'); wrap.className='cp-msg ai qz-w sv-w';
-  var state=qs.map(function(){ return []; });
-  var head='<div class="qzc-head">📝 '+esc(title)+'</div><div class="qzc-q" style="font-weight:500">Choisis tes réponses, puis clique « Envoyer ».</div>';
-  wrap.innerHTML=head;
-  qs.forEach(function(q,qi){ var multi=!!(q.multi||q.multiple||q.plusieurs);
-    var qd=document.createElement('div'); qd.className='sv-q'; qd.textContent=(qi+1)+'. '+(q.q||q.question||'');
-    var hint=document.createElement('div'); hint.className='sv-hint'; hint.textContent=multi?'Plusieurs réponses possibles':'Une seule réponse';
-    var opts=document.createElement('div'); opts.className='sv-opts';
-    var ch=q.choix||q.choices||q.options||q.reponses||[];
-    ch.forEach(function(c,ci){ var b=document.createElement('button'); b.type='button'; b.className='sv-opt'; b.innerHTML=vecMk(c);
-      b.addEventListener('click',function(){ if(wrap._done) return;
-        if(multi){ var k=state[qi].indexOf(ci); if(k>=0){ state[qi].splice(k,1); b.classList.remove('sel'); } else { state[qi].push(ci); b.classList.add('sel'); } }
-        else { state[qi]=[ci]; Array.prototype.forEach.call(opts.children,function(x){ x.classList.remove('sel'); }); b.classList.add('sel'); }
-      }); opts.appendChild(b); });
-    wrap.appendChild(qd); wrap.appendChild(hint); wrap.appendChild(opts);
-  });
-  var submit=document.createElement('button'); submit.type='button'; submit.className='qzc-next sv-submit'; submit.textContent='Envoyer mes réponses ✓';
-  submit.addEventListener('click',function(){ if(wrap._done) return;
-    if(!state.some(function(a){ return a.length; })){ agToast('Choisis au moins une réponse.'); return; }
-    wrap._done=true; submit.disabled=true; submit.textContent='Réponses envoyées ✓';
-    wrap.querySelectorAll('.sv-opt').forEach(function(x){ x.disabled=true; });
-    var lines=qs.map(function(q,qi){ var ch=q.choix||q.choices||q.options||q.reponses||[]; var sel=state[qi].map(function(i){ return ch[i]; });
-      return (qi+1)+'. '+(q.q||q.question||'')+' → '+(sel.length?sel.join(', '):'(sans réponse)'); });
-    var txt='Voici mes réponses au questionnaire « '+title+' » :\n'+lines.join('\n')+'\n\nTu peux maintenant continuer à partir de ces réponses.';
-    setTimeout(function(){ ask(txt); },150);
-  });
-  wrap.appendChild(submit);
-  return wrap;
-}
+/* v253 : ancienne définition de agSurveyBuild retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
 function agSurvey(args){ if(!args) return false; var qs=args.questions||args.items||args.sondage; if(!Array.isArray(qs)||!qs.length) return false;
   var box=agActiveBox(); if(!box) return false; var title=args.titre||args.title||args.sujet||'Questionnaire';
   box.appendChild(agSurveyBuild(box,title,qs)); box.scrollTop=box.scrollHeight; return true; }
@@ -2821,6 +2821,15 @@ function agTextToMindmap(clean){
 
 /* Construit des diapositives de vidéo à partir d'une leçon en TEXTE (titres ##, puces, narration) —
    robuste même si la réponse est longue ou tronquée : chaque section devient une diapo typée. */
+function brioPlotSpec(exprs){ try{ var objs=[], ys=[]; (exprs||[]).slice(0,4).forEach(function(e,i){ var f=agCompile(e); if(!f) return; for(var x=-6;x<=6;x+=.05){ var y=f(x); if(isFinite(y)&&Math.abs(y)<1e6) ys.push(y); } objs.push({type:'function',id:['f','g','h','k'][i],expr:String(e)}); }); if(!objs.length) return null;
+  ys.sort(function(a,b){ return a-b; }); var lo=ys[Math.floor(ys.length*.03)]||-5, hi=ys[Math.floor(ys.length*.97)-1]||5; if(hi-lo<2){ lo-=1; hi+=1; } var pad=(hi-lo)*.12; return {version:1,kind:'plot',title:'Courbe'+(objs.length>1?'s':'')+' de '+objs.map(function(o){ return o.id+'(x) = '+String(o.expr).replace(/\^2/g,'²').replace(/\^3/g,'³').replace(/\*/g,'').replace(/-/g,' − ').replace(/\+/g,' + ').replace(/\s+/g,' ').trim(); }).join(' ; '),xmin:-6,xmax:6,ymin:Math.floor(lo-pad),ymax:Math.ceil(hi+pad),objects:objs}; }catch(_){ return null; } }
+function agPlanToSlides(clean, topic){ var L=String(clean||'').replace(/\r/g,'').split('\n').map(function(l){ return l.trim(); }).filter(Boolean), items=[];
+  L.forEach(function(l){ var m=l.match(/^(?:\d+[.)]|[-*•]|[IVX]+[.)])\s*(.+)$/); if(m){ var it=m[1].replace(/[*_`#]/g,'').trim(); if(it.length>2 && items.length<8) items.push(it); } });
+  if(items.length<2){ var sent=String(clean||'').replace(/[*_`#>]/g,'').replace(/([.!?])\s+/g,'$1\n').split('\n').filter(function(x){ return x.length>25; }); for(var i=0;i<sent.length&&items.length<6;i+=2) items.push(sent.slice(i,i+2).join(' ')); }
+  if(items.length<2) return []; var T=String(topic||'').replace(/^\s*(fais|cr[ée]e)[- ](moi)?\s*(une?\s+)?vid[ée]o\s+(sur|de)\s+/i,'').replace(/[*`#]/g,'').trim().slice(0,70)||'Vidéo de cours';
+  var out=[{t:T, kind:'intro', p:[], say:'Dans cette vidéo : '+items.map(function(x){ return x.replace(/\s*\(.*?\)\s*/g,' ').trim(); }).join(', ')+'.'}];
+  items.forEach(function(it,i){ out.push({t:it.split(/[:—–]/)[0].trim().slice(0,70), kind:'cours', p:[it], say:'Partie '+(i+1)+' : '+it+'.'}); });
+  out.push({t:'À retenir', kind:'bilan', p:items.slice(0,5), say:'À retenir : '+items.slice(0,4).join(' ; ')+'.'}); return out; }
 function agTextToVideo(clean){
   var text=String(clean||'').replace(/\r/g,''), lines=text.split('\n'), slides=[], cur=null;
   var KM=[['intro','intro'],['exemple','exemple'],['exercice','exercice'],['application','exercice'],['correction','correction'],['solution','correction'],['formule','formule'],['théorème','formule'],['theoreme','formule'],['propriété','cours'],['definition','cours'],['définition','cours'],['question','question'],['à toi de jouer','question'],['copie','correction'],['a toi de jouer','question'],['à retenir','conclusion'],['a retenir','conclusion'],['retenir','conclusion'],['conclusion','conclusion'],['résumé','conclusion'],['resume','conclusion'],['bilan','conclusion'],['cours','cours'],['explication','cours'],['méthode','exemple'],['methode','exemple']];
@@ -2964,23 +2973,8 @@ function agTextToQuiz(text){
 
 /* ---- KaTeX : chargement paresseux depuis cdnjs, rendu défensif (ne casse rien si absent) ---- */
 var _katexP=null;
-function ensureKatex(){ if(_katexP) return _katexP; _katexP=new Promise(function(res){
-  try{
-    if(window.renderMathInElement){ res(true); return; }
-    if(!document.getElementById('katexCss')){ var l=document.createElement('link'); l.id='katexCss'; l.rel='stylesheet'; l.href='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css'; document.head.appendChild(l); }
-    var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js';
-    s.onload=function(){ var a=document.createElement('script'); a.src='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js';
-      a.onload=function(){ res(!!window.renderMathInElement); }; a.onerror=function(){ res(false); }; document.head.appendChild(a); };
-    s.onerror=function(){ res(false); };
-    document.head.appendChild(s);
-    setTimeout(function(){ res(!!window.renderMathInElement); },6000);
-  }catch(e){ res(false); }
-}); return _katexP; }
-function renderMath(el){ if(!el) return; var t=el.textContent||''; if(t.indexOf('$')<0 && t.indexOf('\\')<0) return;
-  ensureKatex().then(function(ok){ if(!ok||!window.renderMathInElement) return;
-    try{ window.renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false,ignoredTags:['script','style','textarea','pre','code','button']}); }catch(e){}
-  });
-}
+/* v253 : ancienne définition de ensureKatex retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
+/* v253 : ancienne définition de renderMath retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
 
 /* ---- Mémoire de l'élève (profil) ---- */
 function agProfileLoad(){ try{ return JSON.parse(localStorage.getItem('pb_profile'))||{}; }catch(e){ return {}; } }
@@ -3261,35 +3255,12 @@ function ensureHljs(){ if(_hljsP) return _hljsP; _hljsP=new Promise(function(res
   setTimeout(function(){ res(!!window.hljs); },6000);
 }catch(e){ res(false); } }); return _hljsP; }
 
-function agPreviewHtml(code){ ensureCodeCss(); var m=document.getElementById('cbPrev');
-  if(!m){ m=document.createElement('div'); m.id='cbPrev'; m.className='cb-prev'; m.hidden=true;
-    m.innerHTML='<div class="cb-prev-in"><div class="cb-prev-bar"><b>&#9654; Aperçu en direct</b><button class="cb-prev-x" id="cbPrevX" aria-label="Fermer">&times;</button></div><iframe class="cb-prev-frame" id="cbPrevFrame" sandbox="allow-scripts allow-forms allow-modals allow-popups"></iframe></div>';
-    document.body.appendChild(m);
-    function hide(){ m.hidden=true; document.body.classList.remove('noscroll'); try{ document.getElementById('cbPrevFrame').srcdoc=''; }catch(e){} }
-    m.querySelector('#cbPrevX').addEventListener('click',hide);
-    m.addEventListener('click',function(e){ if(e.target===m) hide(); });
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !m.hidden) hide(); });
-  }
-  try{ document.getElementById('cbPrevFrame').srcdoc=code; }catch(e){}
-  m.hidden=false; document.body.classList.add('noscroll');
-}
+/* v253 : ancienne définition de agPreviewHtml retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
 
-function agEnhanceCode(root){ if(!root||!root.querySelectorAll) return; ensureCodeCss();
-  var blocks=root.querySelectorAll('.cb-block'); if(!blocks.length) return;
-  Array.prototype.forEach.call(blocks,function(bl){ if(bl._done) return; bl._done=1;
-    var code=''; try{ code=decodeURIComponent(bl.getAttribute('data-code')||''); }catch(e){ code=bl.getAttribute('data-code')||''; }
-    var cp=bl.querySelector('.cb-copy'); if(cp) cp.addEventListener('click',function(){ try{ if(navigator.clipboard) navigator.clipboard.writeText(code); cp.textContent='Copié ✓'; setTimeout(function(){ cp.textContent='Copier'; },1400); }catch(e){} });
-    var rn=bl.querySelector('.cb-run'); if(rn) rn.addEventListener('click',function(){ agPreviewHtml(code); });
-  });
-  ensureHljs().then(function(ok){ if(!ok||!window.hljs) return; try{ root.querySelectorAll('.cb-pre code').forEach(function(c){ if(!c._hl){ c._hl=1; try{ window.hljs.highlightElement(c); }catch(e){} } }); }catch(e){} });
-}
+/* v253 : ancienne définition de agEnhanceCode retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
 
 /* -- fmtChat REDÉFINI : gère les blocs de code ``` ``` en plus du reste -- */
-function cbHtml(pp){ var lang=(pp.lang||'').toLowerCase(); var code=pp.code||'';
-  var isWeb=/^(html|xml|svg)$/.test(lang) || ((lang==='css'||lang==='js'||lang==='javascript'||lang==='')&&/<!doctype|<html|<body|<div|<canvas|<svg|<style|<script/i.test(code));
-  var bar='<div class="cb-tb"><span class="cb-lang">'+esc(lang||'code')+'</span><span class="cb-acts"><button class="cb-copy" type="button">Copier</button>'+(isWeb?'<button class="cb-run" type="button">Aperçu ▸</button>':'')+'</span></div>';
-  return '<div class="cb-block" data-code="'+encodeURIComponent(code)+'">'+bar+'<pre class="cb-pre"><code class="hljs'+(lang?(' language-'+esc(lang)):'')+'">'+esc(code)+'</code></pre></div>';
-}
+/* v253 : ancienne définition de cbHtml retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
 function fmtTextLines(s){ var lines=String(s).replace(/\r/g,'').split('\n'); var out=[]; var i=0;
   function inl(t){ t=esc(t);
     t=t.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a class="cb-a" href="$2" target="_blank" rel="noopener">$1</a>');
@@ -3477,26 +3448,8 @@ function agSetProp(scope, key, val){ if(scope==='current'||!scope) scope=(window
 function agResetStyle(scope){ var d=agLoadCustom(); if(scope&&scope!=='all'&&scope!=='current'){ delete d[scope]; } else { d={}; } agSaveCustom(d); agApplyCustom(); }
 
 /* Commande client déterministe (marche même si le modèle n'agit pas) */
-function agWantsStyle(t){ var s=agNorm(t);
-  if(!/(fond|arriere.?plan|background|couleur|police|texte|apparence|theme couleur|style|reinitialis|remets?|annule)/.test(s)) return null;
-  var scopeName= /accueil|home/.test(s)?'home' : (/tout|toutes les pages|partout|global|site entier|le site/.test(s)?'all':'current');
-  if(/(reinitialis|remets?.*(defaut|origine)|annule.*(changement|couleur|style)|couleurs? d.?origine|enleve.*(couleur|style))/.test(s)) return {kind:'reset',scope:scopeName};
-  var color=agParseColor(t);
-  if(/(fond|arriere.?plan|background)/.test(s) && color) return {kind:'bg',color:color,scope:scopeName};
-  if(/(couleur (du )?texte|texte en|police de couleur|ecriture en)/.test(s) && color) return {kind:'fg',color:color,scope:scopeName};
-  if(/(accent|couleur principale|boutons? en|liens? en)/.test(s) && color) return {kind:'accent',color:color,scope:scopeName};
-  if(/(plus grand|agrandi|grande police|augmente.*(taille|police)|zoom)/.test(s)) return {kind:'font',val:'118%',scope:scopeName};
-  if(/(plus petit|reduis.*(taille|police)|petite police)/.test(s)) return {kind:'font',val:'92%',scope:scopeName};
-  if(color && /(couleur|change|mets?|met|passe)/.test(s)) return {kind:'bg',color:color,scope:scopeName};
-  return null; }
-function agDoStyle(cmd){ if(!cmd) return '';
-  var where = cmd.scope==='home'?'la page d\'accueil':(cmd.scope==='all'?'tout le site':'cette page');
-  if(cmd.kind==='reset'){ agResetStyle(cmd.scope); return 'C\'est réinitialisé : couleurs d\'origine rétablies pour '+where+'.'; }
-  if(cmd.kind==='bg'){ agSetProp(cmd.scope,'bg',cmd.color); return 'Voilà — j\'ai changé le fond de '+where+' en '+cmd.color+'. (Réversible : dis « remets les couleurs d\'origine ».)'; }
-  if(cmd.kind==='fg'){ agSetProp(cmd.scope,'fg',cmd.color); return 'C\'est fait : couleur du texte de '+where+' → '+cmd.color+'.'; }
-  if(cmd.kind==='accent'){ agSetProp(cmd.scope,'accent',cmd.color); return 'Couleur d\'accent de '+where+' → '+cmd.color+'.'; }
-  if(cmd.kind==='font'){ agSetProp(cmd.scope,'font',cmd.val); return 'Taille du texte ajustée sur '+where+'.'; }
-  return ''; }
+/* v253 : ancienne définition de agWantsStyle retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
+/* v253 : ancienne définition de agDoStyle retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
 /* Action émise par l'IA */
 function agStyleAction(args){ if(!args) return false; var scope=agScopeId(args.page||args.cible||args.scope||args.ou||'')||'current'; var did=false;
   var bg=args.fond||args.background||args.bg||args.couleur_fond; if(bg){ agSetProp(scope,'bg',agParseColor(bg)||bg); did=true; }
@@ -3509,25 +3462,8 @@ function agStyleAction(args){ if(!args) return false; var scope=agScopeId(args.p
   return did; }
 
 /* ---------- Aperçu de code élargi (html/css/js) ---------- */
-function cbHtml(pp){ var lang=(pp.lang||'').toLowerCase(); var code=pp.code||'';
-  if(lang==='svg' || /^\s*<svg[\s>]/i.test(code)){
-    var safe=code.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/\son[a-z]+\s*=\s*"[^"]*"/gi,'').replace(/\son[a-z]+\s*=\s*'[^']*'/gi,'').replace(/javascript:/gi,'');
-    return '<figure class="schema ai-schema">'+safe+'</figure>';
-  }
-  var web = /^(html|xml|css|js|javascript|jsx)$/.test(lang) || /<[a-z!\/]/i.test(code);
-  var bar='<div class="cb-tb"><span class="cb-lang">'+esc(lang||'code')+'</span><span class="cb-acts"><button class="cb-copy" type="button">Copier</button>'+(web?'<button class="cb-run" type="button">Aperçu ▸</button>':'')+'</span></div>';
-  return '<div class="cb-block" data-code="'+encodeURIComponent(code)+'" data-lang="'+esc(lang)+'">'+bar+'<pre class="cb-pre"><code class="hljs'+(lang?(' language-'+esc(lang)):'')+'">'+esc(code)+'</code></pre></div>';
-}
-function agEnhanceCode(root){ if(!root||!root.querySelectorAll) return; ensureCodeCss();
-  var blocks=root.querySelectorAll('.cb-block'); if(!blocks.length) return;
-  Array.prototype.forEach.call(blocks,function(bl){ if(bl._done) return; bl._done=1;
-    var code=''; try{ code=decodeURIComponent(bl.getAttribute('data-code')||''); }catch(e){ code=bl.getAttribute('data-code')||''; }
-    var lang=bl.getAttribute('data-lang')||'';
-    var cp=bl.querySelector('.cb-copy'); if(cp) cp.addEventListener('click',function(){ try{ if(navigator.clipboard) navigator.clipboard.writeText(code); cp.textContent='Copié ✓'; setTimeout(function(){ cp.textContent='Copier'; },1400); }catch(e){} });
-    var rn=bl.querySelector('.cb-run'); if(rn) rn.addEventListener('click',function(){ agPreviewHtml(code,lang); });
-  });
-  ensureHljs().then(function(ok){ if(!ok||!window.hljs) return; try{ root.querySelectorAll('.cb-pre code').forEach(function(c){ if(!c._hl){ c._hl=1; try{ window.hljs.highlightElement(c); }catch(e){} } }); }catch(e){} });
-}
+/* v253 : ancienne définition de cbHtml retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
+/* v253 : ancienne définition de agEnhanceCode retirée — code mort (la dernière déclaration du même bloc l’emportait déjà) */
 function agPreviewHtml(code,lang){ ensureCodeCss(); lang=(lang||'').toLowerCase(); var doc;
   var hasTags=/<[a-z!\/]/i.test(code);
   if((lang==='css') && !hasTags){ doc='<!doctype html><html><head><meta charset="utf-8"><style>'+code+'</style></head><body><h1>Titre d\'exemple</h1><p>Paragraphe de démonstration avec un <a href="#">lien</a> et du <b>texte en gras</b>.</p><button>Bouton</button><ul><li>élément 1</li><li>élément 2</li></ul></body></html>'; }
@@ -3709,7 +3645,7 @@ function agCompile(expr){
     else if(e.t==='op'){ if(e.v==='u'){ if(!stk.length) return NaN; stk.push(-stk.pop()); } else { if(stk.length<2) return NaN; var b=stk.pop(),a=stk.pop(); stk.push(ap(e.v,a,b)); } } }
     if(stk.length!==1) return NaN; var r=stk[0]; return (typeof r==='number'&&isFinite(r))?r:NaN; };
 }
-function agWantsPlot(t){ var s=String(t||''); var sl=s.toLowerCase();
+function agWantsPlot(t){ var s=String(t||'').replace(/²/g,'^2').replace(/³/g,'^3').replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/'); var sl=s.toLowerCase();   /* v253 : « x² − 2x » tapé au clavier du téléphone est reconnu (avant : renvoyé à l’IA, sans courbe) */
   if(!/(trace|tracer|courbe|repr[ée]sente|graphe|graphique|\bplot\b|dessine)/.test(sl)) return null;
   var mcut=s.match(/(?::|\bde\b)\s*(.+)$/i); if(mcut) s=mcut[1];
   var cand=s.split(/\bet\b|;|,/i);

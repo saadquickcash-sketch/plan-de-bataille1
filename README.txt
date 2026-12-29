@@ -74,6 +74,18 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v253 — PRODUCTION INTEGRATION & INTELLIGENCE RELIABILITY (aucune fonction retirée ; publicités, anciennes vidéos et caches audio inchangés)
+  • Routeur unifié (brio-router.js) : une seule décision par demande, priorités explicites, traces sans contenu (localStorage brio_routes).
+    Une demande de vidéo n'est plus captée par le traceur de courbe ; une demande envoyée pendant la fin d'une réponse n'est plus perdue.
+  • 7 échecs signalés en v251 rejoués depuis l'interface : v252 7/15 → v253 15/15 (tests/v253-repro.test.mjs, IA simulée).
+  • Physique : forces lues correctement (« frottement de 10 N et force motrice de 2 N » était inversé), énoncé complet résolu (plus « Ec = 9 J » seul),
+    valeur fausse du modèle barrée et corrigée, simulation v2 interactive (curseurs, vecteurs, Ec(x), arrêt).
+  • QCM à identifiants stables ; corpus indépendant calculé à la main + tests de propriétés (oracles numériques, intégration d'Euler).
+  • Chat : courbe conservée après un message / rechargement ; figures placées au passage qu'elles expliquent ; légendes depuis les objets dessinés ;
+    liens revision.html#lz-… ouvrent le bon chapitre ; vidéo d'histoire : le plan du modèle devient une vidéo.
+  • Morphings forme canonique et dérivée d'un quotient (chat), zoom caméra sur un point exclu (vidéo), titres jamais coupés en pleine phrase.
+  • 11 anciennes définitions mortes retirées d'app.js. Tests : v253-repro (15), v253-oracle (22), v253-flow (12), v253-integrity (9). Régression complète 546/546. Rapport : RAPPORT_V253.md.
+
 v252 — GENERATIVE VISUAL & MOTION INTELLIGENCE (sous-lots A, B, C livrés ; D partiel ; aucune fonction retirée ; publicités et caches audio inchangés)
   • Nouveau moteur brio-scene.js : VisualSpec v2 (paramètres, grandeurs dérivées, régimes, panneaux, objets, timeline), graphe réactif
     (seuls les descendants d'un paramètre modifié sont recalculés), cas dégénérés explicites (a = 0 : ni sommet ni discriminant).
