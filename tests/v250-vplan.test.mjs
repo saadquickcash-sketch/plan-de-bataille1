@@ -28,7 +28,7 @@ ok(v.stats.duree >= 180 && v.stats.duree <= 300, 'durée estimée ' + v.stats.du
 const tvS = v.slides.find(s => s.vspec); const BP = tvS && tvS.vspec.breakpoints.map(b => b.x + (b.kind === 'interdite' ? '||' : '')).join(' | '); ok(tvS && BP === '−∞ | 1 − √2 | 1|| | 1 + √2 | +∞' && tvS.vspec.values[2].gauche === '−∞' && tvS.vspec.values[2].droite === '+∞' && tvS.vspec.signs.map(x => x.signe).join('') === '+−−+', 'tableau (v251 : données structurées) : 4 intervalles, double barre en 1, −∞ || +∞ de part et d’autre');
 const roles = pl.bvs.scenes.map(s => s.role); ok(roles[0] === 'accroche' && pl.bvs.scenes[0].figure && roles.includes('question') && roles[roles.length - 1] === 'bilan', 'progression : accroche visuelle (courbe dès la 1re image) → … → question → bilan');
 ok(pl.bvs.scenes.every(s => Array.isArray(s.faits) && s.faits.every(id => pl.facts.some(f => f.id === id))), 'chaque scène cite des faits existants (une seule source de vérité)');
-const q = v.slides.find(s => s.q); ok(q && /ne traverse-t-elle jamais la droite y = x \+ 1/.test(q.q.q) && q.q.ans === 0, 'question liée à CETTE fonction (pourquoi la courbe ne traverse jamais y = x + 1)');
+const q = v.slides.find(s => s.q); ok(q && /ne traverse-t-elle jamais la droite y = x \+ 1/.test(q.q.q) && /jamais nul/.test(q.q.choices[q.q.ans]), 'question liée à CETTE fonction (pourquoi la courbe ne traverse jamais y = x + 1)');
 const curves = v.slides.flatMap(s => (s.fig && s.fig.el || []).filter(e => e.t === 'courbe')); ok(curves.length && curves.every(e => e.a <= 1 || e.de >= 1), 'chaque branche est tracée sur un intervalle qui ne franchit jamais x = 1');
 ok(!JSON.stringify(v.slides).match(/"photo"/), 'aucune photo décorative');
 /* généricité : autres fonctions */

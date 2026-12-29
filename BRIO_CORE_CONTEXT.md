@@ -1,8 +1,8 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v251 — Scientific Video Engine** (modèle scientifique unique, planificateur conditionnel, tableau de variations universel, moteur physique, contrôle des affirmations et de la couverture ; rapport : `RAPPORT_V251.md`).
-Feuille de route : v252 Motion Intelligence (transformations d'équations, caméra) ; lot C Deep Reasoning ; lot D vidéos adaptatives ; lot E coûts et autonomie ; long terme : modèles neuronaux spécialisés.
+Dernière mise à jour : **v252 — Generative Visual & Motion Intelligence** (VisualSpec v2, graphe réactif, tracé adaptatif, placement des étiquettes, morphing d'équations, timeline déterministe, caméra ; rapport : `RAPPORT_V252.md`). v251 n'est pas considérée validée tant qu'elle n'a pas été écoutée avec la voix définitive.
+Feuille de route : v253 Deep Reasoning ; lot D Adaptive Teaching ; lot E coûts et autonomie ; long terme : modèles neuronaux spécialisés.
 
 ## 1. Architecture retenue
 
@@ -167,6 +167,24 @@ Dessiné par `tabFromSpec` (vidéo) et `cVarSpec` (chat) ; plus jamais relu depu
 - `sepMath` (brio-render) : formules collées séparées.
 - `brioMdFigures` : export `.md` avec des figures SVG statiques intégrées.
 
+## 3 sexies. Contrats v252 — `brio-scene.js` (`BrioScene`, aucune dépendance)
+Chaîne : ScientificModel → Visual Planner (`BrioVPlan.visualPlan(expr)`) → **VisualSpec v2** → graphe de scène compilé → moteur réactif → mise en page → rendu (SVG chat / Canvas vidéo, via `BrioVisual`) → timeline → critique.
+### VisualSpec v2
+`{version:2, kind:'scene', title, objective, parameters:[{id,min,max,step,value,label,unit}], derived:[{id,expr,when}], regimes:[{when,label}], panels:[{id,kind:'plot'|'geometry'|'metrics',view:{x,y},xTicks:'pi',weight,objects:[ids]}], objects:[{id,type,…,visibleIf,col}], timeline:[{target,property,start,duration,from,to,easing,physical}], controls:[ids], alt}`.
+Types d'objets : point, segment, line, vector, circle, arc, angle, polygon, curve, marker, label, metric, equation (`{poly:a,b,c}` = polynôme lisible), bar, link (entre panneaux), body. Morphing : `{version:2, kind:'morph', steps:[{blocks:[{id,s,from,role} | {frac:{num,den}}], rule, cond, mot}]}`.
+Limites : 300 caractères par expression, 400 nœuds, profondeur 40, 80 objets, 8 paramètres, 40 grandeurs, 60 pistes, 4 panneaux.
+### Algorithmes
+- **Expressions** : analyseur propre (pas d'`eval`, pas de `Function`), fonctions sur liste blanche ; division par zéro → NaN (état « indéfini » explicite).
+- **Graphe** : références vérifiées, cycles refusés (Kahn), tri topologique ; `setParam` valide la saisie (finie, dans l'intervalle) puis recalcule **uniquement les descendants**. Régimes déclaratifs (`a == 0` → « Cas affine », sommet et Δ retirés, carte « sans objet »).
+- **Tracé adaptatif** : grille + subdivision récursive (écart de corde, sauts), coupure aux changements de signe des dénominateurs (tan = sin/cos), trous détectés (limites égales), découpage Liang–Barsky.
+- **Étiquettes** : 12 positions candidates, coût = chevauchement×4 + débordement×30 + distance×0,4 + courbes traversées×25 + éloignement ; graduations comptées comme obstacles ; ligne de rappel si l'étiquette est loin.
+- **Mise en page** : paysage → panneaux en ligne (poids), portrait → colonne ; panneau `geometry` orthonormé. Chat sur téléphone : dessin à la largeur réelle (texte 1:1). Vidéo 9:16 : panneaux empilés, texte ×1,5.
+- **Morphing** : correspondance par identifiants de provenance (`from`) ; rôles conservé / transformé / déplacé / ajouté / supprimé / simplifié / fusionné ; correspondance ambiguë → fondu. État `morphAt(u)` pur. En vidéo, chaque transition s'ancre sur un mot de la narration (« écrit », « Or », « simplifie ») ; l'état final est atteint avant la fin de la diapositive.
+- **Timeline** : `at(G, t)` pur (piste `physical` linéaire, sinon adoucie) → déplacement temporel exact ; caméra `frameOn` par boîte englobante.
+- **Critique** (`critic`) : erreurs de compilation + chevauchements et débordements d'étiquettes avant affichage.
+### Chat
+`brioStudyOf` ajoute les représentations du Visual Planner : second degré → parabole à curseurs ; fraction à asymptote oblique → morphing de la décomposition ; le modèle peut proposer une scène v2 (grammaire compacte dans le prompt) qui est vérifiée puis calculée par Brio. Interactions : 0 appel IA, mise à jour ciblée du SVG (groupes `data-o`). Persistance au rechargement.
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -231,6 +249,15 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 | `v251-flow.test.mjs` | 8/8 : réponse écrite (tableau et courbe calculés, tableau Markdown remplacé), formules séparées, figures après rechargement, export Markdown avec SVG, vidéo de physique (pas la vitrine), format hérité | vraie page, IA simulée |
 | rendus réels 9:16 et 16:9 | voir RAPPORT_V251.md ; 0 appel IA | **voix simulée** |
 
+### Résultats v252
+| Série | Résultat | Nature |
+|---|---|---|
+| `v252-scene.test.mjs` | 33/33 (dont QCM « écart » après mélange, ancrage du morphing, polynôme lisible) : graphe (5 descendants recalculés pour c), a = 0 / a = b = 0 / Δ < 0, saisies invalides, cycles, sécurité, singularités, trou de h, tan, subdivision ≤ 1,23 px, étiquettes, morphing imposé + fondu si ambigu, composition cercle → sinus, timeline, 9:16, orthonormé, caméra ; 0,48 ms par interaction | Node, sans IA |
+| `v252-flow.test.mjs` | 11/11 : parabole à curseurs dans le chat (Δ = 16 → Δ < 0 → cas affine), 7 groupes redessinés au lieu de toute la figure, valeur invalide refusée, 0 appel IA, latence médiane 1 ms, morphing dans le chat, Visual Planner (pas de parabole pour une fraction), scène inédite animée + déplacement temporel, rechargement, téléphone 360 px, 0 erreur JS | vraie page, IA simulée |
+| séquence courte 9:16 et 16:9 (44 s) | morphing synchronisé, scène empilée en 9:16, 0 erreur | **voix simulée** |
+| rendu de référence f (9:16, 4 min 06 s) | 186 s de rendu, 0 appel IA, morphing synchronisé ; défaut v251 du QCM « écart » trouvé et corrigé | **voix simulée** |
+| régression complète | 488/488 | Node + vraie page |
+
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
 - Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
@@ -240,8 +267,10 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 - Plusieurs fichiers anciens (app.js, brio-voice.js, brio-verify.js, brio-video.js, copie-video.js) utilisent des regex « lookbehind » : non pris en charge par Safari < 16.4 (iOS 16.3 et antérieurs) — à remplacer si ces appareils comptent.
 - `ai_usage` : journée en cours seulement.
 
+- v252 : primitives Group / Node / Edge / Table pas encore dans le moteur de scène (les schémas et tableaux restent dans BrioVisual v1) ; morphing automatique seulement pour la décomposition P(x)/(x − a) de degré 2 ; caméra disponible (pistes `camera`) mais pas encore utilisée par le planificateur vidéo ; reformulation neuronale de la narration non branchée.
+
 ## 7. Prochaines étapes
-- **Vidéo** : caméra virtuelle et zoom, morphing d'équations, passage de la droite des réels au repère, tangente manipulable dans le lecteur interactif ; planificateur pour d'autres familles (exp, ln, trigonométrie, suites) ; narration du plan local reformulée par UN appel IA sous contrôle (nombres conservés).
+- **Vidéo** : utiliser la caméra dans le planificateur, morphing pour d'autres transformations (forme canonique, dérivée), passage de la droite des réels au repère ; planificateur pour d'autres familles (exp, ln, trigonométrie, suites) ; narration du plan local reformulée par UN appel IA sous contrôle (nombres conservés).
 - **Lot C — Deep Reasoning** (reporté après la validation vidéo) : exploiter `dossier` v2 (résolution sous-problème par sous-problème, vérification symbolique et d'unités de chaque résultat intermédiaire, incertitudes affichées).
 - **Lot D — vidéos** : brancher `BrioVisual.compute` + `drawCanvas` et les `steps` symboliques dans brio-vscript / brio-video (une seule logique scientifique pour chat et vidéo).
 - **Lot E — cache et coûts** : mesurer sur trafic réel (les économies annoncées jusqu'ici sont simulées).

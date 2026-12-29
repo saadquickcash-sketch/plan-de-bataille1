@@ -74,6 +74,16 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v252 — GENERATIVE VISUAL & MOTION INTELLIGENCE (sous-lots A, B, C livrés ; D partiel ; aucune fonction retirée ; publicités et caches audio inchangés)
+  • Nouveau moteur brio-scene.js : VisualSpec v2 (paramètres, grandeurs dérivées, régimes, panneaux, objets, timeline), graphe réactif
+    (seuls les descendants d'un paramètre modifié sont recalculés), cas dégénérés explicites (a = 0 : ni sommet ni discriminant).
+  • Chat : parabole à curseurs a, b, c (recalcul local, 0 appel IA), morphing de la décomposition (x²+1)/(x−1) → x + 1 + 2/(x−1),
+    scène composée par le modèle (ex. cercle → sinus) vérifiée avant affichage ; thème clair/sombre ; téléphone : panneaux empilés.
+  • Tracé adaptatif (valeurs interdites, trous, découpage), placement des étiquettes par coût (graduations comprises).
+  • Vidéo : mêmes scènes et même morphing, transitions ancrées sur les mots de la narration ; titre de fin renvoyé à la ligne.
+  • h(x) = (x²−1)/(x−1) : « pas d'asymptote verticale en 1 ; la courbe est la droite y = x + 1 privée de (1 ; 2) ».
+  • Tests : tests/v252-scene.test.mjs (33), tests/v252-flow.test.mjs (11) ; régression complète 488/488. Rapport : RAPPORT_V252.md.
+
 v251 — SCIENTIFIC VIDEO ENGINE (aucune fonction retirée ; publicités, anciennes vidéos et caches audio inchangés)
   • Une seule source de vérité (modèle scientifique) pour calculs, scènes, figures, narration et QCM.
   • Tableau de variations universel (données structurées) : valeurs sous la bonne abscisse, −∞ ‖ +∞, toutes les flèches ; même composant
