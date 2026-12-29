@@ -74,6 +74,20 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v249 — Visual Intelligence & Conversational Renderer (aucune fonction retirée)
+  • brio-render.js : réponses rendues PAR BLOCS (titres, listes imbriquées, tableaux alignés, citations, code, formules, figures) ;
+    pendant la diffusion, les blocs terminés ne bougent plus ; tout HTML écrit par le modèle reste du texte.
+  • brio-visual.js (chargé à la demande) : figures CALCULÉES par Brio à partir d'une description déclarative :
+    courbes (asymptotes, points exclus), tangente mobile, racines, intersections, tableau de variations, arbres de probabilités,
+    forces, frises, cartes de causes, vecteurs, rotation, énergie cinétique ; curseurs recalculés sur l'appareil (0 appel IA).
+  • Dérivée / équation / système résolus localement : la réponse arrive avec sa figure.
+  • Chat : réponses sans bulle, actions Copier · Écouter · Régénérer · Signaler (+ « ⋯ »), bouton « Revenir à la réponse »
+    pendant la diffusion, arabe en RTL.
+  • Confidentialité : la relecture d'une résolution tirée d'une PHOTO partait encore vers Puter / Pollinations → serveur Brio uniquement.
+  • Corrigé : statut « interrompu » jamais enregistré ; figures prises pour des fichiers de code.
+  • Tests : tests/v249.test.mjs (26), tests/bench/visual-val.json (1re exécution 13/16 conservée). Régression 357/357.
+  • Détails : BRIO_CORE_CONTEXT.md.
+
 v248 — Brio Core, LOT B terminé (moteur symbolique) + expérience de chat, 1re étape (aucune fonction retirée)
   1. brio-symbolic.js : moteur de calcul symbolique propre à Brio (AST, fractions exactes, aucun eval) — simplification
      avec conditions (x/x = 1 pour x ≠ 0, √(x²) = |x|), développement, factorisation, équations du 1er et 2e degré,

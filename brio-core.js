@@ -183,7 +183,7 @@
   };
   function copy(o) { var r = {}; for (var k in o) r[k] = o[k]; return r; }
   function route(raw, ctx) { ctx = ctx || {}; var it = intent(raw, ctx), d = { intent: it, strategy: 'HYBRID', why: '', facts: [], answer: null, version: 1 };
-    var B = function (s, why) { d.strategy = s; d.budget = copy(BUDGET[s]); d.why = why; return d; };
+    var B = function (s, why) { d.strategy = s; d.budget = copy(BUDGET[s]); d.why = why; if (s === 'DEEP' || s === 'HYBRID') d.dossier = dossier(raw, it, d); return d; };
     if (ctx.model && ctx.model !== 'brio2') { d.strategy = 'CLASSIC'; d.why = 'génération Brio Classic : comportement historique'; d.budget = null; return d; }
     var sol = it.solved, solvedOk = sol && sol.value != null && !sol.error, solvedErr = sol && sol.error && !sol.incompatible;
     if (sol && sol.impossible) d.facts.push('Donnée physiquement impossible détectée par Brio : ' + sol.impossible + '. Signale-le à l’élève au lieu de calculer.');
@@ -209,6 +209,13 @@
       case 'calcul': return B('HYBRID', solvedOk ? 'calcul fait par Brio, rédaction par le modèle' : 'calcul incomplet (donnée manquante ou ambiguë) : le modèle doit demander ou expliquer');
       default: return B('HYBRID', it.intent === 'ambigu' ? 'demande peu claire : le modèle peut demander une précision' : 'combinaison connaissances Brio + modèle + outils'); } }
 
+  /* dossier scientifique (contrat v2, pour le raisonnement multi-étapes du lot C) — seulement des éléments ÉTABLIS ou explicitement incertains */
+  function dossier(raw, it, d) { var t = deacc(raw), Q = quantities(t), sol = it.solved || {}, ASK = /\b(calcule|determine|deduis|deduire|montre|etudie|trace|justifie|exprime|compare|verifie|resous|donne)/i, parts = [];
+    String(raw).split(/([.?!;])\s+|\s+(?=\d\)\s|[a-e]\)\s)/).filter(function (x) { return x && !/^[.?!;]$/.test(x); }).forEach(function (sn) { if (!ASK.test(deacc(sn))) return; sn.split(/\s+puis\s+|\s+ensuite\s+/i).forEach(function (x) { x = x.trim(); if (x.length > 6) parts.push(x); }); });   /* seules les phrases qui DEMANDENT quelque chose sont des sous-problèmes */
+    var inc = []; if (sol.missing) inc.push('donnée manquante : ' + sol.missing.join(', ')); if (sol.ambiguous) inc.push(sol.ambiguous); if (sol.impossible) inc.push(sol.impossible); if (it.confidence < .5) inc.push('demande peu précise'); if (it.flags.injection) inc.push('consigne de contournement ignorée');
+    return { v: 2, question: String(raw).slice(0, 600), donnees: Q.slice(0, 12).map(function (q) { return { valeur: q.v, unite: show(q.u), dimension: q.dim, texte: q.raw }; }), hypotheses: [],
+      sousProblemes: parts.length > 1 ? parts.slice(0, 6).map(function (p, i) { return { id: 'P' + (i + 1), enonce: p.slice(0, 200) }; }) : [], dependances: parts.length > 1 ? parts.slice(1, 6).map(function (p, i) { return { de: 'P' + (i + 2), utilise: 'P' + (i + 1) }; }) : [],
+      resultats: d.facts.slice(), verifications: d.symbolic ? [{ moteur: 'symbolique', op: d.symbolic.op, statut: d.symbolic.ok ? d.symbolic.status : 'non_supporte' }] : [], sources: [], incertitudes: inc }; }
   /* réponse locale (aucun appel IA) — texte vérifiable, avec la formule et la référence du cours */
   function chLink(ch) { if (!ch) return ''; var a = ch.split(':'); var S = root && root.EDU_SUBJECTS, ti = S && S[a[0]] && S[a[0]].chapters ? String(S[a[0]].chapters[+a[1]] || '').replace(/^(Physique|Chimie)\s+—\s+/, '') : '';
     return ti ? ' — chapitre [« ' + ti + ' »](revision.html#lz-' + a[0] + '-' + a[1] + ')' : ''; }

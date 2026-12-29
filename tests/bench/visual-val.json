@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "note": "Jeu de VALIDATION des figures, écrit avant la 1re exécution ; propriétés attendues calculées à la main. Résultat de la 1re exécution conservé dans BRIO_CORE_CONTEXT.md.",
+ "cases": [
+  {"id":"VV01","spec":{"version":1,"kind":"plot","xmin":-4,"xmax":4,"objects":[{"type":"function","id":"f","expr":"1/x"}]},"expect":{"asymptotes":[0],"noCross":[0]}},
+  {"id":"VV02","spec":{"version":1,"kind":"plot","xmin":-3,"xmax":5,"objects":[{"type":"function","id":"f","expr":"(2x+1)/(x-1)"}]},"expect":{"asymptotes":[1],"noCross":[1]}},
+  {"id":"VV03","spec":{"version":1,"kind":"plot","xmin":-3,"xmax":3,"objects":[{"type":"function","id":"f","expr":"(x^2-1)/(x-1)"}]},"expect":{"asymptotes":[],"holes":[1]}},
+  {"id":"VV04","spec":{"version":1,"kind":"plot","xmin":-4,"xmax":4,"objects":[{"type":"function","id":"f","expr":"x/(x^2-4)"}]},"expect":{"asymptotes":[-2,2],"noCross":[-2,2]}},
+  {"id":"VV05","spec":{"version":1,"kind":"plot","xmin":-1,"xmax":9,"objects":[{"type":"function","id":"f","expr":"sqrt(x)"}]},"expect":{"noLeftOf":0}},
+  {"id":"VV06","spec":{"version":1,"kind":"plot","xmin":-3,"xmax":3,"objects":[{"type":"function","id":"f","expr":"x^2-2"},{"type":"roots","of":"f"}]},"expect":{"roots":[-1.4142,1.4142]}},
+  {"id":"VV07","spec":{"version":1,"kind":"plot","xmin":-3,"xmax":3,"objects":[{"type":"function","id":"f","expr":"x^3-3x"},{"type":"tangent","of":"f","at":2}]},"expect":{"readout":"f′(x₀) = 9"}},
+  {"id":"VV08","spec":{"version":1,"kind":"variations","expr":"x^3-3x"},"expect":{"critical":[-1,1],"signs":"+−+"}},
+  {"id":"VV09","spec":{"version":1,"kind":"variations","expr":"(x^2+1)/x"},"expect":{"critical":[-1,0,1],"signs":"+−−+"}},
+  {"id":"VV10","spec":{"version":1,"kind":"tree","branches":[{"label":"A","p":"0,3","children":[{"label":"B","p":"0,5"},{"label":"non B","p":"0,5"}]},{"label":"non A","p":"0,7","children":[{"label":"B","p":"0,2"},{"label":"non B","p":"0,8"}]}]},"expect":{"leaves":[0.15,0.15,0.14,0.56]}},
+  {"id":"VV11","spec":{"version":1,"kind":"tree","branches":[{"label":"A","p":0.4},{"label":"B","p":0.5}]},"expect":{"refused":true}},
+  {"id":"VV12","spec":{"version":1,"kind":"diagram","layout":"flow","nodes":[{"id":"a","label":"Révolution industrielle","tone":"cause"},{"id":"b","label":"Besoin de matières premières","tone":"cause"},{"id":"c","label":"Expansion coloniale","tone":"effet"},{"id":"d","label":"Rivalités entre puissances","tone":"effet"},{"id":"e","label":"Première Guerre mondiale","tone":"effet"}],"edges":[{"from":"a","to":"b"},{"from":"b","to":"c"},{"from":"c","to":"d"},{"from":"d","to":"e"},{"from":"a","to":"d"}]},"expect":{"noOverlap":true,"nodes":5}},
+  {"id":"VV13","spec":{"version":1,"kind":"timeline","events":[{"date":1912,"label":"Traité de Fès"},{"date":1914,"label":"Début de la guerre"},{"date":1918,"label":"Armistice"},{"date":1919,"label":"Traité de Versailles"},{"date":1929,"label":"Crise économique"}]},"expect":{"noOverlap":true}},
+  {"id":"VV14","spec":{"version":1,"kind":"forces","plane":30,"body":"bloc","forces":[{"type":"poids","label":"P","magnitude":20},{"type":"reaction","label":"R","magnitude":17.3},{"type":"frottement","label":"f","magnitude":4}]},"expect":{"exact":true,"arrows":3}},
+  {"id":"VV15","spec":{"version":1,"kind":"plot","objects":[{"type":"function","id":"f","expr":"x^2"}],"onload":"alert(1)"},"expect":{"refused":true}},
+  {"id":"VV16","spec":{"version":1,"kind":"diagram","nodes":[{"id":"a","label":"<img src=x onerror=alert(1)>"}]},"expect":{"refused":true}}
+ ]
+}

@@ -1,8 +1,8 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v248 — lot B terminé (moteur symbolique, analyse dimensionnelle) + 1re étape de l'expérience de chat (réflexion réelle, sélecteur compact, confidentialité des photos)**.
-Prévu v249 : moteur de rendu (parseur Markdown/LaTeX stable en flux, blocks[]), Brio Visual (courbes calculées, forces, simulations), refonte de la mise en page du chat. Puis lot C (raisonnement multi-étapes).
+Dernière mise à jour : **v249 — Visual Intelligence & Conversational Renderer** (moteur de rendu par blocs, Brio Visual, simulations locales, présentation du chat, dossier v2, fuite de confidentialité des photos corrigée).
+Prévu v250 : raisonnement multi-étapes (lot C) à partir de `dossier` v2. Puis lot D (vidéos), lot E (cache et coûts).
 
 ## 1. Architecture retenue
 
@@ -61,7 +61,7 @@ Inchangés depuis v246 (voir code), avec en plus :
 - `/api/ai-stats` : ajoute `appels_fournisseurs`.
 
 ### Fournisseurs gratuits (Puter, Pollinations)
-`freeSafe(msgs)` : ni prénom, ni mémoire, ni profil calculé. Restent la question et ce que l'élève a joint lui-même (document, photo).
+`freeSafe(msgs)` : ni prénom, ni mémoire, ni profil calculé ; il ne reste que la question écrite. **Depuis v248/v249, aucune photo, aucun document, ni rien de ce qui en est tiré ne part vers Puter / Pollinations** (voir « Confidentialité » ci-dessous).
 
 ### Contrats prévus pour la vidéo (v248, non livrés)
 Le moteur symbolique produira `steps[] = { from, rule, property, to, conditions[] }` et des fonctions calculées (`{ expr, domain, points[] }`) que `brio-vscript.js` consommera directement (figure `courbe`, transformations d'équations). Les sources viendront de `BrioKnowledge` (ids d'unités) et les erreurs ciblées du graphe (`type: erreur`).
@@ -83,7 +83,32 @@ Hors champ (statut explicite, routage HYBRID) : équations trigonométriques, lo
 `BrioEvents.start() / emit(stage, detail, status) / end(status)` ; étapes : intent, symbolique, calcul, unites, recherche, diagnostic, ia, verification, correction, sources, outils, securite. Libellés produits localement à partir des résultats réels. L'historique est stocké dans le message (`trace`) et affiché replié si la demande a pris ≥ 1,2 s ou a été interrompue.
 
 ### Confidentialité
-Photos et documents joints : **serveur Brio uniquement** (tout compte connecté, quota du compte) ; sinon refus explicite. Plus aucun envoi de photo ou de document vers Puter / Pollinations.
+Photos et documents joints : **serveur Brio uniquement** (tout compte connecté, quota du compte) ; sinon refus explicite (`photo-privee`, `doc-prive`).
+Vérifié dans le code en v249 : `callVision`, `callAI` (documents) et `callRawAI` (renvoie vide s'il y a une image ou un document) n'appellent plus aucun service gratuit. **Une fuite restait en v248** : `agRefineVision` (relecture de la résolution tirée d'une photo) envoyait ce texte à Puter puis Pollinations. Corrigé en v249 : relecture par le serveur Brio, sinon le brouillon est gardé tel quel. Test réel : `v249.test.mjs` intercepte toutes les requêtes vers Puter / Pollinations pendant une demande avec photo → 0.
+Ce qui va encore vers les services gratuits (compte non connecté ou serveur indisponible) : des questions écrites passées par `freeSafe`, et la génération de titres de conversation.
+
+## 3 ter. Contrats v249
+
+### Rendu des réponses (`window.BrioRender`, brio-render.js, 14 Ko / 5 Ko gzip)
+`parse(md) → blocks[]` avec `{ id, type, version: 1, data, raw, open }` ; types : `heading · para · list (imbriquées, ordonnées/non ordonnées) · quote · table (alignements) · code · math ($$…$$) · hr · visual` (bloc ```` ```brio-visual ````).
+`render(md) → fragment` ; `stream(conteneur, { before, onBlock }) → { update(texte), finish(texte) }` : les blocs terminés ne sont jamais reconstruits, seul le dernier (ouvert) change ; un bloc de code non fermé est lisible et marqué `.br-open`.
+Inline construit en DOM (jamais `innerHTML` du modèle) : code, `$…$` (KaTeX ensuite), gras, italique, liens `https:` et pages internes listées, vecteurs. Tout HTML écrit par le modèle reste du texte. `dir="auto"` sur paragraphes, listes, cellules (arabe).
+Crochets : `BrioRender.hooks.code` (blocs de code de Brio) et `hooks.visual` (Brio Visual).
+
+### Figures (`window.BrioVisual`, brio-visual.js, 59 Ko / 19 Ko gzip, chargé à la demande)
+VisualSpec v1 : `{ version: 1, kind, title, objects[], relations[] (edges), parameters[{id,min,max,step,value,unit}], constraints[], sources[], alt }`.
+Kinds : `plot · geometry · rotation · forces · diagram (flow | radial | cycle) · timeline · tree · variations · energy · vector`.
+Validation : toute la spécification est parcourue — clés `on*`, `script`, `href`, `style`, `html`, `svg`, `src` refusées ; texte contenant `<`, `>`, `javascript:`, `foreignObject` refusé ; limites (40 objets, 24 nœuds, 40 arêtes, 20 événements, 32 feuilles, profondeur 4, 4 paramètres, textes 120 car.). Figure refusée → explication textuelle, `data-status="refusee"`.
+Le modèle ne fournit que des DONNÉES ; Brio calcule tout : courbes via `BrioSymbolic.fn` (coupées aux valeurs interdites, jamais reliées à travers une asymptote, points exclus marqués, découpées au cadre), tangente par dérivée symbolique (sinon numérique → `exact: false`), racines et intersections par dichotomie, tableau de variations (zéros de f′, valeurs interdites), arbre de probabilités (somme des branches vérifiée = 1), forces quantitatives seulement si toutes les normes sont données (sinon « schéma qualitatif »).
+`compute(spec, vals) → scène` (indépendante du support) ; `renderSVG(scène)` ; **`drawCanvas(ctx, scène, cadre)`** = même scène sur un canvas (interface commune avec le moteur vidéo — pas encore branchée dans brio-video, lot D).
+Simulations locales (curseurs, recalcul en `requestAnimationFrame`, 0 appel IA) : tangente mobile, énergie cinétique (m, v), vecteur (norme, angle), rotation.
+Sélection : réponse LOCALE symbolique → `suggest(résultat)` (dérivée → courbe + tangente + variations ; équation → racines ; système → deux droites + intersection ; Ec → simulation). Brio 2.0 HYBRID/DEEP → catalogue compact (`BrioVisual.catalog`, ≈ 600 caractères) dans le prompt ; la figure proposée est validée puis dessinée par Brio (étape « Figure proposée par l'IA, validée par Brio » dans la réflexion).
+
+### Dossier v2 (préparation lot C)
+`route().dossier` (DEEP / HYBRID) : `{ v: 2, question, donnees[{valeur, unite, dimension, texte}], hypotheses[], sousProblemes[{id, enonce}], dependances[{de, utilise}], resultats[], verifications[{moteur, op, statut}], sources[{id, statut, chapitre}], incertitudes[] }`. Sous-problèmes = phrases contenant un verbe de consigne, découpées sur « puis / ensuite ». Construit mais **pas encore exploité** par un raisonnement multi-étapes (v250).
+
+### Présentation du chat
+Réponses sans bulle dans le panneau (largeur de lecture), actions discrètes : Copier, Écouter, Régénérer (dernier message : la question est renvoyée une seule fois), Signaler (enregistré sur l'appareil, `brio_reports`, 50 max — **pas encore envoyé au serveur**), le reste sous « ⋯ ». Pendant la diffusion : pas de retour forcé en bas si l'élève remonte, bouton « ↓ Revenir à la réponse ».
 
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
@@ -91,7 +116,7 @@ Photos et documents joints : **serveur Brio uniquement** (tout compte connecté,
 - Pas d'embeddings : BM25F + synonymes relus suffit au niveau mesuré ; à réévaluer sur requêtes réelles.
 - Notations : la flèche de vecteur (`GA⃗`), les points, le chapeau, exposants et indices sont conservés à l'extraction (défaut trouvé en relisant une réponse : `α·GA + β·GB = 0` perdait ses vecteurs).
 
-## 5. Résultats (v247 ; v248 ci-dessous)
+## 5. Résultats (v247 ; v248 et v249 ci-dessous)
 
 | Série | Résultat | Nature |
 |---|---|---|
@@ -115,20 +140,41 @@ Limites des chiffres : requêtes manuelles écrites par l'auteur du moteur ; ban
 | `v248-flow.test.mjs` | 17/17 : résolution locale, réflexion réelle, interruption, sélecteur, photos, 8 largeurs sans débordement | vraie page, IA simulée |
 | défaut trouvé : les blocs de code des réponses du tuteur perdaient leurs ``` (tous les fences étaient effacés) | corrigé | |
 
+### Résultats v249
+| Série | Résultat | Nature |
+|---|---|---|
+| `v249.test.mjs` | 26/26 | vraie page Playwright, IA simulée |
+| jeu de validation des figures `tests/bench/visual-val.json` (16 cas écrits avant exécution, non utilisés pour régler) | **1re exécution : 13/16** — défauts réels : frise avec étiquettes superposées ; 2 spécifications malveillantes acceptées (attribut `onload` hors objets, `<img onerror>` dans un libellé : seule une partie de la spec était inspectée). Corrigés → 16/16 | |
+| diffusion fragmentée (87 morceaux aléatoires) | bloc terminé jamais reconstruit ; rendu final identique au rendu direct ; tableau visible pendant la génération | |
+| dérivée de (2x+1)/(x−1) | réponse locale + courbe (asymptote x = 1 non reliée) + tangente mobile + variations ; déplacer la tangente : 0 appel IA | |
+| simulation Ec (v : 10 → 20 m/s) | 50 000 → 200 000 J, recalcul local, 0 appel IA | |
+| photo (compte connecté) | 0 requête vers Puter / Pollinations (analyse + relecture par le serveur) | interception réseau réelle |
+| défaut trouvé : statut « interrompu » jamais enregistré pour une réponse arrêtée en cours de diffusion (regex sensible à la casse) | corrigé, testé | |
+| défaut trouvé : les figures étaient comptées comme des fichiers de code (carte « Télécharger 2 fichiers ») | corrigé | |
+| défaut trouvé à l'œil sur les captures : flèches de vecteur (U+20D7) et libellés des forces invisibles avec la police du site, courbes et tangente sortant du repère, solide « dans » le plan incliné, frottement dans le mauvais sens par défaut | corrigés (flèche dessinée, découpe au cadre, contact réel, frottement opposé à la descente) | |
+| poids | brio-render 5 Ko gzip (chargé partout) ; brio-visual 19 Ko gzip (à la demande) | mesuré |
+| latence (navigateur du banc ; CPU ×4 entre parenthèses) | rendu complet d'une réponse de 2 800 caractères 0,8 ms (3,2) hors KaTeX ; mise à jour de diffusion médiane 0,1 ms, max 2 ms (5,4) ; courbe + tangente 1,2 ms (3,7) | mesuré, pas sur un vrai téléphone |
+| régression complète | 357/357 (v248 : 331) | |
+
+Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucune mesure de compréhension réelle des élèves ; la qualité des figures proposées par un VRAI modèle n'est pas mesurée (IA simulée).
+
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
 - Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
 - Moteur symbolique partiel (voir « hors champ ») ; pas encore de vérification des unités DANS les réponses rédigées par le modèle.
-- Rendu : le texte en cours de diffusion n'affiche pas encore tableaux et formules (rendu complet à la fin) ; l'italique Markdown n'est pas rendu — parseur prévu en v249.
+- Figures : pas de géométrie dans l'espace, pas de champs vectoriels, pas d'histogrammes ; les schémas d'histoire restent qualitatifs (relations fournies par le modèle, non vérifiées au-delà de la structure). Étiquettes : anti-chevauchement simple (tests sans chevauchement sur le jeu de validation), possible encombrement sur mobile pour des courbes chargées.
+- Signalements d'erreur : stockés sur l'appareil seulement.
+- Plusieurs fichiers anciens (app.js, brio-voice.js, brio-verify.js, brio-video.js, copie-video.js) utilisent des regex « lookbehind » : non pris en charge par Safari < 16.4 (iOS 16.3 et antérieurs) — à remplacer si ces appareils comptent.
 - `ai_usage` : journée en cours seulement.
 
 ## 7. Prochaines étapes
-- **v249** : renderer (parseur par blocs, stable pendant le flux, italique, tableaux et KaTeX incrémentaux, assainissement), `brio-visual.js` (contrat versionné, courbes via `BrioSymbolic.fn` avec discontinuités, tangente, schéma de forces, simulation d'énergie cinétique), mise en page du chat (largeur de lecture, réponses sans bulle, barre supérieure, bouton « revenir à la réponse »).
-- **v250** : lot C (raisonnement multi-étapes à partir de `dossier`), branchement vidéo des étapes symboliques.
-- **Lot C** : raisonnement multi-étapes à partir de `dossier`.
+- **v250 — Deep Reasoning (lot C)** : exploiter `dossier` v2 (résolution sous-problème par sous-problème, vérification symbolique et d'unités de chaque résultat intermédiaire, incertitudes affichées).
+- **Lot D — vidéos** : brancher `BrioVisual.compute` + `drawCanvas` et les `steps` symboliques dans brio-vscript / brio-video (une seule logique scientifique pour chat et vidéo).
+- **Lot E — cache et coûts** : mesurer sur trafic réel (les économies annoncées jusqu'ici sont simulées).
 - Corpus réel : 100 requêtes d'élèves anonymisées, étiquetées par une autre personne.
 
 ## 8. Décisions en attente (propriétaire)
-- Photos et documents joints envoyés à Puter / Pollinations en mode gratuit (l'élève les a joints lui-même) : garder ou réserver au serveur Brio.
+- ~~Photos et documents vers Puter / Pollinations~~ : **tranché** — serveur Brio uniquement (v248, fuite de la relecture corrigée en v249).
+- Envoyer ou non les signalements d'erreur (`brio_reports`) au serveur (anonymisés) pour les relire.
 - Relecture enseignant : ajouter un statut « relu » aux contenus quand une relecture existe.
 - Tarifs `AI_PRICE_IN` / `AI_PRICE_OUT` pour le coût estimé.
