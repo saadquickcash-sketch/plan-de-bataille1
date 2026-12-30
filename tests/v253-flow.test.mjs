@@ -1,6 +1,6 @@
 /* v253 — chat professionnel, dans la VRAIE page (IA SIMULÉE) : simulation physique v2, morphing de la forme canonique, légende issue des objets dessinés,
    figure placée au bon passage, réflexion = opérations réelles, traces de routage sans contenu. Délais bornés. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+import { chromium, start, page } from './harness/lib.mjs';
 const TO = +process.env.TEST_TIMEOUT_MS || 180000; const killer = setTimeout(() => { console.log('FAIL délai global dépassé'); process.exit(1); }, TO);
 const site = await start(8977); const b = await chromium.launch(); let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const pg = await page(b, 8977, { w: 1100, h: 900, dpr: 1 }); const errs = [], reqs = []; pg.on('pageerror', e => errs.push(e.message)); pg.setDefaultTimeout(15000);

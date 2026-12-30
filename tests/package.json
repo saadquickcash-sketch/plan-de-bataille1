@@ -1,0 +1,14 @@
+{
+  "name": "brio-tests",
+  "private": true,
+  "description": "Tests automatiques de Brio (Node + navigateur Chromium via Playwright). Voir tests/README.md.",
+  "scripts": {
+    "install-browser": "playwright install chromium",
+    "test": "node run-all.mjs",
+    "test:moteurs": "node run-all.mjs --node-only"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "engines": { "node": ">=20" }
+}

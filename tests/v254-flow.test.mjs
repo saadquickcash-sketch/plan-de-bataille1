@@ -1,8 +1,9 @@
 /* v254 — parcours de bout en bout dans la VRAIE page (IA SIMULÉE) : placement par section, contrôle du texte, tangente qui ne traverse jamais une valeur interdite,
    trigonométrie synchronisée, physique (arrêt puis accélération), réflexion réelle, Markdown/LaTeX fragmenté, changement de conversation pendant une génération,
-   persistance, lien profond vers une section. Captures dans /home/claude/work/v254/out. Résultats attendus calculés à la main. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
-const TO = +process.env.TEST_TIMEOUT_MS || 400000; const killer = setTimeout(() => { console.log('FAIL délai global dépassé'); process.exit(1); }, TO); const OUT = '/home/claude/work/v254/out/'; fs.mkdirSync(OUT, { recursive: true });
+   persistance, lien profond vers une section. Captures dans tests/.out/v254/out. Résultats attendus calculés à la main. */
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
+const TO = +process.env.TEST_TIMEOUT_MS || 400000; const killer = setTimeout(() => { console.log('FAIL délai global dépassé'); process.exit(1); }, TO); const OUT = __OUT + 'v254/out/'; fs.mkdirSync(OUT, { recursive: true });
 const PORT = +(process.argv[2] || 8964), site = await start(PORT); const b = await chromium.launch(); let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const G_SECT = '## Domaine\n\ng est définie sur ℝ privé de 1.\n\n## Limites et asymptotes\n\nQuand $x \\to 1^-$, $g(x) \\to -\\infty$.\n\n## Décomposition\n\nOn écrit g(x) = x + 1 − 3/(x − 1).\n\n## Dérivée\n\nOn trouve $g\'(x) = 1 + \\dfrac{3}{(x-1)^2}$.\n\n## Variations\n\ng est strictement croissante sur ℝ ∖ {1}.\n\n## Courbe et tangente\n\nLa courbe a deux branches.';
 let slow = 0;

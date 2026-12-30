@@ -407,7 +407,7 @@
   function physParse(text) { var t = String(text || '').replace(/[−–]/g, '-'), d = deacc(t), m, out = { forces: [], hyp: [] };
     if ((m = t.match(/(\d+(?:[.,]\d+)?)\s*kg\b/i))) out.m = numFr(m[1]);
     if ((m = d.match(/(?:sur|parcourt|distance de|deplacement de|deplace de|longueur de|d\s*=)\s*(\d+(?:[.,]\d+)?)\s*m\b(?!\s*\/)/))) out.d = numFr(m[1]);
-    if ((m = d.match(/vitesse initiale\s*(?:de|est de|egale a|=|v0\s*=)?\s*(\d+(?:[.,]\d+)?)\s*m\s*\/\s*s/)) || (m = d.match(/v0\s*=\s*(\d+(?:[.,]\d+)?)/)) || (m = d.match(/(?:lancee?s?|propulsee?|anime e?d.une vitesse de|arrive avec une vitesse de|passe en a (?:a|avec) une vitesse de)\s*(?:a|avec une vitesse de)?\s*(\d+(?:[.,]\d+)?)\s*m\s*\/\s*s/))) out.v0 = numFr(m[1]);   /* v253 : « lancé à 4 m/s » */ else if (/part du repos|sans vitesse initiale|initialement au repos|lache sans vitesse/.test(d)) out.v0 = 0;
+    if ((m = d.match(/vitesse initiale\s*(?:de|est de|est egale a|egale a|vaut|est|=|v0\s*=)?\s*(\d+(?:[.,]\d+)?)\s*m\s*\/\s*s/)) || (m = d.match(/v0\s*=\s*(\d+(?:[.,]\d+)?)/)) || (m = d.match(/(?:lancee?s?|propulsee?|anime e?d.une vitesse de|arrive avec une vitesse de|passe en a (?:a|avec) une vitesse de)\s*(?:a|avec une vitesse de)?\s*(\d+(?:[.,]\d+)?)\s*m\s*\/\s*s/))) out.v0 = numFr(m[1]);   /* v253 : « lancé à 4 m/s » */ else if (/part du repos|sans vitesse initiale|initialement au repos|lache sans vitesse/.test(d)) out.v0 = 0;
     if ((m = d.match(/\bg\s*=\s*(\d+(?:[.,]\d+)?)/))) out.g = numFr(m[1]);
     if ((m = d.match(/(?:plan incline|pente)[^.]{0,40}?(\d+(?:[.,]\d+)?)\s*°/)) || (m = d.match(/(?:angle|incline) (?:de\s*)?(\d+(?:[.,]\d+)?)\s*°\s*(?:par rapport a|avec) l.horizontale/))) out.incline = numFr(m[1]);
     out.horizontal = /horizontal/.test(d) && !out.incline;

@@ -1,6 +1,6 @@
 /* v251 — dans la VRAIE page : réponse écrite d'une étude de fonction (tableau et courbe calculés par Brio, tableau Markdown du modèle remplacé),
    formules séparées, figures conservées après rechargement, export Markdown avec images statiques, vidéo physique planifiée localement, format transmis. IA simulée. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+import { chromium, start, page } from './harness/lib.mjs';
 const site = await start(8982); const b = await chromium.launch(); let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const pg = await page(b, 8982, { w: 1100, h: 900, dpr: 1 }); const errs = [], reqs = [];
 pg.on('pageerror', e => errs.push(e.message));

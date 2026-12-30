@@ -1,6 +1,7 @@
 /* Brio Knowledge dans le tuteur (vraie page, serveur IA SIMULÉ) : réponse documentaire sans IA, sources du nouvel index
    envoyées au modèle et rendues cliquables, outils non répertoriés refusés, rien de personnel vers les services gratuits. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs';
 const site = await start(8983); const b = await chromium.launch(); const pg = await page(b, 8983, { w: 1100, h: 900, dpr: 1 });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -17,7 +18,7 @@ const syst = r => (r && r.messages || []).filter(m => m.role === 'system').map(m
 await pg.evaluate(() => window.PB_ASK('C’est quoi le barycentre ?')); await pg.waitForFunction(() => /Extrait du cours Brio/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
 let t = await lastAI();
 ok(reqs.length === 0 && /Définition/.test(t) && /barycentre/i.test(t) && /Extrait du cours Brio, sans IA/.test(t), 'définition → extrait du cours Brio, 0 requête IA');
-ok(await pg.evaluate(() => window.__inc) === 0, 'compte gratuit : quota non consommé'); await pg.screenshot({ path: '/home/claude/work/v247/reponse-doc.png' });
+ok(await pg.evaluate(() => window.__inc) === 0, 'compte gratuit : quota non consommé'); await pg.screenshot({ path: __OUT + 'v247/reponse-doc.png' });
 ok(await pg.evaluate(() => { const ms = document.querySelectorAll('.cp-msg.ai, .cf-msg.ai'), m = ms[ms.length - 1]; return !!m.querySelector('a[href="revision.html#lz-maths-3"]') && /Cours Brio/.test((m.querySelector('.msg-src') || {}).textContent || ''); }), 'lien réel vers le chapitre + indication discrète « 📖 Cours Brio »');
 await pg.evaluate(() => { window.PB_isPremium = () => true; });
 /* 2 — explication : le modèle reçoit les passages du NOUVEL index, numérotés ; la note de sources est cliquable */

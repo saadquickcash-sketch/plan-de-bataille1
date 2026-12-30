@@ -1,0 +1,53 @@
+D1 physique arrêt 
+    q1 physique:v → verifie | le solide s’arrête après 1,125 m (il n’atteint pas 4 m) : vitesse finale v = 0 m/s
+    q2 physique:Ec → verifie | le solide s’arrête après 1,125 m (il n’atteint pas 4 m) : énergie cinétique finale Ec = 0 
+    complete=true needsModel=false noeuds=2
+D2 racine double 
+    q1 nbsol → verifie | L’équation f(x) = 0 admet exactement 1 solution : 123/1000
+    i:variations variations → verifie | f est strictement décroissante sur ]−∞ ; 123/1000] ; f est strictement croissante sur [123
+    i:derivee derivee → verifie | f′(x) = 2x − 123/500
+    i:limites limites → verifie | lim en −∞ : +∞ ; lim en +∞ : +∞
+    complete=true needsModel=false noeuds=4
+D2b x²−2x+1 
+    q1 nbsol → verifie | L’équation f(x) = 0 admet exactement 1 solution : 1
+    i:variations variations → verifie | f est strictement décroissante sur ]−∞ ; 1] ; f est strictement croissante sur [1 ; +∞[ — 
+    i:derivee derivee → verifie | f′(x) = 2x − 2
+    i:limites limites → verifie | lim en −∞ : +∞ ; lim en +∞ : +∞
+    complete=true needsModel=false noeuds=4
+D2c x³−3x+2 (racine double en 1, simple en −2) 
+    q1 nbsol → verifie | L’équation f(x) = 0 admet exactement 2 solutions : −2 ; 1
+    i:variations variations → verifie | f est strictement croissante sur ]−∞ ; −1] ; f est strictement décroissante sur [−1 ; 1] ;
+    i:derivee derivee → verifie | f′(x) = 3x² − 3
+    i:limites limites → verifie | lim en −∞ : −∞ ; lim en +∞ : +∞
+    complete=true needsModel=false noeuds=4
+D3 budget : questions= 20 noeuds= 40 complete= true local= true
+D4 cache :  g(2) = 4 | g(3) = 9 | cached true
+D4 Infinity :  [{"side":"limg","a":1,"v":"−∞","inf":null},{"side":"limd","a":1,"v":"+∞","inf":null},{"side":"liminf","v":"−∞","inf":-1},{"side":"liminf","v":"+∞","inf":1}] cached true
+D5a tangente sans abscisse 
+    q1 tangente → echec | abscisse du point de tangence non précisée dans l’énoncé : à demander (aucune valeur chois
+    q2 valeur → verifie | f(1) = 2
+    i:derivee derivee → verifie | f′(x) = 2x
+    complete=false needsModel=true noeuds=3
+D5b constante 
+    q1 derivee → verifie | f′(x) = 0
+    q2 variations → verifie | f est constante sur son domaine (f′ = 0) : ni croissante ni décroissante strictement
+    complete=true needsModel=false noeuds=2
+D5c objectifs secondaires 
+    q1a resoudre → verifie | S = {1 ; 3}
+    q1b valeur → verifie | f(4) = 3
+    q2 redaction → delegue | à rédiger par le modèle, à partir des résultats vérifiés
+    i:domaine domaine → verifie | Df = ℝ
+    complete=false needsModel=true noeuds=4
+D6 trou 
+    q1 domaine → verifie | Df = ℝ ∖ {1}
+    q2 valeur → echec | f(1) n’existe pas : 1 ∉ D (l’expression simplifiée donnerait 2, mais f n’est pas définie e
+    q3 resoudre → verifie | S = ∅ (1 exclu : hors du domaine)
+    complete=false needsModel=true noeuds=3
+D7 signe (vérif vide) 
+    q1 signe → verifie | positive sur ]−∞ ; −2[, négative sur ]−2 ; 2[, positive sur ]2 ; +∞[
+    i:domaine domaine → verifie | Df = ℝ
+    complete=true needsModel=false noeuds=2
+D7b equation 
+    q1a equation → verifie | S = {2 ; 3}
+    q1b valeur → verifie | f(2) = 4
+    complete=true needsModel=false noeuds=2

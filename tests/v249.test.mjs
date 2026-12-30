@@ -1,9 +1,10 @@
 /* v249 — moteur de rendu (Markdown par blocs, diffusion), Brio Visual (figures calculées, simulations), intégration au tuteur.
    Vraie page Playwright ; serveur IA SIMULÉ. Le jeu tests/bench/visual-val.json n'a pas servi à régler le moteur. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
 const site = await start(8988); const b = await chromium.launch(); const pg = await page(b, 8988, { w: 1200, h: 900, dpr: 1 });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
-const errs = []; pg.on('pageerror', e => errs.push(e.message)); fs.mkdirSync('/home/claude/work/v249', { recursive: true });
+const errs = []; pg.on('pageerror', e => errs.push(e.message)); fs.mkdirSync(__OUT + 'v249', { recursive: true });
 const reqs = []; let script = [];
 await pg.route('**/api/chat', async r => { reqs.push(JSON.parse(r.request().postData() || '{}')); await r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ reply: script.shift() || 'Réponse.' }) }); });
 await pg.addInitScript(() => { window.__fb = { apps: [1], auth: () => ({ currentUser: { getIdToken: async () => 'tok-0123456789abcdefghij' } }) }; Object.defineProperty(window, 'firebase', { get() { return window.__fb; }, set(v) {}, configurable: true });
@@ -26,7 +27,7 @@ ok(ST.stable && ST.same, 'diffusion en ' + ST.n + ' fragments aléatoires : bloc
 ok(ST.midOpen.open && ST.midOpen.txt, 'bloc de code non fermé pendant la diffusion : lisible, marqué « en cours »');
 ok(ST.tbl, 'tableau visible PENDANT la génération (pas seulement à la fin)');
 /* ---------- B. Brio Visual — jeu de validation (1re exécution conservée) ---------- */
-const VAL = JSON.parse(fs.readFileSync('tests/bench/visual-val.json', 'utf8')).cases;
+const VAL = JSON.parse(fs.readFileSync(new URL('./bench/visual-val.json', import.meta.url), 'utf8')).cases;
 const VR = await pg.evaluate((VAL) => { const V = window.BrioVisual, out = [];
   for (const c of VAL) { const e = c.expect, rep = { id: c.id, ok: true, why: [] }; let r;
     try { const host = document.createElement('figure'); document.body.appendChild(host); r = V.render(c.spec, host); rep.ms = +(host.dataset.ms || 0); if (e.refused) { if (r.ok) { rep.ok = false; rep.why.push('aurait dû être refusée'); } host.remove(); out.push(rep); continue; }
@@ -44,7 +45,7 @@ const VR = await pg.evaluate((VAL) => { const V = window.BrioVisual, out = [];
     out.push(rep); } return out; }, VAL);
 const good = VR.filter(r => r.ok).length; VR.filter(r => !r.ok).forEach(r => console.log('   ✗ ' + r.id + ' : ' + r.why.join(' ; ')));
 console.log('   figures — jeu de validation : ' + good + '/' + VR.length + ' · temps de calcul médian ' + VR.map(r => r.ms || 0).sort((a, c) => a - c)[VR.length >> 1] + ' ms');
-fs.writeFileSync('/home/claude/work/v249/visual-val-run.json', JSON.stringify(VR, null, 1));
+fs.writeFileSync(__OUT + 'v249/visual-val-run.json', JSON.stringify(VR, null, 1));
 ok(good === VR.length, 'figures : jeu de validation ' + good + '/' + VR.length + ' (asymptotes, trous, racines, tangente, variations, arbres, chevauchements, injections)');
 /* simulation : aucun appel IA pendant la manipulation */
 const SIM = await pg.evaluate(() => { const host = document.createElement('figure'); document.body.appendChild(host); const r = window.BrioVisual.render({ version: 1, kind: 'energy', m: 1000, v: 10, parameters: [{ id: 'm', min: 100, max: 3000, value: 1000 }, { id: 'v', min: 0, max: 40, value: 10 }] }, host);
@@ -60,7 +61,7 @@ ok(!C1.card, 'figures Brio non confondues avec des fichiers de code (pas de cart
 ok(reqs.length === n0 && C1.figs === 2 && C1.kinds.join() === 'plot,variations' && C1.slider && C1.katex > 4, 'dérivée résolue localement + courbe avec tangente mobile + tableau de variations calculé, 0 appel IA');
 await pg.evaluate(() => { const ms = document.querySelectorAll('.cp-msg.ai:not(.brio-think)'), m = ms[ms.length - 1], i = m.querySelector('.bv-fig input[type=range]'); i.value = 3; i.dispatchEvent(new Event('input')); }); await pg.waitForTimeout(120);
 ok(reqs.length === n0 && await pg.evaluate(() => { const ms = document.querySelectorAll('.cp-msg.ai:not(.brio-think)'), m = ms[ms.length - 1]; return /x₀ = 3/.test(m.querySelector('.bv-readout').textContent); }), 'tangente déplacée en x₀ = 3 par l’élève : recalcul local, toujours 0 appel IA');
-await pg.screenshot({ path: '/home/claude/work/v249/derivee-figure-desktop.png' });
+await pg.screenshot({ path: __OUT + 'v249/derivee-figure-desktop.png' });
 script = ['Voici le bilan des forces sur le bloc.\n\n```brio-visual\n{"version":1,"kind":"forces","plane":30,"body":"bloc","forces":[{"type":"poids","label":"P"},{"type":"reaction","label":"R"},{"type":"frottement","label":"f"}],"alt":"Bloc sur un plan incliné"}\n```', 'Schéma :\n\n```brio-visual\n{"version":1,"kind":"plot","objects":[{"type":"function","id":"f","expr":"x^2"}],"onclick":"alert(1)"}\n```'];
 await pg.evaluate(() => window.PB_ASK('Fais le bilan des forces sur un bloc posé sur un plan incliné avec frottement')); await pg.waitForFunction(() => /bilan des forces sur le bloc/.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(1200);
 const sysF = ((reqs.filter(x => JSON.stringify(x.messages).indexOf('plan incliné avec frottement') >= 0 && x.opts && x.opts.feature)[0] || {}).messages || []).filter(m => m.role === 'system').map(m => m.content).join('\n');
@@ -106,7 +107,7 @@ await pg.evaluate(() => { window.PB_isPremium = () => true; });
 /* largeurs */
 script = ['| Grandeur | Symbole | Unité | Relation | Remarque |\n|---|---|---|---|---|\n| Énergie cinétique | Ec | J | $E_c=\\tfrac12mv^2$ | dépend de v² |\n| Travail | W | J | $W=F\\,d\\cos\\alpha$ | signe selon α |\n\n$$f(x)=\\frac{3x^4-2x^3+5x^2-7x+11}{(x-1)(x+2)(x-3)(x+4)}+\\sqrt{x^2+1}$$\n\n```brio-visual\n{"version":1,"kind":"timeline","events":[{"date":1912,"label":"Traité de Fès"},{"date":1914,"label":"Guerre"},{"date":1918,"label":"Armistice"}]}\n```'];
 await pg.evaluate(() => window.PB_ASK('Résume les grandeurs énergétiques dans un tableau avec une frise')); await pg.waitForTimeout(1800);
-const over = []; for (const w of [320, 360, 375, 390, 430, 768, 1024, 1440]) { await pg.setViewportSize({ width: w, height: 800 }); await pg.waitForTimeout(200); const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, small: [...document.querySelectorAll('.cp-msg.ai .br-p, .cp-msg.ai td')].some(e => parseFloat(getComputedStyle(e).fontSize) < 12) })); if (r.sw > r.iw + 1 || r.small) over.push(w + 'px' + (r.small ? ' (texte < 12 px)' : '')); if (w === 360) await pg.screenshot({ path: '/home/claude/work/v249/mobile-360.png' }); if (w === 1440) await pg.screenshot({ path: '/home/claude/work/v249/desktop-1440.png' }); }
+const over = []; for (const w of [320, 360, 375, 390, 430, 768, 1024, 1440]) { await pg.setViewportSize({ width: w, height: 800 }); await pg.waitForTimeout(200); const r = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, small: [...document.querySelectorAll('.cp-msg.ai .br-p, .cp-msg.ai td')].some(e => parseFloat(getComputedStyle(e).fontSize) < 12) })); if (r.sw > r.iw + 1 || r.small) over.push(w + 'px' + (r.small ? ' (texte < 12 px)' : '')); if (w === 360) await pg.screenshot({ path: __OUT + 'v249/mobile-360.png' }); if (w === 1440) await pg.screenshot({ path: __OUT + 'v249/desktop-1440.png' }); }
 ok(!over.length, '8 largeurs (320 → 1440 px) : aucun débordement global, aucun texte < 12 px ' + over.join(' ; '));
 ok(errs.length === 0, 'aucune erreur JavaScript ' + errs.slice(0, 2).join(' | '));
 console.log(pass + ' PASS / ' + fail + ' FAIL'); await b.close(); site.close(); process.exit(fail ? 1 : 0);

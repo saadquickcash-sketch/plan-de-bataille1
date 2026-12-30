@@ -74,6 +74,17 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v255.0.1 — CORRECTIONS DE L'AUDIT INDÉPENDANT DU MOTEUR DE RAISONNEMENT (correctif minimal, v255 conservée)
+  • Physique : un solide qui s'arrête avant la fin n'a plus une « énergie cinétique négative » ; arrêt calculé et confirmé.
+  • Nombre de solutions exact : racines doubles, extremums, bornes ouvertes ou fermées (avant : (x − 0,123)² = 0 donnait 0 solution).
+  • Aucun objectif supprimé par le budget ; plus de validation « complète » si une question n'est pas traitée.
+  • Cache : plus de « f(2) » réutilisé pour g ; ±∞ conservés.
+  • Tangente sans abscisse : demandée, jamais inventée ; fonction constante ; objectifs sans outil (parité, intégrale…) confiés au modèle.
+  • f(1) de (x² − 1)/(x − 1) n'existe pas, même après simplification.
+  • Statuts : preuve exacte / contrôle numérique / non vérifié.
+  • Tests portables : cd tests && npm ci && npx playwright install chromium && node run-all.mjs
+  • Serveur inchangé (rien à redéployer côté backend).
+
 v255 — DEEP REASONING ENGINE, livraison 1/2 (aucune fonction retirée ; v254.1 conservée)
   • brio-reason.js : un exercice en plusieurs questions devient un graphe de sous-problèmes (dépendances, méthodes, vérifications).
   • Chaque résultat a une provenance, des conditions et un statut (vérifié, calculé, incertain, incohérent, échec, à rédiger).

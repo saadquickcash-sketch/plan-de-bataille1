@@ -1,6 +1,7 @@
 /* Brio 2.0 — sélecteur de génération + orchestration adaptative, dans la vraie page (Playwright, IA SIMULÉE)
    Ce test vérifie ce que Brio 2.0 ENVOIE au modèle et ce qu'il fait de la réponse ; il ne mesure pas la qualité d'un vrai modèle. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
 const site = await start(8953); const b = await chromium.launch(); const pg = await page(b, 8953, { w: 1100, h: 900, dpr: 1 });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -15,7 +16,7 @@ ok(await pill.count() > 0, 'sélecteur de génération présent dans le tuteur')
 ok(/Brio 2\.0/.test(await pill.innerText()), 'nouvelle conversation : Brio 2.0 par défaut (' + (await pill.innerText()).replace(/\s+/g, ' ') + ')');
 await pill.click(); await pg.waitForTimeout(250); const items = await pg.locator('.pbx-gen [role=menuitemradio]').allInnerTexts();
 ok(items.length === 2 && /Brio Classic/.test(items.join()) && /Brio 2\.0/.test(items.join()), 'menu : Brio Classic et Brio 2.0, avec leurs capacités réelles');
-await pg.screenshot({ path: '/home/claude/work/v245/selecteur.png' }); await pg.keyboard.press('Escape');
+await pg.screenshot({ path: __OUT + 'v245/selecteur.png' }); await pg.keyboard.press('Escape');
 /* --- Brio 2.0 : question complexe avec un calcul faux dans la 1re réponse --- */
 script = ['Ec = ½ × m × v² = ½ × 1000 × 20² = 20 000 J [S1] [S9]', 'Ec = ½ × m × v² = ½ × 1000 × 20² = 200 000 J [S1]'];
 await pg.evaluate(() => window.PB_ASK('Calcule l’énergie cinétique d’une voiture de masse 1000 kg qui roule à 20 m/s, puis justifie.'));
@@ -31,7 +32,7 @@ ok(reqs.filter(r => r.messages.some(m => m.role === 'system')).length === 1 && /
 const txt = await pg.evaluate(() => { const ms = document.querySelectorAll('.cp-msg.ai, .msg.ai, .cf-msg.ai'); return ms.length ? ms[ms.length - 1].innerText : document.body.innerText.slice(-1500); });
 ok(/200\s?000 J/.test(txt) && !/\b20 000 J/.test(txt) && /Contrôle Brio[^\n]*20 000 → 200000/.test(txt), 'réponse affichée corrigée, avec la mention de la vérification');
 ok(/Sources Brio : \[S1\]/.test(txt) && !/\[S9\]/.test(txt), 'sources citées listées ; la citation inventée [S9] est retirée');
-await pg.screenshot({ path: '/home/claude/work/v245/brio2-reponse.png' });
+await pg.screenshot({ path: __OUT + 'v245/brio2-reponse.png' });
 /* --- Brio Classic dans une autre conversation --- */
 await pg.evaluate(() => { const nb = document.getElementById('chatNew') || document.getElementById('cfNew'); if (nb) nb.click(); }); await pg.waitForTimeout(500);
 await pg.locator('.pbm-gen').first().click(); await pg.waitForTimeout(200); await pg.locator('.pbx-gen [role=menuitemradio]', { hasText: 'Brio Classic' }).click(); await pg.waitForTimeout(200);
@@ -44,5 +45,5 @@ ok(/Vérification automatique de Brio/.test(txtc), 'Brio Classic : le calcul fau
 const models = await pg.evaluate(() => JSON.parse(localStorage.getItem('pb_convos') || '[]').map(c => c.model));
 ok(models.includes('brio2') && models.includes('classic'), 'génération mémorisée PAR conversation (' + models.filter(Boolean).join(', ') + ')');
 ok(errs.length === 0, 'aucune erreur JavaScript ' + errs.slice(0, 2).join(' | '));
-fs.writeFileSync('/home/claude/work/v245/brio2-requetes.json', JSON.stringify(reqs.map(r => ({ opts: r.opts, sys: r.messages.filter(m => m.role === 'system').map(m => String(m.content).slice(0, 160)) })), null, 1));
+fs.writeFileSync(__OUT + 'v245/brio2-requetes.json', JSON.stringify(reqs.map(r => ({ opts: r.opts, sys: r.messages.filter(m => m.role === 'system').map(m => String(m.content).slice(0, 160)) })), null, 1));
 console.log(pass + ' PASS / ' + fail + ' FAIL'); await b.close(); site.close(); process.exit(fail ? 1 : 0);

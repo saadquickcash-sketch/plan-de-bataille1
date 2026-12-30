@@ -1,6 +1,7 @@
 /* v254 — REPRODUCTION depuis le VRAI chat des défauts constatés en production (IA SIMULÉE : réponses fautives volontaires, comme en production).
    Résultats attendus établis À LA MAIN (voir commentaires), jamais par le moteur testé. Usage : node tests/v254-repro.test.mjs [port] ; SITE_ROOT pour tester une autre version. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
 const PORT = +(process.argv[2] || 8962), TO = +process.env.TEST_TIMEOUT_MS || 420000; const killer = setTimeout(() => { console.log('FAIL délai global dépassé'); process.exit(1); }, TO);
 const site = await start(PORT); const b = await chromium.launch(); let pass = 0, fail = 0; const R = {}; const ok = (c, m, k) => { if (k) R[k] = !!c; if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 /* réponses simulées reproduisant les défauts observés en production */
@@ -43,5 +44,5 @@ const lastAll = pg => pg.evaluate(() => [...document.querySelectorAll('.cp-msg.a
 { const { pg } = await fresh(); await ask(pg, 'Simulation : un solide de masse 2 kg se déplace horizontalement sur 4 m. Une force motrice de 2 N agit dans le sens du déplacement, un frottement de 10 N s’oppose au mouvement. Vitesse initiale 3 m/s.'); const A = await lastAll(pg); const all = JSON.stringify(A); R.t8 = A;
   ok(!/a\*x\^2\+b\*x\+c|ax² \+ bx \+ c/.test(all) && !A.some(m => m.legacy), '8. physique : aucune parabole générique', 'physparab'); ok(A.some(m => m.figs.some(f => /^scene:.*énergie/i.test(f))) && /1,125 m/.test(all) && /0,75 s/.test(all), '8. simulation physique native : arrêt 1,125 m en 0,75 s (calcul à la main : a = −8/2 = −4 m/s², t = 3/4)', 'physsim');
   ok(/interrompue|limite de longueur|Continuer/i.test(all), '15. réponse tronquée par le fournisseur (fin = longueur) signalée, avec « Continuer »', 'tronque'); await pg.close(); }
-fs.writeFileSync(process.env.REPORT || '/home/claude/work/v254/repro.json', JSON.stringify(R, null, 1));
+fs.writeFileSync(process.env.REPORT || __OUT + 'v254/repro.json', JSON.stringify(R, null, 1));
 console.log(pass + ' PASS / ' + fail + ' FAIL'); clearTimeout(killer); await b.close(); site.close(); process.exit(fail ? 1 : 0);

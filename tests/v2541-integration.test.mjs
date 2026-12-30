@@ -1,7 +1,8 @@
 /* Brio Intelligence — tests reproductibles de /api/chat (aucun réseau : Google, Firestore et le fournisseur IA sont simulés).
    node tests/ai-server.test.mjs [chemin/vers/functions/api/chat.js]   → compare avant/après en changeant le chemin. */
+import { OUT as __OUT } from './harness/paths.mjs';
 import { generateKeyPairSync } from 'crypto'; import path from 'path'; import { pathToFileURL } from 'url';
-const target = path.resolve(process.env.CHAT_JS || '/home/claude/repo/functions/api/chat.js');
+const target = path.resolve(process.env.CHAT_JS || (await import('url')).fileURLToPath(new URL('../functions/api/chat.js', import.meta.url)));
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const SA = JSON.stringify({ client_email: 'test@brio.iam', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) });
 const USERS = { 'tok-free-0123456789abcdef': { localId: 'uFree', email: 'eleve@test.ma', emailVerified: true }, 'tok-0123456789abcdefghij': { localId: 'uPrem', email: 'prem@test.ma', emailVerified: true } };
@@ -32,7 +33,7 @@ const realFetch = global.fetch; global.fetch = async (url, o = {}) => { url = St
   if (url.includes('generativelanguage.googleapis.com')) { providerCalls++; const enc = new TextEncoder(); return new Response(new ReadableStream({ start(c) { c.enqueue(enc.encode('data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Réponse Gemini.' }] }, finishReason: 'STOP' }] }) + '\n\n')); c.close(); } }), { status: 200, headers: { 'content-type': 'text/event-stream' } }); }
   return realFetch(url, o); };
 const mod = await import(pathToFileURL(target).href);
-const { chromium, start, page } = await import('/home/claude/gen/promo/lib.mjs');
+const { chromium, start, page } = await import('./harness/lib.mjs');
 const PORT = +(process.env.PORT || 8945), site = await start(PORT), b = await chromium.launch(); let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const BASE = { AI_API_KEY: 'k', AI_BASE: 'https://provider.test/v1/chat/completions', AI_MODEL: 'm', FIREBASE_SERVICE_ACCOUNT: SA };
 const report = [];
@@ -60,5 +61,5 @@ ok(p1 <= 2 * 2 * 3, '5. tentatives bornées : ' + p1 + ' appels fournisseur pour
 R = await scenario('toutes-cles-en-panne', { AI_BASE: 'https://fail.test/v1', AI_API_KEY2: 'k2', AI_BASE2: 'https://fail.test/v2' }, null, ['Bonjour']); ok(/HTTP 502/.test(R.out[0].txt) && /^IA Premium/.test(R.out[0].badge) && !R.errs.length, '6. toutes les clés en panne : catégorie affichée, aucune erreur JavaScript, badge Premium intact');
 R = await scenario('local', {}, null, ['Calcule l’énergie cinétique : m = 2 kg, v = 3 m/s']); ok(/9 J/.test(R.out[0].txt) && R.provider === 0, '7. résolution entièrement locale (Ec = 9 J) : 0 appel au fournisseur');
 ok(report.every(x => x.out.every(o => o.prem && /"plan":"premium"/.test(o.plan || ''))), '8. l’abonnement Premium n’est JAMAIS modifié par une erreur d’API (8 scénarios)');
-const fs = await import('fs'); fs.writeFileSync(process.env.REPORT || '/home/claude/work/v2541/integration.json', JSON.stringify(report, null, 1));
+const fs = await import('fs'); fs.writeFileSync(process.env.REPORT || __OUT + 'v2541/integration.json', JSON.stringify(report, null, 1));
 console.log(pass + ' PASS / ' + fail + ' FAIL'); await b.close(); site.close(); process.exit(fail ? 1 : 0);

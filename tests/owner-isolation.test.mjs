@@ -1,6 +1,6 @@
 /* Brio Intelligence — isolation des données entre deux comptes sur un même appareil (navigateur réel, Playwright)
-   node tests/owner-isolation.test.mjs   (serveur local de test : /home/claude/gen/promo/lib.mjs) */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+   node tests/owner-isolation.test.mjs   (serveur local de test : tests/harness/lib.mjs) */
+import { chromium, start, page } from './harness/lib.mjs';
 const site = await start(8951); const b = await chromium.launch(); const pg = await page(b, 8951, { w: 400, h: 800, dpr: 1 });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 await pg.addInitScript(() => { window.PB_reload = () => { window.__reloads = (window.__reloads || 0) + 1; }; });

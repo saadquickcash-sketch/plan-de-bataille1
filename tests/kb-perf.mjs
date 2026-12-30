@@ -1,4 +1,4 @@
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+import { chromium, start, page } from './harness/lib.mjs';
 const site = await start(8984); const b = await chromium.launch(); const pg = await page(b, 8984, { w: 390, h: 800, dpr: 1 });
 const cdp = await pg.context().newCDPSession(pg); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 await pg.goto('http://localhost:8984/index.html'); await pg.waitForTimeout(1500);

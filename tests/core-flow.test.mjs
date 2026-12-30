@@ -1,6 +1,6 @@
 /* Brio Core — parcours vertical dans la vraie page (Playwright, serveur IA SIMULÉ) :
    demande → décision du routeur → calcul local OU appel IA avec budget → réponse vérifiée ; outils contrôlés ; mesures. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+import { chromium, start, page } from './harness/lib.mjs';
 const site = await start(8977); const b = await chromium.launch(); const pg = await page(b, 8977, { w: 1100, h: 900, dpr: 1 });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const errs = []; pg.on('pageerror', e => errs.push(e.message));

@@ -1,10 +1,11 @@
 /* v253 — REPRODUCTION, depuis l'interface réelle, des 7 échecs signalés en v251 (+ composition inédite, téléphone).
    IA SIMULÉE (réponses volontairement imparfaites, comme un vrai modèle) ; résultats attendus établis À LA MAIN, pas par le moteur testé.
    Usage : node tests/v253-repro.test.mjs [port]   — imprime un rapport JSON (trace de routage incluse). */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
 const PORT = +(process.argv[2] || 8972), TO = +process.env.TEST_TIMEOUT_MS || 240000; const killer = setTimeout(() => { console.log('FAIL délai global dépassé'); process.exit(1); }, TO);
 const site = await start(PORT); const b = await chromium.launch(); let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
-const TRIG = fs.readFileSync('tests/bench/scene-trig.json', 'utf8');
+const TRIG = fs.readFileSync(new URL('./bench/scene-trig.json', import.meta.url), 'utf8');
 async function fresh(w = 1100, h = 900) { const pg = await page(b, PORT, { w, h, dpr: 1 }); pg.setDefaultTimeout(15000); const S = { errs: [], logs: [], ai: [] }; pg.on('pageerror', e => S.errs.push(e.message)); pg.on('console', m => { const t = m.text(); if (/\[Brio\]/.test(t)) S.logs.push(t); });
   await pg.route('**/api/chat', async r => { const body = JSON.parse(r.request().postData() || '{}'); const u = (body.messages || []).filter(m => m.role === 'user').map(m => typeof m.content === 'string' ? m.content : '').slice(-1)[0] || '', sys = (body.messages || []).filter(m => m.role === 'system').map(m => m.content).join('\n'); S.ai.push(u.slice(0, 80));
     let rep = 'Voici la réponse.';
@@ -68,5 +69,5 @@ const report = {};
 { const { pg, S } = await fresh(390, 844); await ask(pg, 'Montre-moi une composition : pourquoi le sinus est une ordonnée sur le cercle'); const A = await lastAI(pg);
   const R = await pg.evaluate(async () => { const f = [...document.querySelectorAll('.bv-fig[data-kind="scene"]')].filter(x => x.offsetParent).pop(); if (!f) return null; const sl = f.querySelector('input[type=range]'); sl.value = 2; sl.dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 120)); return { up: f.dataset.updated, over: document.documentElement.scrollWidth > innerWidth + 1 }; });
   report.compo = { R, A: A && A.figs, logs: S.logs.slice(-4) }; ok(R && !R.over && R.up !== '0', 'composition inédite (cercle → sinus) sur téléphone : manipulable, aucun débordement'); await pg.close(); }
-fs.writeFileSync(process.env.REPORT || '/home/claude/work/v253/repro-report.json', JSON.stringify(report, null, 1));
+fs.writeFileSync(process.env.REPORT || __OUT + 'v253/repro-report.json', JSON.stringify(report, null, 1));
 console.log(pass + ' PASS / ' + fail + ' FAIL'); clearTimeout(killer); await b.close(); site.close(); process.exit(fail ? 1 : 0);

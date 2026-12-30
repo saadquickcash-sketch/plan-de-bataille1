@@ -2,7 +2,8 @@
    l'auteur des questions ; ces questions n'ont servi à régler ni les mots-clés de chapitre ni les prompts).
    SIMULÉ : aucun vrai modèle n'est appelé. On mesure ce qui ne dépend pas du modèle : rattachement au bon chapitre,
    pertinence des sources fournies, taille du contexte envoyé (coût), stratégie choisie, détection d'erreurs injectées. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
 const site = await start(8973); const b = await chromium.launch(); const pg = await page(b, 8973, { w: 900, h: 700, dpr: 1 });
 await pg.addInitScript(() => { localStorage.setItem('brio_intel_v1', JSON.stringify({ ev: [{ key: 'pc:2', s: 0, src: 'exam', d: 1.6, t: Date.now() }, { key: 'pc:2', s: .2, src: 'qcm', d: 1, t: Date.now() }, { key: 'maths:9', s: .9, src: 'exam', d: 1.4, t: Date.now() }, { key: 'pc:1', s: .5, src: 'qcm', d: 1, t: Date.now() }], recs: [] })); });
 await pg.goto('http://localhost:8973/index.html'); await pg.waitForTimeout(1500);
@@ -26,5 +27,5 @@ const R = await pg.evaluate(() => { const Q = window.EDU_QUIZ, SUB = window.EDU_
   ['maths', 'pc', 'svt'].forEach(k => (Q[k] || []).forEach(q => { const ex = String(q.ex || ''); if (/=/.test(ex) && /\d/.test(ex)) { out.mut.fpBase = (out.mut.fpBase || 0) + 1; if (V.check(ex).length) out.mut.fp++; } }));
   const st = a => { const s = a.slice().sort((x, y) => x - y); return { moy: Math.round(a.reduce((x, y) => x + y, 0) / a.length), med: s[s.length >> 1], max: s[s.length - 1] }; };
   out.ctx = { classic: st(out.ctx.classic), b2: st(out.ctx.b2) }; return out; });
-console.log(JSON.stringify(R, null, 1)); fs.writeFileSync('/home/claude/work/v245/bench-classic-vs-2.json', JSON.stringify(R, null, 1));
+console.log(JSON.stringify(R, null, 1)); fs.writeFileSync(__OUT + 'v245/bench-classic-vs-2.json', JSON.stringify(R, null, 1));
 await b.close(); site.close();

@@ -1,7 +1,7 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v255 — Deep Reasoning Engine, livraison 1/2** (planificateur en graphe, cycle borné de résolution, vérifications indépendantes, révision de plan, cache des résultats vérifiés, auto-correction avant affichage, coupe-circuit). Livraison 2/2 (v255.1) : graphe affiché en direct, logique, analyse documentaire, multimodal étendu. Précédent : v254.1 — correctif de production.
+Dernière mise à jour : **v255.0.1 — corrections de l'audit indépendant de BrioReason** (arrêt physique, comptage exact des solutions, budget sans suppression d'objectifs, cache canonique, couverture, discontinuités amovibles, statuts preuve / contrôle numérique, tests portables). Précédent : v255 — Deep Reasoning Engine, livraison 1/2. La v255.1 ne commence qu'après validation de ces corrections.
 Feuille de route : v253 Deep Reasoning ; lot D Adaptive Teaching ; lot E coûts et autonomie ; long terme : modèles neuronaux spécialisés.
 
 ## 1. Architecture retenue
@@ -248,6 +248,34 @@ Le moteur tourne avant l'appel IA si la demande a ≥ 2 questions, des données 
 - `BrioCognition.claimsCheck(…, {mode:'rewrite'})` : l'affirmation fausse est remplacée par l'énoncé exact (« ✓ »), plus de texte barré dans le chat (mode par défaut inchangé pour les autres usages).
 - Coupe-circuit (`PB_breaker`) : 3 échecs passagers en 2 min → 60 s sans appel au serveur, puis un essai de contrôle ; pas de nouvel essai navigateur si le serveur a déjà essayé toutes ses clés (« Toutes les IA… ») ou si le fournisseur est saturé. Quotas, session, droits : jamais concernés.
 
+## 3 undecies. Contrats v255.0.1 — audit indépendant de BrioReason
+- **Statuts** : chaque vérification a une **force** : `exacte` (algèbre exacte, identité, théorème sur valeurs exactes), `numerique` (contrôle partiel) ou `coherence` (unités, vraisemblance, domaine : jamais suffisant). La règle (`grade`) est la suivante :
+  - un échec → `incertain` ;
+  - ≥ 1 vérification exacte → `verifie` + `certitude: 'preuve'` ;
+  - ≥ 2 contrôles numériques de natures différentes → `verifie` + `certitude: 'controle_numerique'` ;
+  - sinon → `calcule` (non vérifié).
+  Une liste vide ne se « vérifie » pas. La certitude est transmise au modèle (« preuve exacte » / « contrôle numérique, pas une preuve ») et affichée dans les réponses locales.
+- **Valeurs interdites** = pôles **et** trous (`forbidden` inclut `st.holes`) ; `fnum` renvoie NaN en une valeur interdite ; `valeur` évalue l'expression d'origine en rationnels exacts (`BrioSymbolic.simplify`) : f(1) de (x² − 1)/(x − 1) **n'existe pas**. `fixText` remplace « f(1) = 2 » du modèle par « f(1) n'existe pas (1 ∉ D) ».
+- **Nombre de solutions** : 1) résolution exacte (`BrioSymbolic.solve`, valeurs interdites écartées) contrôlée par un second décompte ; 2) sinon théorème des valeurs intermédiaires `tviCount` : au plus une solution par intervalle de stricte monotonie, bornes ouvertes = limites exactes (degrés, trous, pôles), extremums et bornes fermées comptés une fois (racines multiples). Le balayage n'est qu'un contrôle partiel, jamais une preuve d'exhaustivité.
+- **Physique** : si le théorème de l'énergie cinétique donne Ec < 0, le solide **s'arrête** à x = Ec₀·d / (Ec₀ − Ec). Alors v = 0 et Ec = 0, avec une confirmation exacte par `BrioVPlan.physSolve`. Une grandeur calculée sur la distance non atteinte devient `incoherent`. Nouvelle seconde loi : 2e loi de Newton pour le mouvement horizontal. `physParse` reconnaît « vitesse initiale est / vaut ».
+- **Budget** : aucun objectif n'est supprimé.
+  - Au-delà de `maxNodes` (rapide 8, standard 24, approfondi 60), les nœuds sont marqués `non_traite`.
+  - Au-delà de 150 objectifs, ils sont comptés dans `plan.dropped`.
+  - Dans les deux cas, `complete = false`, il n'y a pas de réponse locale et le modèle reçoit « NON TRAITÉS ».
+- **Cache** : résultat canonique (valeur, vérifications, certitude) ; le nom de la fonction est un emplacement restitué avec le nom de la requête ; ±∞/NaN encodés ; résultats dépendant d'autres nœuds (dérivée, tangente, variations, extremums, nombre de solutions) jamais mis en cache.
+- **Couverture** (`plan.coverage`) : chaque objectif reconnu doit être couvert par un nœud ; sinon (parité, intégrale, convexité, bijection, position relative, suite) un nœud `redaction` est confié au modèle.
+- **Autres garde-fous** :
+  - tangente sans abscisse : `echec` + `missing: ['abscisse']`, aucune valeur choisie ;
+  - fonction constante : « constante » prouvé par f′ = 0 ;
+  - équation « Résous l'équation … puis … » correctement découpée.
+- **Chat** : la réponse locale exige ≥ 2 questions. Une question de physique unique garde la simulation interactive v253 ; le graphe est alors imposé au modèle puis confronté à son texte (« v = 2 m/s » devient « 0 m/s, corrigé par Brio : le solide s'arrête à 1,125 m »).
+- **Tests portables** :
+  - `tests/harness/lib.mjs` et `tests/harness/paths.mjs` : aucun chemin absolu ;
+  - `tests/package.json` + `package-lock.json` (playwright 1.63.0) ;
+  - `tests/run-all.mjs` : une suite sans bilan compte comme un échec ;
+  - sorties dans `tests/.out/` ;
+  - mode d'emploi dans `tests/README.md`.
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -359,6 +387,14 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 | banc réel (production v254.1, compte Premium, modèle réel) | exactitude B1-B4, B6 : Classic 20/21, v254.1 Brio 2.0 21/21 ; v255 (local) 21/21 avec 0 appel IA au lieu de 5 ; B5 (données incohérentes) : Classic ne le signale pas, v254.1 le signale après hésitations visibles | voir `RAPPORT_V255.md` |
 | régression complète | **683 PASS / 0 FAIL sur 45 suites** (chacune comptée par sa ligne de bilan) ; corpus du site : 0 alerte | Node + vraie page |
 | v255 sur le site déployé | **non effectué** (pas encore déployée) | — |
+
+### Résultats v255.0.1
+| Série | Résultat | Nature |
+|---|---|---|
+| reproduction avant correction | 8 défauts de l'audit reproduits sur la v255 (`tests/bench/v2550-repro-avant.txt` → `-apres.txt`) ; la suite d'audit échoue sur la v255 (19 FAIL puis arrêt) | Node |
+| `v2550-audit.test.mjs` | 32/32 : arrêt physique (+ 20 cas aléatoires contre oracle), racines multiples et TVI (+ 24 cubiques à racine double, deux chemins), budget 40 / 70 / 160 objectifs, cache canonique et ±∞, tangente sans abscisse, fonction constante, couverture, trou, statuts, portabilité | Node, sans IA |
+| `v2550-flow.test.mjs` | 10/10 : les mêmes cas depuis le chat réel | vraie page, IA simulée fautive |
+| régression complète (`node tests/run-all.mjs`) | **614 PASS / 0 FAIL sur 37 suites** + 112/112 contrôles promotions et anciennes vidéos (hors projet) | Node + vraie page |
 
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.

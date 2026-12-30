@@ -1,6 +1,6 @@
 /* v250 — chaîne vidéo dans la VRAIE page : intention → dossier → plan local / scénario IA → contrôle → carte vidéo.
    IA SIMULÉE qui répond seulement à ce qu'on lui transmet (comme un vrai modèle sans contexte) : on vérifie ce que Brio lui envoie. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+import { chromium, start, page } from './harness/lib.mjs';
 const site = await start(8981); const b = await chromium.launch(); let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 async function session() { const pg = await page(b, 8981, { w: 1100, h: 900, dpr: 1 }); const S = { reqs: [], photos: [], errs: [], logs: [] };
   pg.on('pageerror', e => S.errs.push(e.message)); pg.on('console', m => { if (/\[Brio\]/.test(m.text())) S.logs.push(m.text()); });

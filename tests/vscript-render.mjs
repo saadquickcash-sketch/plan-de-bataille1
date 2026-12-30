@@ -1,7 +1,8 @@
 /* Video Intelligence 2.0 — rendu RÉEL des scénarios pilotes par le moteur Brio (voix SIMULÉES : un son de 200 Hz)
    node tests/vscript-render.mjs derivee|tec|remediation [sortie.mp4] */
-import { chromium, start, page, calls } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
-const WHICH = process.argv[2] || 'derivee', OUT = process.argv[3] || '/home/claude/work/v245/pilote-' + WHICH + '.mp4';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page, calls } from './harness/lib.mjs'; import fs from 'fs';
+const WHICH = process.argv[2] || 'derivee', OUT = process.argv[3] || __OUT + 'v245/pilote-' + WHICH + '.mp4';
 const site = await start(8960 + ['derivee', 'tec', 'remediation'].indexOf(WHICH)); const b = await chromium.launch(); const pg = await page(b, 8960 + ['derivee', 'tec', 'remediation'].indexOf(WHICH), { w: 1000, h: 900, dpr: 1 });
 const errs = [], logs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (/\[Brio\]/.test(m.text())) logs.push(m.text()); });
 await pg.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); window.PB_isPremium = () => true;

@@ -1,0 +1,8 @@
+{"source":"production plan-de-bataille1.pages.dev, front v255 déployé, compte Premium réel, conversations Brio 2.0, 30/12/2026, AVANT la correction v255.0.1",
+ "constats":[
+  {"cas":"Soit f(x) = (x-0.123)^2. 1) Combien de solutions… f(x) = 0 ? 2) Calcule f(1).","reponse":"locale (Calcul Brio, sans IA)","observe":"« L’équation f(x) = 0 admet exactement 0 solution », appuyé par « balayage numérique indépendant : 0 racine(s) ✓ »","attendu":"1 solution (x = 0,123, racine double)"},
+  {"cas":"Soit f(x) = (x^2-1)/(x-1). 1) Domaine. 2) Calcule f(1).","reponse":"IA","observe":"étape de réflexion « ✓ Q2 · f(1) = 2 » (résultat marqué incertain par Brio mais transmis) ; le modèle écrit lui-même que f(1) est incalculable","attendu":"f(1) n’existe pas (1 ∉ D)"},
+  {"cas":"Solide 2 kg, horizontal 4 m, F = 2 N, f = 10 N, v0 = 3 m/s. 1) vitesse finale. 2) énergie cinétique finale.","reponse":"IA","observe":"réflexion « ✓ Q2 · énergie cinétique finale Ec = −23 J » transmise au modèle comme vérifiée ; le texte du modèle contient 3 mentions de Ec = −23 J et vB² = −23","attendu":"arrêt à 1,125 m ; v = 0 ; Ec = 0"},
+  {"cas":"Soit f(x) = x^2 + 1. 1) Équation de la tangente à la courbe de f. 2) Calcule f(1).","reponse":"locale (Calcul Brio, sans IA)","observe":"tangente « en 0 » choisie sans que l’énoncé donne d’abscisse","attendu":"abscisse demandée à l’élève"},
+  {"cas":"Après « Soit f(x) = x^2… f(2), f(3) », la demande « Soit g(x) = x^2. 1) Calcule g(2). 2) Calcule g(3). »","reponse":"locale (Calcul Brio, sans IA)","observe":"la réponse pour g affiche « f(2) = 4 » (texte repris du cache)","attendu":"g(2) = 4, g(3) = 9"}
+ ]}

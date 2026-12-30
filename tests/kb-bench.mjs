@@ -2,10 +2,11 @@
    Compare l'ancienne recherche (agRetrieve, v246) et BrioKnowledge.search (v247) :
    A. 70 requêtes rédigées à la main (dev / validation séparés) : Recall@1/3/5 au niveau du chapitre, MRR, précision du type de passage, statuts « ambigu » / « faible ».
    B. Questions de la banque de QCM comme requêtes (chapitre étiqueté par l'auteur des QCM), QCM retirés des deux index pour éviter qu'une question se retrouve elle-même. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
 const site = await start(8982); const b = await chromium.launch(); const pg = await page(b, 8982, { w: 900, h: 700, dpr: 1 });
 await pg.goto('http://localhost:8982/index.html'); await pg.waitForTimeout(1500);
-const Q = JSON.parse(fs.readFileSync('tests/bench/kb-queries.json', 'utf8')).queries;
+const Q = JSON.parse(fs.readFileSync(new URL('./bench/kb-queries.json', import.meta.url), 'utf8')).queries;
 const R = await pg.evaluate(async (Q) => { const K = window.BrioKnowledge, S = window.EDU_SUBJECTS, B2 = window.__brio2; const t0 = Date.now(); await K.ready(); const load = Date.now() - t0;
   const nt = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(physique|chimie)\s+—\s+/, '').trim();
   const chOfTitle = (t, s) => { const T = nt(t); for (const k in S) { if (s && k !== s) continue; const i = (S[k].chapters || []).findIndex(c => nt(c) === T); if (i >= 0) return k + ':' + i; } return null; };
@@ -46,5 +47,5 @@ const tot = { old: { n: 0, r1: 0, r3: 0, r5: 0, mrr: 0 }, new: { n: 0, r1: 0, r3
 for (const k in R.qcm) { const v = R.qcm[k].val; ['old', 'new'].forEach(w => ['n', 'r1', 'r3', 'r5', 'mrr'].forEach(z => tot[w][z] += v[w][z])); console.log(k.padEnd(9), 'ancienne', P(v.old), '| nouvelle', P(v.new)); }
 console.log('TOTAL    ', 'ancienne', P(tot.old), '| nouvelle', P(tot.new));
 if (R.fails.length) console.log('\nnon trouvés en 1re position :\n  ' + R.fails.join('\n  '));
-fs.mkdirSync('/home/claude/work/v247', { recursive: true }); fs.writeFileSync('/home/claude/work/v247/kb-bench.json', JSON.stringify(R, null, 1));
+fs.mkdirSync(__OUT + 'v247', { recursive: true }); fs.writeFileSync(__OUT + 'v247/kb-bench.json', JSON.stringify(R, null, 1));
 await b.close(); site.close();

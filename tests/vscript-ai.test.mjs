@@ -1,6 +1,6 @@
 /* Video Intelligence 2.0 dans la vraie page (Playwright) — IA SIMULÉE : on vérifie le circuit (consigne, validation,
    réparation, repli, rendu), pas la qualité d'un vrai modèle. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+import { chromium, start, page } from './harness/lib.mjs';
 const site = await start(8971); const b = await chromium.launch(); const pg = await page(b, 8971, { w: 1100, h: 900, dpr: 1 });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const errs = []; pg.on('pageerror', e => errs.push(e.message));

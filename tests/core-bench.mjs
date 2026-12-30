@@ -1,11 +1,12 @@
 /* Brio Core — banc d'essai v1 dans la vraie page (Playwright). SIMULÉ : aucun modèle n'est appelé.
    Mesure : intention, stratégie, matière, valeur des réponses locales (corpus 122 cas + jeu de contrôle 40 cas),
    et, à demande identique, ce que v245 (Brio 2.0) et Brio Core envoient : appels IA, contexte, plafond de réponse. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
 const site = await start(8976); const b = await chromium.launch(); const pg = await page(b, 8976, { w: 900, h: 700, dpr: 1 });
 await pg.addInitScript(() => { localStorage.setItem('brio_intel_v1', JSON.stringify({ ev: [{ key: 'pc:2', s: 0, src: 'exam', d: 1.6, t: Date.now() }, { key: 'pc:2', s: .2, src: 'qcm', d: 1, t: Date.now() }, { key: 'maths:9', s: .9, src: 'exam', d: 1.4, t: Date.now() }], recs: [] })); });
 await pg.goto('http://localhost:8976/index.html'); await pg.waitForTimeout(1500);
-const sets = { corpus: JSON.parse(fs.readFileSync('tests/bench/core-cases.json', 'utf8')).cases, controle: JSON.parse(fs.readFileSync('tests/bench/core-holdout.json', 'utf8')).cases };
+const sets = { corpus: JSON.parse(fs.readFileSync(new URL('./bench/core-cases.json', import.meta.url), 'utf8')).cases, controle: JSON.parse(fs.readFileSync(new URL('./bench/core-holdout.json', import.meta.url), 'utf8')).cases };
 const R = await pg.evaluate((sets) => { const C = window.BrioCore, B2 = window.__brio2, TUNE = { simple: 700, standard: 1600, complexe: 3000 }, out = {};
   for (const name in sets) { const S = out[name] = { n: 0, intent: [0, 0], strategy: [0, 0], subject: [0, 0], value: [0, 0], fails: [], local: 0, v245: { api: 0, ctx: 0, maxTok: 0 }, core: { api: 0, ctx: 0, maxTok: 0 }, byStrat: {} };
     sets[name].forEach(c => { const x = c.ctx || {}, d = C.route(c.text, { model: x.model || 'brio2', mode: x.mode || '', img: x.img || 0, doc: x.doc || '' }), e = c.expect, it = d.intent || {}; S.n++;
@@ -25,5 +26,5 @@ for (const k in R) { const S = R[k]; console.log('\n=== ' + k + ' (' + S.n + ' c
   console.log('v245 (Brio 2.0) : appels', S.v245.api, '· contexte ajouté', S.v245.ctx, 'car. · plafond de réponse', S.v245.maxTok, 'jetons');
   console.log('Brio Core      : appels', S.core.api, '· contexte ajouté', S.core.ctx, 'car. · plafond de réponse', S.core.maxTok, 'jetons');
   if (S.fails.length) console.log('échecs :\n  ' + S.fails.join('\n  ')); }
-fs.mkdirSync('/home/claude/work/v246', { recursive: true }); fs.writeFileSync('/home/claude/work/v246/core-bench.json', JSON.stringify(R, null, 1));
+fs.mkdirSync(__OUT + 'v246', { recursive: true }); fs.writeFileSync(__OUT + 'v246/core-bench.json', JSON.stringify(R, null, 1));
 await b.close(); site.close();

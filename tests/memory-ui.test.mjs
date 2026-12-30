@@ -1,5 +1,6 @@
 /* Brio Intelligence — « Ma mémoire Brio » + vérification des calculs dans la page (Playwright) */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs';
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs';
 const site = await start(8952); const b = await chromium.launch(); const pg = await page(b, 8952, { w: 390, h: 844, dpr: 2 });
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const errs = []; pg.on('pageerror', e => errs.push(e.message));
@@ -9,7 +10,7 @@ await pg.waitForTimeout(300);
 ok(await pg.locator('#pbMemPanel').isVisible(), 'panneau « Ma mémoire Brio » ouvert');
 const txt = await pg.locator('#pbMemPanel').innerText();
 ok(/Limites en \+∞/.test(txt) && /Dérivées/.test(txt) && /maîtrise 2\/5/.test(txt) && /QCM PC : 7\/10/.test(txt), 'affiche points faibles, forts, chapitres (maîtrise) et résultats');
-await pg.screenshot({ path: '/home/claude/work/v244/memoire.png' });
+await pg.screenshot({ path: __OUT + 'v244/memoire.png' });
 await pg.locator('#pbMemPanel [data-del="faibles:0"]').click();
 ok((await pg.evaluate(() => JSON.parse(localStorage.getItem('pb_profile')).faibles)).join() === 'Signe du travail', 'suppression d’un élément');
 await pg.locator('#pbMemPanel [data-obj]').fill('17/20 en maths'); await pg.locator('#pbMemPanel [data-saveobj]').click();

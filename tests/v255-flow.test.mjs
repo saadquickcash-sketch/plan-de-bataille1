@@ -1,8 +1,9 @@
 /* v255 — Deep Reasoning Engine dans la VRAIE page (IA SIMULÉE : réponses volontairement fausses, attendus calculés à la main).
    Vérifie : réponse locale sans appel IA, résultats vérifiés imposés au modèle, auto-correction AVANT affichage (rien de barré),
    données incohérentes signalées, coupe-circuit (aucune tentative cumulée), Classic inchangé, badge Premium stable. */
-import { chromium, start, page } from '/home/claude/gen/promo/lib.mjs'; import fs from 'fs';
-const TO = +process.env.TEST_TIMEOUT_MS || 420000; const killer = setTimeout(() => { console.log('FAIL délai global dépassé'); process.exit(1); }, TO); const OUT = '/home/claude/work/v255/out/'; fs.mkdirSync(OUT, { recursive: true });
+import { OUT as __OUT } from './harness/paths.mjs';
+import { chromium, start, page } from './harness/lib.mjs'; import fs from 'fs';
+const TO = +process.env.TEST_TIMEOUT_MS || 420000; const killer = setTimeout(() => { console.log('FAIL délai global dépassé'); process.exit(1); }, TO); const OUT = __OUT + 'v255/out/'; fs.mkdirSync(OUT, { recursive: true });
 const PORT = +(process.argv[2] || 8971), site = await start(PORT); const b = await chromium.launch(); let pass = 0, fail = 0; const ok = (c, m) => { if (c) { pass++; console.log('PASS', m); } else { fail++; console.log('FAIL', m); } };
 const P1 = 'Soit f(x) = (x^2-3x+2)/(x+1). 1) Donne le domaine de f. 2) Calcule f\'(x). 3) En déduire les variations de f. 4) Donne l\'équation de la tangente à la courbe au point d\'abscisse 0. 5) Résous f(x) = 0.';
 const P3 = 'Un solide de masse 0,5 kg est lâché sans vitesse initiale d\'une hauteur de 20 m. On prend g = 9,8 N/kg. 1) Calcule son énergie potentielle initiale. 2) Calcule sa vitesse en arrivant au sol en négligeant les frottements. 3) En réalité la vitesse mesurée au sol est 18 m/s : calcule le travail des frottements.';
@@ -33,7 +34,7 @@ const badge = pg => pg.evaluate(() => { const e = [...document.querySelectorAll(
 { const { pg, S } = await fresh(); const e0 = S.ext; const ms = await ask(pg, P1); const A = await last(pg);
   ok(S.calls.length === 0 && S.ext === e0, '1. P1 : 0 appel au modèle, 0 service extérieur (' + ms + ' ms)');
   ok(A && /ℝ ∖ \{−1\}/.test(A.txt) && /\(x² \+ 2x − 5\)\/\(x \+ 1\)²/.test(A.txt) && /−1 − √6/.test(A.txt) && /y = −5x \+ 2/.test(A.txt) && /S = \{1 ; 2\}/.test(A.txt), '1. P1 : domaine, dérivée, variations (−1 ± √6), tangente y = −5x + 2, S = {1 ; 2} — attendus à la main');
-  ok(A && (A.txt.match(/Vérifié :/g) || []).length >= 5 && /Calcul Brio/.test(A.src), '1. P1 : chaque résultat porte sa vérification ; source « Calcul Brio »');
+  ok(A && (A.txt.match(/✓ Vérifié/g) || []).length >= 5 && /Calcul Brio/.test(A.src), '1. P1 : chaque résultat porte sa vérification ; source « Calcul Brio »');
   ok(A && A.steps.some(s => /sous-problème/.test(s)) && A.steps.filter(s => /✓/.test(s)).length >= 4 && A.steps.length >= 8, '1. P1 : réflexion = événements réels du graphe (' + A.steps.length + ' étapes)');
   ok(A && A.figs >= 1 && A.refus === 0, '1. P1 : tableau de variations / courbe calculés et affichés (' + (A && A.figs) + ')');
   await pg.screenshot({ path: OUT + '1-p1-local.png', fullPage: false }); ok(!S.errs.length, '1. aucune erreur JavaScript ' + S.errs.join(' | ')); await pg.close(); }
