@@ -22,7 +22,8 @@ const ask = async (pg, q) => { await idle(pg); await pg.evaluate(q => window.PB_
   const inSec = (sec, re) => A.seq.some(x => x.startsWith(sec) && re.test(x));
   ok(inSec('Décomposition', /morph:Décomposition de g/) && inSec('Dérivée', /morph:Dérivée de g/) && inSec('Variations', /variations:/) && inSec('Courbe', /scene:Tangente mobile/) && !inSec('Dérivée', /Décomposition/), '1. figures dans leur section (décomposition, dérivée de g, tableau, tangente) : ' + A.seq.join(' | '));
   /* v255 : la consigne a changé — les affirmations fausses sont RÉÉCRITES avant l'affichage (plus de texte barré) */
-  ok(A.del.length === 0 && /1⁻ \(x < 1\) : g\(x\) → \+∞/.test(A.txt) && /CHACUN des intervalles/.test(A.txt) && !/croissante sur ℝ ∖ \{1\}/.test(A.txt) && /corrigées avant affichage/.test(A.txt), '1. affirmations fausses (limite en 1⁻, croissance sur ℝ ∖ {1}) réécrites avant affichage, rien de barré');
+  /* v255.1 : les sections fautives sont RECALCULÉES depuis les faits exacts (réponse cohérente, aucune marque dans le texte) */
+  ok(A.del.length === 0 && /1⁻ \(x < 1\) : g\(x\) → \+∞/.test(A.txt) && /croissante sur \]−∞ ; 1\[/.test(A.txt) && /croissante sur \]1 ; \+∞\[/.test(A.txt) && !/croissante sur ℝ ∖ \{1\}/.test(A.txt) && /Contrôle Brio : parties « Limites et asymptotes », « Variations » corrigées/.test(A.txt) && !/✓ ?\./.test(A.txt), '1. sections fausses (limites en 1⁻, croissance sur ℝ ∖ {1}) recalculées depuis les faits, rien de barré ni marqué');
   ok(['Fonction identifiée', 'Domaine', 'numérateur vaut −3', 'Décomposition', 'Dérivée', 'Contrôle de cohérence'].every(k => A.steps.some(s => s.includes(k))) && A.steps.some(s => /^✓/.test(s)), '1. réflexion : opérations réelles avec statut (fonction, domaine, numérateur, décomposition, dérivée, contrôle)');
   const el = (await pg.$$('.cp-msg.ai')).pop(); await el.screenshot({ path: OUT + 'g-etude.png' }).catch(() => {});
   /* 2. tangente : le point ne traverse jamais x = 1 */

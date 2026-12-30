@@ -17,7 +17,8 @@ const Q = 'Un solide de masse 2 kg se déplace horizontalement sur 4 m. Une forc
 await ask(Q); const n0 = reqs.filter(r => !/titre court/.test(JSON.stringify(r.messages))).length;
 const P = await pg.evaluate(f => { const m = eval(f), fig = m && m.querySelector('.bv-fig[data-kind="scene"]'); return fig ? { st: fig.dataset.status, txt: fig.textContent, sl: fig.querySelectorAll('input[type=range]').length, msg: m.textContent } : null; }, LAST);
 ok(P && P.st === 'ok' && P.sl >= 5 && /s’arrête AVANT/.test(P.txt) && /distance d’arrêt = 1,125 m/.test(P.txt), 'physique : simulation v2 dans la réponse (5 curseurs), arrêt calculé à 1,125 m');
-ok(P && /~~2 m\/s~~|corrigé par Brio/.test(P.msg.replace(/\s+/g, ' ')) || P && /corrigé par Brio/.test(P.msg), 'physique : « v = 2 m/s » du modèle barré et corrigé');
+/* v255.1 : problème déterministe → résolu ENTIÈREMENT en local (plus de rédaction par le modèle, donc plus de valeur fausse à corriger) */
+ok(P && n0 === 0 && /v = 0 m\/s/.test(P.msg) && /1,125 m/.test(P.msg) && !/v = 2 m\/s/.test(P.msg), 'physique : résolution locale sans appel IA (v = 0, arrêt à 1,125 m) — v255.1');
 const P2 = await pg.evaluate(async f => { const fig = eval(f).querySelector('.bv-fig[data-kind="scene"]'), inp = [...fig.querySelectorAll('input[type=range]')]; const set = async (i, v) => { inp[i].value = v; inp[i].dispatchEvent(new Event('input')); await new Promise(r => setTimeout(r, 90)); }; await set(3, 0); const a = fig.textContent; await set(4, 1); return { a, b: fig.textContent, ms: +fig.dataset.lastMs }; }, LAST);
 ok(/accélère/.test(P2.a) && /pas d’arrêt sur le trajet/.test(P2.a) && /v = 4,12/.test(P2.b), 'physique : frottement à 0 → « accélère », plus d’arrêt ; en fin de trajet v = √17 ≈ 4,12 m/s (calcul à la main : Ec = 9 + 2 × 4 = 17 J)');
 ok(reqs.filter(r => !/titre court/.test(JSON.stringify(r.messages))).length === n0, 'physique : interactions 100 % locales (0 appel IA)');

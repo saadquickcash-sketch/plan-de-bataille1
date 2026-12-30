@@ -1,4 +1,4 @@
-# Brio : guide de lecture pour un assistant IA (état v255.0.1)
+# Brio : guide de lecture pour un assistant IA (état v255.1)
 
 Ce fichier sert à écrire des demandes précises à Claude, qui développe Brio. À lire en premier.
 
@@ -43,6 +43,7 @@ Ce fichier sert à écrire des demandes précises à Claude, qui développe Brio
 - **Des priorités explicites.** Distinguer ce qui est obligatoire dans la version de ce qui peut attendre la suivante. Les demandes très larges sont livrées en plusieurs lots testables.
 - **Ne pas redemander ce qui existe déjà** : vérifier dans `BRIO_CORE_CONTEXT.md` (sections « Contrats » et « Limitations »).
 
-## 5. État actuel (v255.0.1)
+## 5. État actuel (v255.1)
 - **Fait** : moteur de raisonnement en graphe pour les mathématiques (fonctions rationnelles et polynomiales) et la mécanique énergétique ; vérifications indépendantes ; correction du texte de l'IA avant l'affichage ; coupe-circuit ; réponse locale sans IA quand tout est vérifié.
-- **Prévu en v255.1** : graphe affiché en direct, logique, analyse documentaire, figures pour les réponses de physique, banc réel de la v255 après déploiement.
+- **Fait en v255.1** : physique déterministe locale avec simulation ; cohérence des points critiques et de leurs conséquences dans le texte de l'IA ; budget global des appels IA (client 60 s, serveur 45 s) ; suites et logique résolues et prouvées localement ; panneau « Objectifs » en direct ; figures natives depuis le graphe. Voir RAPPORT_V2551.md.
+- **Prévu en v255.2** : trigonométrie, géométrie, probabilités, analyse documentaire ; mesures réelles sur le site déployé.

@@ -27,7 +27,12 @@
   function fa(x, y) { return Fr(x[0] * y[1] + y[0] * x[1], x[1] * y[1]); } function fs(x, y) { return fa(x, [-y[0], y[1]]); }
   function fm(x, y) { return Fr(x[0] * y[0], x[1] * y[1]); } function fd(x, y) { return Fr(x[0] * y[1], x[1] * y[0]); }
   function fz(x) { return x[0] === 0; } function fv(x) { return x[0] / x[1]; }
-  function ftx(x, tex) { var s = Math.abs(x[0]) + (x[1] === 1 ? '' : '/' + x[1]); if (tex && x[1] !== 1) s = '\\tfrac{' + Math.abs(x[0]) + '}{' + x[1] + '}'; return (x[0] < 0 ? (tex ? '-' : '−') : '') + s; }
+  /* v255.1 : fraction à développement décimal court (dénominateur 2^a·5^b, ≤ 6 décimales) → écriture décimale (données décimales de l'énoncé) */
+  function decTxt(n, d, tex) { var q = d, k = 0; while (q % 2 === 0) q /= 2; while (q % 5 === 0) q /= 5; if (q !== 1 || d === 1) return null; for (k = 1; k <= 6; k++) { if ((Math.abs(n) * Math.pow(10, k)) % d === 0) break; } if (k > 6) return null; var s = (Math.abs(n) / d).toFixed(k); return tex ? s.replace('.', '{,}') : s.replace('.', ','); }
+  function ftx(x, tex) { var s = Math.abs(x[0]) + (x[1] === 1 ? '' : '/' + x[1]); if (tex && x[1] !== 1) s = '\\tfrac{' + Math.abs(x[0]) + '}{' + x[1] + '}';
+    /* v255.1 : dénominateur 10, 100, 1000, 10000 (données décimales de l'énoncé) → écriture décimale, comme dans le tableau : −1,21 et non −121/100 */
+    var dt = decTxt(x[0], x[1], tex); if (dt != null && (x[1] % 10 === 0 || x[1] % 4 === 0 || x[1] % 25 === 0) && x[1] > 2) s = dt;
+    return (x[0] < 0 ? (tex ? '-' : '−') : '') + s; }
   /* ---------- polynômes à coefficients rationnels (indice = degré) ---------- */
   function P0(c) { return [Fr(c, 1)]; }
   function pn(p) { p = p.slice(); while (p.length > 1 && fz(p[p.length - 1])) p.pop(); return p; }
@@ -46,7 +51,8 @@
   var SUP = { 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶' };
   function ptxt(p, mode) { p = pn(p); var out = '', first = true; for (var i = p.length - 1; i >= 0; i--) { var c = p[i]; if (fz(c) && !(p.length === 1)) continue;
       var neg = c[0] < 0, a = [Math.abs(c[0]), c[1]], one = a[0] === 1 && a[1] === 1, mon = i === 0 ? '' : mode === 'tex' ? (i === 1 ? 'x' : 'x^{' + i + '}') : mode === 'calc' ? (i === 1 ? 'x' : 'x^' + i) : (i === 1 ? 'x' : 'x' + SUP[i]);
-      var cs = (one && i > 0) ? '' : (mode === 'tex' && a[1] !== 1 ? '\\tfrac{' + a[0] + '}{' + a[1] + '}' : mode === 'calc' && a[1] !== 1 ? '(' + a[0] + '/' + a[1] + ')' : a[0] + (a[1] === 1 ? '' : '/' + a[1])) + (mode === 'calc' && i > 0 && !(one) ? '*' : '');
+      var dc = mode !== 'calc' && a[1] > 2 && (a[1] % 10 === 0 || a[1] % 4 === 0 || a[1] % 25 === 0) ? decTxt(a[0], a[1], mode === 'tex') : null;
+      var cs = (one && i > 0) ? '' : dc != null ? dc : (mode === 'tex' && a[1] !== 1 ? '\\tfrac{' + a[0] + '}{' + a[1] + '}' : mode === 'calc' && a[1] !== 1 ? '(' + a[0] + '/' + a[1] + ')' : a[0] + (a[1] === 1 ? '' : '/' + a[1])) + (mode === 'calc' && i > 0 && !(one) ? '*' : '');
       var sg = first ? (neg ? (mode === 'txt' ? '−' : '-') : '') : (neg ? (mode === 'txt' ? ' − ' : ' - ') : ' + '); out += sg + cs + mon; first = false; }
     return out || '0'; }
   /* AST BrioSymbolic → polynôme (null si l'expression n'est pas polynomiale) */

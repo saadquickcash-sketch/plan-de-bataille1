@@ -1,7 +1,7 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v255.0.1 — corrections de l'audit indépendant de BrioReason** (arrêt physique, comptage exact des solutions, budget sans suppression d'objectifs, cache canonique, couverture, discontinuités amovibles, statuts preuve / contrôle numérique, tests portables). Précédent : v255 — Deep Reasoning Engine, livraison 1/2. La v255.1 ne commence qu'après validation de ces corrections.
+Dernière mise à jour : **v255.1 — Extended Deep Reasoning** (physique déterministe locale avec simulation, cohérence des points critiques et de leurs conséquences, budget global des appels IA, suites et logique locales prouvées, panneau d'objectifs en direct, figures natives depuis le graphe). Précédent : v255.0.1 — corrections de l'audit indépendant de BrioReason.
 Feuille de route : v253 Deep Reasoning ; lot D Adaptive Teaching ; lot E coûts et autonomie ; long terme : modèles neuronaux spécialisés.
 
 ## 1. Architecture retenue
@@ -276,6 +276,17 @@ Le moteur tourne avant l'appel IA si la demande a ≥ 2 questions, des données 
   - sorties dans `tests/.out/` ;
   - mode d'emploi dans `tests/README.md`.
 
+## 3 duodecies. Contrats v255.1 — Extended Deep Reasoning
+- **Réponse locale** (`app.js`, bloc moteur de `ask()`) : `(questions ≥ 2 || phys || seq || logic) && !prose` et tout vérifié → réponse de `BrioReason.localAnswer`, sans IA. Physique : si le moteur est incomplet mais que `BrioVPlan.physSolve` a résolu, réponse construite depuis ses lignes ; la scène `physScene` est ajoutée (« ## Simulation »).
+- **Cohérence (P0-2)** : `BrioCognition.claimsCheck` détecte `point_critique` (nombres des phrases « f′(x) = 0 / s'annule / critique / extremum » comparés aux points critiques exacts et aux valeurs interdites ; `wrongX`). `repairSections(md, res, pack)` remplace toute section (par titre) contenant une erreur ou une valeur fausse par `factSections(pack)` ; le reste passe par la réécriture. Aucune marque ✓/barrée dans le texte ; une seule note « Contrôle Brio : parties … corrigées ». Énoncé décimal → nombres décimaux (`decTxt`, `dz`, `decimalize`).
+- **Budget IA (P0-3)** : client `AI_BUDGET_MS = 60000` (toutes tentatives), `AI_IDLE_MS = 25000` (flux muet) ; relance si `aiLeft() > 20000`, secours si `> 12000`, sinon erreur `delai` (coupe-circuit) et `PB_LAST_PROVIDER = null` (badge exact) ; Puter/Pollinations bornés (`withTO`) ; texte partiel conservé + « Continuer la réponse ». Serveur : `SERVER_BUDGET_MS` 45 s (90 s avec image, `AI_SERVER_BUDGET_MS`), pas de tentative sous 6 s, délai par tentative ≤ temps restant. Test : `PB_aiBudget.set(ms)`.
+- **Suites** (`detectSeq`, méthodes `suite_terme / nature / aux / explicite / monotonie / limite / somme / borne`) : rationnels exacts BigInt (`Q*`) ; récurrence affine lue par `BrioSymbolic.fn` (contrôlée en 2 et −3) ; forme explicite prouvée (identité + 15 termes) ; premier terme manquant → nœud `redaction` qui le signale.
+- **Logique** (`detectLogic`, `lgParse`, `quantParse`, méthodes `logique_table / tautologie / equivalence / negation / quantif / cns`) : vérité par table complète (preuve) ; quantificateurs : témoin/contre-exemple exact, preuve par min/max exact (`BrioVPlan.study`) ou résolution ; CNS : preuve si ensemble fini de solutions ou demi-droite (`regionOf/provesOn`), sinon « pas une preuve ».
+- **Découpage des questions** : numérotation consécutive, même style de séparateur, marque « 3. » seulement en début de phrase (« u_n − 3. Montre » n'est pas une question).
+- **Événements** : `BrioReason.run(text, {yieldFn})` attend `yieldFn` entre les niveaux ; événements `outil` (méthode choisie) et `resoudre` (statut réel, jamais ✓ si non vérifié). `BrioEvents.graph(nodes)` / `node(id, st)` alimentent le panneau « Objectifs » (`paintGraph`, `<details class="bt-graph">`) ; aucun événement fabriqué, aucun appel IA.
+- **Figures** : `BrioReason.figuresFor(R)` → specs VisualSpec (tangente, solutions f(x) = k, termes de suite + limite), seulement sur résultats vérifiés, insérées après la question concernée.
+- **Scène** : le panneau `metrics` adapte son pas vertical au nombre de valeurs visibles (le bilan physique ne déborde plus).
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -396,6 +407,15 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 | `v2550-flow.test.mjs` | 10/10 : les mêmes cas depuis le chat réel | vraie page, IA simulée fautive |
 | régression complète (`node tests/run-all.mjs`) | **614 PASS / 0 FAIL sur 37 suites** + 112/112 contrôles promotions et anciennes vidéos (hors projet) | Node + vraie page |
 
+### Résultats v255.1
+| Série | Résultat | Nature |
+|---|---|---|
+| `v2551-reason.test.mjs` | 20/20 : suites (à la main + 20 récurrences aléatoires contre un oracle à fractions), logique (à la main + 24 formules et 16 inégalités aléatoires contre oracles), P0-2 sur 12 fonctions aléatoires, figures valides | Node, sans IA |
+| `v2551-flow.test.mjs` | 12/12 : physique locale en 1,4 s (serveur muet), budget 5 s → fin en 6 s et badge « IA Premium », P0-2, panneau en direct, suites, logique, figures | vraie page, IA simulée |
+| `v2551-bench.test.mjs` | 9 problèmes nouveaux : v255.1 9/9 locaux exacts, 27/27 motifs, 0 appel IA, 64 ms ; v255.0.1 0/9, 1/27, 8 appels, 53 134 tokens, 516 ms | vraie page, IA simulée neutre |
+| régression complète (`node tests/run-all.mjs`) | **649 PASS / 0 FAIL sur 40 suites** + 112/112 contrôles promotions et anciennes vidéos (hors projet) | Node + vraie page |
+| production | non mesurée (navigateur relié bloqué) ; P0-1/P0-2 reproduits localement | — |
+
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
 - Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
@@ -411,10 +431,12 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 
 - v254 : Truth Gate limité aux fonctions rationnelles/polynomiales et à la vitesse finale en physique ; positions des curseurs non conservées ; pas de révision neuronale bornée (choix) ; vidéos encore très « diapositives ».
 
+- v255.1 : suites limitées aux récurrences affines d'ordre 1 et formes explicites ; logique ≤ 4 variables, prédicats à une variable réelle ; réparation par sections reconnues par leur titre ; trigonométrie, géométrie, probabilités et analyse documentaire reportées (v255.2) ; aucune mesure de production.
+
 - v255 : outils locaux limités aux fonctions rationnelles/polynomiales et à la mécanique énergétique (chute, plan incliné, horizontal) ; pas encore de logique ni d'analyse documentaire (v255.1) ; graphe pas encore dessiné dans l'interface (les étapes réelles sont listées) ; réponse locale sans figure de physique ; en Classic, le moteur n'est pas utilisé.
 
 ## 7. Prochaines étapes
-- **v255.1** : graphe de résolution affiché en direct (repliable), logique et analyse documentaire dans le planificateur, figures de physique pour les réponses locales, banc réel v255 après déploiement.
+- **v255.2** : trigonométrie, géométrie, probabilités, analyse documentaire dans le planificateur ; banc réel v255.1 sur le site déployé (P0-1, P0-2, durée réelle des fournisseurs).
 - **Avant le Deep Reasoning Engine** : 5 parcours réels sur le site déployé (g, f + tangente, physique avec arrêt, trigonométrie, vidéo de la première fonction).
 - **Avant le Deep Reasoning Engine** : 5 requêtes réelles sur le site déployé (étude de f, TEC avec arrêt, vidéo d'histoire, « Fais-en une vidéo » après deux études, lien de cours) et un export avec la voix définitive, écouté par une personne.
 - **Vidéo** : utiliser la caméra dans le planificateur, morphing pour d'autres transformations (forme canonique, dérivée), passage de la droite des réels au repère ; planificateur pour d'autres familles (exp, ln, trigonométrie, suites) ; narration du plan local reformulée par UN appel IA sous contrôle (nombres conservés).

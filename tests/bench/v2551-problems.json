@@ -1,0 +1,18 @@
+{"note":"Problèmes INÉDITS du banc v255.1 ; attendus calculés À LA MAIN (champ main) ; motifs de notation sur le texte affiché (espaces retirés).",
+"problems":[
+ {"id":"S1","text":"Soit (u_n) la suite définie par u_0 = 4 et u_{n+1} = 2u_n - 3. 1) Calcule u_1, u_2 et u_3. 2) On pose v_n = u_n - 3. Montre que (v_n) est géométrique. 3) En déduire u_n en fonction de n. 4) Détermine la limite de (u_n). 5) Calcule la somme u_0 + u_1 + ... + u_5.",
+  "main":"u1 = 5, u2 = 7, u3 = 11 ; v géométrique de raison 2, v0 = 1 ; u_n = 3 + 2^n ; u_n → +∞ ; somme = 6×3 + (2^6 − 1) = 81",
+  "expect":["u_1=5","u_2=7","u_3=11","raison2","u_n=3\\+2\\^n","\\+∞","=81"]},
+ {"id":"S2","text":"Soit (u_n) la suite arithmétique de raison -2 et de premier terme u_1 = 10. 1) Calcule u_10. 2) Calcule la somme u_1 + u_2 + ... + u_10. 3) Détermine la limite de (u_n).",
+  "main":"u10 = 10 + 9×(−2) = −8 ; somme = 10 × (10 − 8)/2 = 10 ; u_n → −∞","expect":["u_10=−8","=10(?![\\d,])","−∞"]},
+ {"id":"S3","text":"Soit u_n = (3n-1)/(n+2). 1) Calcule u_0 et u_4. 2) Étudie le sens de variation de (u_n). 3) Détermine la limite de (u_n).",
+  "main":"u0 = −1/2 ; u4 = 11/6 ; f′(x) = 7/(x+2)² > 0 : croissante ; limite 3","expect":["u_0=−1/2","u_4=11/6","croissante","convergevers3"]},
+ {"id":"L1","text":"Montre que (P et (P ⇒ Q)) ⇒ Q est une tautologie.","main":"tautologie (modus ponens) : vraie sur les 4 valuations","expect":["tautologie","4valuations"]},
+ {"id":"L2","text":"L'énoncé ∀x ∈ ℝ, x² + 1 ≥ 2x est-il vrai ?","main":"vrai : x² − 2x + 1 = (x − 1)² ≥ 0, minimum 0 en x = 1","expect":["VRAI","minimum","vaut0"]},
+ {"id":"L3","text":"L'énoncé ∃x ∈ ℝ, x² + x + 1 = 0 est-il vrai ?","main":"faux : Δ = 1 − 4 = −3 < 0","expect":["FAUX","aucunesolution"]},
+ {"id":"L4","text":"« x > 2 » est-elle une condition suffisante pour « x² > 4 » ?","main":"oui : sur ]2 ; +∞[, x² − 4 > 0 (x² − 4 tend vers 0 en 2, croissante)","expect":["ESTuneconditionsuffisante"]},
+ {"id":"P1","text":"Un solide de masse 1 kg glisse sur un plan incliné d'un angle de 20° par rapport à l'horizontale. Il part avec une vitesse initiale de 2 m/s et parcourt 3 m le long du plan. Une force de frottement de 1 N s'oppose au mouvement. On prend g = 9,8 N/kg. Calcule la vitesse finale.",
+  "main":"W(P) = 1 × 9,8 × 3 × sin 20° = 10,055 J ; W(f) = −3 J ; Ec0 = 2 J ; Ec = 9,055 J ; v = √(18,11) ≈ 4,26 m/s","expect":["4,26m/s|4,256"]},
+ {"id":"M1","text":"Soit f(x) = (x-0.5)^2(x+1). 1) Calcule f'(x). 2) Dresse les variations de f.",
+  "main":"f′(x) = (x − 0,5)(3x + 1,5) = 3x² − 0,75 ; points critiques −0,5 et 0,5 ; max f(−0,5) = 0,5 ; min f(0,5) = 0","expect":["3x²−(0,75|3/4)","−(0,5|1/2)","maximumlocal(f\\(−(0,5|1/2)\\)=|enx=−(0,5|1/2),égalà)(0,5|1/2)","minimumlocal(f\\((0,5|1/2)\\)=|enx=(0,5|1/2),égalà)0(?![,\\d])"]}
+]}

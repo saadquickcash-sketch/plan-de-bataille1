@@ -74,6 +74,15 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v255.1 — EXTENDED DEEP REASONING (v255.0.1 conservée)
+  • Physique déterministe résolue EN LOCAL avec la simulation (fini l'attente de 176 s et le passage à l'IA de secours).
+  • Points critiques faux dans le texte de l'IA : détectés ; la section ET ses conséquences (variations, extremums) sont recalculées ; nombres décimaux si l'énoncé est décimal.
+  • Budget global des appels IA : 60 s client (inactivité 25 s), 45 s serveur ; relance et secours seulement s'il reste du temps ; badge exact.
+  • Suites (récurrences affines, formes explicites) et logique (tables, tautologies, négations, quantificateurs, CNS) résolues et prouvées localement.
+  • Panneau « Objectifs » en direct : vrais nœuds du graphe, repliable ; figures natives (tangente, solutions, termes d'une suite).
+  • Serveur modifié (functions/api/chat.js) : redéployé automatiquement avec Pages.
+  • Détails : RAPPORT_V2551.md.
+
 v255.0.1 — CORRECTIONS DE L'AUDIT INDÉPENDANT DU MOTEUR DE RAISONNEMENT (correctif minimal, v255 conservée)
   • Physique : un solide qui s'arrête avant la fin n'a plus une « énergie cinétique négative » ; arrêt calculé et confirmé.
   • Nombre de solutions exact : racines doubles, extremums, bornes ouvertes ou fermées (avant : (x − 0,123)² = 0 donnait 0 solution).

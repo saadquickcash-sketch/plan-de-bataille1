@@ -61,7 +61,7 @@ async function verifyFirebaseToken(env, idToken) {
   } catch (e) { return null; }
 }
 
-const BRIO_SERVER_VERSION = '254.1';   // non exporté : Pages Functions n'exporte que les gestionnaires onRequest*
+const BRIO_SERVER_VERSION = '255.1';   // non exporté : Pages Functions n'exporte que les gestionnaires onRequest*
 export async function onRequestPost(context) {
   const { request, env } = context;
   const cors = {
@@ -126,7 +126,11 @@ export async function onRequestPost(context) {
   const o = (body && typeof body.opts === 'object' && body.opts) || {};
   const temp = Number.isFinite(+o.temperature) ? Math.max(0, Math.min(1, +o.temperature)) : 0.6;
   const wantTok = Number.isFinite(+o.maxTokens) ? Math.max(200, Math.min(4096, Math.round(+o.maxTokens))) : 0;
-  const tune = { temperature: temp, timeout: hasImage ? 70000 : REQUEST_TIMEOUT_MS, json: o.json === true };   /* opts.json : sortie JSON stricte (scénarios vidéo) */
+  const tune = { temperature: temp, timeout: hasImage ? 70000 : REQUEST_TIMEOUT_MS, json: o.json === true };
+  /* v255.1 — BUDGET TEMPOREL GLOBAL de la requête : les tentatives (clés, flux puis JSON) ne s'additionnent plus au-delà de SERVER_BUDGET_MS ;
+     chaque tentative reçoit au plus le temps restant (plus de 3 × 40 s = 120 s avant la réponse d'erreur). */
+  const SERVER_BUDGET_MS = Math.max(10000, Math.min(120000, parseInt(env.AI_SERVER_BUDGET_MS, 10) || (hasImage ? 90000 : 45000))), baseTimeout = tune.timeout, deadline = t0 + SERVER_BUDGET_MS;
+  const leftMs = () => deadline - Date.now();   /* opts.json : sortie JSON stricte (scénarios vidéo) */
 
   /* ---- contrôle de classe : correction faite et SIGNÉE par le serveur ----
      consignes du serveur (celles du navigateur sont ignorées), corrigé vérifié, points lus ici */
@@ -153,7 +157,7 @@ export async function onRequestPost(context) {
      on peut encore basculer vers la clé suivante. Jamais pour une correction notée (gradeCtx). */
   if (o.stream === true && !gradeCtx) {
     for (let i = 0; i < chain.length; i++) {
-      if (att >= MAXA) break; att++;
+      if (att >= MAXA) break; if (leftMs() < 6000) { errors.push('budget de ' + Math.round(SERVER_BUDGET_MS / 1000) + ' s atteint'); break; } att++; tune.timeout = Math.min(baseTimeout, leftMs());
       const b = chain[i];
       const model = hasImage ? b.visionModel : b.model;
       const maxTokens = Math.max(hasImage ? b.visionMax : b.textMax, wantTok);
@@ -167,7 +171,7 @@ export async function onRequestPost(context) {
     /* aucune clé ne diffuse : on retombe sur la réponse classique ci-dessous */
   }
   for (let i = 0; i < chain.length; i++) {
-    if (att >= MAXA) break; att++;
+    if (att >= MAXA) break; if (leftMs() < 6000) { errors.push('budget de ' + Math.round(SERVER_BUDGET_MS / 1000) + ' s atteint'); break; } att++; tune.timeout = Math.min(baseTimeout, leftMs());
     const b = chain[i];
     const model = hasImage ? b.visionModel : b.model;
     const maxTokens = Math.max(hasImage ? b.visionMax : b.textMax, wantTok);

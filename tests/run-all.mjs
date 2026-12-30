@@ -6,7 +6,7 @@ import { spawnSync } from 'child_process'; import fs from 'fs'; import path from
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ORDER = ['ai-server', 'verify', 'owner-isolation', 'memory-ui', 'brio-intel', 'brio2', 'vscript', 'vscript-ai', 'core', 'core-flow', 'knowledge', 'knowledge-flow', 'symbolic', 'v248-flow', 'v249',
   'v250-vplan', 'v250-flow', 'v251-science', 'v251-flow', 'v252-scene', 'v252-flow', 'v253-oracle', 'v253-integrity', 'v253-flow', 'v253-repro', 'v254-cognition', 'v254-repro', 'v254-flow', 'v254-server',
-  'v2541-integration', 'v2541-regress', 'v255-reason', 'v255-flow', 'v255-bench', 'v2550-audit', 'v2550-flow', 'verify-corpus-site'];
+  'v2541-integration', 'v2541-regress', 'v255-reason', 'v255-flow', 'v255-bench', 'v2550-audit', 'v2550-flow', 'v2551-reason', 'v2551-flow', 'v2551-bench', 'verify-corpus-site'];
 const args = process.argv.slice(2), nodeOnly = args.includes('--node-only'), filt = args.find(a => !a.startsWith('--'));
 let pass = 0, fail = 0, bad = [], rows = [];
 for (const name of ORDER) { const f = path.join(here, name + '.test.mjs'); if (!fs.existsSync(f)) continue; if (filt && !name.includes(filt)) continue;

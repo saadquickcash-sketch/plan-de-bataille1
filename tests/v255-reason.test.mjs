@@ -86,7 +86,7 @@ ok(fm.fixes.length === 2 && /y = −5x \+ 2/.test(fm.text) && /\{1 ; 2\\\}/.test
 ok(B.fixText('Donc l\'équation admet exactement deux solutions.', r2).text.includes('trois solutions'), 'auto-correction : nombre de solutions');
 const pk = globalThis.BrioCognition.facts(globalThis.BrioCognition.register(globalThis.BrioCognition.newRegistry('t'), [{ type: 'fonction', symbol: 'g', expression: '(x^2-4)/(x-1)', source: 'user' }])[0]);
 const rw = globalThis.BrioCognition.claimsCheck('On calcule g(0) = 3 et g admet un minimum local.', pk, { mode: 'rewrite' });
-ok(rw.issues.length === 2 && !/~~/.test(rw.text) && /g\(0\) = 4 ✓/.test(rw.text), 'Truth Gate v254 en mode réécriture : affirmations remplacées, rien de barré');
+ok(rw.issues.length === 2 && !/~~/.test(rw.text) && /g\(0\) = 4(?! ✓)/.test(rw.text), 'Truth Gate v254 en mode réécriture : affirmations remplacées, rien de barré');
 
 /* ---------- propriétés : 30 fonctions aléatoires (ax² + bx + c)/(x − d), oracles du test ---------- */
 let seed = 255; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648), ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
