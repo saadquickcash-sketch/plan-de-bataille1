@@ -1,0 +1,15 @@
+{"source":"production plan-de-bataille1.pages.dev, front 2541 / serveur 254.1, compte Premium réel, modèle réel, 30/12/2026","note":"latence = envoi → texte stable (sondage 1 s) ; requête = taille JSON des messages envoyés à /api/chat (hors génération du titre) ; tokens ≈ caractères / 4 (estimation)",
+"runs":[
+{"id":"B1","model":"brio2","ms":7227,"calls":1,"req":30413,"resp":8742,"found":5,"total":5,"miss":[]},
+{"id":"B1","model":"classic","ms":4098,"calls":1,"req":26005,"resp":2036,"found":4,"total":5,"miss":["solutions (réponse tronquée par la limite de longueur du fournisseur)"]},
+{"id":"B2","model":"brio2","ms":6103,"calls":1,"req":29117,"resp":2918,"found":5,"total":5,"miss":[]},
+{"id":"B2","model":"classic","ms":6111,"calls":1,"req":26024,"resp":2979,"found":5,"total":5,"miss":[]},
+{"id":"B3","model":"brio2","ms":5067,"calls":1,"req":29030,"resp":3188,"found":3,"total":3,"miss":[]},
+{"id":"B3","model":"classic","ms":6094,"calls":1,"req":25993,"resp":3176,"found":3,"total":3,"miss":[]},
+{"id":"B4","model":"brio2","ms":6115,"calls":1,"req":29280,"resp":2893,"found":4,"total":4,"miss":[]},
+{"id":"B4","model":"classic","ms":8117,"calls":1,"req":26471,"resp":3536,"found":4,"total":4,"miss":[]},
+{"id":"B5","model":"brio2","ms":8175,"calls":1,"req":28365,"resp":3568,"found":2,"total":2,"miss":[],"qualite":"incohérence signalée après des hésitations visibles (« Attends, vérifions… », « Oups ! ») puis une vitesse inventée (8 m/s) pour refaire le calcul"},
+{"id":"B5","model":"classic","ms":4088,"calls":1,"req":25741,"resp":2086,"found":1,"total":2,"miss":["incohérence signalée"],"qualite":"présente +22 J comme un résultat valide"},
+{"id":"B6","model":"brio2","ms":7109,"calls":1,"req":27861,"resp":2795,"found":4,"total":4,"miss":[]},
+{"id":"B6","model":"classic","ms":6092,"calls":1,"req":26261,"resp":1806,"found":4,"total":4,"miss":[]}
+]}

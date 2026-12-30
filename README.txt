@@ -74,6 +74,15 @@ v163 — Design mobile + synchronisation du compte
   le problème du jour, la ligue et l'atelier suivent le compte sur tous les appareils
   (document Firestore users/{uid}, déjà autorisé — rien à configurer).
 
+v255 — DEEP REASONING ENGINE, livraison 1/2 (aucune fonction retirée ; v254.1 conservée)
+  • brio-reason.js : un exercice en plusieurs questions devient un graphe de sous-problèmes (dépendances, méthodes, vérifications).
+  • Chaque résultat a une provenance, des conditions et un statut (vérifié, calculé, incertain, incohérent, échec, à rédiger).
+  • Vérifications indépendantes : substitution, taux d'accroissement, deux méthodes, unités, domaine, contre-exemple.
+  • Tout est vérifié → réponse de Brio sans IA. Sinon, les résultats vérifiés sont imposés au modèle puis corrigés AVANT l'affichage (plus de texte barré).
+  • Coupe-circuit : après 3 échecs du serveur IA, plus d'appel pendant 1 minute ; plus de tentatives cumulées navigateur × serveur.
+  • Tests : v255-reason 39, v255-flow 20, v255-bench 5. Banc réel en production (v254.1) : voir RAPPORT_V255.md.
+  • Pas de changement du serveur : functions/api/chat.js inchangé (rien à redéployer côté backend).
+
 v254.1 — CORRECTIF CRITIQUE DE PRODUCTION (aucune refonte ; tout v254 conservé)
   • Badge : affiche l'abonnement réel ; une erreur d'IA ne le fait plus passer en « IA gratuite » (suffixe « IA de secours » / « calcul local »).
   • Erreurs classées (auth, droits, quota, débit, requête, serveur, délai, réseau, réponse vide…) ; 1 seul nouvel essai pour les erreurs passagères ; aucun contournement de quota.

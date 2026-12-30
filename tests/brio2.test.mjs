@@ -26,9 +26,10 @@ ok(/STRATÉGIE BRIO 2\.0 — question standard/.test(sys1) && /CALCULS EXACTS D�
 ok(/PROFIL PÉDAGOGIQUE CALCULÉ PAR BRIO/.test(sys1) && /Travail et énergie cinétique/.test(sys1), 'Brio 2.0 : profil calculé (lacune sur le chapitre de la question) envoyé au modèle');
 ok(/SOURCES DU COURS BRIO/.test(sys1) && /\[S1\]/.test(sys1), 'Brio 2.0 : ressources du cours fournies, numérotées');
 ok(r1.opts && r1.opts.maxTokens === 1600 && Math.abs(r1.opts.temperature - .35) < 1e-9, 'Brio 2.0 : réglages fixés par le routeur (HYBRID : 1600 jetons, température 0,35 ; v245 : 3000 / 0,25)');
-ok(reqs.filter(r => r.messages.some(m => m.role === 'system')).length === 2 && /VÉRIFICATION AUTOMATIQUE DE BRIO/.test(JSON.stringify(reqs[1].messages.slice(-1))), 'calcul faux détecté → une seule passe de correction demandée au modèle');
+/* v255 : le graphe de raisonnement vérifié corrige la valeur SANS nouvel appel au modèle (appel redondant supprimé) */
+ok(reqs.filter(r => r.messages.some(m => m.role === 'system')).length === 1 && /RÉSOLUTION VÉRIFIÉE PAR BRIO/.test(sys1), 'calcul faux détecté → corrigé par le graphe vérifié, sans seconde passe du modèle (v255)');
 const txt = await pg.evaluate(() => { const ms = document.querySelectorAll('.cp-msg.ai, .msg.ai, .cf-msg.ai'); return ms.length ? ms[ms.length - 1].innerText : document.body.innerText.slice(-1500); });
-ok(/200\s?000 J/.test(txt) && !/\b20 000 J/.test(txt) && /revérifié/.test(txt), 'réponse affichée corrigée, avec la mention de la vérification');
+ok(/200\s?000 J/.test(txt) && !/\b20 000 J/.test(txt) && /Contrôle Brio[^\n]*20 000 → 200000/.test(txt), 'réponse affichée corrigée, avec la mention de la vérification');
 ok(/Sources Brio : \[S1\]/.test(txt) && !/\[S9\]/.test(txt), 'sources citées listées ; la citation inventée [S9] est retirée');
 await pg.screenshot({ path: '/home/claude/work/v245/brio2-reponse.png' });
 /* --- Brio Classic dans une autre conversation --- */

@@ -1,7 +1,7 @@
 # BRIO_CORE_CONTEXT — état du moteur cognitif de Brio
 
 Fichier de continuité pour Claude, ChatGPT ou un développeur. Mis à jour à chaque lot.
-Dernière mise à jour : **v254 — Cognitive Consistency & Intelligence Reliability** (registre d'entités et Context Resolver, ScientificModel à identifiants, contrôle transversal du texte, Visual Truth Gate, simulations natives, fin de réponse explicite ; rapport : `RAPPORT_V254.md`). Aucune version depuis v251 n'est validée avec de vrais appels IA ni avec la voix définitive.
+Dernière mise à jour : **v255 — Deep Reasoning Engine, livraison 1/2** (planificateur en graphe, cycle borné de résolution, vérifications indépendantes, révision de plan, cache des résultats vérifiés, auto-correction avant affichage, coupe-circuit). Livraison 2/2 (v255.1) : graphe affiché en direct, logique, analyse documentaire, multimodal étendu. Précédent : v254.1 — correctif de production.
 Feuille de route : v253 Deep Reasoning ; lot D Adaptive Teaching ; lot E coûts et autonomie ; long terme : modèles neuronaux spécialisés.
 
 ## 1. Architecture retenue
@@ -227,6 +227,27 @@ Serveur : `opts.fin = 1` → `\u0003BRIO_FIN:<stop|length|filtre|coupure|delai|i
 - `agMathNormalize` ne retouche jamais l'intérieur des blocs \`\`\`…\`\`\`. `BrioCognition.resolve` : « la fonction carré / exponentielle / sinus… » → `kind: 'usuelle'`, aucune référence.
 - **Cause de la panne en production : non confirmée** (aucun accès au site déployé ni aux journaux). Hypothèses et procédure de diagnostic : `RAPPORT_V2541.md`.
 
+## 3 decies. Contrats v255 — Deep Reasoning Engine (`brio-reason.js`, `BrioReason`)
+### Cycle (borné)
+Comprendre (`splitQuestions`, objet `f(x) = …` ou données physiques) → Décomposer (un nœud par sous-problème) → Planifier (prérequis implicites `i:…`, niveaux topologiques de Kahn, cycle refusé) → Outils → Résoudre (niveau par niveau, nœuds d'un même niveau en `Promise.all`) → Vérifier → Corriger (méthode suivante si la vérification échoue ; plan révisé) → Expliquer (`promptBlock`, `localAnswer`, `fixText`).
+### Nœud
+`{ id: 'q3' | 'q3a' | 'i:derivee', q, label, kind, p, entity | target, hyp, deps[], methods[], goal, implicit?, neural?, prose? }` — kinds maths : domaine, derivee, variations, extremums, limites, asymptotes, tangente(a), resoudre(k), equation, nbsol(k), valeur(a), signe ; physique : `physique` + `target` ∈ {P, h, WP, WF, Wf, f, Ep0, Ec0, Ec, v, Em0, Em} ; `redaction` (sans outil → `delegue` au modèle).
+### Résultat
+`{ value, text, conditions[], status: verifie|calcule|incertain|incoherent|echec|delegue, checks[{kind: substitution|numerique|deux_methodes|unite|domaine|contre_exemple|contrainte|plausible, ok, detail}], provenance{tool, method, deps, reused}, tried[] }`. `verifie` = au moins une vérification indépendante réussie et aucune en échec. La confiance du modèle n'entre jamais dans le statut.
+### Méthodes et vérifications
+- dérivée : `BrioSymbolic.derive` puis, en profondeur standard/approfondie, seconde méthode `BrioVPlan.study` comparée ; vérifiée contre le taux d'accroissement central (7 points).
+- variations : signe de f′ entre points critiques et valeurs interdites ; contre-exemple cherché sur une grille (600 points par intervalle) ; extremums exacts (a + b√r).
+- tangente : f(a), f′(a) exacts (rationnels) ; substitution du point + pente numérique.
+- résolution : `BrioSymbolic.solve` (valeurs interdites écartées) ; substitution ; repli balayage + dichotomie.
+- nombre de solutions : bijection par intervalle de stricte monotonie (TVI) ; second calcul par balayage indépendant.
+- physique : réseau de 17 formules (homogénéité M·L·T contrôlée au chargement), chaînage avant borné (24 itérations) ; hypothèses par question (« frottements négligés » ne contamine pas les questions suivantes) ; réutilisation des résultats vérifiés des questions précédentes ; seconde loi indépendante (cinématique, bilan d'énergie mécanique, définition W = F·d·cos θ) ; contrainte W(f) ≤ 0 → `incoherent` (données incompatibles) ; donnée manquante → `echec` qui la nomme.
+### Budget, mémoire, cache
+Profondeur `rapide` / `standard` / `approfondi` selon un score (nœuds + 2 × (profondeur − 1) + 2 × nœuds délégués) ; budgets `BUDGETS` (nœuds, essais, grille, temps). Mémoire de travail : un objet par appel de `run` (jamais partagé). Cache : LRU de 300 résultats **vérifiés** seulement, sans fonctions sérialisées (dérivée, tangente exclues).
+### Chat (Brio 2.0 seulement)
+Le moteur tourne avant l'appel IA si la demande a ≥ 2 questions, des données physiques, ou ≥ 2 sous-problèmes calculables. Tout vérifié, rien à rédiger et aucune demande d'explication → réponse **locale** (0 appel IA, figures calculées ajoutées) ; sinon `promptBlock` est imposé au modèle, puis `fixText` remplace dans le texte du modèle, **question par question**, chaque valeur contredisant un résultat vérifié (valeurs physiques, tangente, ensemble de solutions, nombre de solutions) ; une donnée de l'énoncé n'est jamais modifiée ; tolérance = arrondi du dernier chiffre écrit. Les corrections sont annoncées (« Q2 : 6,9 → 6,32 »). La passe de correction par l'IA (`brio2AutoFix`) n'a lieu que s'il reste une erreur après cette correction.
+- `BrioCognition.claimsCheck(…, {mode:'rewrite'})` : l'affirmation fausse est remplacée par l'énoncé exact (« ✓ »), plus de texte barré dans le chat (mode par défaut inchangé pour les autres usages).
+- Coupe-circuit (`PB_breaker`) : 3 échecs passagers en 2 min → 60 s sans appel au serveur, puis un essai de contrôle ; pas de nouvel essai navigateur si le serveur a déjà essayé toutes ses clés (« Toutes les IA… ») ou si le fournisseur est saturé. Quotas, session, droits : jamais concernés.
+
 ## 4. Décisions techniques
 - Index construit depuis les **vraies** ressources du site par un navigateur (même rendu que l'élève), découpé selon la structure pédagogique ; régénérer avec `node tools/kb-build.mjs` puis `node tools/graph-build.mjs` quand un contenu change.
 - Fichiers d'index versionnés par empreinte (`?v=`) : cache PWA immuable, mis à jour seulement quand le contenu change.
@@ -329,6 +350,16 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 | régression complète | **619 PASS / 0 FAIL sur 42 suites**, chacune comptée par sa ligne de bilan ; corpus du site : 0 alerte sur 954 textes | Node + vraie page |
 | chat déployé, compte Premium réel | **non effectué** (pas d'accès) — procédure dans `RAPPORT_V2541.md` §5 | — |
 
+### Résultats v255
+| Série | Résultat | Nature |
+|---|---|---|
+| `v255-reason.test.mjs` | 39/39 : 6 problèmes inédits (attendus à la main), graphe et niveaux, révision de plan (outil volontairement faux rejeté), impasse (donnée manquante), données incohérentes, cache, mémoire isolée, auto-correction sans faux positif, 30 fractions + 20 cubiques contre oracles du test | Node, sans IA |
+| `v255-flow.test.mjs` | 20/20 : réponse locale sans appel, résultats imposés au modèle, correction avant affichage dans la bonne question, incohérence signalée, coupe-circuit, Classic inchangé, badge | vraie page, IA simulée fautive |
+| `v255-bench.test.mjs` | 5/5 (comparaison ci-dessous) | vraie page + mesures de production |
+| banc réel (production v254.1, compte Premium, modèle réel) | exactitude B1-B4, B6 : Classic 20/21, v254.1 Brio 2.0 21/21 ; v255 (local) 21/21 avec 0 appel IA au lieu de 5 ; B5 (données incohérentes) : Classic ne le signale pas, v254.1 le signale après hésitations visibles | voir `RAPPORT_V255.md` |
+| régression complète | **683 PASS / 0 FAIL sur 45 suites** (chacune comptée par sa ligne de bilan) ; corpus du site : 0 alerte | Node + vraie page |
+| v255 sur le site déployé | **non effectué** (pas encore déployée) | — |
+
 ## 6. Limitations
 - Arabe (langue) et HG restent faibles (R@1 28 % et 45 % sur la banque de QCM) : synonymes AR encore pauvres.
 - Chapitres des questions d'examen sans étiquette : déduits par mots-clés (`ci`), pénalisés au classement.
@@ -344,7 +375,10 @@ Limites : figures vérifiées sur des cas écrits par l'auteur du moteur ; aucun
 
 - v254 : Truth Gate limité aux fonctions rationnelles/polynomiales et à la vitesse finale en physique ; positions des curseurs non conservées ; pas de révision neuronale bornée (choix) ; vidéos encore très « diapositives ».
 
+- v255 : outils locaux limités aux fonctions rationnelles/polynomiales et à la mécanique énergétique (chute, plan incliné, horizontal) ; pas encore de logique ni d'analyse documentaire (v255.1) ; graphe pas encore dessiné dans l'interface (les étapes réelles sont listées) ; réponse locale sans figure de physique ; en Classic, le moteur n'est pas utilisé.
+
 ## 7. Prochaines étapes
+- **v255.1** : graphe de résolution affiché en direct (repliable), logique et analyse documentaire dans le planificateur, figures de physique pour les réponses locales, banc réel v255 après déploiement.
 - **Avant le Deep Reasoning Engine** : 5 parcours réels sur le site déployé (g, f + tangente, physique avec arrêt, trigonométrie, vidéo de la première fonction).
 - **Avant le Deep Reasoning Engine** : 5 requêtes réelles sur le site déployé (étude de f, TEC avec arrêt, vidéo d'histoire, « Fais-en une vidéo » après deux études, lien de cours) et un export avec la voix définitive, écouté par une personne.
 - **Vidéo** : utiliser la caméra dans le planificateur, morphing pour d'autres transformations (forme canonique, dérivée), passage de la droite des réels au repère ; planificateur pour d'autres familles (exp, ln, trigonométrie, suites) ; narration du plan local reformulée par UN appel IA sous contrôle (nombres conservés).
